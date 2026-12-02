@@ -29,3 +29,27 @@ Branch `lane-structures` (from origin/dev cfdc953f). Source of the work: FAIL ro
 
 ## Resume point
 - Next: finish Group 1 (render, judge, tests, READY), then Group 2.
+
+## Group 2: Fire Nation prison rebuild (`build_scripts/water/fire_nation_prison.py`)
+- Status: rebuilt in 3 render-judge rounds. Evidence: `docs/superpowers/evidence/world/fire_nation_prison_r3_*.jpg`,
+  `fire_nation_prison_r2_opposite_side.jpg` (opposite side, before the round-3 roof-edge fix).
+- What changed: the walls are deepslate bricks with a polished-blackstone coping and red nether-brick
+  bands. The guard room and the gate tower have red nether-brick hip roofs with a gold ridge line, gold
+  finials and one upswept flick per free corner. A 7x7 red flame insignia with a gold outline is on the
+  gate tower (the script prints the grid and asserts the outline and the red are each one piece).
+  8 iron-bar cages (bar tops) hang on chains from 3 dark-oak beams over an open courtyard, about 4
+  blocks above the dry deepslate-tile floor, and Hama's barred cell is on a plinth. There is a
+  crenellated watchtower and a stepped outer wall.
+- Kept: size 27x14x21 (now also asserted per block), no water/ice/snow/kelp/seagrass/cauldron, exactly one
+  chest (Hama's, the prison loot table; moved from 23,5,10 to 22,5,8, still in her cell), AM-19 assert
+  extended (every chain under a beam log, each beam on standing columns at both ends).
+- Judgement (strict): from outside it reads as a Fire Nation prison (red roofs with gold ridges, the
+  flame over the gate, cages hanging in the yard), no longer a Nether fortress. Open findings: the
+  guard roof's west end reads stepped/jagged; the 7-wide flame is simple (a curled three-tongue flame needs
+  a face of 9 or more); the watchtower is no taller than the gate roof (the template height is
+  capped at 14 by tests); the gate opening is only 2 high.
+- Badgermole cavern (the other Group 2 option): not started. Its chamber and maze geometry are mirrored
+  in `BadgermoleCavernGeometry` and pinned by JUnit and GameTests; a rebuild must keep `inChamber`
+  and the maze grid, so a first pass should change only materials (a smooth dome of packed mud/tuff/dripstone),
+  the Oma-and-Shu murals (two figures plus a badgermole) and wall-corner rounding that does not change
+  walkable cells.

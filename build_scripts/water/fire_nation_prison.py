@@ -146,10 +146,8 @@ def hip_roof(b, r, y):
                                         (x0, z1, -1, 1, 'south', 'outer_right')):
             W.stair(b, (cx, y, cz), st, f, shape=sh)
             if first:
-                e1, e2, d = (cx + dx, y, cz), (cx, y, cz + dz), (cx + dx, y, cz + dz)
-                if all(free(b, q) for q in (e1, e2, d, (d[0], y + 1, d[2]))):
-                    W.stair(b, e1, st, 'west' if dx < 0 else 'east', half='top')
-                    W.stair(b, e2, st, 'north' if dz < 0 else 'south', half='top')
+                d = (cx + dx, y, cz + dz)
+                if free(b, d) and free(b, (d[0], y + 1, d[2])):
                     W.stair(b, d, st, f, half='top', shape=sh)
                     W.stair(b, (d[0], y + 1, d[2]), st, f, shape=sh)
         first = False
