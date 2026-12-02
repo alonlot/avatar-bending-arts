@@ -125,6 +125,7 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0, ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()) ? OPEN_LANE_DUMMIES : DUMMIES);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
+        if (take.abilityId().equals("avatarbending:mire_thick_mud")) thickMudWalker(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(player, level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
@@ -135,6 +136,7 @@ public final class ShowcaseStage {
             spawnStompNeighbours(level, y0);
         }
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
+        if (take.abilityId().endsWith("earth_fists_earth_smash")) incomingRocks(level, y0);
         if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
                 || ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(take.profile())) placement = writingNote(player, placement);
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
@@ -583,6 +585,15 @@ public final class ShowcaseStage {
     private static void slabShacklesStage(ServerPlayer player, ServerLevel level, int y0, ShowcaseRoster.Take take) {
         set(level, new BlockPos(CASTER_X + DUMMIES[0][0], y0, CASTER_Z + DUMMIES[0][1]),
                 Blocks.SMOOTH_STONE.defaultBlockState());
+        if (take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY && take.holdTicks() <= ShowcaseRoster.TAP_TICKS) {
+            // Rock cuffs are drawn in the look of the ground under the target: brown earth, so they read against the pale floor.
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    set(level, new BlockPos(CASTER_X + DUMMIES[0][0] + dx, y0, CASTER_Z + DUMMIES[0][1] + dz),
+                            Blocks.DIRT.defaultBlockState());
+                }
+            }
+        }
         if (take.variant() != com.avatarbending.ability.AbilityVariant.MODIFIER) return;
         Mob target = null;
         for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
@@ -641,7 +652,59 @@ public final class ShowcaseStage {
                 if (mob.getType() == EntityType.ZOMBIE) mob.moveTo(CASTER_X + 0.5, y0 + 1, CASTER_Z + 2.5, 180f, 0f);
             }
         } else if (take.variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
-            set(level, new BlockPos(CASTER_X, y0, CASTER_Z + 1), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+            // Earth etching: a bare stone ahead and nothing carved anywhere on the stage, so the take shows the
+            // sigil appear (the first etch carves the stone) instead of a leftover from an earlier take.
+            clearEtching(level, y0);
+            set(level, new BlockPos(CASTER_X, y0, CASTER_Z + 1), Blocks.SMOOTH_STONE.defaultBlockState());
+        }
+    }
+
+    /**
+     * Wipes every etched stone and armed glyph from the lane in front of the caster (the volume the etching
+     * can reach) and forgets any armed glyph there, so no sigil survives from an earlier take.
+     */
+    private static void clearEtching(ServerLevel level, int y0) {
+        com.avatarbending.world.earth.EarthGlyphs glyphs = com.avatarbending.world.earth.EarthGlyphs.get(level);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 4; x <= CASTER_X + 4; x++) {
+            for (int z = CASTER_Z - 1; z <= CASTER_Z + 13; z++) {
+                for (int y = y0 - 1; y <= y0 + 3; y++) {
+                    p.set(x, y, z);
+                    String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).toString();
+                    if (!com.avatarbending.core.earth.EtchingStageRules.leftover(id)) continue;
+                    glyphs.disarm(p.immutable());
+                    set(level, p, y == y0 ? Blocks.SMOOTH_STONE.defaultBlockState() : y < y0 ? Blocks.STONE.defaultBlockState()
+                            : Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    /**
+     * Earth Smash: an earth rock thrown by a staged rival (a fake player, so it is another bender's) flies along
+     * the caster-to-centre line, in front of the dummies, at the caster's chest from five blocks ahead, spawned 26
+     * ticks after staging and slow enough to follow (0.25 blocks per tick). The tap lands about 36 ticks after
+     * staging, so the rock is in the smash's range and cone and breaks in mid-air; it carries no damage.
+     */
+    private static void incomingRocks(ServerLevel level, int y0) {
+        net.minecraft.world.entity.player.Player rival = net.minecraftforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("showcase-rival".getBytes()), "rival"));
+        double[] from = {CASTER_X + 0.5, y0 + 1.5, CASTER_Z + 0.5 + 5.0};
+        double[] to = {CASTER_X + 0.5, y0 + 1.5, CASTER_Z + 0.5};
+        double[] v = com.avatarbending.core.earth.ShowcaseRockFlight.velocity(from, to, 0.25);
+        BlockState rock = Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+        for (int t = 26; t <= 26; t += 8) {
+            EarthScheduler.schedule(level, t, () -> {
+                if (!(rival instanceof ServerPlayer fake)) {
+                    com.avatarbending.AvatarBending.LOGGER.warn("[showcase] incoming rock: rival is not a server player");
+                    return;
+                }
+                com.avatarbending.entity.earth.EarthBlockConstruct.create(level,
+                                com.avatarbending.registry.EarthEntities.EARTH_BLOCK.get(), fake,
+                                new Vec3(from[0], from[1] - 0.3, from[2]), rock, "avatarbending:earth_fists", 60)
+                        .phantom().scaled(0.75f).damage(0f, 0.0).aim(new Vec3(v[0], v[1], v[2]))
+                        .fly(new Vec3(v[0], v[1], v[2]));
+            });
         }
     }
 
@@ -719,6 +782,66 @@ public final class ShowcaseStage {
                 set(level, p.set(x, y0 - 1, z), Blocks.DIRT.defaultBlockState());
             }
         }
+    }
+
+    /**
+     * Thick mud's "sticky and slowing" needs something to slow: the dummies are replaced by a
+     * husk waiting off to the caster's left, out of the aim cone. The cast makes a 3 x 3 patch five
+     * blocks ahead of the caster (a level look); the moment thick mud appears there the husk walks
+     * across the patch to the far side at its full walking speed, so the crawl (and the strands
+     * pulling at its feet) is on camera.
+     */
+    private static void thickMudWalker(ServerLevel level, int y0) {
+        level.getEntities((Entity) null, arenaBox(y0), e -> e instanceof Mob m
+                && m.hasCustomName() && m.getCustomName().getString().startsWith("dummy ")).forEach(Entity::discard);
+        Mob walker = EntityType.HUSK.create(level);
+        if (walker == null) return;
+        double z = CASTER_Z + 5 + 0.5;
+        double startX = CASTER_X + 2.6;
+        double endX = CASTER_X - 3.5;
+        walker.moveTo(startX, y0 + 1, z, 90f, 0f);
+        walker.setYHeadRot(90f);
+        walker.setYBodyRot(90f);
+        walker.setPersistenceRequired();
+        walker.setSilent(true);
+        walker.setCanPickUpLoot(false);
+        walker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        walker.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(0.0); // it walks where the stage sends it, not at the caster
+        for (EquipmentSlot slot : EquipmentSlot.values()) walker.setDropChance(slot, 0f);
+        walker.setCustomName(net.minecraft.network.chat.Component.literal("walker"));
+        walker.setCustomNameVisible(false);
+        level.addFreshEntity(walker);
+        BlockPos mud = new BlockPos(CASTER_X, y0, CASTER_Z + 5);
+        // The recorder clears the scheduler after staging, so the walk is a goal on the husk itself: it
+        // waits (speed 0) until the cast has made thick mud at {@code mud}, then walks to the far side.
+        walker.goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.Goal() {
+            private int walked;
+
+            {
+                setFlags(java.util.EnumSet.of(Flag.MOVE));
+            }
+
+            @Override
+            public boolean canUse() {
+                return level.getBlockState(mud).is(com.avatarbending.registry.EarthBlocks.THICK_MUD.get());
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return walked < 200;
+            }
+
+            @Override
+            public void start() {
+                walker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.23);
+            }
+
+            @Override
+            public void tick() {
+                walked++;
+                walker.getMoveControl().setWantedPosition(endX, walker.getY(), z, 1.0);
+            }
+        });
     }
 
     /**
