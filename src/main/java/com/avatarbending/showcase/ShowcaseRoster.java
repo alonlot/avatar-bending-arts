@@ -37,6 +37,8 @@ public final class ShowcaseRoster {
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
     /** A wall ahead (as wall_ahead) filmed from behind the caster's right, so the touched face is in view. */
     public static final String PROFILE_WALL_TOUCH = "wall_touch";
+    /** A plate of iron blocks three blocks ahead of the caster, for this take only (fire: the blowtorch heats it). */
+    public static final String PROFILE_IRON_TORCH = "iron_torch";
     /** Wall ahead, filmed from the caster's right side so the wall never hides the runner (jet propulsion wall run). */
     public static final String PROFILE_WALL_SIDE = "wall_side";
     /**
@@ -246,7 +248,8 @@ public final class ShowcaseRoster {
             "avatarbending:earth_gauntlet_earth_writing", new String[]{"tap_topdown", PROFILE_WRITING_TOPDOWN},
             "avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD},
             "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
-            "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE});
+            "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE},
+            "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH});
 
     private ShowcaseRoster() {}
 

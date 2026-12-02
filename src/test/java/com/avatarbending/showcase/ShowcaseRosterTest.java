@@ -92,6 +92,16 @@ class ShowcaseRosterTest {
     }
 
     @Test
+    void blowtorchHasAnExtraTakeAgainstIronThatNoOtherTakeShares() {
+        List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, "avatarbending:flame_knives_blowtorch");
+        assertEquals(2, takes.size());
+        assertEquals("modifier_tap", takes.get(0).variantDir());
+        assertEquals(ShowcaseRoster.PROFILE_DEFAULT, takes.get(0).profile());
+        assertEquals("modifier_tap_iron", takes.get(1).variantDir());
+        assertEquals(ShowcaseRoster.PROFILE_IRON_TORCH, takes.get(1).profile());
+    }
+
+    @Test
     void unknownTargetsAreEmpty() {
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "no_such_ability").isEmpty());
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "").isEmpty());
