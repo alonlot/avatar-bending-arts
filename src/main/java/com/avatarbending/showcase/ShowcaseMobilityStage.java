@@ -63,6 +63,11 @@ public final class ShowcaseMobilityStage {
                 }
             }
             case ShowcaseMotion.PROFILE_CLOSE_DUMMY -> {
+                // The run goes through open floor: the stage's own dummies are taken off the lane (recorder staging only).
+                for (Mob dummy : level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(cx - 20, y0 - 2, cz - 20, cx + 20, y0 + 6, cz + 30),
+                        m -> m.getCustomName() != null && m.getCustomName().getString().startsWith("dummy"))) {
+                    dummy.discard();
+                }
                 Mob mob = EntityType.HUSK.create(level);
                 if (mob != null) {
                     mob.moveTo(cx + 0.5, y0 + 1, cz + 2.5, 180f, 0f);

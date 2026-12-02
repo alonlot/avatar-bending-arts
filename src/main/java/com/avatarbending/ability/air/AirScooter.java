@@ -186,7 +186,7 @@ public final class AirScooter {
 
         private com.avatarbending.ability.VfxSpec look(ServerPlayer p) {
             return mode == AirScooterConstruct.Mode.WHEEL ? AirMobilityVfx.scooterWheel(p.getLookAngle())
-                    : AirMobilityVfx.scooterBall(mode == AirScooterConstruct.Mode.HOVER);
+                    : AirMobilityVfx.scooterBall(mode == AirScooterConstruct.Mode.HOVER, passenger != null);
         }
 
         /**
