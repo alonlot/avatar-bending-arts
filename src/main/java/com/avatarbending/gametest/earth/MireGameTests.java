@@ -127,6 +127,41 @@ public class MireGameTests {
         });
     }
 
+    /** Quicksand swallows fast: a husk is waist deep (a block down from the surface) within about two seconds. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 100)
+    public static void mireQuicksandSinksATargetToTheWaistInTwoSeconds(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
+        ServerPlayer caster = mireBender(h, 8.5, 5, 4.5, 0f, 22f);
+        EarthTestSupport.cast(caster, "mire", 0f);
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 8));
+        h.runAtTickTime(50, () -> {
+            double y = h.relativeVec(husk.position()).y;
+            // the surface is y = 5.0; waist deep is about a block down
+            h.assertTrue(y <= 4.1, "within two and a half seconds the husk must be waist deep, relative y " + y);
+            h.succeed();
+        });
+    }
+
+    /** The caster who soft-lands in their own patch is not held by it: they are marked free and thrown out. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 60)
+    public static void mireSoftLandingDoesNotTrapTheCaster(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
+        ServerPlayer caster = mireBender(h, 8.5, 11, 8.5, 0f, 0f);
+        caster.setOnGround(false);
+        caster.fallDistance = 10f;
+        EarthTestSupport.cast(caster, "mire", 0f);
+        h.assertTrue(QuicksandBlock.freed(caster), "the soft-landed caster is marked free of their own quicksand");
+        LivingEntity other = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(12, 5, 12));
+        h.assertFalse(QuicksandBlock.freed(other), "anyone else is still held");
+        h.runAtTickTime(com.avatarbending.core.earth.QuicksandMath.LIFT_DELAY_TICKS + 2, () -> {
+            h.assertTrue(caster.getDeltaMovement().y > 0.2,
+                    "the caster is thrown up out of the pool, motion " + caster.getDeltaMovement());
+            h.succeed();
+        });
+    }
+
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire")
     public static void mireSoftLandingForAFallingBender(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
@@ -198,6 +233,7 @@ public class MireGameTests {
         h.assertTrue(bolus.size() == 1 && bolus.get(0).carried().is(EarthBlocks.QUICKSAND.get()), "one bolus of churned slurry");
         h.runAtTickTime(40, () -> {
             h.assertTrue(husk.hasEffect(MobEffects.BLINDNESS), "the mud bolus blinds");
+            h.assertTrue(husk.getEffect(MobEffects.BLINDNESS).isAmbient(), "mud blindness is the ambient kind the screen splatter looks for");
             h.assertTrue(husk.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "and slows");
             h.assertTrue(countIn(h, EarthBlocks.QUICKSAND.get(), 4, 7) == 0, "the bolus splatters: it never becomes a block");
             h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "the bolus is gone");

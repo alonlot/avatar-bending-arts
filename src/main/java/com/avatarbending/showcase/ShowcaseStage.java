@@ -121,6 +121,7 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
+        if (take.abilityId().equals("avatarbending:mire_thick_mud")) thickMudWalker(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(player, level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
@@ -671,6 +672,58 @@ public final class ShowcaseStage {
                 set(level, p.set(x, y0 - 1, z), Blocks.DIRT.defaultBlockState());
             }
         }
+    }
+
+    /**
+     * Thick mud's "sticky and slowing" needs something to slow: the aimed dummy is replaced by a
+     * husk waiting off to the caster's left, out of the aim cone. The cast makes a 3 x 3 patch five
+     * blocks ahead of the caster (a level look); the moment thick mud appears there the husk walks
+     * across the patch to the far side at its full walking speed, so the crawl (and the strands
+     * pulling at its feet) is on camera.
+     */
+    private static void thickMudWalker(ServerLevel level, int y0) {
+        level.getEntities((Entity) null, arenaBox(y0), e -> e instanceof Mob m
+                && m.hasCustomName() && m.getCustomName().getString().equals("dummy 1")).forEach(Entity::discard);
+        Mob walker = EntityType.HUSK.create(level);
+        if (walker == null) return;
+        double z = CASTER_Z + 5 + 0.5;
+        double startX = CASTER_X - 3.5;
+        double endX = CASTER_X + 5.5;
+        walker.moveTo(startX, y0 + 1, z, -90f, 0f);
+        walker.setYHeadRot(-90f);
+        walker.setYBodyRot(-90f);
+        walker.setPersistenceRequired();
+        walker.setSilent(true);
+        walker.setCanPickUpLoot(false);
+        walker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        walker.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(0.0); // it walks where the stage sends it, not at the caster
+        for (EquipmentSlot slot : EquipmentSlot.values()) walker.setDropChance(slot, 0f);
+        walker.setCustomName(net.minecraft.network.chat.Component.literal("walker"));
+        walker.setCustomNameVisible(false);
+        level.addFreshEntity(walker);
+        BlockPos mud = new BlockPos(CASTER_X, y0, CASTER_Z + 5);
+        walkWhenMuddy(level, walker, mud, endX, z, 0);
+    }
+
+    /** Waits (up to 600 ticks) for thick mud under {@code mud}, then walks the mob toward (endX, z) for 160 ticks. */
+    private static void walkWhenMuddy(ServerLevel level, Mob walker, BlockPos mud, double endX, double z, int waited) {
+        com.avatarbending.world.earth.EarthScheduler.schedule(level, 1, () -> {
+            if (walker.isRemoved() || waited > 600) return;
+            if (!level.getBlockState(mud).is(com.avatarbending.registry.EarthBlocks.THICK_MUD.get())) {
+                walkWhenMuddy(level, walker, mud, endX, z, waited + 1);
+                return;
+            }
+            walker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.23);
+            walk(level, walker, endX, z, 0);
+        });
+    }
+
+    private static void walk(ServerLevel level, Mob walker, double endX, double z, int walked) {
+        com.avatarbending.world.earth.EarthScheduler.schedule(level, 1, () -> {
+            if (walker.isRemoved() || walked > 160) return;
+            walker.getMoveControl().setWantedPosition(endX, walker.getY(), z, 1.0);
+            walk(level, walker, endX, z, walked + 1);
+        });
     }
 
     /**
