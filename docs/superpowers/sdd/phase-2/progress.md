@@ -756,7 +756,7 @@ Two Sonnet worktree branches, merged: g3a (e7efcb70, above) and g3b (6eb19b5a): 
 one rising crystal pillar per footfall (client-drawn, no extra blocks; IceSledRules.pillarRise). The sled sheet took 3
 record rounds (one over the brief's 2) because of a stray sled board in rounds 1-2 (fixed).
 Verdicts (lane): water_whip, water_whip_ice, ice_sled_mist_step all PASS weak. Totals 47 PASS (15 weak) / 0 WEAK / 0 FAIL.
-Verification: ./gradlew test green (2672, 0 failures); runGameTestServer result below in the resume point.
+Verification: ./gradlew test green (2672, 0 failures); runGameTestServer "All 1565 required tests passed" (no flake; the first run was cut by a 10 min shell limit, rerun).
 
 ## RESUME POINT (lane-water, 2026-12-02 ~20:10 UTC, session_01RfGAow2GUfpg58zoDpXkoc, after READY)
 Nothing WIP. final-review/water.md: 47 PASS (15 weak) / 0 WEAK / 0 FAIL.
