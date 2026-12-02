@@ -1,0 +1,31 @@
+# Air Nomad garments: young airbender, monk and nun full sets on armor stands, plus a monk chest close-up.
+/time set 6000
+/gamerule sendCommandFeedback false
+/kill @e[type=armor_stand]
+/fill -6 -61 -6 12 -61 14 minecraft:grass_block
+/fill -6 -60 -6 12 -55 14 minecraft:air
+/effect give @s minecraft:night_vision 99999 0 true
+/summon armor_stand -1.5 -60 0.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],ArmorItems:[{id:"avatarbending:young_airbender_boots",Count:1b},{id:"avatarbending:young_airbender_trousers",Count:1b},{id:"avatarbending:young_airbender_shawl",Count:1b},{}]}
+/summon armor_stand 0.5 -60 0.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],ArmorItems:[{},{id:"avatarbending:monk_trousers",Count:1b},{id:"avatarbending:monk_robe",Count:1b},{}]}
+/summon armor_stand 2.5 -60 0.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],ArmorItems:[{},{id:"avatarbending:nun_trousers",Count:1b},{id:"avatarbending:nun_robe",Count:1b},{}]}
+/tp @s 0.5 -60 4.2 180 5
+hud off
+view first
+wait 80
+shot air_lineup
+/tp @s 0.5 -60 3.0 180 0
+wait 30
+shot air_monk_front
+/tp @s 0.5 -59.3 1.7 180 15
+wait 30
+shot air_monk_chest_close
+/tp @s 2.5 -59.3 1.7 180 15
+wait 30
+shot air_nun_chest_close
+/tp @s -1.5 -59.3 1.7 180 15
+wait 30
+shot air_young_chest_close
+/tp @s 5 -60 3 150 5
+wait 30
+shot air_lineup_side
+quit
