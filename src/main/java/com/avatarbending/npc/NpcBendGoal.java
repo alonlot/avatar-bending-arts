@@ -112,7 +112,10 @@ public class NpcBendGoal extends Goal {
         LivingEntity target = npc.getTarget();
         if (target == null) return;
         npc.getLookControl().setLookAt(target, 30f, 30f);
-        if (npc.nation() == NpcNation.AIR_NOMADS) airTrail(target);
+        if (npc.nation() == NpcNation.AIR_NOMADS) {
+            airTrail(target);
+            if (airImpactIn > 0 && --airImpactIn == 0 && airImpactTarget != null) NpcAirVisual.impact(npc, airImpactTarget);
+        }
 
         if (pending != null) {
             npc.getNavigation().stop();
@@ -159,17 +162,14 @@ public class NpcBendGoal extends Goal {
 
     /** Baguazhang: a faint pale swirl of air at the feet along the circle path, so the ring walk reads (NPC-only). */
     private void airTrail(LivingEntity target) {
-        if (!(npc.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
         Vec3 v = npc.getDeltaMovement();
         if (v.horizontalDistanceSqr() < 1.0E-4) return;
-        Vec3 radial = npc.position().subtract(target.position());
-        Vec3 tangent = new Vec3(-radial.z, 0, radial.x).normalize().scale(0.04);
-        for (int i = 0; i < 3; i++) {
-            double ox = (npc.getRandom().nextDouble() - 0.5) * 0.5, oz = (npc.getRandom().nextDouble() - 0.5) * 0.5;
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, npc.getX() + ox, npc.getY() + 0.08, npc.getZ() + oz,
-                    0, tangent.x, 0.01, tangent.z, 1.0);
-        }
+        if (npc.tickCount % 5 == 0) NpcAirVisual.trail(npc, npc.tickCount / 5);
     }
+
+    /** Ticks until an NPC air blast's impact burst plays on its target (0 = none pending). */
+    private int airImpactIn;
+    private LivingEntity airImpactTarget;
 
     private void beginWindup(NpcDecision.Option choice) {
         pending = choice;
@@ -193,6 +193,11 @@ public class NpcBendGoal extends Goal {
 
         CastResult result = NpcCaster.cast(npc, choice.row().abilityId(), choice.row().charge());
         if (result.fired()) {
+            if (npc.nation() == NpcNation.AIR_NOMADS && NpcAirVisual.isThrown(choice.row().abilityId())) {
+                NpcAirVisual.blast(npc, target);
+                airImpactTarget = target;
+                airImpactIn = Mth.clamp((int) (npc.distanceTo(target) / 1.2), 2, 12);
+            }
             Abilities.ANIMATIONS.clipFor(choice.row().abilityId(), AnimationPhase.RELEASE)
                     .ifPresent(clip -> NpcAnimations.send(npc, clip));
             npc.bark(NpcBarks.Situation.ATTACK, 0.25f);

@@ -18,6 +18,7 @@ public class NpcBenderRenderer extends HumanoidMobRenderer<NpcBenderEntity, NpcP
                 new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                 new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)),
                 context.getModelManager()));
+        addLayer(new DaiLiHatLayer(this, context.bakeLayer(DaiLiHatLayer.LAYER).getChild("hat")));
     }
 
     @Override

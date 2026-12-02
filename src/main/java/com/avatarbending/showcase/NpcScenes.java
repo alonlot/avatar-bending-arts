@@ -36,7 +36,7 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class NpcScenes {
     public static final String PREFIX = "scene:";
-    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "npc_teach", "energybend");
+    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "npc_teach", "energybend", "npc_clips", "npc_dai_li", "npc_heal", AvatarAwakenScene.NAME);
     /** Ticks a scene records after the take's release (the recorder's default follow is for one cast). */
     public static final int SCENE_TICKS = 180;
 
@@ -60,7 +60,13 @@ public final class NpcScenes {
     public static double[] camera(ShowcaseRoster.Take take) {
         // Others: about 6 blocks, 3/4 view from behind the NPC's right shoulder; the NPC and the target ahead both in frame.
         if (followsNpc(take)) return new double[]{4.5, 2.2, -3.0, 0.3, 1.2, 3.5, 58.0};
-        if (take.profile().equals(PREFIX + "energybend")) return new double[]{4.0, 1.95, 0.45, 0.0, 1.95, 0.45, 50.0};
+        // Teaching: about 4 blocks from the master, 3/4 front (on the student's right), master and student both in frame.
+        if (take.profile().equals(PREFIX + "npc_teach")) return new double[]{3.4, 1.8, 1.5, 0.0, 1.3, 1.5, 58.0};
+        if (take.profile().equals(PREFIX + "npc_clips")) return NpcClipScenes.camera();
+        if (take.profile().equals(PREFIX + AvatarAwakenScene.NAME)) return AvatarAwakenScene.camera();
+        if (NpcRoleScenes.NAMES.contains(take.profile().substring(Math.min(PREFIX.length(), take.profile().length()))))
+            return NpcRoleScenes.camera(take.profile().substring(PREFIX.length()));
+        if (take.profile().equals(PREFIX + "energybend")) return new double[]{3.1, 1.95, 0.45, 0.0, 2.0, 0.45, 46.0};
         return null;
     }
 
@@ -128,6 +134,7 @@ public final class NpcScenes {
                 BenderData.of(player).ifPresent(d -> d.state().restoreLearned(Set.of()));
                 BenderCapability.sync(player);
             }
+            case "npc_clips" -> NpcClipScenes.apply(player, at);
             case "avatar_state" -> {
                 BenderData.of(player).ifPresent(d -> {
                     var s = d.state();
@@ -173,12 +180,15 @@ public final class NpcScenes {
                 target.setYBodyRot(at.yaw() + 180f);
                 target.configure(NpcRank.SOLDIER, NpcRole.WARRIOR);
                 target.setPersistenceRequired();
+                clearProps(level, at, false);
                 target.goalSelector.removeAllGoals(g -> true);
                 target.targetSelector.removeAllGoals(g -> true);
                 target.setHealth(target.getMaxHealth() * 0.2f);
                 level.addFreshEntity(target);
-                ENERGY.add(new EnergyPending(player, target, level.getGameTime() + 72));
+                ENERGY.add(new EnergyPending(player, target, level.getGameTime() + 25));
             }
+            case AvatarAwakenScene.NAME -> AvatarAwakenScene.apply(player, at);
+            case "npc_dai_li", "npc_heal" -> NpcRoleScenes.apply(player, scene, at);
             case "npc_teach" -> {
                 // A Fire Nation master faces a novice student and teaches a lesson for emeralds:
                 // the real teaching flow, with its demonstration cast through the cast path.
@@ -200,6 +210,7 @@ public final class NpcScenes {
                 master.setYBodyRot(at.yaw() + 180f);
                 master.configure(NpcRank.MASTER, NpcRole.WARRIOR);
                 master.setPersistenceRequired();
+                clearProps(level, at, false);
                 master.goalSelector.removeAllGoals(g -> true);
                 level.addFreshEntity(master);
                 // The dummies would draw the master's attention: clear them for this scene.

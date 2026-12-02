@@ -100,13 +100,13 @@ public final class NpcTeaching {
     /** A real cast through the cast path, aimed to the side of the student. Skipped when it cannot fire. */
     public static void demonstrate(NpcBenderEntity npc, Ability lesson) {
         if (!npc.state().cooldowns().isReady(lesson.id())) return;
-        // Turn a quarter away from the student and cast low over the yard: visible, never at anyone.
+        // Turn about 55 degrees to the student's side and cast slightly up into open air: visible, never at anyone, never into a wall.
         float pitch = npc.getXRot();
         float yaw = npc.getYRot();
-        npc.setYRot(yaw + 90f);
-        npc.setYHeadRot(yaw + 90f);
-        npc.setYBodyRot(yaw + 90f);
-        npc.setXRot(-15f);
+        npc.setYRot(yaw - 55f);
+        npc.setYHeadRot(yaw - 55f);
+        npc.setYBodyRot(yaw - 55f);
+        npc.setXRot(-12f);
         NpcCaster.cast(npc, lesson.id(), 0.5f);
         npc.setXRot(pitch);
     }
