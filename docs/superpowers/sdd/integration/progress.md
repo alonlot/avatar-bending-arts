@@ -333,3 +333,6 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   5. Sound audit: every ability/variant has its cue (manifests), then the final full run and the owner's approval
      before anything goes to master.
 - Owner works in Israel time (UTC+2); owner allows going a little over 80% (ceiling ~81%).
+- 04:43 UTC Owner: usage 80% at the week stop. Ruling: BUILD Lavabending (spec: docs/superpowers/specs/
+  2026-09-17-earth-kingdom-design.md row 14 + the "lava and the world" deviation + third-gate teaching by a lavabending
+  NPC in the Earth Rumble circuit). Added as item 0 of the resume plan (own fresh earth session, parallel to the rest).
