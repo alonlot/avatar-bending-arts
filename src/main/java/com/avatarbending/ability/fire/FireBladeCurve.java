@@ -35,9 +35,8 @@ public final class FireBladeCurve {
 
     /** How far the disc flies, blocks (the plan's long-range number). */
     public static final double DISC_RANGE = 24.0;
-    /** Blocks per tick (1.0 = 20 blocks/s: a travelling disc whose spin stays readable for the whole
-     *  flight, crosses the range in 1.2 s). */
-    public static final double DISC_SPEED = 1.0;
+    /** Blocks per tick (1.5 = 30 blocks/s: visibly a travelling disc, crosses the range in 0.8 s). */
+    public static final double DISC_SPEED = 1.5;
     /** Added to every side of a target's box when testing a hit (the plan's 0.9 sweep, slimmed). */
     public static final float DISC_HIT_RADIUS = 0.8f;
     public static final float DISC_DAMAGE = 8.0f;
