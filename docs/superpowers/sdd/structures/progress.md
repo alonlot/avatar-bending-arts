@@ -65,7 +65,29 @@ Branch `lane-structures` (from origin/dev cfdc953f). Source of the work: FAIL ro
   blocky, and the ledge spires are hard to see from the floor. The rock past the skin (the maze mass) is still grey speckle,
   as are the mazes (straight square grid) and the murals (abstract): final-review items 2 and 3 are still open.
 
-## Resume point (2026-12-02, after the badgermole den READY)
+## Group 4: water and air WEAK rows (2026-12-02)
+Scripts: southern_village.py, foggy_swamp_village.py, banyan_grove_tree.py, agna_qela.py, agna_qela_palace.py,
+generate_summit_temple.py, generate_hanging_temple.py. Each built by a sub-agent with a pin check (every avatarbending:*
+block, chest LootTable, block entity and entity against the old .nbt: 0 diffs except the notes below) and the scripts'
+own asserts (walk checks, water containment, invisible-from-above). Verdicts and still-weak spots are in the rows of
+final-review/world.md. Evidence: docs/superpowers/evidence/world/<place>_r<n>_*.jpg.
+- Agna Qel'a: 1 round, PASS (north face still sheer). Canal widening moved the procedural houses: house chests capped at
+  4 with a fallback, the 5 novice chests total holds.
+- Southern raided: 2 rounds, still WEAK (the two brown tents read as domes). Southern rebuilt: 2 rounds, PASS.
+  The script regenerates docs/superpowers/sdd/water-world/npc_points.json (lookout warriors follow the tower heights,
+  the elder and child sit in the smaller elder tent). One decorative banner and 2 carved_ice_wave facade blocks are gone.
+- Foggy Swamp village and banyan tree: 2 rounds each, PASS. The banyan template now holds shallow water pools.
+- Summit: 2 rounds, PASS. Template height 129 to 146.
+- Hanging: rounds 4 and 5, PASS. The script no longer imports the summit script (local copies of avatar_statue,
+  insignia_mosaic, MASONRY, ROBES, AIR from 807051d5); a summit change had broken its sanctuary walk check.
+
+## Resume point (2026-12-02, after Group 4 READY)
+- READY 4: water and air WEAK rows, after merging origin/dev cc5cfa71. `./gradlew test` green, `runGameTestServer` green (All 1568 required tests passed), no flakes.
+- Next tasks (open findings): the raided village's brown tents (make straight hide cones, the elder tent's chest bay);
+  Agna Qel'a's north face; the hanging temple's shelf vault ceiling and waterfall; the badgermole mazes and murals.
+- No WIP branches.
+
+## Old resume point (2026-12-02, after the badgermole den READY)
 - READY 3: the badgermole den chamber, commit 87ff2b6. `./gradlew test` was green (2579 passed) and `runGameTestServer`
   was green (All 1534 required tests passed), with no flakes.
 - Next tasks: the badgermole mazes (bend the corridors and round the corners; keep the maze grid and the 3-wide corridors,

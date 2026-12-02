@@ -39,6 +39,8 @@ public final class AirBlades {
     /** CONSTANT: the blade's half width: a thin edge; the staff crescent cuts a three-wide row. */
     static final float BLADE_HALF_WIDTH = 0.35f;
     static final float STAFF_HALF_WIDTH = 1.2f;
+    /** CONSTANT: blocks per tick; slow enough that the crescent is seen crossing the stage. */
+    static final double BLADE_SPEED = 1.4;
     /** CONSTANT: base range; the staff crescent reaches this much further (its narrow profile). */
     static final float RANGE = 16f;
     static final float STAFF_RANGE_BONUS = 1.25f;
@@ -69,7 +71,7 @@ public final class AirBlades {
         float p = clamp(charge);
         int rows = cutsThrough(p);
         return AirProjectileConstruct.Params.builder(dir)
-                .speed(2.2).range(RANGE * rangeMul * (staffForm ? STAFF_RANGE_BONUS : 1f)).hitRadius(0.2f)
+                .speed(BLADE_SPEED).range(RANGE * rangeMul * (staffForm ? STAFF_RANGE_BONUS : 1f)).hitRadius(0.2f)
                 .size(staffForm ? STAFF_HALF_WIDTH : BLADE_HALF_WIDTH, 0.1f)
                 .damage((DAMAGE + HELD_DAMAGE * p) * damageMul * (staffForm ? STAFF_DAMAGE_BONUS : 1f))
                 .knockback(0.3f, 0.05f).pierce(staffForm)

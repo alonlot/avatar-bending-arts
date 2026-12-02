@@ -34,5 +34,5 @@ Evidence: `docs/superpowers/evidence/world/<place>_r<N>_*.jpg`.
   roofs; Sun Warrior dragons on a taller panel + plaza terraces; the badgermole mazes (bent corridors, JUnit-safe);
   the north Oma-and-Shu mural (one figure per wall, or a taller hall).
 - Render tip: export assets to a private dir per agent if two agents render at once.
-- Gates at eaf72dc1: `./gradlew test` green (2677 passed), `runGameTestServer` green (All 1566 required tests passed), no flakes.
-- No WIP branches.
+- Gates at 5756e854 (before this docs commit): `./gradlew test` green (2709 passed), `runGameTestServer` green (All 1568 required tests passed), no flakes.
+- No WIP branches. READY sent for Omashu + raided Southern village; session stopped.

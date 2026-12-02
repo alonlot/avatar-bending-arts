@@ -53,7 +53,7 @@ public final class AirBall {
     public static final double HOVER_LIFT = 1.2;
     public static final int HOVER_RISE_TICKS = 20;
     /** CONSTANT: half size of a sphere that wraps a load: big enough to hold a chicken-sized body. */
-    static final float CARRY_SIZE = 0.55f;
+    public static final float CARRY_SIZE = 0.6f;
     /** CONSTANT: block edits per cast (R-WORLD caps). */
     static final int EDIT_BUDGET = 4;
     /** CONSTANT: a launched pie cannot be picked up for this long (it is meant to fly). */

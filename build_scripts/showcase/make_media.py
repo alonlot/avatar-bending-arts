@@ -177,14 +177,20 @@ def draw_cell(sheet, draw, take_dir, meta, i, events, x, y, w, h, variant_txt, c
 
 def header_lines(meta):
     ev = meta.get("events", {})
-    l1 = "%s   %s   hold %s (%d ticks)" % (meta["ability"], meta["variant"].upper(), meta["hold"],
-                                          meta["hold_ticks"])
+    profile = meta.get("stage_profile") or ""
+    if profile.startswith("scene:"):  # an NPC scene is not an ability take: name the scene, not its carrier ability
+        l1 = "scene %s   (%d ticks)" % (profile[len("scene:"):], meta["game_ticks"])
+    else:
+        l1 = "%s   %s   hold %s (%d ticks)" % (meta["ability"], meta["variant"].upper(), meta["hold"],
+                                              meta["hold_ticks"])
     l2 = ("%d frames, %d game ticks, %.0f fps playback (%s)   windup t%s  release t%s  impact %s"
           % (meta["frame_count"], meta["game_ticks"], meta["fps"],
              "lockstep %d frames/tick" % meta["frames_per_tick"] if meta["lockstep"] else "wall clock",
              ev.get("windup_tick", "-"), ev.get("release_tick", "-"),
              ("t%s" % ev["impact_tick"]) if "impact_tick" in ev else "none seen"))
     bar = meta.get("action_bar") or []
+    if profile.startswith("scene:"):  # the carrier ability's "not learned" line is the recorder's, not the scene's
+        bar = [b for b in bar if "not learned" not in b]
     l3 = ("action bar: " + " | ".join(bar)) if bar else ""
     return [l1, l2, l3] if l3 else [l1, l2]
 

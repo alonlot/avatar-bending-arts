@@ -157,9 +157,16 @@ public final class Tornado {
     /** Removes the tornadoes other airbenders have standing within {@code r} of {@code p} (they become part of the merged one). */
     static int absorbAlliedVortices(ServerPlayer p, double r) {
         int absorbed = 0;
+        // the merged tornado the caster has just peeled off (the newest of its travelling funnels): the allies' funnels flow into it
+        AirVortexConstruct merged = null;
         for (AirVortexConstruct v : p.serverLevel().getEntitiesOfClass(AirVortexConstruct.class, p.getBoundingBox().inflate(r),
-                v -> v.isAlive() && v.ownerId() != null && !v.ownerId().equals(p.getUUID()))) {
-            v.discard();
+                v -> v.isAlive() && v.mode() == AirVortexConstruct.Mode.TRAVELLING && p.getUUID().equals(v.ownerId()))) {
+            if (merged == null || v.tickCount < merged.tickCount) merged = v;
+        }
+        for (AirVortexConstruct v : p.serverLevel().getEntitiesOfClass(AirVortexConstruct.class, p.getBoundingBox().inflate(r),
+                v -> v.isAlive() && !v.isDrifting() && v.ownerId() != null && !v.ownerId().equals(p.getUUID()))) {
+            if (merged != null) v.driftInto(merged);
+            else v.discard();
             absorbed++;
         }
         return absorbed;

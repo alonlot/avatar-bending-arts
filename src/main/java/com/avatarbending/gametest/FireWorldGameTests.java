@@ -681,12 +681,12 @@ public class FireWorldGameTests {
     // these load the template through the server's own StructureTemplateManager (the exact
     // lookup the jigsaw single_pool_element makes for "location": "avatarbending:caldera_town")
     // and check the worldgen registries the datapack JSONs feed. The template is scanned through
-    // its public API (filterBlocks / save) rather than placed: at 41x17x41 it would spill across
+    // its public API (filterBlocks / save) rather than placed: at 65x44x65 it would spill across
     // neighbouring GameTest plots of the shared 16x6x12 "empty" template.
     // ------------------------------------------------------------------
     private static final ResourceLocation CALDERA_TOWN = new ResourceLocation(AvatarBending.MODID, "caldera_town");
     /** Written by build_scripts/generate_caldera_town.py; re-run it and update this if the town changes. */
-    private static final Vec3i CALDERA_TOWN_SIZE = new Vec3i(41, 17, 41);
+    private static final Vec3i CALDERA_TOWN_SIZE = new Vec3i(65, 44, 65);
     private static final String CALDERA_NOVICE_LOOT = "avatarbending:chests/caldera_town_novice";
 
     private static StructureTemplate calderaTown(GameTestHelper helper) {
@@ -842,13 +842,13 @@ public class FireWorldGameTests {
     }
 
     // ------------------------------------------------------------------
-    // Task 7: Sun Warrior Ruins (Fire spec section 3). Like Caldera Town, the 96x27x61 template
+    // Task 7: Sun Warrior Ruins (Fire spec section 3). Like Caldera Town, the 96x29x61 template
     // is scanned through its public API (filterBlocks / save) instead of being placed: it would
     // spill across the neighbouring plots of the shared 16x6x12 "empty" template.
     // ------------------------------------------------------------------
     private static final ResourceLocation SUN_WARRIOR_RUINS = new ResourceLocation(AvatarBending.MODID, "sun_warrior_ruins");
     /** Written by build_scripts/generate_sun_warrior_ruins.py; re-run it and update this if the ruins change. */
-    private static final Vec3i SUN_WARRIOR_RUINS_SIZE = new Vec3i(96, 27, 61);
+    private static final Vec3i SUN_WARRIOR_RUINS_SIZE = new Vec3i(96, 29, 61);
     /** Template-local y of the courtyard's paving layer (GROUND_Y in the generator). */
     private static final int RUINS_GROUND_Y = 8;
     private static final String ETERNAL_FLAME_LOOT = "avatarbending:chests/eternal_flame_chamber";

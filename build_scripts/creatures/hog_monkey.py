@@ -22,56 +22,67 @@ from anim_util import kf, loop_channel, sin, const  # noqa: E402
 M = Model("hog_monkey", "HogMonkey", (128, 64))
 
 # ---------------------------------------------------------------- geometry (units, +y down)
+# The torso is pitched up (BODY_PITCH) so the beast stands like a knuckle-walking ape: the head
+# rides the front of the raised chest, the long arms reach the ground in front, the short hind
+# legs fold under the rump. Children are counter-rotated (REST_*) to hang right in world space.
+BODY_PITCH = -52
 M.bone("base", None, pivot=(0, 24, 0))
-M.bone("body", "base", pivot=(0, -11, 0))
+M.bone("body", "base", pivot=(0, -14, 0), rot=(BODY_PITCH, 0, 0))
 M.box("body", (-4, -5, -6.5), (8, 9, 13), tag="fur")                 # barrel
 M.box("body", (-4.5, -4, 1), (9, 8, 6), tag="fur")                   # round rump
-M.box("body", (-3, 3.5, -5.5), (6, 1, 10), tag="belly")              # belly
+M.box("body", (-5, -7, -6), (10, 3, 7), tag="fur")                   # hunched shoulder hump
+M.box("body", (-3.5, 3.5, -6), (7, 1.5, 11), tag="belly")            # pink belly
 
-M.bone("head", "body", pivot=(0, -3, -6))
-M.box("head", (-5, -8, -7), (10, 9, 9), tag="fur")                   # big round skull
+M.bone("head", "body", pivot=(0, -4, -6.5), rot=(50, 0, 0))
+M.box("head", (-5, -8, -7), (10, 9, 9), tag="fur")                   # round skull
 M.box("head", (-5.5, -6.5, -6.5), (11, 6, 8), tag="fur")             # cheeks
 M.box("head", (-4, -5.5, -8), (8, 6, 1), tag="face")                 # flat pink face plate
-M.box("head", (-3.5, -4.0, -10.2), (7, 4, 2.2), tag="snout")         # wide pig snout
-M.box("head", (-3, -1.5, -8.6), (6, 2, 1.4), tag="chin")             # chin
+M.box("head", (-4.2, -4.0, -11.2), (8.4, 4, 3.2), tag="snout")       # wide pig snout
+M.box("head", (-3, -1.0, -8.6), (6, 2, 1.4), tag="chin")             # chin
 for sx in (1, -1):
-    M.box("head", (1.4 if sx > 0 else -4.4, -5.6, -8.5), (3, 2.6, 0.7), tag="eye")
+    M.box("head", (1.5 if sx > 0 else -3.5, -5.9, -8.5), (2, 2, 0.7), tag="eye")   # small eyes
 for side, sx in (("left", 1), ("right", -1)):
     n = f"ear_{side}"
-    # pig ears: big flaps rising from the crown, flopping out and forward
-    M.bone(n, "head", pivot=(sx * 3.6, -7.2, -3), rot=(-14, sx * -14, sx * 58))
-    M.box(n, (-3.5, -7.0, -0.6), (7, 7, 1), tag="ear")
+    # small round monkey ears on the sides of the skull
+    M.bone(n, "head", pivot=(sx * 5.0, -4.4, -2.8), rot=(0, 0, sx * -10))
+    M.box(n, (-0.5, -2.2, -2.2), (1, 4.4, 4.4), tag="ear")
 
+ARM_REST, LEG_REST, SHIN_REST = 38, 12, 58
 for side, sx in (("left", 1), ("right", -1)):
     n = f"arm_{side}"
-    M.bone(n, "body", pivot=(sx * 5.0, -1.5, -4.0))
-    M.box(n, (-1.5, -1, -1.5), (3, 9, 3), tag="arm")
-    M.box(n, (-2, 8, -3), (4, 2, 5), tag="hand")
+    M.bone(n, "body", pivot=(sx * 5.4, -1.0, -3.6), rot=(ARM_REST, 0, sx * -4))
+    M.box(n, (-1.75, -1.5, -1.75), (3.5, 9, 3.5), tag="arm")           # long upper arm
+    M.box(n, (-1.5, 7.5, -1.5), (3, 8, 3), tag="arm")                  # forearm
+    M.box(n, (-2.2, 15, -3.4), (4.4, 3.2, 5.6), tag="hand")            # pink knuckle hand
     n = f"leg_{side}"
-    M.bone(n, "body", pivot=(sx * 3.9, 0, 4.2))
-    M.box(n, (-2.5, -1.5, -3), (5, 6, 6), tag="fur")                 # thigh
-    M.box(n, (-1.5, 4.5, -1.5), (3, 4.5, 3), tag="leg")              # shin
-    M.box(n, (-2, 9, -3.5), (4, 2, 5.5), tag="foot")
+    M.bone(n, "body", pivot=(sx * 4.2, 0.5, 4.2), rot=(LEG_REST, 0, 0))
+    M.box(n, (-2.5, -2, -2.5), (5, 7, 5), tag="fur")                   # thigh
+    s = f"shin_{side}"
+    M.bone(s, n, pivot=(0, 4.2, 0), rot=(SHIN_REST, 0, 0))
+    M.box(s, (-1.5, -0.5, -1.5), (3, 4.5, 3), tag="leg")               # short shin
+    M.box(s, (-2, 3.2, -3.6), (4, 2, 5.6), tag="foot")                 # pink foot
 
-# curly tail: back and up into a tight curl (positive x rotation lifts +z)
+# curly corkscrew tail: back, then a tight loop up and over (positive x rotation lifts +z)
 TAIL = [  # bone, parent, pivot, rot
-    ("tail_1", "body", (0, -2.5, 6.5), (-16, 0, 0)),
-    ("tail_2", "tail_1", (0, 0, 3.2), (50, 0, 0)),
-    ("tail_3", "tail_2", (0, 0, 3.2), (62, 0, 0)),
-    ("tail_4", "tail_3", (0, 0, 3.2), (66, 0, 0)),
-    ("tail_5", "tail_4", (0, 0, 3.2), (66, 0, 0)),
+    ("tail_1", "body", (0, -2.0, 6.5), (36, 0, 0)),
+    ("tail_2", "tail_1", (0, 0, 3.8), (46, 8, 0)),
+    ("tail_3", "tail_2", (0, 0, 3.8), (58, 8, 0)),
+    ("tail_4", "tail_3", (0, 0, 3.8), (62, 8, 0)),
+    ("tail_5", "tail_4", (0, 0, 3.8), (62, 8, 0)),
+    ("tail_6", "tail_5", (0, 0, 3.8), (60, 8, 0)),
 ]
 for name, parent, pivot, rot in TAIL:
     M.bone(name, parent, pivot=pivot, rot=rot)
-    M.box(name, (-1.2, -1.2, 0), (2.4, 2.4, 3.4), tag="tail")
+    M.box(name, (-1.6, -1.6, 0), (3.2, 3.2, 4.2), tag="tail")
 
 # ---------------------------------------------------------------- texture
 SKIN = hexc("e2b896")        # pinkish tan
 SKIN_LIGHT = hexc("eccaaa")
 PINK = hexc("ebaaa4")        # face and hands
 PINK_DEEP = hexc("d98d8c")
-FUR_DARK = hexc("6a4430")
-FUR_MID = hexc("8a5d40")
+FUR_DARK = hexc("4e3122")
+FUR_MID = hexc("7d5238")
+FUR_LIGHT = hexc("a67a54")
 NOSTRIL = hexc("5a2f33")
 EYE = hexc("2a1a14")
 
@@ -93,14 +104,14 @@ def patch(p, bias=0.0):
 
 
 def skin(p, n, bias=0.0):
+    """Brown fur: mid brown with darker blotches and a lighter tan on undersides."""
     fine = smooth_noise3((p[0] * 1.2, p[1] * 0.4, p[2] * 1.2), 1.4, seed=7)
-    c = shade(SKIN, 0.95 + 0.07 * fine)
+    c = mix(FUR_MID, FUR_LIGHT, 0.35 * fine + max(0.0, -bias) * 0.6)
     if n[1] > 0.5:
-        c = mix(c, SKIN_LIGHT, 0.5)
+        c = mix(c, FUR_LIGHT, 0.5)
     k = patch(p, bias)
     if k > 0:
-        d = mix(FUR_MID, FUR_DARK, 0.5 + 0.5 * fine)
-        c = mix(c, d, k)
+        c = mix(c, mix(FUR_MID, FUR_DARK, 0.5 + 0.5 * fine), k * 0.8)
     return c
 
 
@@ -137,12 +148,12 @@ def painter(p, n, box, face, s, t):
         if face != "north":
             return PINK_DEEP + (255,)
         lx, ly = (s - 0.5) * w, (t - 0.5) * h
-        if (lx / 1.5) ** 2 + (ly / 1.3) ** 2 > 1.0:
+        if (lx / 1.0) ** 2 + (ly / 1.0) ** 2 > 1.0:
             return PINK_DEEP + (255,)
         c = hexc("fbf3ea")
-        if (lx / 0.95) ** 2 + (ly / 1.15) ** 2 <= 1.0:
+        if (lx / 0.7) ** 2 + (ly / 0.85) ** 2 <= 1.0:
             c = EYE
-            if math.hypot(lx + 0.35, ly + 0.45) < 0.4:
+            if math.hypot(lx + 0.25, ly + 0.3) < 0.25:
                 c = hexc("ffffff")
         return c + (255,)
     if tag == "snout":
@@ -163,23 +174,13 @@ def painter(p, n, box, face, s, t):
     if tag == "chin":
         return mix(PINK, SKIN_LIGHT, 0.3) + (255,)
     if tag == "ear":
-        lp = local(box, p)
-        # a rounded flap, slightly pointed at the tip, cut from the 6x6 box
-        u = lp[0] / 3.5
-        v = -(lp[1] + 3.5) / 3.5    # +1 at the tip, -1 at the root
-        if u * u * 0.9 + max(0.0, v) ** 2 * 1.0 > 1.02 and v > 0:
-            return (0, 0, 0, 0)
-        if abs(u) > 1.0:
-            return (0, 0, 0, 0)
-        if v > 0.75 and abs(u) > (1.0 - v) * 3.0 + 0.15:
-            return (0, 0, 0, 0)
-        if face in ("north", "south"):
-            edge = min(1.0 - abs(u), 1.0 - abs(v))
-            c = mix(PINK_DEEP, hexc("f1b5b0"), min(1.0, edge * 3.0))
-            if face == "south":
-                c = mix(c, skin(p, n, 0.3), 0.35)
-            return c + (255,)
-        return shade(PINK, 0.85) + (255,)
+        # small round ear: pink inner disc ringed with fur on the two broad faces
+        if face in ("west", "east"):
+            lx, ly = (s - 0.5) * 2, (t - 0.5) * 2
+            r = math.hypot(lx, ly)
+            if r < 0.62:
+                return mix(PINK, PINK_DEEP, 0.5) + (255,)
+        return skin(p, n, 0.0) + (255,)
     if tag == "arm":
         return skin(p, n, 0.1) + (255,)
     if tag in ("hand", "foot"):
@@ -188,10 +189,8 @@ def painter(p, n, box, face, s, t):
             c = PINK_DEEP
         return c + (255,)
     if tag == "tail":
-        lp = local(box, p)
-        c = mix(PINK, SKIN, 0.4 + 0.4 * (1 - box.bone.name.endswith("5")))
-        if n[1] < -0.5 or n[1] > 0.5:
-            c = shade(c, 0.97)
+        k = int(box.bone.name[-1])
+        c = PINK if k % 2 else mix(PINK, PINK_DEEP, 0.55)   # banded corkscrew
         return c + (255,)
     return (255, 0, 255, 255)
 
@@ -199,41 +198,61 @@ def painter(p, n, box, face, s, t):
 # ---------------------------------------------------------------- animations
 SIDES = (("left", 1), ("right", -1))
 
-# idle: breathing, a sniffing snout (head bob), floppy ear twitches, a lazy tail wobble
-M.anim("idle", 4.0, True, {
-    "body": {"scale": loop_channel(4.0, 8, lambda ph: (1 + 0.015 * sin(ph, 0, 2), 1 + 0.025 * sin(ph, 0, 2), 1))},
-    "head": {"rotation": [kf(0, (0, 0, 0)), kf(0.9, (4, 0, 0)), kf(1.1, (-6, 0, 0)), kf(1.3, (4, 0, 0)),
-                          kf(1.5, (-6, 0, 0)), kf(1.8, (0, 0, 0)), kf(2.6, (2, 14, 6)), kf(3.4, (2, 14, 6)),
-                          kf(3.8, (0, 0, 0)), kf(4.0, (0, 0, 0))]},
-    "ear_left": {"rotation": [kf(0, (0, 0, 0)), kf(0.8, (0, 0, 0)), kf(0.9, (-8, 0, -16)), kf(1.0, (0, 0, 0)),
+
+def tail_wobble(length, amp=1.0):
+    return {
+        "tail_2": {"rotation": loop_channel(length, 8, lambda ph: (6 * amp * sin(ph), 0, 5 * amp * sin(ph, 0.25)))},
+        "tail_4": {"rotation": loop_channel(length, 8, lambda ph: (-9 * amp * sin(ph, 0.1), 0, 0))},
+    }
+
+
+# idle: sits upright on its haunches, arms resting forward, looks around, sniffs, scratches an ear
+SIT = -24  # extra pitch of the torso while sitting
+idle = {
+    "base": {"position": const(4.0, (0, 3.0, 2.0))},
+    "body": {"rotation": loop_channel(4.0, 8, lambda ph: (SIT + 1.2 * sin(ph, 0, 2), 0, 0))},
+    "head": {"rotation": [kf(0, (SIT * -1 - 4, 0, 0)), kf(0.7, (SIT * -1 - 4, 24, 4)), kf(1.5, (SIT * -1 - 4, 24, 4)),
+                          kf(1.7, (SIT * -1 + 2, 22, 4)), kf(1.85, (SIT * -1 - 8, 22, 4)),
+                          kf(2.0, (SIT * -1 + 2, 22, 4)), kf(2.15, (SIT * -1 - 8, 22, 4)),
+                          kf(2.5, (SIT * -1 - 4, -22, -4)), kf(3.4, (SIT * -1 - 4, -22, -4)),
+                          kf(3.8, (SIT * -1 - 4, 0, 0)), kf(4.0, (SIT * -1 - 4, 0, 0))]},
+    "ear_left": {"rotation": [kf(0, (0, 0, 0)), kf(0.8, (0, 0, 0)), kf(0.9, (0, 28, 0)), kf(1.0, (0, 0, 0)),
                               kf(4.0, (0, 0, 0))]},
-    "ear_right": {"rotation": [kf(0, (0, 0, 0)), kf(2.8, (0, 0, 0)), kf(2.9, (-8, 0, 16)), kf(3.0, (0, 0, 0)),
+    "ear_right": {"rotation": [kf(0, (0, 0, 0)), kf(2.8, (0, 0, 0)), kf(2.9, (0, -28, 0)), kf(3.0, (0, 0, 0)),
                                kf(4.0, (0, 0, 0))]},
-    "tail_2": {"rotation": loop_channel(4.0, 8, lambda ph: (6 * sin(ph), 0, 5 * sin(ph, 0.25)))},
-    "tail_4": {"rotation": loop_channel(4.0, 8, lambda ph: (-9 * sin(ph, 0.1), 0, 0))},
-    "arm_left": {"rotation": loop_channel(4.0, 8, lambda ph: (3 * sin(ph, 0, 2), 0, 0))},
-    "arm_right": {"rotation": loop_channel(4.0, 8, lambda ph: (-3 * sin(ph, 0, 2), 0, 0))},
-})
+    "arm_left": {"rotation": loop_channel(4.0, 8, lambda ph: (SIT * -1 - 6 + 2 * sin(ph, 0, 2), 0, 0))},
+    # the right hand comes up to scratch the cheek around t = 2.7
+    "arm_right": {"rotation": [kf(0, (SIT * -1 - 6, 0, 0)), kf(2.2, (SIT * -1 - 6, 0, 0)), kf(2.6, (-95, 0, 10)),
+                               kf(2.8, (-105, 0, 10)), kf(3.0, (-95, 0, 10)), kf(3.4, (SIT * -1 - 6, 0, 0)),
+                               kf(4.0, (SIT * -1 - 6, 0, 0))]},
+    "tail_1": {"rotation": const(4.0, (8, 0, 0))},
+}
+for side, sx in SIDES:
+    idle[f"leg_{side}"] = {"rotation": const(4.0, (6, 0, 0))}
+idle.update(tail_wobble(4.0))
+M.anim("idle", 4.0, True, idle)
 
 
 def walk_channels(length, swing, bounce, ear):
+    """Knuckle-walk: the long arms plant and push in turn, the hind legs hop in a bunch."""
     ch = {
         "base": {"position": loop_channel(length, 8, lambda ph: (0, -bounce * abs(sin(ph, 0, 2)), 0))},
-        "body": {"rotation": loop_channel(length, 8, lambda ph: (2.0 * sin(ph, 0.25, 2), 0, 3 * sin(ph)))},
-        "head": {"rotation": loop_channel(length, 8, lambda ph: (-3 * sin(ph, 0.25, 2), -4 * sin(ph), 0))},
-        "ear_left": {"rotation": loop_channel(length, 8, lambda ph: (ear * sin(ph, 0.2, 2), 0, 0))},
-        "ear_right": {"rotation": loop_channel(length, 8, lambda ph: (ear * sin(ph, 0.2, 2), 0, 0))},
+        "body": {"rotation": loop_channel(length, 8, lambda ph: (4.0 * sin(ph, 0.25, 2) + 4, 0, 4 * sin(ph)))},
+        "head": {"rotation": loop_channel(length, 8, lambda ph: (-4 * sin(ph, 0.25, 2) - 4, -5 * sin(ph), 0))},
+        "ear_left": {"rotation": loop_channel(length, 8, lambda ph: (0, ear * sin(ph, 0.2, 2), 0))},
+        "ear_right": {"rotation": loop_channel(length, 8, lambda ph: (0, -ear * sin(ph, 0.2, 2), 0))},
         "tail_1": {"rotation": loop_channel(length, 8, lambda ph: (0, 6 * sin(ph, 0.1), 0))},
         "tail_3": {"rotation": loop_channel(length, 8, lambda ph: (7 * sin(ph, 0.1, 2), 0, 0))},
     }
     for side, sx in SIDES:
         off = 0.0 if sx > 0 else 0.5
-        ch[f"arm_{side}"] = {"rotation": loop_channel(length, 8, lambda ph, o=off: (swing * sin(ph, o), 0, 0))}
-        ch[f"leg_{side}"] = {"rotation": loop_channel(length, 8, lambda ph, o=off: (-swing * sin(ph, o), 0, 0))}
+        ch[f"arm_{side}"] = {"rotation": loop_channel(length, 8, lambda ph, o=off: (-4 + swing * sin(ph, o), 0, 0))}
+        ch[f"leg_{side}"] = {"rotation": loop_channel(length, 8, lambda ph, o=off: (-swing * 0.45 * sin(ph, o + 0.1), 0, 0))}
+        ch[f"shin_{side}"] = {"rotation": loop_channel(length, 8, lambda ph, o=off: (swing * 0.35 * (1 + sin(ph, o + 0.35)), 0, 0))}
     return ch
 
 
-M.anim("walk", 0.8, True, walk_channels(0.8, 38, 0.6, 6))
+M.anim("walk", 0.8, True, walk_channels(0.8, 34, 0.8, 18))
 
 # leap: crouch, spring with arms reaching and legs trailing, land and settle (one-shot)
 leap = {
@@ -244,29 +263,32 @@ leap = {
     "head": {"rotation": [kf(0, (0, 0, 0)), kf(0.14, (-12, 0, 0)), kf(0.3, (16, 0, 0)), kf(0.64, (-6, 0, 0)),
                           kf(0.8, (0, 0, 0))]},
     "tail_2": {"rotation": [kf(0, (0, 0, 0)), kf(0.3, (-18, 0, 0)), kf(0.8, (0, 0, 0))]},
-    "ear_left": {"rotation": [kf(0, (0, 0, 0)), kf(0.3, (18, 0, 10)), kf(0.8, (0, 0, 0))]},
-    "ear_right": {"rotation": [kf(0, (0, 0, 0)), kf(0.3, (18, 0, -10)), kf(0.8, (0, 0, 0))]},
+    "ear_left": {"rotation": [kf(0, (0, 0, 0)), kf(0.3, (0, 25, 0)), kf(0.8, (0, 0, 0))]},
+    "ear_right": {"rotation": [kf(0, (0, 0, 0)), kf(0.3, (0, -25, 0)), kf(0.8, (0, 0, 0))]},
 }
 for side, sx in SIDES:
     leap[f"arm_{side}"] = {"rotation": [kf(0, (0, 0, 0)), kf(0.14, (24, 0, 0)), kf(0.3, (-120, 0, sx * -8)),
                                         kf(0.5, (-70, 0, 0)), kf(0.64, (-20, 0, 0)), kf(0.8, (0, 0, 0))]}
-    leap[f"leg_{side}"] = {"rotation": [kf(0, (0, 0, 0)), kf(0.14, (-32, 0, 0)), kf(0.3, (46, 0, 0)),
-                                        kf(0.5, (20, 0, 0)), kf(0.64, (-26, 0, 0)), kf(0.8, (0, 0, 0))]}
+    leap[f"leg_{side}"] = {"rotation": [kf(0, (0, 0, 0)), kf(0.14, (-20, 0, 0)), kf(0.3, (50, 0, 0)),
+                                        kf(0.5, (20, 0, 0)), kf(0.64, (-16, 0, 0)), kf(0.8, (0, 0, 0))]}
+    leap[f"shin_{side}"] = {"rotation": [kf(0, (0, 0, 0)), kf(0.14, (30, 0, 0)), kf(0.3, (-40, 0, 0)),
+                                         kf(0.5, (0, 0, 0)), kf(0.64, (20, 0, 0)), kf(0.8, (0, 0, 0))]}
 M.anim("leap", 0.8, False, leap)
 
 # panic: a frantic scamper, ears pinned back, mouth-first low run
-M.anim("panic", 0.5, True, walk_channels(0.5, 52, 1.2, -14))
+M.anim("panic", 0.5, True, walk_channels(0.5, 46, 1.4, -24))
 
 # climb: upright against the wall, arms and legs reaching in turn
 climb = {
-    "body": {"rotation": const(0.9, (-78, 0, 0)), "position": const(0.9, (0, -2, 5))},
-    "head": {"rotation": loop_channel(0.9, 6, lambda ph: (60 + 3 * sin(ph, 0, 2), 6 * sin(ph), 0))},
-    "tail_1": {"rotation": const(0.9, (30, 0, 0))},
+    "body": {"rotation": const(0.9, (-26, 0, 0)), "position": const(0.9, (0, -2, 5))},
+    "head": {"rotation": loop_channel(0.9, 6, lambda ph: (18 + 3 * sin(ph, 0, 2), 6 * sin(ph), 0))},
+    "tail_1": {"rotation": const(0.9, (-10, 0, 0))},
 }
 for side, sx in SIDES:
     off = 0.0 if sx > 0 else 0.5
-    climb[f"arm_{side}"] = {"rotation": loop_channel(0.9, 8, lambda ph, o=off: (-150 + 36 * sin(ph, o), 0, 0))}
-    climb[f"leg_{side}"] = {"rotation": loop_channel(0.9, 8, lambda ph, o=off: (-30 - 36 * sin(ph, o + 0.5), 0, 0))}
+    climb[f"arm_{side}"] = {"rotation": loop_channel(0.9, 8, lambda ph, o=off: (-117 + 30 * sin(ph, o), 0, 0))}
+    climb[f"leg_{side}"] = {"rotation": loop_channel(0.9, 8, lambda ph, o=off: (-32 - 30 * sin(ph, o + 0.5), 0, 0))}
+    climb[f"shin_{side}"] = {"rotation": loop_channel(0.9, 8, lambda ph, o=off: (25 + 25 * sin(ph, o + 0.5), 0, 0))}
 M.anim("climb", 0.9, True, climb)
 
 

@@ -134,7 +134,8 @@ public class AirClothingGameTests {
                 "there is no Air Nomad armour (R-ARMOR)");
         String legs = ((AirClothingItem) AirItems.MONK_TROUSERS.get())
                 .getArmorTexture(new ItemStack(AirItems.MONK_TROUSERS.get()), p, EquipmentSlot.LEGS, null);
-        helper.assertTrue(legs != null && legs.endsWith("monk_robes_layer_2.png"), "leggings use layer 2");
+        helper.assertTrue("avatarbending:textures/models/armor/garments/monk_skirt.png".equals(legs),
+                "leggings use the sculpted robe skirt: " + legs);
         helper.succeed();
     }
 }

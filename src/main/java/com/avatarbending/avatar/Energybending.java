@@ -1,15 +1,21 @@
 package com.avatarbending.avatar;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.network.ServerVfxEmitter;
 import com.avatarbending.npc.NpcBenderEntity;
+import com.avatarbending.primitive.MeshKind;
+import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -25,28 +31,30 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Energybending, Lion Turtle style (spec 3.3): a five-second channel at arm's reach on a subdued
+ * Energybending, Lion Turtle style (spec 3.3): a short (about 2.75 s) channel at arm's reach on a subdued
  * target, a contest each second against a master-tier target, backlash on a lost contest, and
  * strict limits (the Avatar only, blessed, all four mastered, not in the Avatar State, every three
  * days, never on the Avatar).
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class Energybending {
-    public static final int CHANNEL_TICKS = 100;
+    public static final int CHANNEL_TICKS = 55;
     public static final double REACH = 2.5;
     /** Chance the caster wins each contest against a master-tier target. Tests may pin it. */
     public static float contestWinChance = 0.75f;
 
     /** The light draining off a target that has lost its bending: ticks left. */
     private record Fade(ServerLevel level, int[] ticks) {}
-    private static final int FADE_TICKS = 40;
+    private static final int FADE_TICKS = 10;
     private static final Map<UUID, Fade> FADES = new HashMap<>();
     private static final DustParticleOptions BLUE = new DustParticleOptions(new Vector3f(0.25f, 0.6f, 1f), 1.7f);
     private static final DustParticleOptions BLUE_PALE = new DustParticleOptions(new Vector3f(0.7f, 0.9f, 1f), 1.2f);
@@ -98,7 +106,7 @@ public final class Energybending {
         Vec3 look = new Vec3(caster.getLookAngle().x, 0, caster.getLookAngle().z);
         if (look.lengthSqr() < 1.0e-4) return;
         look = look.normalize();
-        Vec3 spot = caster.position().add(look.scale(1.0));
+        Vec3 spot = caster.position().add(look.scale(0.9));
         if (target.position().distanceTo(spot) > 0.05
                 && caster.level().noCollision(target, target.getBoundingBox().move(spot.subtract(target.position())))) {
             target.moveTo(spot.x, spot.y, spot.z, caster.getYRot() + 180f, 0f);
@@ -168,7 +176,7 @@ public final class Energybending {
         int t = ++ch.ticks()[0];
         target.setDeltaMovement(Vec3.ZERO);
         draw(caster, target);
-        contestVfx(level, caster, target, t / (float) CHANNEL_TICKS);
+        contestVfx(level, caster, target, t / (float) CHANNEL_TICKS, t);
         BenderState ts = stateOf(target);
         if (t % 20 == 0 && ts != null && (ts.getTier() == MasteryTier.MASTER) && ch.remove()
                 && level.random.nextFloat() >= contestWinChance) {
@@ -180,47 +188,106 @@ public final class Energybending {
         return false;
     }
 
-    /**
-     * The light between the two figures: the Avatar's blue and the target's orange press against each
-     * other along the beam from the Avatar's hands to the target's body; where they meet a white
-     * flare burns. The blue wins ground every tick ({@code progress} 0..1) and finally fills the
-     * column of light that stands on the target.
-     */
-    static void contestVfx(ServerLevel level, LivingEntity caster, LivingEntity target, float progress) {
-        // A narrow stream from the Avatar's hand to the target's forehead; the figures stay readable.
-        Vec3 a = caster.position().add(0, caster.getBbHeight() * 0.8, 0);
-        Vec3 b = target.position().add(0, target.getBbHeight() * 0.86, 0);
-        double split = 0.3 + 0.65 * progress; // where the blue meets the orange, from the Avatar (0) to the target (1)
-        var r = level.random;
-        for (int i = 0; i < 16; i++) {
-            double f = r.nextDouble();
-            Vec3 p = a.lerp(b, f).add((r.nextDouble() - 0.5) * 0.05, (r.nextDouble() - 0.5) * 0.05, (r.nextDouble() - 0.5) * 0.05);
-            level.sendParticles(f < split ? BLUE : ORANGE, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+    private static final ResourceLocation VFX_ID = new ResourceLocation(AvatarBending.MODID, "energybending");
+    private static final double COLUMN_BASE = 1.95;
+    private static final double COLUMN_LEN = 1.7;
+    private static final int PULSE_EVERY = 3;
+    private static final int PULSE_LIFE = 7;
+
+    private static double smooth(double x) {
+        x = Math.max(0, Math.min(1, x));
+        return x * x * (3 - 2 * x);
+    }
+
+    /** How far the target's orange has climbed into the Avatar's column at {@code progress} 0..1: up, then pushed back to nothing. */
+    static double orangeInAvatar(float progress) {
+        if (progress < 0.36f) return 0.8 * smooth(progress / 0.36);
+        if (progress < 0.62f) return 0.8 * (1 - smooth((progress - 0.36) / 0.26));
+        return 0;
+    }
+
+    /** How far up the target's column the Avatar's blue has swallowed the orange. */
+    static double blueInTarget(float progress) {
+        return smooth((progress - 0.3) / 0.55);
+    }
+
+    private static List<Vec3> line(Vec3 from, Vec3 to, int n, double wobble, RandomSource r) {
+        List<Vec3> pts = new ArrayList<>(n + 1);
+        for (int i = 0; i <= n; i++) {
+            double f = i / (double) n;
+            Vec3 p = from.lerp(to, f);
+            if (i > 0 && i < n) p = p.add((r.nextDouble() - 0.5) * wobble, (r.nextDouble() - 0.5) * wobble * 0.3, (r.nextDouble() - 0.5) * wobble);
+            pts.add(p);
         }
-        Vec3 meet = a.lerp(b, split);
-        level.sendParticles(BLUE_PALE, meet.x, meet.y, meet.z, 1, 0.04, 0.04, 0.04, 0);
-        if (r.nextInt(8) == 0) level.sendParticles(ParticleTypes.END_ROD, meet.x, meet.y, meet.z, 1, 0.05, 0.05, 0.05, 0.02);
-        // A thin ring of light around the target's body: orange from the ground up, blue pressing down from above, the border sinking as the Avatar wins.
-        double height = target.getBbHeight() + 0.2;
-        double border = height * (0.7 - 0.6 * progress);
-        for (int i = 0; i < 4; i++) {
-            double y = r.nextDouble() * height;
-            double ang = r.nextDouble() * Math.PI * 2;
-            double rad = 0.55 + r.nextDouble() * 0.1;
-            Vec3 p = target.position().add(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
-            level.sendParticles(y > border ? BLUE : (r.nextInt(3) == 0 ? RED : ORANGE), p.x, p.y, p.z, 1, 0, 0, 0, 0);
+        return pts;
+    }
+
+    /** A bright thin core inside a soft wide glow. */
+    private static void beam(VfxSpec.Builder b, Vec3 from, Vec3 to, boolean blue, float width, RandomSource r) {
+        if (from.distanceToSqr(to) < 1.0e-4) return;
+        b.ribbon(new VfxSpec.Ribbon(line(from, to, 4, 0.05, r), width * 2.6f, PULSE_LIFE,
+                blue ? VfxRamp.ENERGY_BLUE : VfxRamp.WHIP_OUTER, 1.0f));
+        b.ribbon(new VfxSpec.Ribbon(line(from, to, 4, 0.02, r), width, PULSE_LIFE,
+                blue ? VfxRamp.BLUE_FIRE : VfxRamp.WHIP_CORE, 1.6f));
+    }
+
+    /**
+     * The show's light: a column rises from the target (orange-red) and one from the Avatar
+     * (blue-white), and a link runs along each arm, right to the forehead, left to the chest. The
+     * target's orange climbs into the Avatar's column, then the Avatar's blue pushes it back and
+     * fills the target's column from the bottom. {@code progress} runs 0..1 over the channel.
+     * Light is thin ribbons above and between the bodies; the torsos and faces stay clear.
+     */
+    static void contestVfx(ServerLevel level, ServerPlayer caster, LivingEntity target, float progress, int tick) {
+        var r = level.random;
+        Vec3 c = caster.position();
+        Vec3 g = target.position();
+        Vec3 f = new Vec3(g.x - c.x, 0, g.z - c.z);
+        f = f.lengthSqr() < 1.0e-4 ? new Vec3(0, 0, 1) : f.normalize();
+        Vec3 right = new Vec3(-f.z, 0, f.x);
+        double grow = Math.min(1.0, progress * 10);
+        double len = COLUMN_LEN * grow;
+        double orangeA = orangeInAvatar(progress) * len;
+        double blueT = blueInTarget(progress) * len;
+        if (tick % PULSE_EVERY == 1) {
+            var b = VfxSpec.builder();
+            Vec3 aBase = new Vec3(c.x, c.y + COLUMN_BASE, c.z);
+            Vec3 tBase = new Vec3(g.x, g.y + COLUMN_BASE, g.z);
+            // The Avatar's column: orange from the bottom up to where the target's light has climbed, blue above.
+            beam(b, aBase, aBase.add(0, orangeA, 0), false, 0.13f, r);
+            beam(b, aBase.add(0, orangeA, 0), aBase.add(0, len, 0), true, 0.13f, r);
+            // The target's column: blue from the bottom up to where it has overtaken, orange above.
+            beam(b, tBase, tBase.add(0, blueT, 0), true, 0.13f, r);
+            beam(b, tBase.add(0, blueT, 0), tBase.add(0, len, 0), false, 0.13f, r);
+            // The arm links: right shoulder to the forehead, left shoulder to the chest.
+            double split = 0.3 + 0.65 * progress;
+            Vec3 forehead = g.add(f.scale(-0.28)).add(0, 1.66, 0);
+            Vec3 chest = g.add(f.scale(-0.18)).add(0, 1.1, 0);
+            Vec3 rShoulder = c.add(f.scale(0.1)).add(right.scale(0.3)).add(0, 1.4, 0);
+            Vec3 lShoulder = c.add(f.scale(0.1)).add(right.scale(-0.3)).add(0, 1.4, 0);
+            for (Vec3[] link : new Vec3[][]{{rShoulder, forehead}, {lShoulder, chest}}) {
+                Vec3 mid = link[0].lerp(link[1], split);
+                beam(b, link[0], mid, true, 0.08f, r);
+                beam(b, mid, link[1], false, 0.08f, r);
+            }
+            new ServerVfxEmitter(caster, VFX_ID).play(b.build());
+        }
+        // Sparse accents only: a few white motes rising off the columns.
+        if (r.nextInt(3) == 0) {
+            double y = COLUMN_BASE + r.nextDouble() * len;
+            level.sendParticles(ParticleTypes.END_ROD, g.x + (r.nextDouble() - 0.5) * 0.4, g.y + y, g.z + (r.nextDouble() - 0.5) * 0.4, 1, 0, 0.02, 0, 0.01);
+            level.sendParticles(ParticleTypes.END_ROD, c.x + (r.nextDouble() - 0.5) * 0.4, c.y + y, c.z + (r.nextDouble() - 0.5) * 0.4, 1, 0, 0.02, 0, 0.01);
         }
     }
 
-    /** The orange drains out of the target and blue motes settle: the bending is gone. */
+    /** The last orange drains up out of the target's head: a few motes, never over the body. */
     private static void fadeVfx(ServerLevel level, LivingEntity target, int left) {
         float k = left / (float) FADE_TICKS;
         var r = level.random;
-        int n = 1 + (int) (14 * k);
+        int n = (int) (1 + 2 * k);
         for (int i = 0; i < n; i++) {
-            double y = r.nextDouble() * target.getBbHeight();
-            level.sendParticles(r.nextInt(3) == 0 ? BLUE_PALE : ORANGE, target.getX() + (r.nextDouble() - 0.5) * 0.7,
-                    target.getY() + y, target.getZ() + (r.nextDouble() - 0.5) * 0.7, 0, 0, 0.12, 0, 1);
+            level.sendParticles(BLUE_PALE, target.getX() + (r.nextDouble() - 0.5) * 0.4,
+                    target.getY() + target.getBbHeight() + 0.1 + r.nextDouble() * 0.6, target.getZ() + (r.nextDouble() - 0.5) * 0.4, 0, 0, 0.1, 0, 1);
         }
     }
 
@@ -247,9 +314,13 @@ public final class Energybending {
         }
         cs.avatar().setEnergyReadyAt(caster.level().getGameTime() + AvatarRules.ENERGY_COOLDOWN);
         if (caster.level() instanceof ServerLevel sl) {
-            // The final surge: blue floods the target and its own light bursts out and drains away.
-            sl.sendParticles(remove ? ORANGE : BLUE, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 24, 0.25, 0.6, 0.25, 0.12);
-            sl.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 4, 0.3, 0.6, 0.3, 0.1);
+            // The final flash: both columns burst white and the light is gone.
+            Vec3 cp = caster.position(), tp = target.position();
+            var fl = VfxSpec.builder();
+            fl.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, new Vec3(tp.x, tp.y + COLUMN_BASE + 0.8, tp.z)).radius(1.6f).lifetime(8).ramp(VfxRamp.BLUE_FIRE).intensity(2f));
+            fl.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, new Vec3(cp.x, cp.y + COLUMN_BASE + 0.8, cp.z)).radius(1.2f).lifetime(8).ramp(VfxRamp.BLUE_FIRE).intensity(1.6f));
+            new ServerVfxEmitter(caster, VFX_ID).play(fl.build());
+            sl.sendParticles(ParticleTypes.END_ROD, tp.x, tp.y + COLUMN_BASE + 0.8, tp.z, 6, 0.2, 0.4, 0.2, 0.1);
             FADES.put(target.getUUID(), new Fade(sl, new int[]{FADE_TICKS}));
         }
         caster.level().playSound(null, target.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.2f, remove ? 0.5f : 1.4f);

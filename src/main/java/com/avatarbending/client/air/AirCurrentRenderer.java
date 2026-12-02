@@ -54,6 +54,9 @@ final class AirCurrentRenderer extends EntityRenderer<AirProjectileConstruct> {
                 heading(entity), travelled);
         float fadeIn = Math.min(1f, (entity.tickCount + partialTicks + 1f) / 2f);
         WindPainter.paintNow(body, here.x, here.y, here.z, partialTicks, entity.getId() * 7919L, fadeIn);
+        for (var shell : AirLook.carryShell(entity.lookShape(), entity.lookHalfWidth(), heading(entity))) {
+            WindPainter.paintNow(shell, here.x, here.y, here.z, partialTicks, entity.getId() * 104729L, fadeIn);
+        }
         MeshEffects.renderAnchored(entity.getId(), here.x, here.y, here.z, partialTicks);
         super.render(entity, entityYaw, partialTicks, pose, buffers, packedLight);
     }

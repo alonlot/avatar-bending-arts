@@ -1,0 +1,72 @@
+package com.avatarbending.core.water;
+
+import java.util.Set;
+
+/**
+ * The charge-hold build-up shown at the casting hand while a water ability's input is held (pure,
+ * no Minecraft types). Abilities opt in by id ({@link #OPT_IN}); the size, spin and particle
+ * counts all grow with the held charge so a viewer can read how far the charge has come.
+ */
+public final class WaterChargeVisual {
+    /** Ability ids (path only) that show a hand build-up while charging. */
+    public static final Set<String> OPT_IN = Set.of("water_whip");
+
+    /** Hold ticks before the build-up first shows (a tap never flashes it). */
+    public static final int SHOW_AFTER = 2;
+    /** Orb diameter in blocks at no charge and at full charge. */
+    public static final double MIN_SIZE = 0.3;
+    public static final double MAX_SIZE = 0.9;
+    /** The spinning ribbon ring's radius at no charge and at full charge. */
+    public static final double MIN_RING = 0.25;
+    public static final double MAX_RING = 0.75;
+
+    private WaterChargeVisual() {}
+
+    /** Whether the ability (full id or bare path) shows the build-up. */
+    public static boolean optedIn(String abilityId) {
+        if (abilityId == null) return false;
+        int colon = abilityId.indexOf(':');
+        return OPT_IN.contains(colon >= 0 ? abilityId.substring(colon + 1) : abilityId);
+    }
+
+    /** Whether the build-up is drawn on this tick of the hold. */
+    public static boolean visible(int heldTicks) { return heldTicks >= SHOW_AFTER; }
+
+    /** Charge 0..1 for {@code heldTicks} of a hold that reaches full at {@code maxTicks}. */
+    public static float charge(int heldTicks, int maxTicks) {
+        if (maxTicks <= 0 || heldTicks <= 0) return 0f;
+        return Math.min(1f, heldTicks / (float) maxTicks);
+    }
+
+    /** Orb diameter for a charge 0..1. */
+    public static double orbSize(float charge) { return lerp(MIN_SIZE, MAX_SIZE, clamp01(charge)); }
+
+    /** Radius of the spinning ribbon ring for a charge 0..1. */
+    public static double ringRadius(float charge) { return lerp(MIN_RING, MAX_RING, clamp01(charge)); }
+
+    /** Ribbon width: thin at first, a firm band at full charge. */
+    public static float ribbonWidth(float charge) { return (float) lerp(0.07, 0.14, clamp01(charge)); }
+
+    /** Spin angle (radians) of the ring after {@code heldTicks}: it speeds up as the charge grows. */
+    public static double spin(int heldTicks, float charge) {
+        double t = Math.max(0, heldTicks);
+        return t * (0.35 + 0.25 * clamp01(charge));
+    }
+
+    /** Drip/splash particles per drawn tick. */
+    public static int drops(float charge) { return 1 + Math.round(3f * clamp01(charge)); }
+
+    /**
+     * A point on the ring in the hand's local frame (u, v across the ring plane, w along its
+     * axis): {@code angle} round the ring, the plane tilted {@code tilt} radians about u.
+     */
+    public static double[] ringPoint(double radius, double angle, double tilt) {
+        double u = Math.cos(angle) * radius;
+        double v = Math.sin(angle) * radius;
+        return new double[] {u, v * Math.cos(tilt), v * Math.sin(tilt)};
+    }
+
+    private static double lerp(double a, double b, double t) { return a + (b - a) * t; }
+
+    private static float clamp01(float v) { return Float.isFinite(v) ? Math.max(0f, Math.min(1f, v)) : 0f; }
+}

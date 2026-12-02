@@ -55,6 +55,9 @@ public class AirVortexConstruct extends BendingConstruct {
     private float power;
     @Nullable private VfxHandle vfx;
     private boolean born;
+    /** A funnel taken into another (the tornado merge): it drifts to that funnel and is gone on arrival (not saved). */
+    @Nullable private java.util.UUID mergeInto;
+    private int mergeLeft;
     private final BlockEditBudget edits = AirWorldEdit.budget(EDIT_BUDGET);
 
     public AirVortexConstruct(EntityType<? extends AirVortexConstruct> type, Level level) { super(type, level); }
@@ -71,6 +74,18 @@ public class AirVortexConstruct extends BendingConstruct {
         });
     }
 
+    /** CONSTANT: blocks per tick a funnel drifts at into the one it joins, and the longest the drift takes. */
+    static final double DRIFT_SPEED = 0.6;
+    public static final int DRIFT_TICKS = 40;
+
+    /** Takes this funnel into {@code target}: it stops acting, drifts to it and is removed when it arrives. */
+    public void driftInto(AirVortexConstruct target) {
+        mergeInto = target.getUUID();
+        mergeLeft = DRIFT_TICKS;
+    }
+
+    public boolean isDrifting() { return mergeInto != null; }
+
     public Mode mode() { return mode; }
     public float radius() { return radius; }
     public float height() { return height; }
@@ -86,6 +101,17 @@ public class AirVortexConstruct extends BendingConstruct {
                 born = true;
                 vfx().play(AirAreaVfx.vortexBirth(position(), radius, power));
             }
+        }
+        if (mergeInto != null) {
+            Entity target = level.getEntity(mergeInto);
+            Vec3 to = target == null ? null : target.position().subtract(position());
+            if (to == null || !target.isAlive() || --mergeLeft <= 0 || to.length() <= DRIFT_SPEED + 0.3) {
+                discard();
+                return;
+            }
+            setPos(position().add(to.scale(DRIFT_SPEED / to.length())));
+            AirVfx.keepAlive(vfx, look(), tickCount);
+            return;
         }
         if (mode == Mode.TRAVELLING && speed > 0) travel(level);
         ServerPlayer owner = owner();

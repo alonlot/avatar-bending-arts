@@ -8,6 +8,7 @@ import com.avatarbending.ability.ServerAbility;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.server.AbilityCaster;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -29,12 +30,36 @@ import java.util.Map;
 public class NpcBendGoal extends Goal {
     private static final int DECISION_PERIOD = 10;
     private static final int REFUSAL_BACKOFF = 40;
+    /** Baguazhang circle-walking radius around the target, in blocks. */
+    private static final double AIR_CIRCLE_RADIUS = 3.0;
+    /** Tai Chi: the two-arm circle plays for 1.5 s (the npc_water_windup clip length) before the strike. */
+    public static final int WATER_WINDUP_TICKS = 30;
+    /** Northern Shaolin holds the bow stance this many ticks longer before the strike. */
+    public static final int FIRE_EXTRA_HOLD_TICKS = 4;
+    private static final int WATER_PULL_BACK_DELAY = 12;
+
+    /**
+     * Ticks the NPC holds its windup before casting: the row's own windup, plus the fire stance hold, and
+     * for water at least the full circle clip (defence and reactions keep the row's quick timing).
+     */
+    public static int holdTicks(NpcNation nation, NpcTactics.Role role, int rowWindupTicks) {
+        int base = Math.max(1, rowWindupTicks);
+        return switch (nation) {
+            case FIRE_NATION -> base + FIRE_EXTRA_HOLD_TICKS;
+            case WATER_TRIBE -> role == NpcTactics.Role.DEFENSE || role == NpcTactics.Role.REACTION
+                    ? base : Math.max(base, WATER_WINDUP_TICKS);
+            default -> base;
+        };
+    }
 
     private final NpcBenderEntity npc;
     private final Map<String, Long> backoffUntil = new HashMap<>();
     private int nextDecision;
     @Nullable private NpcDecision.Option pending;
     private int windupLeft;
+    private int windupTotal;
+    /** Ticks until the water master's hands draw back after a strike (0 = none pending). */
+    private int pullBackLeft;
     /** Footwork state: which way the NPC is stepping and for how long (spec 1.3, coordinator review). */
     private int footTicks;
     private float footSide = 1f;
@@ -65,6 +90,7 @@ public class NpcBendGoal extends Goal {
     public void stop() {
         pending = null;
         windupLeft = 0;
+        pullBackLeft = 0;
         npc.setAggressive(false);
         npc.getNavigation().stop();
     }
@@ -77,6 +103,7 @@ public class NpcBendGoal extends Goal {
         if (pending != null) NpcAnimations.send(npc, "");
         pending = null;
         windupLeft = 0;
+        pullBackLeft = 0;
         nextDecision = Math.max(nextDecision, 8);
     }
 
@@ -85,16 +112,20 @@ public class NpcBendGoal extends Goal {
         LivingEntity target = npc.getTarget();
         if (target == null) return;
         npc.getLookControl().setLookAt(target, 30f, 30f);
+        if (npc.nation() == NpcNation.AIR_NOMADS) airTrail(target);
 
         if (pending != null) {
             npc.getNavigation().stop();
+            if (npc.nation() == NpcNation.WATER_TRIBE) NpcWaterWindupVisual.tick(npc, windupTotal - windupLeft, windupTotal);
             if (--windupLeft <= 0) {
                 fire(pending, target);
+                if (npc.nation() == NpcNation.WATER_TRIBE) pullBackLeft = WATER_PULL_BACK_DELAY;
                 pending = null;
                 nextDecision = DECISION_PERIOD + npc.getRandom().nextInt(6);
             }
             return;
         }
+        if (pullBackLeft > 0 && --pullBackLeft == 0) NpcAnimations.send(npc, NpcAnimations.pullBackClip(npc.nation()));
         if (standingInFire()) { // never fight from inside fire, its own or anyone's
             stepOutOfFire(target);
             return;
@@ -126,12 +157,28 @@ public class NpcBendGoal extends Goal {
         }
     }
 
+    /** Baguazhang: a faint pale swirl of air at the feet along the circle path, so the ring walk reads (NPC-only). */
+    private void airTrail(LivingEntity target) {
+        if (!(npc.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        Vec3 v = npc.getDeltaMovement();
+        if (v.horizontalDistanceSqr() < 1.0E-4) return;
+        Vec3 radial = npc.position().subtract(target.position());
+        Vec3 tangent = new Vec3(-radial.z, 0, radial.x).normalize().scale(0.04);
+        for (int i = 0; i < 3; i++) {
+            double ox = (npc.getRandom().nextDouble() - 0.5) * 0.5, oz = (npc.getRandom().nextDouble() - 0.5) * 0.5;
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, npc.getX() + ox, npc.getY() + 0.08, npc.getZ() + oz,
+                    0, tangent.x, 0.01, tangent.z, 1.0);
+        }
+    }
+
     private void beginWindup(NpcDecision.Option choice) {
         pending = choice;
-        windupLeft = Math.max(1, choice.row().windupTicks());
+        // Fire holds the bow stance a few ticks, water plays the whole Tai Chi circle (see holdTicks).
+        windupLeft = holdTicks(npc.nation(), choice.row().role(), choice.row().windupTicks());
+        windupTotal = windupLeft;
+        pullBackLeft = 0;
         npc.getNavigation().stop();
-        Abilities.ANIMATIONS.clipFor(choice.row().abilityId(), AnimationPhase.WINDUP)
-                .ifPresent(clip -> NpcAnimations.send(npc, clip));
+        NpcAnimations.send(npc, NpcAnimations.windupClip(npc.nation())); // the nation's long anticipation clip
     }
 
     private void fire(NpcDecision.Option choice, LivingEntity target) {
@@ -208,17 +255,18 @@ public class NpcBendGoal extends Goal {
                 case FIRE_NATION -> 8 + npc.getRandom().nextInt(6);
                 case WATER_TRIBE -> 40 + npc.getRandom().nextInt(20);
                 case EARTH_KINGDOM -> 30 + npc.getRandom().nextInt(20);
-                case AIR_NOMADS -> 50 + npc.getRandom().nextInt(30);
+                case AIR_NOMADS -> 90 + npc.getRandom().nextInt(50);
             };
         }
         float keep = d < 3 ? -0.5f : d > 14 ? 0.5f : 0f; // stay out of melee unless built for it
+        if (npc.nation() == NpcNation.AIR_NOMADS) keep = Mth.clamp((float) (d - AIR_CIRCLE_RADIUS) * 0.4f, -0.6f, 0.8f); // Baguazhang: hold a ~3-block circle
         float forward;
         float side;
         switch (npc.nation()) {
             case FIRE_NATION -> { forward = footSide * 0.7f + keep; side = 0.15f * footSide; }
             case WATER_TRIBE -> { forward = keep * 0.5f; side = 0.35f * footSide; }
             case EARTH_KINGDOM -> { forward = footTicks % 30 < 5 ? 0.55f + keep : keep * 0.4f; side = 0f; }
-            default -> { forward = keep; side = 0.75f * footSide; }
+            default -> { forward = keep; side = 1.0f * footSide; }
         }
         // Never step into fire (its own fire wall included): turn the step around instead.
         Vec3 toTarget = target.position().subtract(npc.position()).normalize();

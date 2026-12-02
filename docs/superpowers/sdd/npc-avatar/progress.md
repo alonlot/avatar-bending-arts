@@ -5,31 +5,53 @@ Plan: `docs/superpowers/plans/2026-11-30-npc-avatar.md`
 
 ## Resume point
 
-PAUSED 2026-11-30 ~22:10 by owner order (relayed by the coordinator). Resume only on the
-coordinator's RESUME.
+2026-12-02 (late): group "water NPC Tai Chi readability + air NPC fight framing" done (2 rounds).
+Commits on lane-npc-avatar: 0730465a (round 1), e3b91391 (round 2), then the review rows in
+docs/superpowers/sdd/final-review/world.md and this resume point.
+Gate: ./gradlew test green; runGameTestServer run 1: 1 failure, StreamAndBulletGameTests.holdLIsAWaveLikeBlast...
+("the wave drenches the creature beside it too", player water code, not touched here, already logged as
+intermittent in integration/progress.md); run 2: all 1568 required tests passed.
 
-Done and merged into dev (088d2232): fire and earth NPCs, settlements from earth/water markers,
-the Avatar (path, Avatar State on the VFX toolkit, energybending), scrolls with tiers pinned to the
-element rosters, 43 Fish Audio barks, recorder scenes and evidence. Process: all coding goes to
-sonnet sub-agents; the lane owner plans, briefs, reviews and integrates.
+Results:
+- PASS: Water fight. 1.5 s two-arm circle windup (npc_water_windup, 30-tick hold via NpcBendGoal.holdTicks;
+  DEFENSE/REACTION rows keep their quick timing), side step, 0.6 s pull-back clip after the strike,
+  NpcWaterWindupVisual draws a WaterLook ribbon band along each hand path (only with a water source in reach),
+  profile camera at ~3.4 blocks (ShowcaseCamera.frameFighters, NpcScenes.fighterCamera).
+- WEAK (cap reached): Air fight. Framing fixed (raised orbit camera behind the monk, props cleared by
+  NpcScenes.clearProps, floor trail NpcBendGoal.airTrail shows the ring). Open: air blasts hardly visible from
+  the raised camera; the trail looks like a thick dust cloud. Next: thicker NPC blast bundles, thinner fading
+  spiral trail.
 
-In flight (WIP commit on lane-npc-avatar, NOT reviewed, NOT compiled, NOT tested): water NPCs, written
-by a sonnet sub-agent that was stopped mid-task by the pause. Files: npc/NpcTactics (water rows),
-npc/NpcCaster and npc/NpcCasterProxy (water source for the proxy), npc/NpcBenderEntity, new
-npc/NpcHealAllyGoal, new gametest/npc/NpcWaterBenderGameTests, showcase/NpcScenes (npc_fight_water).
+Behaviour changes to know: water NPCs hold offensive casts at least 30 ticks; Air Nomad NPCs leave a pale floor
+trail while moving in combat; the NPC fight scenes for water and air use the new fighter camera; ShowcaseDirector
+picks the nearest non-NPC mob as the fight target.
 
-Exact next steps on RESUME:
-1. Review the WIP diff (`git show` of the WIP commit) against the water brief: no bloodbending rows,
-   water source handling must respect WaterCastGate (no gate bypass), healer goal, GameTests.
-   Finish or fix it through a sonnet sub-agent; run `./gradlew compileJava`, `test`,
-   `runGameTestServer`; record `scene:npc_fight_water` and judge the contact sheet.
-2. Merge origin/dev (it now has lane-air-world's markers in data/avatarbending/air_npc_spawns/*.json,
-   format: {template, grade_y, spawns: {group_name: [[x,y,z], ...]}}). Extend
-   build_scripts/npc/build_settlement_markers.py to map the air groups (monk_*, elder, ...) to
-   AIR_NOMADS ranks/roles, skip creature groups, regenerate data/avatarbending/npc_settlements, and
-   extend the marker GameTest to cover an air template (sonnet sub-agent).
-3. Air NPC tactics rows when Air Blast/Ball/Shield/Swipe/Pull reach dev.
-4. Drop the F-14/F-15 workarounds when the vfx-fixes branch lands, if wanted.
+Next task for a fresh session: air fight blast visibility (above), civilian skins F-11, teaching close-up,
+becoming-the-Avatar take, Dai Li / healer takes, guard/hit/bark clip takes.
+
+## Previous resume point (2026-12-02 ~20:20 UTC)
+
+2026-12-02 ~20:20 UTC: WEAK group "NPC fights per nation, Avatar State look, scrolls" done (2 rounds max).
+Gate after merging origin/dev (10af8512): ./gradlew test green; runGameTestServer all 1568 required passed, no flakes seen.
+Commits on lane-npc-avatar: bcb760c0 (scrolls), 923610e8 (round 1), 5dad1a42 (round 2) + review rows in
+docs/superpowers/sdd/final-review/world.md.
+
+Results (rows updated in final-review/world.md):
+- PASS: Fire fight, Earth fight (close 3/4 camera, nation windup clips), Avatar State (vortex ribbons, no
+  shell, eyes brightest; close-up npc/avatar_state_closeup.jpg), Element scrolls, Fire scrolls
+  (build_scripts/generate_scroll_textures.py, evidence npc/scroll_icons.jpg).
+- WEAK: Water fight (effects read, Tai Chi windup does not read in frames; next: 1.5 s two-arm circle with a
+  side step, camera at 90 degrees). Air fight (round-2 cap; next: a camera that orbits with the monk at 4 blocks).
+- Not touched (other owners / out of scope): Energybending (creatures session), Dai Li, water healer, civilian
+  skins (F-11), teaching, becoming the Avatar, guard/hit/bark clips, Hama scroll in-game frame.
+
+Behaviour changes to know: every NPC now plays its nation's windup clip (npc_<nation>_windup.json) instead of
+the ability's windup clip; fire NPCs hold the windup 4 ticks longer; Air Nomad NPCs circle-walk a 3-block ring;
+water whip/bullet spray and the air blast packet look are thicker for players too; each recorder scene except
+energybend clears the player's Avatar State first (AvatarState.clearForShowcase).
+
+Next task for a fresh session: the remaining NPC WEAK rows above (water Tai Chi readability, air orbit camera,
+civilian skins F-11, teaching close-up, becoming-the-Avatar take, Dai Li / healer takes).
 
 ## What exists (code map)
 

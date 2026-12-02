@@ -40,4 +40,22 @@ public final class IceSledRules {
         int above = wallHeight - steps;
         return above <= 1 ? 0 : Math.min(MAX_HOOKS, above / 2);
     }
+
+    /** A mist-step pillar rises out of the water over this many ticks. */
+    public static final int PILLAR_RISE_TICKS = 4;
+    /** ... and sinks back into it over the last of these. */
+    public static final int PILLAR_MELT_TICKS = 10;
+
+    /**
+     * How much of its full height a mist-step pillar shows {@code age} ticks after it formed (0..1): up in
+     * {@link #PILLAR_RISE_TICKS} with an overshoot-free ease-out, held, then sinking over the last
+     * {@link #PILLAR_MELT_TICKS} of its {@link #MIST_ICE_TICKS}.
+     */
+    public static double pillarRise(double age) {
+        if (age <= 0) return 0;
+        double up = Math.min(1.0, age / PILLAR_RISE_TICKS);
+        up = 1 - (1 - up) * (1 - up);
+        double down = Math.min(1.0, Math.max(0.0, (MIST_ICE_TICKS - age) / PILLAR_MELT_TICKS));
+        return Math.min(up, down);
+    }
 }

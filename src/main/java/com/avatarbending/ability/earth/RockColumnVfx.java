@@ -2,6 +2,7 @@ package com.avatarbending.ability.earth;
 
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.network.ServerVfxEmitter;
+import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.world.earth.EarthParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -142,6 +143,18 @@ final class RockColumnVfx {
         thrown(level, top.add(0, 0.1, 0), side, state, moved ? 8 : 4, 0.3);
         EarthParticles.dust(level, top.add(side.scale(0.6)), state, moved ? 6 : 3, 0.5);
         if (moved) EarthParticles.crumble(level, top.add(side.scale(1.0)).add(0, 0.5, 0), state, 6);
+    }
+
+    /**
+     * The skid line of a loose block gliding sideways: low dust laid along its trailing edge
+     * ({@link EarthLookMath#skidLine}), kept at ankle height so it reads as ground dragging, not a wall.
+     */
+    static void skidLine(ServerLevel level, Vec3 base, Vec3 side, BlockState state) {
+        double ex = base.x - side.x * 0.5, ez = base.z - side.z * 0.5;
+        double fx = side.z, fz = -side.x; // along the edge
+        for (double[] p : EarthLookMath.skidLine(ex - fx * 0.5, ez - fz * 0.5, ex + fx * 0.5, ez + fz * 0.5, 3)) {
+            EarthParticles.dust(level, new Vec3(p[0], EarthLookMath.dustHeight(base.y + 1.1, base.y + 1.0), p[1]), state, 2, 0.12);
+        }
     }
 
     /** A creature thrown by the sliding ground: dust trailing off its feet. */

@@ -70,6 +70,13 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
     private static final WaterMeshes.Mesh[] WHIP_LINKS = {
             WaterMeshes.crystal(31, 6, 1.0f, 1.0f, 0.42f, 0.42f), WaterMeshes.crystal(32, 5, 1.0f, 1.0f, 0.36f, 0.36f)};
 
+    /** The ice whip's cuff (a chunky faceted body, unit radius) and the claws curled back round the target. */
+    private static final WaterMeshes.Mesh WHIP_CUFF = WaterMeshes.chunk(41, 8);
+    private static final WaterMeshes.Mesh WHIP_CLAW = WaterMeshes.crystal(43, 5, 1.6f, 0.3f, 0.34f, 0.34f);
+    /** A mist-step pillar: a hexagonal column with a pointed crown, and a chunky base. */
+    private static final WaterMeshes.Mesh PILLAR_COLUMN = WaterMeshes.crystal(51, 6, 1.0f, 0.7f, 0.5f, 0.5f);
+    private static final WaterMeshes.Mesh PILLAR_BASE = WaterMeshes.chunk(53, 7);
+
     private static final Spike CLOAK_SPIKE = new Spike(WaterMeshes.crystal(21, 6, 1.5f, 0.25f, 0.16f, 0.16f), 1.5f, 0.25f);
 
     /** A round, bevelled ice disc (+X is its face normal). */
@@ -91,7 +98,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         // Also the big ones: a tall spout, a wide maelstrom and the rain field reach far outside their small box.
         return entity instanceof WaterMassConstruct || entity instanceof WaterSpoutConstruct
                 || entity instanceof SuspendedRainConstruct || entity instanceof WaterCloakConstruct
-                || entity instanceof IceGauntletConstruct
+                || entity instanceof IceGauntletConstruct || entity instanceof IceSledConstruct
                 || entity instanceof com.avatarbending.entity.water.IceWhipConstruct
                 || super.shouldRender(entity, frustum, x, y, z);
     }
@@ -122,12 +129,14 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             } else if (entity instanceof WaterWardConstruct ward) {
                 if (ward.kind() == WaterWardConstruct.Kind.RINGS) renderRings(ward, time, cam, pose, buffers, light);
             } else if (entity instanceof com.avatarbending.entity.water.IceWhipConstruct whip) {
-                renderIceWhip(whip, cam, pose, buffers, light);
+                renderIceWhip(whip, partialTicks, cam, pose, buffers, light);
             } else if (entity instanceof SuspendedRainConstruct) {
                 WaterBodyRenderer.droplets(pose, buffers, light, (float) SuspendedRainConstruct.RADIUS, -2.2f, 5.5f, 300,
                         entity.tickCount + partialTicks, SuspendedRainConstruct.SETTLE_TICKS, time, cam, entity.getId());
             } else if (entity instanceof IceSledConstruct sled) {
-                if (sled.kind() == IceSledConstruct.Kind.SLED) renderSled(sled, partialTicks, cam, pose, buffers, light);
+                // The sled is the big one (size 0.8, synced before the entity joins); a mist-step pillar is size 0.5.
+                if (sled.size() > 0.7f) renderSled(sled, partialTicks, cam, pose, buffers, light);
+                else renderPillar(sled, partialTicks, cam, pose, buffers, light);
             } else if (entity instanceof IceGauntletConstruct hands) {
                 renderIceHands(hands, partialTicks, origin, cam, pose, buffers, light);
             } else if (entity instanceof WaterCloakConstruct cloak) {
@@ -139,6 +148,25 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             }
         }
         super.render(entity, yaw, partialTicks, pose, buffers, light);
+    }
+
+    /**
+     * A mist-step pillar: a chunky pale-cyan ice column rising out of the water under a footfall in a few ticks (an
+     * ice stub in the floor cell, the crown 0.8 above it), then sinking back before it melts.
+     */
+    private void renderPillar(IceSledConstruct pillar, float partial, Vec3 cam, PoseStack pose, MultiBufferSource buffers,
+                              int light) {
+        float rise = (float) com.avatarbending.core.water.IceSledRules.pillarRise(pillar.tickCount + partial);
+        if (rise <= 0.01f) return;
+        float h = 0.95f * rise;
+        WaterBodyRenderer.iceBright(pose, buffers, light, new Vec3(0, h * 0.3, 0), PILLAR_BASE, 0.62f * (0.4f + 0.6f * rise),
+                new Vec3(1, 0, 0), 0.3f, cam, 1.05f);
+        WaterBodyRenderer.iceBright(pose, buffers, light, new Vec3(0, h * 0.5, 0), PILLAR_COLUMN, 0.62f * rise,
+                new Vec3(0, 1, 0), 0f, cam, 1.2f);
+        WaterBodyRenderer.ice(pose, buffers, light, new Vec3(0.3, h * 0.25, 0.15), PILLAR_COLUMN, 0.34f * rise,
+                new Vec3(0.35, 1, 0.1), 1.2f, cam);
+        WaterBodyRenderer.ice(pose, buffers, light, new Vec3(-0.28, h * 0.2, -0.2), PILLAR_COLUMN, 0.3f * rise,
+                new Vec3(-0.3, 1, 0.25), 2.1f, cam);
     }
 
     /**
@@ -188,18 +216,46 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
      * The ice whip's frozen end: a chain of overlapping faceted crystals along the segment the server syncs, each
      * turned a little from the last, so it reads as a solid icicle rope gripping the target.
      */
-    private void renderIceWhip(com.avatarbending.entity.water.IceWhipConstruct whip, Vec3 cam, PoseStack pose,
-                               MultiBufferSource buffers, int light) {
+    private void renderIceWhip(com.avatarbending.entity.water.IceWhipConstruct whip, float partial, Vec3 cam,
+                               PoseStack pose, MultiBufferSource buffers, int light) {
         Vec3 seg = whip.segment();
         double len = seg.length();
         if (len < 0.2) return;
+        float age = whip.tickCount + partial;
+        float grow = (float) com.avatarbending.core.water.WaterWhipRules.freezeGrow(age);
+        float flash = (float) com.avatarbending.core.water.WaterWhipRules.frostFlash(age);
         Vec3 dir = seg.scale(1.0 / len);
-        int links = Math.max(2, (int) Math.ceil(len / 0.75));
+        Vec3[] fr = WaterBodyRenderer.frame(dir);
+        // The thick frozen rope: overlapping crystals about 0.3 across along the last stretch before the target.
+        double rope = Math.min(len, com.avatarbending.core.water.WaterWhipRules.FROZEN_ROPE_LENGTH + 0.6);
+        double from = len - rope;
+        int links = Math.max(2, (int) Math.ceil(len / 0.45));
         double step = len / links;
-        float scale = (float) (step * 1.5 / 2.0);
         for (int k = 0; k < links; k++) {
-            Vec3 centre = dir.scale(step * (k + 0.5));
-            WaterBodyRenderer.ice(pose, buffers, light, centre, WHIP_LINKS[k % 2], scale, dir, 0.9f * k, cam);
+            double at = step * (k + 0.5);
+            boolean thick = at >= from;
+            float scale = (thick ? 0.40f : 0.30f) * (0.4f + 0.6f * grow);
+            WaterBodyRenderer.ice(pose, buffers, light, dir.scale(at), WHIP_LINKS[k % 2], scale, dir, 0.9f * k, cam);
+        }
+        // The cuff: a chunky faceted body about a block across at the target, a ring of claws curling back round it.
+        Vec3 end = seg;
+        float c = 0.5f * grow;
+        WaterBodyRenderer.ice(pose, buffers, light, end, WHIP_CUFF, c, dir, 0.4f, cam);
+        WaterBodyRenderer.iceBright(pose, buffers, light, end.subtract(dir.scale(0.25 * grow)), WHIP_CUFF, 0.32f * grow,
+                dir, 1.7f, cam, 1.15f);
+        int claws = 6;
+        for (int i = 0; i < claws; i++) {
+            double a = i * Math.PI * 2 / claws + 0.3;
+            Vec3 radial = fr[1].scale(Math.cos(a)).add(fr[2].scale(Math.sin(a)));
+            Vec3 root = end.add(radial.scale(0.42 * grow)).subtract(dir.scale(0.1));
+            Vec3 claw = dir.scale(-0.8).subtract(radial.scale(0.25)).normalize();
+            WaterBodyRenderer.ice(pose, buffers, light, root.add(claw.scale(0.3 * grow)), WHIP_CLAW, 0.34f * grow,
+                    claw, 0.5f * i, cam);
+        }
+        if (flash > 0.01f) {
+            // The frost flash as the rope freezes: a bright burst of ice at the cuff that fades in a few ticks.
+            WaterBodyRenderer.iceBright(pose, buffers, light, end, WHIP_CUFF, (0.5f + 0.5f * (1 - flash)) * 0.9f, dir,
+                    0.9f, cam, 1f + 1.2f * flash);
         }
     }
 

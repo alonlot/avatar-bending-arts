@@ -113,6 +113,8 @@ class AirAreaVfxTest {
         double xLo = outline.points().stream().mapToDouble(v -> v.x).min().orElse(0), xHi = outline.points().stream().mapToDouble(v -> v.x).max().orElse(0);
         assertEquals(1.5, zHi - zLo, 0.05, "1.5 blocks long along the heading");
         assertEquals(0.6, xHi - xLo, 0.05, "0.6 blocks wide");
+        assertTrue(board.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.POOL
+                && m.radius() >= 0.7f && m.intensity() >= 1f), "a solid slab mesh fills the outline");
         assertTrue(board.hasAnchorTrail(), "with a trail behind it");
         assertTrue(outline.points().stream().allMatch(v -> v.y < 0), "under the soles");
     }

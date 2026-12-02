@@ -79,7 +79,8 @@ public final class WindPainter {
             case CRESCENT -> crescent(m, x, y, z, time, a, q, c);
             case FLASH -> puff(m, x, y, z, time, life, a, seed, view, c);
             case WALL -> wall(m, x, y, z, time, a, q, c);
-            case BOLT, POOL -> { }
+            case POOL -> slab(m, x, y, z, time, a, c);
+            case BOLT -> { }
         }
     }
 
@@ -95,6 +96,12 @@ public final class WindPainter {
         int segs = q.scaleMeshDetail(24, 12);
         double r = m.radius();
         float vRep = (float) Math.max(1.0, 1.6 * cap / Math.PI * Math.max(1.0, r));
+        if (m.length() >= 1f) { // a solid puff (cumulus): opaque white, covers what is behind it
+            SURFACE.color(0.98f, 0.99f, 1.0f, 1.0f).fresnel(1f, 1f, 1f).uv(1f, 1f, 0f, 0f);
+            ShellMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), view, x, y, z, b, r, cap, 1.0, rings,
+                    segs, 0.12, SURFACE);
+            return;
+        }
         // Outer bands: dense at the silhouette, open in the middle so the bender shows through.
         SURFACE.color(c[0], c[1], c[2], 0.95f * a).fresnel(0.16f, 1f, 0.9f)
                 .uv(3f, vRep, (float) (time * spin * 0.35), (float) (time * 0.05));
@@ -276,5 +283,44 @@ public final class WindPainter {
         }
         CurtainMesh.build(VfxDrawQueue.sink(VfxTextures.WIND_BAND, Style.WIND), pts, h, n, false, 0, 1, 0,
                 (float) (time * 0.8), 0.5f, 0f, 1f, 0.1f, 0.6, c[0], c[1], c[2], 0.9f * a);
+    }
+
+    // ---------------------------------------------------------------- POOL: a solid board slab
+
+    /**
+     * A crisp, opaque board: a thin slab lying flat at the origin along {@code axis} (the nose), half-length
+     * {@code radius}, half-width {@code length} (0.3 when unset), 0.07 thick, pale blue-white, with a brighter
+     * rim and a swirl of lighter streaks turning on its top.
+     */
+    private static void slab(VfxSpec.Mesh m, double x, double y, double z, double time, float a, float[] c) {
+        double fx = m.axis().x, fz = m.axis().z;
+        double fl = Math.sqrt(fx * fx + fz * fz);
+        if (fl < 1e-6) { fx = 0; fz = 1; } else { fx /= fl; fz /= fl; }
+        double sx = -fz, sz = fx;
+        double hl = Math.max(0.2, m.radius());
+        double hw = m.length() > 0f ? m.length() : 0.3;
+        double top = y + 0.035, bot = y - 0.035;
+        float u = (float) (time * 0.4);
+        var sink = VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID);
+        quad(sink, x, z, fx, fz, sx, sz, hl, hw, top, u, 0f, 1.2f, 0.80f, 0.90f, 1.0f, a);
+        quad(sink, x, z, fx, fz, sx, sz, hl, hw, bot, u, 0f, 1.2f, 0.62f, 0.78f, 0.95f, a);
+        // the rim: a bright thin frame round the top
+        double in = 0.09;
+        quad(sink, x + fx * (hl - in / 2), z + fz * (hl - in / 2), fx, fz, sx, sz, in / 2, hw, top + 0.004, 0f, 0f, 1f, 1f, 1f, 1f, a);
+        quad(sink, x - fx * (hl - in / 2), z - fz * (hl - in / 2), fx, fz, sx, sz, in / 2, hw, top + 0.004, 0f, 0f, 1f, 1f, 1f, 1f, a);
+        quad(sink, x + sx * (hw - in / 2), z + sz * (hw - in / 2), fx, fz, sx, sz, hl, in / 2, top + 0.004, 0f, 0f, 1f, 1f, 1f, 1f, a);
+        quad(sink, x - sx * (hw - in / 2), z - sz * (hw - in / 2), fx, fz, sx, sz, hl, in / 2, top + 0.004, 0f, 0f, 1f, 1f, 1f, 1f, a);
+        // the swirl: two lighter bands turning across the top
+        quad(VfxDrawQueue.sink(VfxTextures.WIND_BAND, Style.WIND), x, z, fx, fz, sx, sz, hl * 0.85, hw * 0.8, top + 0.008,
+                u * 2f, 0f, 1f, 0.95f, 0.98f, 1.0f, 0.8f * a);
+    }
+
+    private static void quad(com.avatarbending.primitive.vfx.MeshSink sink, double x, double z, double fx, double fz,
+                             double sx, double sz, double hl, double hw, double y, float u0, float v0, float tiles,
+                             float r, float g, float b, float a) {
+        sink.vertex(x - fx * hl - sx * hw, y, z - fz * hl - sz * hw, u0, v0, r, g, b, a);
+        sink.vertex(x + fx * hl - sx * hw, y, z + fz * hl - sz * hw, u0 + tiles, v0, r, g, b, a);
+        sink.vertex(x + fx * hl + sx * hw, y, z + fz * hl + sz * hw, u0 + tiles, v0 + tiles, r, g, b, a);
+        sink.vertex(x - fx * hl + sx * hw, y, z - fz * hl + sz * hw, u0, v0 + tiles, r, g, b, a);
     }
 }

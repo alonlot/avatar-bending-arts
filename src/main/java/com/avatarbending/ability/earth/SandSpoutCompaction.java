@@ -3,6 +3,7 @@ package com.avatarbending.ability.earth;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.CompactBallShape;
 import com.avatarbending.core.earth.EarthRules;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.primitive.Targeting;
@@ -50,8 +51,8 @@ public class SandSpoutCompaction extends EarthAbility {
     static final double RANGE = 8.0;
     static final float DAMAGE = 6f;
     static final double SPEED = 1.8;
-    static final float SQUEEZE_FROM = 1.35f;
-    static final float SQUEEZED = 0.75f;
+    static final float SQUEEZE_FROM = 1.4f;
+    static final float SQUEEZED = 0.5f;
     static final float FOOTING_PITCH = 60f;
 
     public SandSpoutCompaction() {
@@ -104,7 +105,7 @@ public class SandSpoutCompaction extends EarthAbility {
             if (rock.isRemoved()) return;
             Vec3 c = rock.position().add(0, 0.5, 0);
             if (tick + 1 >= LIFT_TICKS) {
-                rock.fuse(stone).scaled(SQUEEZED).launchAfter(1, SPEED, 100).aimAt(target);
+                rock.fuse(stone).ball().scaled(SQUEEZED).launchAfter(1, SPEED, 100).aimAt(target);
                 SandSpoutVfx.compacted(level, c, stone);
                 ServerVfxEmitter fx = new ServerVfxEmitter(player, new ResourceLocation(id()));
                 fx.play(SandSpoutVfx.compactSpec(c));
@@ -115,7 +116,8 @@ public class SandSpoutCompaction extends EarthAbility {
             double t = (tick + 1) / (double) LIFT_TICKS;
             double e = 1.0 - (1.0 - t) * (1.0 - t);
             Vec3 chest = player.position().add(EarthTargets.horizontalLook(player).scale(1.4)).add(0, 0.8, 0);
-            rock.hold(from.lerp(chest, e), (float) (SQUEEZE_FROM + (SQUEEZED - SQUEEZE_FROM) * e));
+            rock.hold(from.lerp(chest, e), CompactBallShape.scaleAt(t, SQUEEZE_FROM, SQUEEZED));
+            if (CompactBallShape.rounded(t)) rock.ball();
             SandSpoutVfx.squeeze(level, c, sand, tick);
             squeezeWhileRising(level, player, rock, from, sand, stone, target, tick + 1);
         });
