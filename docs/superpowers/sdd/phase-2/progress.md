@@ -710,3 +710,8 @@ State of lane-water HEAD (Group 2 merged + rain fix + origin/dev merged): unit t
 ef0f5f39, Group 1). Group 2 changed GameTests (PrisonAndSledGameTests encase/dome, HealingAndPlantGameTests seize)
 and gameplay timing (dome layers, encase, seize on the strike beat, ShieldMath disc position): run both suites FIRST.
 No second READY was sent for Group 2.
+
+## Group 2 verification (lane-water, 2026-12-02, session_01RfGAotNv79GzrXjwetv4LU)
+Resume point had no WIP diff. After merging origin/dev (94fd4e91): ./gradlew test green (2642 tests, 0 failures),
+runGameTestServer "All 1559 required tests passed" (no flake this run). Group 2 (WEAK rows) READY on this commit.
+Next (this session, Group 2b): ice_prison dome + encase look, ice_spear_discs size/speed, ice_claws_gauntlet on the hand.
