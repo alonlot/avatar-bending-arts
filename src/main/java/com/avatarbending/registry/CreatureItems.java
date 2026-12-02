@@ -63,6 +63,8 @@ public final class CreatureItems {
     /** An armadillo lion's armour plate (crafts to a plated hide armor trim). */
     public static final RegistryObject<Item> ARMADILLO_LION_PLATE = ITEMS.register("armadillo_lion_plate",
             () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> HOG_MONKEY_SPAWN_EGG = ITEMS.register("hog_monkey_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.HOG_MONKEY, 0xE2B896, 0x6A4430, new Item.Properties()));
     public static final RegistryObject<Item> ARMADILLO_LION_SPAWN_EGG = ITEMS.register("armadillo_lion_spawn_egg",
             () -> new ForgeSpawnEggItem(CreatureEntities.ARMADILLO_LION, 0xD6B077, 0x847667, new Item.Properties()));
     public static final RegistryObject<Item> CAT_OWL_SPAWN_EGG = ITEMS.register("cat_owl_spawn_egg",

@@ -4,17 +4,15 @@ Branch `lane-creatures` from `origin/dev` c747596 (2026-11-30, cloud session, Li
 Spec: `docs/superpowers/specs/2026-11-30-creatures-design.md`.
 Plan: `docs/superpowers/plans/2026-11-30-creatures.md`.
 
-## Resume point (2026-12-02 06:10 UTC, session_01RfGAotXKdKHDcWMo4LUi3i)
-State: lane-creatures = origin/dev 88a1a88a + group 1 of the final-review fix session (creature and NPC
-FAIL rows). Done and judged (rows updated in docs/superpowers/sdd/final-review/world.md):
-bison tail slam PASS, komodo rhino charge PASS (+ bug fix: a missed rider move packet no longer drops the
-charge, 3-tick grace, GameTest), fire NPC caster close-up PASS (close-up follows the NPC), spirit koi
-Tui and La WEAK (new take), Lion Turtle WEAK (own model, texture, idle, take), energybending WEAK (new
-scene:energybend, stream VFX, pose packet). GameTest helper fix: `AbilityGameTestSupport.whenPlotHeld`
-runs its body from a sequence (nested schedule callbacks crashed the GameTest server). JUnit and
-GameTests (1529) green.
-Next: group 2 = hog monkey (spec stretch #12: register + model, or the coordinator marks it dropped),
-then creature/NPC WEAK rows in world.md. Open findings below (Lion Turtle, koi, energybending).
+## Resume point (2026-12-02 07:00 UTC, session_01RfGAotXKdKHDcWMo4LUi3i, STOPPED after READY 2)
+State: lane-creatures = origin/dev cfdc953f (group 1 merged) + group 2: hog monkey registered and
+modelled (WEAK: walks like a piglet), komodo rhino lizard look (PASS), spirit koi violet glow + round
+garden pond (PASS), koi take re-recorded (still WEAK). Rows updated in final-review/world.md.
+Next (fresh session): creature/NPC WEAK rows still open in world.md: hog monkey upright monkey pose
+and climb/panic takes; koi water tint; Lion Turtle shell dome/rim and pale face; energybending crisp
+beam and chest hand; bison fly/walk chase camera; bison calf; ostrich horse jump take; polar bear dog
+snow/swim takes; eel hound ride camera; Water Tribe and Air Nomad NPC fights; teaching; Becoming the
+Avatar; guard/hit/bark clips (+ recorder header that labels every NPC sheet fire_fists). Open findings below.
 
 ## How to work on a creature
 - Model/texture/animations: `python3 build_scripts/creatures/<species>.py` (uses `creature_model.py`);
@@ -187,6 +185,11 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
   most of the take: weak evidence, the wings take carries the judgement.
 
 ## Open findings
+- Hog monkey (5 rounds used): quadruped pig/dog stance, no upright pose or long arms; large ears; no climb or
+  panic take; no natural spawn (spec has no biome); vanilla pig sounds.
+- Koi: the water surface tint washes the koi out even in a 1-deep pond.
+- Komodo rhino: horn is a straight spike, side dark; seat height 1.05 judged by eye.
+- VfxRamp gained SPIRIT_DUSK (wire id 22) for the spirit koi glow (vfx toolkit file, append-only).
 - Lion Turtle (3-round cap): shell reads as a flat grass block (needs a dome rim / scutes), head one
   tan mass (show: pale grey-white face), legs plain pillars, arena props in front, tail out of frame.
 - Spirit koi: the black koi trails a dark grey smoke cloud that reads as dirt (use a soft dark-blue

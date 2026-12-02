@@ -24,6 +24,12 @@ public class KoiRenderer extends MobRenderer<KoiEntity, KoiModel> {
         super(context, new KoiModel(context.bakeLayer(CreatureClient.KOI)), 0.2f);
     }
 
+    /** Koi are lit at full brightness so their patterns read through the water. */
+    @Override
+    protected int getBlockLightLevel(KoiEntity koi, net.minecraft.core.BlockPos pos) {
+        return 15;
+    }
+
     @Override
     public ResourceLocation getTextureLocation(KoiEntity koi) {
         return TEXTURES.get(koi.pattern());
