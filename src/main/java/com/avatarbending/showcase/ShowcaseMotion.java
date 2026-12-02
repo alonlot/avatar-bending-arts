@@ -123,6 +123,18 @@ public final class ShowcaseMotion {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }
                 @Override public int minFollow(boolean full) { return 80; }
             }),
+            Map.entry("avatarbending:ice_sled", new Script() {
+                // water look: the sled carries the caster on its own; keep recording for the whole ride
+                @Override public Input at(long t, boolean full) { return Input.NONE; }
+                @Override public int minFollow(boolean full) { return 64; }
+            }),
+            Map.entry("avatarbending:ice_sled_mist_step", new Script() {
+                // water look: dodge-step across the water channel ahead, hopping, so a pillar forms under each footfall
+                @Override public Input at(long t, boolean full) {
+                    return t >= 6 && t <= 66 ? new Input(true, true, 0f, Float.NaN, false, false, true, false) : Input.NONE;
+                }
+                @Override public int minFollow(boolean full) { return 80; }
+            }),
             Map.entry("avatarbending:spiritual_projection", new Script() {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }
                 @Override public int minFollow(boolean full) { return 140; }

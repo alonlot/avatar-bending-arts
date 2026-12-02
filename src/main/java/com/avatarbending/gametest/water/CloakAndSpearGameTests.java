@@ -17,6 +17,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
+import com.avatarbending.ability.water.WaterStrikes;
+import com.avatarbending.registry.WaterWorldBlocks;
+import com.avatarbending.core.water.WaterAbilityIds;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -165,13 +168,18 @@ public class CloakAndSpearGameTests {
         Zombie b = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(8, 1, 8));
         float a0 = a.getHealth(), b0 = b.getHealth();
         h.assertTrue(cast(spearman, s1, "ice_spear", 0f), "L must be accepted");
-        List<WaterProjectileConstruct> spears = inTest(h, WaterProjectileConstruct.class);
-        h.assertTrue(spears.size() == 1 && spears.get(0).kind() == WaterProjectileConstruct.Kind.ICE_SPEAR,
-                "one ice spear flies");
         h.assertTrue(cast(discer, s2, "ice_spear_discs", 0f), "R must be accepted");
-        long discs = inTest(h, WaterProjectileConstruct.class).stream()
-                .filter(p -> p.kind() == WaterProjectileConstruct.Kind.ICE_DISC).count();
-        h.assertTrue(discs == IceSpearRules.DISC_COUNT, "a fan of five discs, got " + discs);
+        // Spear and discs leave on the clip's strike beat, not on the press.
+        h.assertTrue(inTest(h, WaterProjectileConstruct.class).isEmpty(), "nothing flies on the press itself");
+        int wait = Math.max(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_spear")),
+                WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_spear_discs"))) + 2;
+        h.runAfterDelay(wait, () -> {
+            List<WaterProjectileConstruct> spears = inTest(h, WaterProjectileConstruct.class);
+            h.assertTrue(spears.stream().filter(q -> q.kind() == WaterProjectileConstruct.Kind.ICE_SPEAR).count() == 1,
+                    "one ice spear flies");
+            long discs = spears.stream().filter(q -> q.kind() == WaterProjectileConstruct.Kind.ICE_DISC).count();
+            h.assertTrue(discs == IceSpearRules.DISC_COUNT, "a fan of five discs, got " + discs);
+        });
         h.succeedWhen(() -> {
             h.assertTrue(a.getHealth() < a0, "the ice spear must hit");
             h.assertTrue(b.getHealth() < b0, "the centre ice disc must hit");
@@ -200,15 +208,28 @@ public class CloakAndSpearGameTests {
         BenderState state = water(caster, MasteryTier.ADEPT, "ice_spear");
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
         float before = zombie.getHealth();
+        double startY = zombie.getY();
+        // The throw is a one-tick impulse on the strike beat and gravity bleeds it every tick after, so the
+        // test samples the zombie across the beat and keeps the strongest throw and the highest point.
+        double[] peak = new double[2]; // [0] best upward velocity, [1] best height gained
+        int strike = WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_spear"));
+        for (int t = Math.max(1, strike - 1); t <= strike + 4; t++) {
+            h.runAfterDelay(t, () -> {
+                peak[0] = Math.max(peak[0], zombie.getDeltaMovement().y);
+                peak[1] = Math.max(peak[1], zombie.getY() - startY);
+            });
+        }
         h.assertTrue(cast(caster, state, "ice_spear", 1f), "hold L must be accepted");
+        h.runAfterDelay(strike + 5, () -> {
         for (BlockPos p : new BlockPos[] {new BlockPos(1, 1, 8), new BlockPos(3, 1, 8), new BlockPos(2, 1, 7), new BlockPos(2, 1, 9)}) {
             h.assertTrue(h.getBlockState(p).is(Blocks.PACKED_ICE), "an iceberg spike must rise from the water at " + p);
             h.assertTrue(h.getBlockState(p.above(2)).is(Blocks.PACKED_ICE), "a full hold raises three-block spikes at " + p);
         }
         h.assertTrue(h.getBlockState(new BlockPos(2, 1, 8)).is(Blocks.WATER), "never inside the target itself");
-        h.assertTrue(zombie.getHealth() < before && zombie.getDeltaMovement().y > 0.3,
-                "the target is struck and thrown up, vy " + zombie.getDeltaMovement().y);
+        h.assertTrue(zombie.getHealth() < before && peak[0] > 0.3 && peak[1] > 1.0,
+                "the target is struck and thrown up, peak vy " + peak[0] + ", rose " + peak[1]);
         h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
@@ -221,10 +242,12 @@ public class CloakAndSpearGameTests {
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
         float before = zombie.getHealth();
         h.assertTrue(cast(caster, state, "ice_spear", 1f), "hold L is accepted (a source is in range)");
+        h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_spear")) + 2, () -> {
         h.assertTrue(countBlocks(h, Blocks.PACKED_ICE, new BlockPos(0, 1, 6), new BlockPos(4, 4, 10)) == 0,
                 "the spike comes from water beneath: nothing rises from stone");
         h.assertTrue(zombie.getHealth() == before, "and nothing strikes");
         h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
@@ -236,8 +259,17 @@ public class CloakAndSpearGameTests {
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.ADEPT, "ice_spear");
         h.assertTrue(cast(caster, state, "ice_spear_anchor", 0f), "shift must be accepted");
-        h.assertTrue(h.getBlockState(new BlockPos(2, 2, 4)).is(Blocks.PACKED_ICE),
-                "the anchor must be planted on the near face of the wall at eye height");
-        h.succeed();
+        h.assertTrue(!h.getBlockState(new BlockPos(2, 2, 4)).is(WaterWorldBlocks.ICE_SPEAR_ANCHOR.get()),
+                "the spear is not planted on the press itself");
+        // The spear is driven in on the throw's strike beat, as a pointed shaft (not a cube) facing the caster.
+        h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_spear_anchor")) + 2, () -> {
+            net.minecraft.world.level.block.state.BlockState planted = h.getBlockState(new BlockPos(2, 2, 4));
+            h.assertTrue(planted.is(WaterWorldBlocks.ICE_SPEAR_ANCHOR.get()),
+                    "the anchor must be planted on the near face of the wall at eye height");
+            h.assertTrue(planted.getValue(com.avatarbending.block.water.IceSpearAnchorBlock.FACING)
+                            == net.minecraft.core.Direction.NORTH,
+                    "the spear points out of the wall toward the caster");
+            h.succeed();
+        });
     }
 }

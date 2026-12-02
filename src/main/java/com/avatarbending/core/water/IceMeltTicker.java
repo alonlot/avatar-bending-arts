@@ -4,7 +4,9 @@ import com.avatarbending.AvatarBending;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
+import com.avatarbending.registry.WaterWorldBlocks;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -48,7 +50,8 @@ public final class IceMeltTicker {
         }
         // Only the exact block the ticker placed melts; anything else there now (another ice block,
         // a player's build after the bent ice was removed without an event) is left alone.
-        if (!level.getBlockState(pos).is(placedBlock(entry))) return;
+        BlockState now_ = level.getBlockState(pos);
+        if (!now_.is(placedBlock(entry)) && !(entry.packed() && now_.is(WaterWorldBlocks.ICE_SPEAR_ANCHOR.get()))) return;
         boolean water = WaterEditRules.meltsBackToWater(entry.revertToWater(), level.dimensionType().ultraWarm());
         level.setBlock(pos, water ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }

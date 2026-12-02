@@ -40,8 +40,8 @@ import java.util.List;
  *       striking it and throwing it into the air. Over dry ground nothing rises (canon: the spike
  *       comes from water beneath).</li>
  *   <li>R: a flat fan of {@value IceSpearRules#DISC_COUNT} ice discs. The freeze is audible (spec 7).</li>
- *   <li>shift: plant a spear in the surface aimed at as a climbable anchor - a packed-ice foothold
- *       on that face (1D {@code Targeting.surfacePick}, row E10).</li>
+ *   <li>shift: plant a spear in the surface aimed at as a climbable anchor - a pointed ice shaft
+ *       standing out of that face (the {@code ice_spear_anchor} block), driven in on the throw's strike beat (1D {@code Targeting.surfacePick}, row E10).</li>
  * </ul>
  * Only L reads the hold. Animation (spec): <b>Turn and Strike with Heel (Chuan Shen Teng Chiao)</b> -
  * pivot on the ball of the rear foot, wrists cross at the chest and then split apart as the heel
@@ -71,12 +71,13 @@ public final class IceSpear extends WaterAbility {
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.8f);
         switch (variant()) {
-            case PRIMARY -> {
+            // The spear, the spike and the discs leave on the clip's strike beat (the heel kick), not the press.
+            case PRIMARY -> WaterStrikes.onStrike(player, id(), () -> {
                 if (held(ctx)) spike(ctx, power);
                 else spear(ctx, power);
-            }
-            case MODIFIER -> discs(ctx, power);
-            case SHIFT -> anchor(ctx, power);
+            }, refundOnDrop(ctx));
+            case MODIFIER -> WaterStrikes.onStrike(player, id(), () -> discs(ctx, power), refundOnDrop(ctx));
+            case SHIFT -> WaterStrikes.onStrike(player, id(), () -> anchor(ctx, power), refundOnDrop(ctx));
         }
     }
 
@@ -217,8 +218,7 @@ public final class IceSpear extends WaterAbility {
         takeWater(ctx);
         BlockPos spot = pick.adjacent();
         if (occupied(level, spot)) return;
-        if (WaterWorldEdit.placeIce(level, player, spot, pick.face(), WaterWorldEdit.budget(1), power.freeze(), true,
-                WaterWorldEdit.NO_CAP)) {
+        if (WaterWorldEdit.placeAnchor(level, player, spot, pick.face(), WaterWorldEdit.budget(1), power.freeze())) {
             Vec3 at = Vec3.atCenterOf(spot);
             WaterSoundCues.play(level, at, WaterSoundCues.Cue.ICE_FREEZE, 0.9f);
             WaterSoundCues.playFamily(level, at, FAMILY, "impact", 0.7f);
