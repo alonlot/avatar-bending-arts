@@ -177,12 +177,31 @@ public final class ShowcaseStage {
         // VFX work: AVATARBENDING_SHOWCASE_NIGHT=1 stages at midnight (to judge glow and dynamic light).
         level.setDayTime("1".equals(System.getenv("AVATARBENDING_SHOWCASE_NIGHT")) ? 18000L : 6000L);
         level.setWeatherParameters(1_000_000, 0, false, false);
+        // The rain level only fades 0.01/tick: zero it now and tell clients, or the next take starts in rain.
+        level.setRainLevel(0f);
+        level.setThunderLevel(0f);
+        broadcastWeather(level, 0f);
+    }
+
+    private static void broadcastWeather(ServerLevel level, float rain) {
+        net.minecraft.server.level.ServerPlayer[] players = level.players().toArray(new net.minecraft.server.level.ServerPlayer[0]);
+        for (net.minecraft.server.level.ServerPlayer p : players) {
+            if (rain <= 0f) p.connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(
+                    net.minecraft.network.protocol.game.ClientboundGameEventPacket.STOP_RAINING, 0f));
+            else p.connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(
+                    net.minecraft.network.protocol.game.ClientboundGameEventPacket.START_RAINING, 0f));
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(
+                    net.minecraft.network.protocol.game.ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, rain));
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(
+                    net.minecraft.network.protocol.game.ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, 0f));
+        }
     }
 
     /** Real rain (the stage is a plains superflat under open sky): the weather cycle is off, so it stays. */
     private static void rain(ServerLevel level) {
         level.setWeatherParameters(0, 1_000_000, true, false);
         level.setRainLevel(1f);
+        broadcastWeather(level, 1f);
     }
 
     private static AABB arenaBox(int y0) {
