@@ -5,6 +5,17 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- 2026-12-02 (seventh fire session). Group 1 DONE: merged origin/dev (3 mechanical conflicts:
+  whenPlotHeld kept lane-fire's sequence step with exception handling, ShowcaseStage kept
+  buildArena(level, y0, true) plus dev's lava world rules, ShowcaseRosterTest kept both tests);
+  reviewed and merged lane-fire-wip-blowtorch-test (902d39ce: flicker pulses use playFollowUp, the
+  cast still sends exactly one counted cast-time effect) and lane-fire-wip-disc-speed (48950f5d:
+  DISC_SPEED 1.5; sheet read: disc clear @25, @26.33, @28.67, PASS kept; minor: loose flame puffs
+  beside the caster @25-28). Gate on e4fb9e6f: ./gradlew test green, runGameTestServer
+  "All 1564 required tests passed" (creature flake not seen). READY sent.
+  Group 2: nothing to do, final-review/fire.md is 30 PASS / 0 WEAK / 0 FAIL.
+  WIP branches lane-fire-wip-blowtorch-test and lane-fire-wip-disc-speed are merged (can be deleted).
+  NEXT: no open fire final-review rows. Open minor findings are listed in fire.md rows and below.
 - 2026-12-02 (sixth fire session; STOPPED by the coordinator at the owner budget, 07:2x UTC).
   NO READY was sent: lane-fire 5f50d0f5 is NOT gate-green yet.
   Source of truth: final-review/fire.md, now 30 PASS / 0 WEAK / 0 FAIL by contact sheet.
