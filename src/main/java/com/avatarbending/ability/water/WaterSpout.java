@@ -195,6 +195,7 @@ public final class WaterSpout extends WaterAbility {
         BlockHitResult hit = Targeting.lookBlock(player, DRILL_RANGE);
         if (hit.getType() != HitResult.Type.BLOCK) return;
         Direction inward = hit.getDirection().getOpposite();
+        net.minecraft.world.level.block.state.BlockState faceState = level.getBlockState(hit.getBlockPos());
         List<BlockPos> bored = bore(level, player, hit.getBlockPos(), inward, WaterWorldEdit.budget(SpoutMath.DRILL_DEPTH));
         Vec3 hands = player.getEyePosition().add(player.getLookAngle().scale(0.6)).subtract(0, 0.45, 0);
         Vec3 end = bored.isEmpty() ? hit.getLocation()
@@ -203,8 +204,29 @@ public final class WaterSpout extends WaterAbility {
                 hands, WaterSpoutConstruct.DRILL_TICKS, WaterPhase.LIQUID, power.scale());
         bit.setupDrill(hands, end);
         for (BlockPos pos : bored) ctx.vfx().play(WaterSpoutVfx.bore(Vec3.atCenterOf(pos)));
+        if (!bored.isEmpty()) biteFace(ctx, level, hit, faceState, 0);
         WaterSoundCues.playFamily(level, hit.getLocation(), FAMILY, "release", 1.1f);
         if (!bored.isEmpty()) WaterSoundCues.playFamily(level, hit.getLocation(), FAMILY, "impact", 0.9f);
+    }
+
+    /** Ticks between the bursts of grit and dust the drill throws out of its face. */
+    public static final int BITE_GAP_TICKS = 2;
+    /** How many bursts: the bore reads as a drilling for about half a second. */
+    public static final int BITES = 8;
+
+    /** One burst of stone chips and dust at the struck face, re-armed until {@link #BITES} have gone. */
+    private static void biteFace(AbilityContext ctx, ServerLevel level, BlockHitResult hit,
+                                 net.minecraft.world.level.block.state.BlockState faceState, int n) {
+        if (n >= BITES) return;
+        Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
+        Vec3 at = hit.getLocation();
+        ctx.vfx().play(WaterSpoutVfx.contact(at, normal));
+        if (!faceState.isAir()) {
+            Vec3 o = at.add(normal.scale(0.15));
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(
+                    net.minecraft.core.particles.ParticleTypes.BLOCK, faceState), o.x, o.y, o.z, 14, 0.3, 0.3, 0.3, 0.12);
+        }
+        StrikeTimer.schedule(level, BITE_GAP_TICKS, () -> biteFace(ctx, level, hit, faceState, n + 1));
     }
 
     private static void maelstrom(AbilityContext ctx, WaterCast.Power power) {

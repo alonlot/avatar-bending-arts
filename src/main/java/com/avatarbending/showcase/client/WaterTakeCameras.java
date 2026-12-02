@@ -23,6 +23,9 @@ final class WaterTakeCameras {
             case "avatarbending:water_shield" -> Optional.of(new double[]{2.6, 2.3, -2.8, -0.2, 1.2, 2.4, 58.0});
             // The three rings span about three blocks round the bender: a closer front view keeps them all in frame.
             case "avatarbending:water_rings" -> Optional.of(new double[]{3.4, 2.0, 4.4, 0.0, 1.2, 0.0, 52.0});
+            // Over the caster's right shoulder, looking down the bore: the jet, the struck face and the hole share the frame.
+            case "avatarbending:water_spout_drill" -> Optional.of(new double[]{1.8, 2.2, -0.8, -0.1, 1.7, 4.5, 50.0});
+            case "avatarbending:phase_change_tunnel" -> Optional.of(new double[]{-2.8, 2.1, -2.0, 0.3, 1.2, 4.5, 58.0});
             default -> Optional.empty();
         };
     }

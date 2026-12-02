@@ -64,6 +64,7 @@ public final class WaterMasterStaging {
             case "avatarbending:water_cloak" -> waterCloak(level, take, y0);
             default -> { }
         }
+        if (take.abilityId().equals("avatarbending:water_rings_suspend_rain")) suspendRain(level, y0);
     }
 
     /**
@@ -221,6 +222,36 @@ public final class WaterMasterStaging {
         });
     }
 
+    /**
+     * Suspending rain is told by what it stops: it is raining hard through the whole take (the stage's rain), and
+     * arrows keep crossing the caster's front from the left, one every eight ticks around the cast, so one of them is
+     * mid-flight when the field closes and hangs where it stood. They are aimed to pass beside the caster.
+     */
+    private static void suspendRain(ServerLevel level, int y0) {
+        level.setWeatherParameters(0, 1_000_000, true, false);
+        level.setRainLevel(1f);
+        Vec3 from = new Vec3(ShowcaseStage.CASTER_X + 0.5 + 6.0, y0 + 2.4, ShowcaseStage.CASTER_Z + 0.5 + 9.0);
+        Vec3 to = new Vec3(ShowcaseStage.CASTER_X + 0.5 + 3.0, y0 + 2.0, ShowcaseStage.CASTER_Z + 0.5 + 2.0);
+        // Rain drops fall in sight from the start (the client's own rain takes seconds to build up) until the field
+        // closes; the field then holds the drops where they are.
+        for (int t = 1; t <= 26; t++) {
+            com.avatarbending.world.earth.EarthScheduler.schedule(level, 2 * t, () -> level.sendParticles(
+                    net.minecraft.core.particles.ParticleTypes.FALLING_WATER, ShowcaseStage.CASTER_X + 0.5, y0 + 6.5,
+                    ShowcaseStage.CASTER_Z + 0.5 + 3, 28, 6.0, 0.6, 6.0, 0.0));
+        }
+        for (int i = 0; i < 6; i++) {
+            com.avatarbending.world.earth.EarthScheduler.schedule(level, 22 + 8 * i, () -> {
+                Vec3 d = to.subtract(from);
+                var arrow = new net.minecraft.world.entity.projectile.Arrow(level, from.x, from.y, from.z);
+                arrow.setNoGravity(true);
+                arrow.setDeltaMovement(d.normalize().scale(0.9));
+                arrow.setBaseDamage(0);
+                arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+                level.addFreshEntity(arrow);
+            });
+        }
+    }
+
     private static BlockPos rel(int lateral, int y, int forward) {
         return new BlockPos(ShowcaseStage.CASTER_X + lateral, y, ShowcaseStage.CASTER_Z + forward);
     }
@@ -276,7 +307,9 @@ public final class WaterMasterStaging {
                     : Blocks.GRASS.defaultBlockState());
         }
         if (take.abilityId().endsWith("_liquids")) {
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.POTION));
+            // A regeneration potion: its own pink is what the bent liquid keeps.
+            player.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.alchemy.PotionUtils.setPotion(
+                    new ItemStack(Items.POTION), net.minecraft.world.item.alchemy.Potions.REGENERATION));
         }
     }
 

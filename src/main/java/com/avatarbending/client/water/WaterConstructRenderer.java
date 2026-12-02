@@ -188,7 +188,14 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             WaterBodyRenderer.ice(pose, buffers, light, centre, WaterMeshes.chunk(mass.getId(), 6), r * 1.2f,
                     new Vec3(Math.cos(time * 0.02), 0, Math.sin(time * 0.02)), time * 0.015f, cam);
         } else {
-            WaterBodyRenderer.liquid(pose, buffers, light, centre, r, heading, HELD, time, cam, mass.getId());
+            int tint = mass.tint();
+            WaterBodyRenderer.liquidTint = tint < 0 ? null
+                    : new float[]{((tint >> 16) & 255) / 255f, ((tint >> 8) & 255) / 255f, (tint & 255) / 255f};
+            try {
+                WaterBodyRenderer.liquid(pose, buffers, light, centre, r, heading, HELD, time, cam, mass.getId());
+            } finally {
+                WaterBodyRenderer.liquidTint = null;
+            }
         }
     }
 
