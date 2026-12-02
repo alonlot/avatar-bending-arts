@@ -591,12 +591,15 @@ final class WaterBodyRenderer {
             double ang = rnd.nextDouble() * Math.PI * 2;
             double rad = radius * Math.sqrt(rnd.nextDouble());
             double y0 = below + (above - below) * rnd.nextDouble();
-            float size = 0.38f + 0.3f * rnd.nextFloat();
+            float size = 0.3f + 0.25f * rnd.nextFloat();
             float tw = rnd.nextFloat() * 6.28f;
             double x = rad * Math.cos(ang), z = rad * Math.sin(ang);
+            // Nothing hangs right in front of the lens: a bead that close would fill the frame.
+            double dx = x - cam.x, dy = y0 - cam.y, dz = z - cam.z;
+            if (dx * dx + dy * dy + dz * dz < 9.0) continue;
             double y = y0 + fall * (0.6 + 0.8 * ((i * 37) % 10) / 10.0) + 0.025 * Math.sin(time * 0.15 + tw) * s;
             // Falling drops are streaks; once they hang they are drop-sized beads.
-            float stretch = 1f + 4f * (1 - s);
+            float stretch = 1f + 2.5f * (1 - s);
             float top = 0.30f * size * stretch, bot = 0.17f * size * stretch, eq = 0.07f * size;
             float glint = (float) (0.35 + 0.65 * Math.max(0, Math.sin(time * 0.12 + tw))) * s;
             for (int k = 0; k < 6; k++) {
@@ -604,9 +607,9 @@ final class WaterBodyRenderer {
                 float ax = (float) (x + ca[k] * eq), az = (float) (z + sa[k] * eq);
                 float bx = (float) (x + ca[k1] * eq), bz = (float) (z + sa[k1] * eq);
                 float yy = (float) y;
-                quad(body, m, nm, u, vv, light, 0.8f, 0.93f, 1f, 0.7f,
+                quad(body, m, nm, u, vv, light, 0.55f, 0.78f, 1f, 0.75f,
                         (float) x, yy + top, (float) z, ax, yy, az, bx, yy, bz, bx, yy, bz);
-                quad(body, m, nm, u, vv, light, 0.8f, 0.93f, 1f, 0.7f,
+                quad(body, m, nm, u, vv, light, 0.55f, 0.78f, 1f, 0.75f,
                         (float) x, yy - bot, (float) z, bx, yy, bz, ax, yy, az, ax, yy, az);
                 if (glint > 0.02f) {
                     quad(glow, m, nm, u, vv, 0xF000F0, 0.55f * glint, 0.8f * glint, 1f * glint, 1f,

@@ -196,6 +196,13 @@ public final class WaterMasterStaging {
         level.setRainLevel(1f);
         Vec3 from = new Vec3(ShowcaseStage.CASTER_X + 0.5 + 6.0, y0 + 2.4, ShowcaseStage.CASTER_Z + 0.5 + 9.0);
         Vec3 to = new Vec3(ShowcaseStage.CASTER_X + 0.5 + 3.0, y0 + 2.0, ShowcaseStage.CASTER_Z + 0.5 + 2.0);
+        // Rain drops fall in sight from the start (the client's own rain takes seconds to build up) until the field
+        // closes; the field then holds the drops where they are.
+        for (int t = 1; t <= 26; t++) {
+            com.avatarbending.world.earth.EarthScheduler.schedule(level, 2 * t, () -> level.sendParticles(
+                    net.minecraft.core.particles.ParticleTypes.FALLING_WATER, ShowcaseStage.CASTER_X + 0.5, y0 + 6.5,
+                    ShowcaseStage.CASTER_Z + 0.5 + 3, 28, 6.0, 0.6, 6.0, 0.0));
+        }
         for (int i = 0; i < 6; i++) {
             com.avatarbending.world.earth.EarthScheduler.schedule(level, 22 + 8 * i, () -> {
                 Vec3 d = to.subtract(from);

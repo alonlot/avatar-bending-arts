@@ -98,7 +98,7 @@ public final class IceBreathVfx {
         if (steam) return steamRising(centre, radius);
         float r = (float) Math.max(1, Math.min(6, radius));
         // A thin fog, and none of it until the exhale has reached it.
-        float f = buildUp(age) * 0.55f;
+        float f = buildUp(age) * 0.35f;
         if (f <= 0f) return VfxSpec.builder().build();
         Vec3 c = centre.add(0, steam ? 0.2 * r : 0, 0);
         double spin = age * 0.15;
