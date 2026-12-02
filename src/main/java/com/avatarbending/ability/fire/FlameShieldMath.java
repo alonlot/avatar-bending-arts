@@ -25,15 +25,15 @@ public final class FlameShieldMath {
     // ---- DEFLECT -----------------------------------------------------------------------------
 
     /** The disc's centre is this far ahead of the eye along the look vector. */
-    public static final double DEFLECT_DISTANCE = 1.3;
+    public static final double DEFLECT_DISTANCE = 1.4;
     /** The disc's centre hangs this far below the eye (chest height, in front of the guarding hands). */
     public static final double DEFLECT_DROP = 0.4;
-    /** Radius of the disc (2.2 across: a shield the size of a person's guard, not a pillar). */
-    public static final double DEFLECT_RADIUS = 1.1;
+    /** Radius of the disc (a ring of fire seen through, the caster visible inside it). */
+    public static final double DEFLECT_RADIUS = 1.6;
     /** Half of the disc's thickness along its axis (a projectile only has to cross this slab). */
     public static final double DEFLECT_HALF_THICKNESS = 0.5;
     /** Creatures whose box comes within this of the disc's centre are burned and parried. */
-    public static final double DEFLECT_CONTACT_RADIUS = 1.2;
+    public static final double DEFLECT_CONTACT_RADIUS = 1.5;
     public static final float DEFLECT_DAMAGE = 3.0f;
     public static final double DEFLECT_KNOCKBACK = 0.5;
     public static final double DEFLECT_LIFT = 0.3;
