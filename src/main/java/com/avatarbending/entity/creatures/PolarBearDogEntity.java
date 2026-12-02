@@ -102,6 +102,7 @@ public class PolarBearDogEntity extends CreatureMount {
         playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 1f, 0.8f);
         if (random.nextInt(TAME_CHANCE) == 0) {
             tameWithName(player);
+            playSound(cue("happy_whine"), 1f, 1f);
             setTarget(null);
             level().broadcastEntityEvent(this, (byte) 7);
             return true;

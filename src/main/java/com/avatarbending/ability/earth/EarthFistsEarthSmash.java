@@ -64,7 +64,7 @@ public class EarthFistsEarthSmash extends EarthAbility {
             if (d > RANGE) continue;
             if (d > 1.0 && to.normalize().dot(look) < cos) continue;
             EarthSoundCues.play(level, c.position(), familyPath(), "impact", 1.0f, 0.9f);
-            c.crumble();
+            c.smash();
             shattered++;
         }
         if (EarthBindings.release(player)) {

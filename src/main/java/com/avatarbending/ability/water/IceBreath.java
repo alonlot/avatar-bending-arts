@@ -1,5 +1,7 @@
 package com.avatarbending.ability.water;
 
+import com.avatarbending.core.water.WaterSoundCatalog;
+import com.avatarbending.sound.water.WaterSoundPlayer;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.water.CondensationRules;
@@ -110,7 +112,12 @@ public final class IceBreath extends WaterAbility {
         ctx.vfx().play(IceBreathVfx.breath(mouth, player.getLookAngle(), RANGE, HALF_ANGLE));
         List<BlockPos> frozen = freezeSurfacesInCone(level, player, power.freeze());
         for (BlockPos p : frozen) ctx.vfx().play(IceBreathVfx.frostAt(Vec3.atCenterOf(p).add(0, 0.5, 0)));
-        if (!frozen.isEmpty()) WaterSoundCues.play(level, Vec3.atCenterOf(frozen.get(0)), WaterSoundCues.Cue.ICE_FREEZE, 0.8f);
+        if (!frozen.isEmpty()) {
+            Vec3 first = Vec3.atCenterOf(frozen.get(0));
+            WaterSoundCues.play(level, first, WaterSoundCues.Cue.ICE_FREEZE, 0.8f);
+            WaterSoundCues.playFamily(level, first, FAMILY, "impact", 0.8f);
+            WaterSoundPlayer.play(level, first.x, first.y, first.z, WaterSoundCatalog.FROST_SPREAD, 0.6f, 1f);
+        }
     }
 
     private static void mist(AbilityContext ctx, WaterCast.Power power) {

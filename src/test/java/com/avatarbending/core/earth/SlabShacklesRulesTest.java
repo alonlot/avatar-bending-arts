@@ -57,7 +57,10 @@ class SlabShacklesRulesTest {
     @Test
     void theSlabsRiseThenClapAndTheCuffsSnapOnTheClipBeats() {
         assertTrue(SlabShacklesRules.SLAB_CLAP_TICK > SlabShacklesRules.SLAB_RISE_TICKS);
-        assertTrue(SlabShacklesRules.CUFF_SNAP_TICK > 0 && SlabShacklesRules.CUFF_SNAP_TICK < 6);
+        assertTrue(SlabShacklesRules.CUFF_SNAP_TICK > 0);
+        // the clap comes 0.3 s before the cuffs close, after 0.3 - 0.4 s of anticipation
+        assertEquals(6, SlabShacklesRules.CUFF_SNAP_TICK);
+        assertTrue(SlabShacklesRules.CUFF_CLAP_TICK >= 6 && SlabShacklesRules.CUFF_CLAP_TICK <= 8);
     }
 
     @Test

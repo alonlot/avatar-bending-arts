@@ -300,6 +300,14 @@ public class NpcBenderEntity extends PathfinderMob {
 
     public boolean isStaggered() { return staggerTicks > 0; }
 
+    /** The kill is the victory bark's moment (the voice catalog has a victory line for some ranks). */
+    @Override
+    public boolean killedEntity(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.LivingEntity victim) {
+        boolean result = super.killedEntity(level, victim);
+        bark(NpcBarks.Situation.VICTORY, 1.0f);
+        return result;
+    }
+
     /** Casts {@code abilityId} as a teaching demonstration after {@code ticks} (the gesture first). */
     public void scheduleDemonstration(String abilityId, int ticks) {
         demoAbility = abilityId;

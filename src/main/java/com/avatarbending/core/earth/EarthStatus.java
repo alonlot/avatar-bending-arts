@@ -9,7 +9,9 @@ package com.avatarbending.core.earth;
  */
 public enum EarthStatus {
     SEISMIC_SENSE, ROCK_SHOES, MAGNETIZATION, DUST_STEPPING, SUMMON_THE_STORM,
-    EARTH_ARMOR, EARTH_TUNNELING, METEOR_FALL, METAL_ARMOR, LINE_SKATING;
+    EARTH_ARMOR, EARTH_TUNNELING, METEOR_FALL, METAL_ARMOR, LINE_SKATING,
+    /** Mire: a bender who soft-landed in their own quicksand is let go by it for a moment (no behaviour, synced for the client's stuck check). */
+    MIRE_FREED;
 
     /** This status's bit in a sync mask. */
     public int bit() {

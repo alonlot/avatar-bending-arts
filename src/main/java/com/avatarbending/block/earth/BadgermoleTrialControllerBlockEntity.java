@@ -202,6 +202,7 @@ public class BadgermoleTrialControllerBlockEntity extends BlockEntity {
             }
             case JING_FULL -> {
                 cue(level, c.getX() + 0.5D, c.getY() + 1.0D, c.getZ() + 0.5D, "earth.gate.jing_full", 1.2F);
+                cue(level, c.getX() + 0.5D, c.getY() + 1.0D, c.getZ() + 0.5D, "earth.hero.neutral_jing_gate", 1.0F);
                 p.displayClientMessage(Component.translatable(MSG_JING_FULL), true);
             }
             case PULSE -> {
