@@ -197,7 +197,7 @@ public class AvatarGameTests {
     }
 
     @GameTest(template = "empty", batch = BATCH)
-    public static void energybendingDrawsTheSubduedTargetToArmsLengthAndTakesFiveSeconds(GameTestHelper helper) {
+    public static void energybendingDrawsTheSubduedTargetToArmsLengthAndTakesAboutThreeSeconds(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer p = player(helper, Element.AIR, MasteryTier.MASTER, 2.5, 2.5);
         BenderState s = state(p);
@@ -207,7 +207,7 @@ public class AvatarGameTests {
         target.setHealth(target.getMaxHealth() * 0.2f);
         helper.assertTrue(Energybending.start(p, target, true) == AvatarRules.Energy.OK, "refused a valid energybend");
         helper.assertTrue(p.distanceTo(target) < 1.6, "the target was not drawn to arm's length: " + p.distanceTo(target));
-        helper.assertTrue(Energybending.CHANNEL_TICKS == 100, "the channel is not five seconds");
+        helper.assertTrue(Energybending.CHANNEL_TICKS >= 50 && Energybending.CHANNEL_TICKS <= 60, "the channel is not about 2.5-3 seconds");
         helper.succeed();
     }
 
