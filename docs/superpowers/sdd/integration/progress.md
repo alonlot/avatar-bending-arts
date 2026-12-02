@@ -411,3 +411,12 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - 21:36 UTC Batch 26 MERGED, FULLY GREEN (unit + 1569/1569): lane-creatures 5dc990bf (hog monkey wander test deterministic + body PASS, Lion Turtle island scale PASS, energybending columns WEAK: thumb, koi WEAK: dim; NpcScenes conflict: NPC lane's fight cameras + creature lane's energybend camera), lane-earth 6a575370 (rock shoes, dust stepping, sand compaction PASS; earth 33 PASS / 4 WEAK).
 - 21:50 UTC Batch 27 MERGED, FULLY GREEN (unit + 1569/1569): lane-settlements-d 6fb533a1 (Caldera Town crater city PASS: spot check PASS, roofs flat not upswept; Sun Warrior ruins near PASS).
 - 22:06 UTC Batch 28 MERGED, FULLY GREEN (unit + 1569/1569): lane-npc-avatar f537d352 (water NPC Tai Chi fight PASS; air NPC framing fixed, row WEAK). Known intermittent: StreamAndBulletGameTests.holdLIsAWaveLikeBlast... failed once on the NPC lane (root cause fix whenPlotHeld not sufficient) -> water lane next week.
+- 22:52 UTC NEW WEEK. Owner chose option B (one more polish round on all WEAK rows, then the final run). WEAK rows
+  found: 4 earth + 44 world (structures 4, creatures 8, NPC/Avatar 8, gear ~24). Nine final-polish sessions: earth
+  session_01RfGAovntKF5bBeaZBvshVr, structures session_01RfGAowPgKxSCnxcMP7jMLZ, creatures session_01RfGAoupDeimeWtFKV74td8,
+  npc session_01RfGAoswAKGUn3ojzWBVukQ, gear-earth session_01RfGAotmrjtYJzne5qGGaEL (lane-gear-earth-final), gear-water
+  session_01RfGAotQbZSHyXjUsJP3NMh (lane-gear-water-final), gear-fire session_01RfGAovMMQAEMtw6NeuqPsC
+  (lane-gear-fire-final), gear-air session_01RfGAowf1p6cyuGN39HrHwN (lane-gear-lava-polish), final-prep
+  session_01RfGAotEZZpoJiYjovVdFFq (wave flake root cause + HANDOFF.md). Safety STOP 02:30 UTC (04:30 Israel).
+
+- Batch 29 verified 2026-12-02 22:55Z: unit tests green, GameTest 1569/1569 passed. Pushed to dev.

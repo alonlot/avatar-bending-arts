@@ -388,9 +388,9 @@
     {
       "facing": "west",
       "role": "child",
-      "x": 25,
+      "x": 26,
       "y": 4,
-      "z": 32
+      "z": 33
     },
     {
       "facing": "east",
@@ -409,16 +409,16 @@
     {
       "facing": "south",
       "role": "creature:polar_bear_dog",
-      "x": 15,
+      "x": 18,
       "y": 4,
-      "z": 25
+      "z": 46
     },
     {
       "facing": "south",
       "role": "creature:polar_bear_dog",
-      "x": 18,
+      "x": 24,
       "y": 4,
-      "z": 51
+      "z": 54
     },
     {
       "facing": "south",
@@ -437,23 +437,16 @@
     {
       "facing": "north",
       "role": "southern_elder",
-      "x": 23,
+      "x": 24,
       "y": 4,
       "z": 36
     },
     {
       "facing": "north",
       "role": "villager",
-      "x": 30,
+      "x": 11,
       "y": 4,
-      "z": 6
-    },
-    {
-      "facing": "north",
-      "role": "villager",
-      "x": 30,
-      "y": 4,
-      "z": 13
+      "z": 14
     },
     {
       "facing": "north",
@@ -468,6 +461,13 @@
       "x": 35,
       "y": 4,
       "z": 35
+    },
+    {
+      "facing": "north",
+      "role": "villager",
+      "x": 35,
+      "y": 4,
+      "z": 54
     },
     {
       "facing": "east",
@@ -494,8 +494,8 @@
       "facing": "east",
       "role": "warrior",
       "x": 44,
-      "y": 12,
-      "z": 9
+      "y": 13,
+      "z": 10
     },
     {
       "facing": "south",

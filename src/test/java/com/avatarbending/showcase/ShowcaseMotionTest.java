@@ -69,4 +69,15 @@ class ShowcaseMotionTest {
         assertEquals(ShowcaseMotion.PROFILE_FLIGHT, takes.get(0).profile());
         assertEquals("air_flight", takes.get(0).familyDir());
     }
+
+    @Test
+    void theScooterPassengerRunIsStraightAndShortOfTheStageWall() {
+        int ticks = 0;
+        for (long t = 0; t < 200; t++) {
+            ShowcaseMotion.Input in = ShowcaseMotion.at("avatarbending:air_scooter_passenger", "full", t);
+            assertEquals(0f, in.yawDelta(), "straight: a pure side camera keeps both figures apart");
+            if (in.forward()) ticks++;
+        }
+        assertTrue(ticks > 8 && ticks <= 16, "about 7 blocks of open floor, not into the far wall: " + ticks);
+    }
 }

@@ -76,7 +76,10 @@ public final class WindPainter {
             case CONE -> cone(m, x, y, z, time, a, view, q, c);
             case RING -> ring(m, x, y, z, time, a, q, c, oneShot ? life : -1f);
             case SHOCKWAVE -> shockwave(m, x, y, z, time, life, a, q, c);
-            case CRESCENT -> crescent(m, x, y, z, time, a, q, c);
+            case CRESCENT -> {
+                if (m.ramp() == VfxRamp.AIR_STREAK) paintBlade(m, x, y, z, a); // a blade's bold afterimage
+                else crescent(m, x, y, z, time, a, q, c);
+            }
             case FLASH -> puff(m, x, y, z, time, life, a, seed, view, c);
             case WALL -> wall(m, x, y, z, time, a, q, c);
             case POOL -> slab(m, x, y, z, time, a, c);
@@ -247,6 +250,40 @@ public final class WindPainter {
         // A thinner echo just inside: the blade is a layered rush of air, not a solid sheet.
         CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.WIND_CRESCENT, Style.WIND_SOFT), x, y, z, b.rotated(angle + 0.05),
                 m.radius() * 0.8, m.length() * 0.6, arc * 0.85, 0.35, segs, c[0], c[1], c[2], 0.65f * a);
+    }
+
+    // ---------------------------------------------------------------- BLADE: a bold flying crescent
+
+    /**
+     * An air blade's bold body (a crescent from {@code AirLook.bladeBody}) drawn with its arc centre at (x, y, z): a soft blue
+     * glow, a short streak of fading echoes behind it, a pale-blue body and a white-hot core, so the
+     * crescent reads at recorder distance against the sky and the floor.
+     */
+    public static void paintBlade(VfxSpec.Mesh m, double x, double y, double z, float fade) {
+        if (fade <= 0.003f) return;
+        VfxQuality q = VfxConfig.get();
+        Basis b = Basis.around(m.axis().x, m.axis().y, m.axis().z);
+        Vec3 s = m.side();
+        double angle = Math.atan2(s.x * b.vx + s.y * b.vy + s.z * b.vz, s.x * b.ux + s.y * b.uy + s.z * b.uz);
+        Basis at = b.rotated(angle);
+        double cx = x, cy = y, cz = z;
+        double arc = Math.toRadians(m.arcDegrees());
+        double r = m.radius(), t = m.length();
+        int segs = q.scaleMeshDetail(28, 14);
+        // the short streak: echoes trailing back along the heading (the side axis points along it)
+        for (int k = 3; k >= 1; k--) {
+            double back = 0.45 * k;
+            CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.CRESCENT, Style.WIND_SOFT),
+                    cx - s.x * back, cy - s.y * back, cz - s.z * back, at, r * (1 - 0.05 * k), t * (1 - 0.18 * k), arc,
+                    0.35, segs, 0.62f, 0.82f, 1.0f, 0.55f * fade / k);
+        }
+        // glow halo, then the blue body and the white core
+        CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.CRESCENT, Style.GLOW), cx, cy, cz, at, r * 1.06, t * 2.4,
+                arc * 1.04, 0.35, segs, 0.45f, 0.72f, 1.0f, 0.5f * fade);
+        CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.CRESCENT, Style.BODY), cx, cy, cz, at, r * 1.02, t * 1.15,
+                arc, 0.35, segs, 0.55f, 0.80f, 1.0f, 1.0f * fade);
+        CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.CRESCENT, Style.BODY), cx, cy, cz, at, r, t * 0.6, arc,
+                0.35, segs, 0.97f, 0.99f, 1.0f, 1.0f * fade);
     }
 
     // ---------------------------------------------------------------- FLASH: a puff of air
