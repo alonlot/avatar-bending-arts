@@ -375,3 +375,18 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   disc reads, burn-through hole in the plank wall not visible, three rocks not visible -> WEAK points), lane-missing-items
   38b61fb4 (7 spec items, nation equipment loot pools: all 80 review items obtainable; shawl conflict: kept the armour
   lane's shawl-shape icon, both orange). Lava session continues with the teacher until the 17:45 UTC stop.
+- 16:30 UTC Batch 19 MERGED: lane-earth-lava cd3867dc (lavabending master Ostrin Kell in the Earth Rumble arena, third
+  gate via NpcTeaching). Unit green; GameTests 1 failure: aHogMonkeySpawnsAndWandersOffItsSpot ("it wanders away from
+  where it spawned"; random-walk test, no creature code in this batch) -> creatures lane after the reset.
+  The 3-hour block ended early: all sessions done; safety stop trigger deleted.
+
+## RESUME POINT 3 (2026-12-02 16:30 UTC) for the automatic restart Thu 00:05 Israel time
+- dev green except the hog monkey wander flake. Done today: all 4 elements 0 FAIL rows; Lavabending family + teacher;
+  3 structures rebuilt (Hanging Air Temple, Fire Nation prison, badgermole cavern); sculpted fire headgear; 7 missing
+  items + nation loot pools (all items obtainable).
+- Not merged, WIP after the STOP at 07:25 UTC (review first): lane-water a940a99a (water WEAK group 2, GameTests not
+  run), lane-earth 160a18e6 (earth WEAK group 2), lane-fire 974731e4 (fire WEAK rows, WIP branches + gate steps).
+- Open: WEAK rows (~50 ability rows, ~45 world rows), Imperial helmet (dark 3-spike bell), air robes, lava disc
+  burn-through hole + visible three rocks, Lion Turtle scale, hog monkey look + wander flake, energybending scene,
+  koi take; sound audit (every ability/variant has its cue); final full run; owner approval before master.
+- Cost lesson: image-heavy review/polish ~0.5% weekly per session-hour; coding ~0.2-0.3%.
