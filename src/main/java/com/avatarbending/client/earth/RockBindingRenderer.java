@@ -74,7 +74,7 @@ public class RockBindingRenderer extends EntityRenderer<RockBindingConstruct> {
         pose.translate(ox, oy, oz);
         pose.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
         switch (shape) {
-            case CUFFS -> ankleCuffs(pose, buffers, light, ArmorRockLook.rock(state), width, age, seed);
+            case CUFFS -> ankleCuffs(pose, buffers, light, state, width, age, seed);
             case SINK, SINK_DEEP -> {
                 double h = shape == RockBindingConstruct.Shape.SINK_DEEP
                         ? SlabShacklesRules.DEEP_CLOSE_HEIGHT : SlabShacklesRules.CLOSE_HEIGHT;
@@ -90,12 +90,16 @@ public class RockBindingRenderer extends EntityRenderer<RockBindingConstruct> {
     }
 
     /**
-     * One ring of rock round each ankle, 1.5x the first pass and drawn as the ground block's rock look
-     * (as the earth armour is): the ring rises out of the ground standing open, then snaps shut on the
+     * One ring of grey rock with a dark edge round each ankle, 1.5x the first pass
+     * (it must read against any ground): the ring rises out of the ground standing open, then snaps shut on the
      * server's snap tick, with a ring of crumbs half-sunk round both feet.
      */
     private void ankleCuffs(PoseStack pose, MultiBufferSource buffers, int light, BlockState rock, double width,
                             float age, int seed) {
+        // grey andesite rings with a dark edge, whatever the ground: they must stand out on brown earth
+        BlockState ring = net.minecraft.world.level.block.Blocks.ANDESITE.defaultBlockState();
+        BlockState edge = net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState();
+        rock = ring;
         double rise = CuffRingMath.rise(age);
         double k = easeOutBack(rise);
         double open = CuffRingMath.openness(age, SlabShacklesRules.CUFF_SNAP_TICK);
@@ -112,7 +116,11 @@ public class RockBindingRenderer extends EntityRenderer<RockBindingConstruct> {
                 pose.pushPose();
                 pose.translate(ax + Math.cos(theta) * radius, y, Math.sin(theta) * radius);
                 pose.mulPose(Axis.YP.rotationDegrees((float) -(Math.toDegrees(theta) + 90.0)));
-                box(pose, buffers, light, rock, -len / 2, 0, -CuffRingMath.RING_THICK / 2, len, hh, CuffRingMath.RING_THICK);
+                box(pose, buffers, light, ring, -len / 2, 0, -CuffRingMath.RING_THICK / 2, len, hh, CuffRingMath.RING_THICK);
+                // dark edge: a thin darker lip round the rim and the foot of the ring, so it reads on brown ground
+                double t = CuffRingMath.RING_THICK;
+                box(pose, buffers, light, edge, -len / 2 - 0.01, hh - 0.07, -t / 2 - 0.03, len + 0.02, 0.07, t + 0.06);
+                box(pose, buffers, light, edge, -len / 2 - 0.01, 0, -t / 2 - 0.03, len + 0.02, 0.06, t + 0.06);
                 pose.popPose();
             }
         }

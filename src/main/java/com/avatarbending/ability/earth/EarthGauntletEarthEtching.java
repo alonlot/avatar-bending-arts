@@ -41,7 +41,7 @@ public class EarthGauntletEarthEtching extends EarthAbility {
     public static final String ETCHING_CLIP = "avatarbending:earth_gauntlet_etching";
     static final double RANGE = 6.0;
     /** The fingers trace three strokes; the mark bites in after the last. */
-    static final int CARVE_TICKS = 12;
+    public static final int CARVE_TICKS = 12;
 
     public EarthGauntletEarthEtching() {
         super("earth_gauntlet_earth_etching", "earth_gauntlet", AbilityVariant.MODIFIER, MasteryTier.NOVICE, 4f, 20);
@@ -65,25 +65,25 @@ public class EarthGauntletEarthEtching extends EarthAbility {
         boolean arming = EarthStates.isEtched(before);
         BlockState to = arming ? EarthBlocks.EARTH_GLYPH.get().defaultBlockState() : EarthStates.etched(before).orElse(null);
         if (to == null) return;
-        // The world changes at the cast (server authority, testable); the tracing strokes play over it.
-        boolean done;
-        try (EarthEditSession s = EarthWorldEdit.begin(level, player, id(), 1)) {
-            done = s.convert(pos, to, mark.face()) == EarthEditSession.Outcome.EDITED;
-        }
-        if (done && arming) EarthGlyphs.get(level).arm(pos, player.getUUID());
         for (int stroke = 0; stroke < 3; stroke++) {
             int k = stroke;
             EarthScheduler.schedule(level, 2 + 4 * k, () -> EarthGauntletVfx.trace(level, pos, mark.face(), before, k));
         }
         EarthSoundCues.play(level, Vec3.atCenterOf(pos), familyPath(), "loop", 0.4f, 1.5f);
-        if (!done) return;
         // The glowing groove draws itself along the sigil over EtchGroove.DRAW_TICKS (0.5 s), ending as the mark bites in.
         for (int k = 0; k < EtchGroove.DRAW_TICKS; k++) {
             double from = EtchGroove.drawn(k), upTo = EtchGroove.drawn(k + 1);
             EarthScheduler.schedule(level, CARVE_TICKS - EtchGroove.DRAW_TICKS + k,
                     () -> EarthGauntletVfx.emit(player, id(), EarthGauntletVfx.grooveSpec(pos, mark.face(), from, upTo)));
         }
+        // The stone changes when the groove has finished (server authority, testable on CARVE_TICKS).
         EarthScheduler.schedule(level, CARVE_TICKS, () -> {
+            boolean done;
+            try (EarthEditSession s = EarthWorldEdit.begin(level, player, id(), 1)) {
+                done = s.convert(pos, to, mark.face()) == EarthEditSession.Outcome.EDITED;
+            }
+            if (!done) return;
+            if (arming) EarthGlyphs.get(level).arm(pos, player.getUUID());
             BlockState now = level.getBlockState(pos);
             EarthGauntletVfx.emit(player, id(), EarthGauntletVfx.markSpec(pos, mark.face(), arming));
             if (arming) {

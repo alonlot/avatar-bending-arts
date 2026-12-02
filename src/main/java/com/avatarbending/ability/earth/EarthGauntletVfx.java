@@ -190,9 +190,12 @@ final class EarthGauntletVfx {
         Vec3 at = Vec3.atCenterOf(pos).add(face.getStepX() * 0.51, face.getStepY() * 0.51, face.getStepZ() * 0.51);
         VfxSpec.Builder b = VfxSpec.builder();
         int n = 0;
-        for (double[] uv : com.avatarbending.core.earth.EtchGroove.samples(from, to, 0.07)) {
-            if (n++ >= 24) break;
+        for (double[] uv : com.avatarbending.core.earth.EtchGroove.samples(from, to, 0.1)) {
+            if (n++ >= 12) break;
             double[] w = com.avatarbending.core.earth.EtchGroove.toWorld(uv[0], uv[1], face.getStepX(), face.getStepY(), face.getStepZ());
+            // the cut itself: a dark groove that stays and grows along the path, with the sand glow on top of it
+            b.emitter(VfxSpec.Emitter.sphere(at.add(w[0], w[1], w[2]), 0.02f).sprite(VfxSprite.DEBRIS.id()).count(1)
+                    .speed(0.0f).scale(0.55f).lifetime(20).ramp(VfxRamp.EARTH_DARK).emissive(0f));
             b.emitter(VfxSpec.Emitter.sphere(at.add(w[0], w[1], w[2]), 0.02f).sprite(VfxSprite.SPARK.id()).count(1)
                     .speed(0.0f).scale(0.9f).lifetime(16).ramp(VfxRamp.EARTH_SAND).emissive(1f));
         }

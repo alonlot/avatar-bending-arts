@@ -636,19 +636,19 @@ public final class ShowcaseStage {
     }
 
     /**
-     * Earth Smash: an earth rock thrown by a staged rival (a fake player, so they are another
-     * bender's) flies in at the caster's chest from nine blocks ahead and to the right, one at
-     * ticks after staging, slow enough to follow (0.4 blocks per tick). The tap lands about 40 ticks after
-     * staging, so one is in the smash's range and cone and breaks in mid-air; they carry no damage.
+     * Earth Smash: an earth rock thrown by a staged rival (a fake player, so it is another bender's) flies along
+     * the caster-to-centre line, in front of the dummies, at the caster's chest from six blocks ahead, spawned 26
+     * ticks after staging and slow enough to follow (0.25 blocks per tick). The tap lands about 36 ticks after
+     * staging, so the rock is in the smash's range and cone and breaks in mid-air; it carries no damage.
      */
     private static void incomingRocks(ServerLevel level, int y0) {
         net.minecraft.world.entity.player.Player rival = net.minecraftforge.common.util.FakePlayerFactory.get(level,
                 new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("showcase-rival".getBytes()), "rival"));
-        double[] from = {CASTER_X + 0.5 - 3.5, y0 + 1.5, CASTER_Z + 0.5 + 9.0};
+        double[] from = {CASTER_X + 0.5, y0 + 1.5, CASTER_Z + 0.5 + 6.0};
         double[] to = {CASTER_X + 0.5, y0 + 1.5, CASTER_Z + 0.5};
-        double[] v = com.avatarbending.core.earth.ShowcaseRockFlight.velocity(from, to, 0.4);
+        double[] v = com.avatarbending.core.earth.ShowcaseRockFlight.velocity(from, to, 0.25);
         BlockState rock = Blocks.COBBLED_DEEPSLATE.defaultBlockState();
-        for (int t = 21; t <= 21; t += 8) {
+        for (int t = 26; t <= 26; t += 8) {
             EarthScheduler.schedule(level, t, () -> {
                 if (!(rival instanceof ServerPlayer fake)) {
                     com.avatarbending.AvatarBending.LOGGER.warn("[showcase] incoming rock: rival is not a server player");
