@@ -283,7 +283,7 @@ def inverted_roof(b, x0, z0, x1, z1, y, tiers=3, over=2, spire=10, spire_xs=None
 
 
 def hanging_hall(b, x0, z0, x1, z1, floor, height=6, spire=14, windows=True, anchor=True,
-                 tiers=3, over=2, spire_xs=None, skirt=3):
+                 tiers=3, over=2, spire_xs=None, skirt=3, roof=True):
     """An upside-down pagoda: walkable floor at `floor`, cream walls with orange pillars at the
     corners and between the windows, a dark timber band; under the floor an inverted tiered green
     roof and a spire pointing down; above, timber hangers to the shelf."""
@@ -328,8 +328,9 @@ def hanging_hall(b, x0, z0, x1, z1, floor, height=6, spire=14, windows=True, anc
             if x in (x0 - 1, x1 + 1) or z in (z0 - 1, z1 + 1):
                 if (x, floor + height + 1, z) not in b:
                     slab(b, (x, floor + height + 1, z), 'minecraft:dark_oak_slab', 'top')
-    inverted_roof(b, x0, z0, x1, z1, floor - 1 - skirt, tiers=tiers, over=over, spire=spire,
-                  spire_xs=spire_xs)
+    if roof:
+        inverted_roof(b, x0, z0, x1, z1, floor - 1 - skirt, tiers=tiers, over=over, spire=spire,
+                      spire_xs=spire_xs)
     if anchor:                                            # timber hangers up into the shelf
         for (x, z) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
             y = floor + height + 2
@@ -600,7 +601,16 @@ def landing_gallery(b):
     cliff steps begin. Dormitory cells open off it into the rock."""
     x0, x1, z0, z1, f = 30, 88, 22, 28, TC
     hanging_hall(b, x0, z0, x1, z1, f, height=5, spire=7, windows=True, anchor=False, tiers=2,
-                 spire_xs=[38, 52, 66, 80])
+                 roof=False)
+    for (rx0, rx1, sp) in ((32, 46, 7), (53, 65, 9), (72, 86, 8)):   # three separate pavilion roofs
+        inverted_roof(b, rx0, z0, rx1, z1, f - 4, tiers=2, over=2, spire=sp)
+    for xp in (49, 50, 68, 69):                            # orange pier pairs step out one block
+        for y in range(f - 3, f + 6):
+            b.setdefault((xp, y, z1 + 1), (PILLAR, None, None))
+        b.setdefault((xp, f + 6, z1 + 1), ('minecraft:dark_oak_planks', None, None))
+        b.setdefault((xp, f + 7, z1 + 1), ('minecraft:dark_oak_slab',
+                                           {'type': 'bottom', 'waterlogged': 'false'}, None))
+        b.setdefault((xp, f + 6, z1), ('minecraft:dark_oak_planks', None, None))
     for x in range(x0 + 4, x1 - 2, 6):                     # cells cut into the rock behind
         carve(b, x - 1, f + 1, z0 - 4, x + 1, f + 3, z0)
         put(b, (x - 1, f + 1, z0 - 3), 'minecraft:white_carpet')
@@ -720,8 +730,8 @@ def hall_of_statues(b, ents):
             put(b, (x, f, z), tex(PATH, x, f, z, 300))
     for i, x in enumerate(range(x0 + 4, x1 - 2, 8)):       # three statues along the back wall
         z = z0 + 3
-        fill(b, x - 2, f + 1, z - 2, x + 2, f + 5, z + 2, 'minecraft:stone_bricks')   # dais (5)
-        fill(b, x - 2, f + 5, z - 2, x + 2, f + 5, z + 2, 'minecraft:chiseled_stone_bricks')
+        fill(b, x - 3, f + 1, z - 3, x + 3, f + 5, z + 3, 'minecraft:stone_bricks')   # dais (5)
+        fill(b, x - 3, f + 5, z - 3, x + 3, f + 5, z + 3, 'minecraft:chiseled_stone_bricks')
         nun_statue(b, x, f + 6, z)
     for x in range(x0 + 2, x1 - 1, 6):
         put(b, (x, f + 1, z1 - 1), 'minecraft:lantern', {'hanging': 'false', 'waterlogged': 'false'})
@@ -736,46 +746,56 @@ def hall_of_statues(b, ents):
 
 
 def nun_statue(b, x, y, z):
-    """A 15-tall robed Air Nun facing south, centred between columns x-1 and x: a stepped robe
-    widening to the ground, a narrower torso, shoulders, a hood round a 2x2 face (darker eye
-    line) and folded hands protruding at chest height."""
-    def rows(dy, xs, zs, pal=NUN_ROBE, skip_corners=False):
+    """A 15-tall robed Air Nun facing south, one material (smooth quartz), centred between columns
+    x-1 and x: a 6-wide hem flaring out over stairs, narrowing to a 4x3 waist, shoulders one block
+    wider than the chest, a rounded hood one block wider than the face on each side with the face
+    recessed one block into it, and folded hands on the chest."""
+    Q = 'minecraft:smooth_quartz'
+    QS = 'minecraft:smooth_quartz_stairs'
+    QL = 'minecraft:smooth_quartz_slab'
+
+    def block(dx, dy, dz):
+        put(b, (x + dx, y + dy, z + dz), Q)
+
+    def rect(dy, xs, zs, cut=False):
         for dx in xs:
             for dz in zs:
-                if skip_corners and dx in (xs[0], xs[-1]) and dz in (zs[0], zs[-1]):
+                if cut and dx in (xs[0], xs[-1]) and dz in (zs[0], zs[-1]):
                     continue
-                put(b, (x + dx, y + dy, z + dz), tex(pal, x + dx, y + dy, z + dz, 310))
-    for dy in range(0, 3):                                 # hem: 6 wide, rounded
-        rows(dy, range(-3, 3), range(-3, 3), skip_corners=True)
-    for dy in range(3, 6):                                 # skirt narrowing: 5 deep, 4 wide
-        rows(dy, range(-2, 2), range(-2, 3), skip_corners=(dy == 3))
-    for dy in range(6, 9):                                 # torso: 4 x 3
-        rows(dy, range(-2, 2), range(-1, 2))
-    rows(9, range(-3, 3), range(-1, 2), skip_corners=True)  # shoulders: 6 wide
-    rows(10, range(-2, 2), range(-1, 2))                   # neck / hood collar
-    for dy in (7, 8):                                      # folded hands: a protruding row
-        for dx in (-1, 0):
-            put(b, (x + dx, y + dy, z + 2), 'minecraft:smooth_quartz')
-    for dx in (-2, 1):                                     # sleeve folds either side
-        put(b, (x + dx, y + 7, z + 2), tex(NUN_ROBE, x + dx, y + 7, z + 2, 311))
-    hood = 'minecraft:smooth_quartz'
-    for dy in (11, 12, 13):                                # head: hood ring round a 2x2 face
+                block(dx, dy, dz)
+    rect(0, range(-3, 3), range(-3, 3), cut=True)           # hem: wide, rounded
+    rect(1, range(-2, 2), range(-2, 2))                     # core, ringed by flaring stairs
+    for dx in range(-3, 3):
+        for dz in range(-3, 3):
+            if (dx in (-3, 2) or dz in (-3, 2)) and not (dx in (-3, 2) and dz in (-3, 2)):
+                face = 'west' if dx == -3 else 'east' if dx == 2 else 'north' if dz == -3 else 'south'
+                stair(b, (x + dx, y + 1, z + dz), QS, face)
+    rect(2, range(-2, 2), range(-2, 2), cut=True)           # skirt narrowing
+    rect(3, range(-2, 2), range(-2, 2))
+    for dy in range(4, 7):                                  # waist: 4 wide, 3 deep
+        rect(dy, range(-2, 2), range(-1, 2))
+    for dy in (7, 8):                                       # chest
+        rect(dy, range(-2, 2), range(-1, 2))
+    for dx in (-1, 0):                                      # folded hands on the chest
+        block(dx, 7, 2)
+        slab(b, (x + dx, y + 8, z + 2), QL, 'bottom')
+    rect(9, range(-2, 2), range(-1, 2))                     # shoulders: one wider each side
+    for dx, face in ((-3, 'west'), (2, 'east')):
+        for dz in (-1, 0, 1):
+            stair(b, (x + dx, y + 9, z + dz), QS, face, half='top')
+    rect(10, range(-1, 1), range(-1, 1))                    # neck
+    for dy in (11, 12, 13):                                 # hood: 4 wide round a 2-wide face
         for dx in range(-2, 2):
             for dz in range(-2, 2):
-                front = dz == 1
-                face = front and dx in (-1, 0) and dy in (11, 12)
-                if dy == 13 and front:
-                    put(b, (x + dx, y + dy, z + dz), hood)  # hood brow overhangs the face
-                elif face:
-                    put(b, (x + dx, y + dy, z + dz),
-                        'minecraft:gray_concrete' if dy == 12 else 'minecraft:diorite')
-                elif dy == 13 and dx in (-2, 1) and dz in (-2, 1):
+                if dy == 13 and dx in (-2, 1) and dz in (-2, 1):
+                    continue                                # rounded top corners
+                if dy < 13 and dz == 1 and dx in (-1, 0):
+                    b[(x + dx, y + dy, z + dz)] = AIR       # the face is recessed one block
                     continue
-                else:
-                    put(b, (x + dx, y + dy, z + dz), hood)
-    for dx in (-1, 0):                                     # hood point
-        for dz in (-1, 0):
-            put(b, (x + dx, y + 14, z + dz), hood)
+                block(dx, dy, dz)
+    for dx in (-1, 0):                                      # brow overhang over the recess
+        block(dx, 13, 1)
+    rect(14, range(-1, 1), range(-1, 1))                    # hood peak
 
 
 def sanctuary(b):
