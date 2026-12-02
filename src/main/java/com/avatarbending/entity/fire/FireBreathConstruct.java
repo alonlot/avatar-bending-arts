@@ -359,12 +359,39 @@ public class FireBreathConstruct extends BendingConstruct {
 
     // ---- the smokescreen ----------------------------------------------------------------------------
 
+    /** Where the cloud last scanned (null before its first tick): what {@link #hides} measures against. */
+    @Nullable private Vec3 smokeCentre;
+
+    /**
+     * Whether a live smokescreen of {@code target} (a player) hides them from {@code viewer}: the viewer stands
+     * in that cloud and can be seen from its centre, the same rule the scan applies. {@code FireBreathingEvents}
+     * cancels a target change that would hand such a viewer the caster, so a live target goal cannot take the
+     * caster back between two scans.
+     */
+    public static boolean hides(Mob viewer, LivingEntity target) {
+        if (!(target instanceof ServerPlayer caster) || !(viewer.level() instanceof ServerLevel level)) return false;
+        double r = FireBreathCurve.SMOKE_RADIUS;
+        AABB around = viewer.getBoundingBox().inflate(r + 1);
+        for (FireBreathConstruct cloud : level.getEntitiesOfClass(FireBreathConstruct.class, around,
+                c -> c.mode == FireBreathMode.SMOKE && !c.isRemoved() && c.smokeCentre != null
+                        && caster.getUUID().equals(c.ownerId()))) {
+            Vec3 centre = cloud.smokeCentre;
+            AABB box = viewer.getBoundingBox();
+            if (sharesVehicle(caster, viewer)) continue;
+            if (!TargetingMath.boxInSphere(new TargetingMath.Vec(centre.x, centre.y, centre.z), r,
+                    box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)) continue;
+            if (canSee(level, caster, centre, viewer)) return true;
+        }
+        return false;
+    }
+
     private void smokeTick(ServerLevel level, ServerPlayer owner, Vec3 origin) {
         boolean scan = FireBreathCurve.smokeScans(age);
         // The drawn puff is short (the gameplay volume lives on): stop emitting, the last puffs fade out.
         if (age == FireBreathCurve.SMOKE_VISUAL_TICKS && fx != null) fx.stop();
         if (!scan && fx != null && !FireBreathCurve.redrawsOn(false, age)) return;
         Vec3 centre = cloudCentre(level, owner, origin);
+        if (scan) smokeCentre = centre;
         if (scan) smokeEffects(level, owner, centre);
         if (fx == null || FireBreathCurve.redrawsOn(false, age)) {
             send(FireBreathVfx.cloud(visualCentre(level, owner, origin, centre).subtract(origin), FireBreathCurve.SMOKE_VISUAL_RADIUS));
