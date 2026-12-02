@@ -336,3 +336,15 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - 04:43 UTC Owner: usage 80% at the week stop. Ruling: BUILD Lavabending (spec: docs/superpowers/specs/
   2026-09-17-earth-kingdom-design.md row 14 + the "lava and the world" deviation + third-gate teaching by a lavabending
   NPC in the Earth Rumble circuit). Added as item 0 of the resume plan (own fresh earth session, parallel to the rest).
+- 04:47 UTC Owner allows 5 more hours (~5% -> ceiling ~85%). Fresh sessions: lava session_01RfGAotj451mKDi49tA2Ve6
+  (branch lane-earth-lava), water-fix session_01RfGAotCSaTtypSeYy5iiRh, review-world session_01RfGAosh7CxWm3bWhQXP4Yd,
+  earth-weak session_01RfGAoup8wAsm88UNsXfBdE, fire-weak session_01RfGAouFZNMhj8JDDpH1Roa. Safety STOP 09:45 UTC
+  (11:45 Israel). Automatic restart after the reset: Wed 22:05 UTC (trig_0156zBpSbBVXJsc1TQWsLuh3).
+- 04:57 UTC review-world 6b6c817f merged: world/NPC/creature/gear 35 PASS / 48 WEAK / 18 FAIL. FAILs: Fire Nation prison,
+  badgermole cavern and Hanging Air Temple not recognisable; bison tail slam and rhino charge unseen; hog monkey not
+  registered; Tui and La never shown; Lion Turtle renders as a vanilla turtle x8; fire NPC close-up camera empty;
+  energybending never watched; fire/air armour sets have no worn evidence and the vanilla armour model cannot show
+  the signature headgear (needs custom armour models); spec items not registered (fire: poison knife, pearl dagger,
+  kabuki masks, paper dragons, fire flakes, chili; air: Pai Sho set). Scope grows: plan a world-fix wave after the reset.
+- 04:57 UTC creatures+NPC fix session_01RfGAotXKdKHDcWMo4LUi3i (world review creature/NPC FAILs). ACTIVE for the 09:45 STOP: lava, water-fix, earth-weak, fire-weak, creatures-npc-fix.
+- 06:04 UTC lane-creatures 8513e2b9 FAST-FORWARDED (contains 88a1a88a; lane-tested 1529/1529): bison tail slam, rhino charge (+charge-drop fix), fire NPC close-up PASS; Tui and La, Lion Turtle own model, energybending scene WEAK; GameTest helper crash fix.

@@ -91,15 +91,25 @@ public final class CreatureStage {
             case "eel_hound" -> eelHound(level, player, spec, x, y, z);
             case "turtle_duck" -> turtleDuck(level, spec, x, y, z);
             case "koi" -> koi(level, x, y, z);
+            case "spirit_koi" -> spiritKoi(level, x, y, z);
             case "winged_lemur" -> lemur(level, player, spec, x, y, z);
             case "armadillo_lion" -> armadilloLion(level, spec, x, y, z);
             case "cat_owl" -> catOwl(level, spec, x, y, z);
+            case "lion_turtle" -> lionTurtle(level, x, y, z);
             default -> throw new IllegalArgumentException("no staging for " + spec.species());
         };
         AvatarBending.LOGGER.info("Showcase staged creature take {} ({}) at {},{},{}", take.label(),
                 subject.getType().getDescriptionId(), x, y, z);
         double lift = spec.species().equals("cat_owl") ? OWL_POST_HEIGHT : 0;
         return new ShowcaseStage.Placement(x, y + lift, z, 0f, 0f);
+    }
+
+    /** The Lion Turtle standing in a pool, facing the camera's side (its own entity type, not a creature species). */
+    private static com.avatarbending.avatar.LionTurtleEntity lionTurtle(ServerLevel level, double x, double y, double z) {
+        pool(level, x, y, z);
+        var t = spawn(level, com.avatarbending.registry.AvatarItems.LION_TURTLE.get(), x, y - 0.6, z - 4, 0f);
+        t.setSilent(true);
+        return t;
     }
 
     private static <T extends Mob> T spawn(ServerLevel level, EntityType<T> type, double x, double y, double z, float yaw) {
@@ -160,16 +170,18 @@ public final class CreatureStage {
                 }
             });
             case "attack" -> {
-                Zombie zombie = spawn(level, EntityType.ZOMBIE, x - 3.5, y, z + 4.5, 140f);
-                zombie.setNoAi(true);
-                zombie.setSilent(true);
+                // the target stands behind the bison, about four blocks past the tail tip: the slam is the answer
+                net.minecraft.world.entity.monster.Husk target = spawn(level, EntityType.HUSK, x, y, z - 7.5, 0f);
+                target.setNoAi(true);
+                target.setSilent(true);
+                target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60.0);
+                target.setHealth(60f);
                 run(b, t -> {
-                    b.getLookControl().setLookAt(zombie, 30f, 30f);
-                    if (t == 20) level.broadcastEntityEvent(b, FlyingBisonEntity.EVENT_TAIL_SLAM);
-                    if (t == 32) {
-                        zombie.setNoAi(false);
-                        zombie.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
-                        b.tailSlam(zombie);
+                    if (t == 34) level.broadcastEntityEvent(b, FlyingBisonEntity.EVENT_TAIL_SLAM);
+                    if (t == 46) { // the windup of the real defend-owner goal is 12 ticks
+                        target.setNoAi(false);
+                        target.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+                        b.tailSlam(target);
                     }
                 });
             }
@@ -204,13 +216,26 @@ public final class CreatureStage {
                 });
             }
             case "ride", "charge" -> {
+                if (spec.action().equals("charge")) {
+                    // open ground ahead: take the arena's low back wall out of the run
+                    net.minecraft.core.BlockPos.MutableBlockPos q = new net.minecraft.core.BlockPos.MutableBlockPos();
+                    for (int dx = -6; dx <= 6; dx++) for (int dy = 1; dy <= 4; dy++) for (int dz = 14; dz <= 16; dz++) {
+                        level.setBlock(q.set(ShowcaseStage.CASTER_X + dx, (int) y - 1 + dy, ShowcaseStage.CASTER_Z + dz),
+                                Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
                 m.tameWithName(player);
                 m.equipSaddle(null);
                 player.startRiding(m, true);
                 if (spec.action().equals("charge")) {
+                    // open ground: the targets stand in the line of the run, well short of the arena's back wall
                     for (int i = 0; i < 3; i++) {
-                        net.minecraft.world.entity.monster.Husk target = spawn(level, EntityType.HUSK, x + (i - 1) * 1.2, y, z + 11 + i * 0.6, 180f);
-                        target.setNoAi(true);
+                        net.minecraft.world.entity.monster.Husk target = spawn(level, EntityType.HUSK, x + (i - 1) * 2.2, y, z + 17 + (i == 1 ? 0 : 1.5), 180f);
+                        target.goalSelector.removeAllGoals(g -> true);
+                        target.targetSelector.removeAllGoals(g -> true);
+                        target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(80.0);
+                        target.setHealth(80f);
+                        target.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
                         target.setSilent(true);
                     }
                 }
@@ -310,6 +335,38 @@ public final class CreatureStage {
         }
         run(first, t -> { });
         return first;
+    }
+
+    // ------------------------------------------------------------------ spirit koi (water lane's Tui and La)
+
+    /** A small round pond, a block of water over a light sand floor and a sand rim, centred on the stage spot. */
+    private static void pond(ServerLevel level, double x, double y, double z) {
+        int y0 = (int) Math.floor(y) - 1; // the arena floor block
+        int cx = (int) Math.floor(x), cz = (int) Math.floor(z);
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d <= 3.6) {
+                level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.WATER.defaultBlockState(), 2);
+                level.setBlock(p.set(cx + dx, y0 - 1, cz + dz), Blocks.SAND.defaultBlockState(), 2);
+            } else if (d <= 4.8) {
+                level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.SAND.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    private static com.avatarbending.entity.water.SpiritKoi spiritKoi(ServerLevel level, double x, double y, double z) {
+        pond(level, x, y, z);
+        com.avatarbending.entity.water.SpiritKoi tui = null;
+        for (int i = 0; i < 2; i++) {
+            var k = spawn(level, com.avatarbending.registry.WaterWorldEntities.SPIRIT_KOI.get(), x, y - 0.55, z, 0f);
+            k.setVariant(i == 0 ? com.avatarbending.entity.water.SpiritKoi.TUI : com.avatarbending.entity.water.SpiritKoi.LA);
+            // one circle, opposite sides, the same direction: the pair chases its own tail like a yin-yang
+            k.setCircle(1.7f, (float) (i * Math.PI));
+            if (tui == null) tui = k;
+        }
+        run(tui, t -> { });
+        return tui;
     }
 
     // ------------------------------------------------------------------ winged lemur

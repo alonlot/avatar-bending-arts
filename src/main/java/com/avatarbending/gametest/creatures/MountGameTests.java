@@ -129,6 +129,32 @@ public class MountGameTests {
         });
     }
 
+    /** A tick or two without a vehicle-move packet must not drop the charge; standing still for good does. */
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 100)
+    public static void aMissedMovePacketDoesNotDropTheCharge(GameTestHelper helper) {
+        AirTestSupport.buildFloor(helper, Blocks.STONE);
+        ServerPlayer rider = AirTestSupport.placedPlayer(helper, 2, 1, 1, 0f, 0f);
+        KomodoRhinoEntity rhino = helper.spawnWithNoFreeWill(CreatureEntities.KOMODO_RHINO.get(), new BlockPos(8, 1, 1));
+        rhino.tameWithName(rider);
+        rhino.equipSaddle(null);
+        rider.startRiding(rhino, true);
+        rider.setSprinting(true);
+        double z0 = rhino.getZ();
+        for (int i = 1; i <= 12; i++) {
+            int step = i;
+            // no movement on ticks 5 and 6: two missed packets
+            helper.runAfterDelay(i, () -> rhino.setPos(rhino.getX(), rhino.getY(), z0 + 0.25 * Math.min(step, 4) + (step > 6 ? 0.25 * (step - 6) : 0)));
+        }
+        // scheduled up front: scheduling from inside a callback mutates the map GameTestInfo is iterating
+        helper.runAfterDelay(14, () ->
+            helper.assertTrue(rhino.chargeTicks() >= 8, "two missed packets keep the charge (" + rhino.chargeTicks() + ")"));
+        helper.runAfterDelay(26, () -> {
+            helper.assertTrue(rhino.chargeTicks() == 0, "standing still for good drops it (" + rhino.chargeTicks() + ")");
+            rhino.ejectPassengers();
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", batch = BATCH)
     public static void aKomodoRhinoIsFireImmuneAndBreedsTrue(GameTestHelper helper) {
         AirTestSupport.buildFloor(helper, Blocks.MAGMA_BLOCK);

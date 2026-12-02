@@ -4,11 +4,17 @@ Branch `lane-creatures` from `origin/dev` c747596 (2026-11-30, cloud session, Li
 Spec: `docs/superpowers/specs/2026-11-30-creatures-design.md`.
 Plan: `docs/superpowers/plans/2026-11-30-creatures.md`.
 
-## Resume point (2026-12-01 20:40 UTC, session_01RfGAoumoYXddxHS3vBVKwf)
-State: lane-creatures = origin/dev 7fee232 + lion ball / owl wings group (8e37e4a, e1a9c6f, + scale
-reset fix). JUnit green; GameTests: see the READY message. Reported READY TO MERGE; this session stops.
-Next (fresh session): re-record the other creatures after aaea13af (mount, eel, turtle duck takes need
-tighter framing); stepped slab bodies (bison, badgermole). Open findings below.
+## Resume point (2026-12-02 06:10 UTC, session_01RfGAotXKdKHDcWMo4LUi3i)
+State: lane-creatures = origin/dev 88a1a88a + group 1 of the final-review fix session (creature and NPC
+FAIL rows). Done and judged (rows updated in docs/superpowers/sdd/final-review/world.md):
+bison tail slam PASS, komodo rhino charge PASS (+ bug fix: a missed rider move packet no longer drops the
+charge, 3-tick grace, GameTest), fire NPC caster close-up PASS (close-up follows the NPC), spirit koi
+Tui and La WEAK (new take), Lion Turtle WEAK (own model, texture, idle, take), energybending WEAK (new
+scene:energybend, stream VFX, pose packet). GameTest helper fix: `AbilityGameTestSupport.whenPlotHeld`
+runs its body from a sequence (nested schedule callbacks crashed the GameTest server). JUnit and
+GameTests (1529) green.
+Next: group 2 = hog monkey (spec stretch #12: register + model, or the coordinator marks it dropped),
+then creature/NPC WEAK rows in world.md. Open findings below (Lion Turtle, koi, energybending).
 
 ## How to work on a creature
 - Model/texture/animations: `python3 build_scripts/creatures/<species>.py` (uses `creature_model.py`);
@@ -181,6 +187,14 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
   most of the take: weak evidence, the wings take carries the judgement.
 
 ## Open findings
+- Lion Turtle (3-round cap): shell reads as a flat grass block (needs a dome rim / scutes), head one
+  tan mass (show: pale grey-white face), legs plain pillars, arena props in front, tail out of frame.
+- Spirit koi: the black koi trails a dark grey smoke cloud that reads as dirt (use a soft dark-blue
+  glow); pond is a cross-shaped square; koi render at 2x their hitbox.
+- Energybending (3-round cap): no crisp beam, blue cloud covers the target's torso t56-t114, the left
+  hand on the chest does not read, the channel is 5 s (show: shorter).
+- Bison slam: the bison does not turn to the target, the take calls the slam directly (not via the
+  defend-owner goal). Rhino charge: rhino at the frame edge, short run-up (rider client resets start).
 - Armadillo lion ball: fixed (sphere); still small/dark in the wide take, spin readable only in motion.
 - Cat owl: wings fixed; the fly take keeps the owl small and perched most of the time (needs a
   chase camera); primary fingers read as stepped tips.
