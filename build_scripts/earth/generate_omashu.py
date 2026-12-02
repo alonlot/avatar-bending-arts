@@ -48,12 +48,12 @@ from earth_nbt import (REVIEW, rotate_cw, ROOT, air, chain, chest, emblem, entit
 
 N = 124                    # footprint side (x and z)
 RCX, RCZ = 62, 62         # rim / gorge centre (the spire shares it: one symmetric cone)
-GRADE = 26                 # rim / T0 surface block y: the exposed rock shaft below the city
-STEP = 6                   # terrace rise
-TOP = 102                  # highest y the template writes (sky air ceiling)
+GRADE = 20                 # rim / T0 surface block y: the exposed rock shaft below the city
+STEP = 10                  # terrace rise
+TOP = 124                  # highest y the template writes (sky air ceiling): GRADE + 7 * STEP + 34
 RIM_IN, RIM_OUT = 61.0, 62.4
-SX, SZ, SAX, SAZ, SP = 62, 62, 41, 41, 2.0   # spire outline: a circle of radius 41 (x 21..103)
-RW = [6, 3, 3, 6, 3, 3, 3]               # ring widths, equal all round: T0..T6 (T0 plaza, T3 gate 2); T7 is the summit
+SX, SZ, SAX, SAZ, SP = 62, 62, 41, 41, 3.0   # spire outline: a squircle of half-width 41 (x 21..103), so terrace sides run straight
+RW = [5, 4, 4, 5, 4, 3, 3]               # ring widths, equal all round: T0..T6 (T0 plaza, T3 gate 2); T7 is the summit
 NR = len(RW)                             # number of rings below the summit plateau
 G = 3                                    # gate 2 stands at the head of this ring's first rows
 RING = [2.5]                             # edge-distance thresholds: wall | T0 | ... | T6 | summit
@@ -632,7 +632,7 @@ def _fits(k, x0, z0, x1, z1, outward, mode):
         out_cells = [(xo, z) for z in range(z0, z1 + 1)]
         in_cells = [(xi, z) for z in range(z0, z1 + 1)]
     # keep the foot of the next retaining wall open: a two-cell street, the wall face shows
-    clr = 2
+    clr = 2 if RW[k] >= 5 else 1
     for (x, z) in _rect(x0 - clr, z0 - clr, x1 + clr, z1 + clr):
         if lv(x, z) > k:
             return False
@@ -661,8 +661,8 @@ def pack_ring(b, k, salt):
     wall (their facades and roofs then hide that wall, so the city reads as buildings stacked on
     buildings), doors on the street in front; then a row perched on the outer edge where the
     terrace is wide enough; then whatever still fits."""
-    if RW[k] <= 4:
-        return 0                         # narrow terraces: pavilions only (fill_gaps)
+    if RW[k] <= 3:
+        return 0                         # the narrowest terraces: pavilions only (fill_gaps)
     sizes_long = [7, 5, 8, 6, 6, 5, 7, 9, 6, 4, 8, 5]
     placed = 0
     cells = sorted((p for p, kk in LV.items() if kk == k),
@@ -759,19 +759,23 @@ def avenue(b):
             y = surf(k) + 1 + j
             for z in range(za, zb + 1):
                 stair(b, (x, y, z), 'minecraft:stone_brick_stairs', 'west' if west else 'east')
+                # a ribbed flight, not a solid wedge: full piers every third step and at both ends, a
+                # two-block course under the stairs between them, daylight below that
+                solid = j % 3 == 0 or j == STEP - 1
                 for yy in range(surf(k), y):
-                    put(b, (x, yy, z), tex(RETAIN, x, yy, z, 25))
+                    if solid or yy >= y - 2:
+                        put(b, (x, yy, z), tex(RETAIN, x, yy, z, 25))
                 air(b, x, y + 1, z, x, y + 4, z)
             # parapets on the north edge (not the arrival column) and the south edge (not the top)
             if j >= 1:
                 put(b, (x, y + 1, za - 1), 'minecraft:stone_brick_wall')
             if j <= STEP - 2:
                 put(b, (x, y + 1, zb + 1), 'minecraft:stone_brick_wall')
-        xe = 58 if west else 65                       # beyond the top step: a drop, so a rail
+        xe = 64 - STEP if west else 59 + STEP         # beyond the top step: a drop, so a rail
         for z in range(za, zb + 1):
             put(b, (xe, surf(k + 1) + 1, z), 'minecraft:stone_brick_wall')
     for z in range(GATE1_Z, PALACE[1]):
-        for x in range(AV_X0 - 4, AV_X1 + 5):
+        for x in range(AV_X0 - 6, AV_X1 + 7):
             RES.add((x, z))
 
 
@@ -840,7 +844,7 @@ def gatehouse2(b):
     """Gate 2 at the head of the gate ring (T3): a stone gatehouse two rows thick across the
     avenue, the passage straight through, the flight above it climbing beyond."""
     z0 = ZB[G]
-    x0, x1 = 56, 68
+    x0, x1 = 54, 70
     fy = surf(G)
     top = fy + 16
     for x in range(x0, x1 + 1):
@@ -906,7 +910,8 @@ def bridge(b):
             RES.add((x, z))
 
 
-CHUTE = []          # (x, y_rail, z, shape) in ride order, top first
+CHUTES = []         # one list per chute of (x, y_rail, z, shape) in ride order, top first
+CHUTE = []          # the same cells of every chute, concatenated (the first cell of each chute is its top)
 
 
 def _ascend_toward(dx, dz):
@@ -914,72 +919,113 @@ def _ascend_toward(dx, dz):
             (1, 0): 'ascending_east', (-1, 0): 'ascending_west'}[(dx, dz)]
 
 
-def chute_path():
-    """Cells top -> bottom. One leg per terrace on the west flank, each dropping one terrace
-    (STEP) over 2*STEP cells -- one rise per two cells -- with a lift pad half way; the legs
-    zig-zag north and south and are joined by flat crossings carrying a loading pad each. The
-    last leg runs on along the lowest ring to the bottom loading point.
-    Returns (cells, pads {index: (facing, name)}, buffers)."""
-    cells, pads, buffers = [], {}, []
-
-    def run(x, y, z, dx, dz, n, drops):
-        out = []
-        d = 0
-        for i in range(n):
-            x, z = x + dx, z + dz
-            if d < drops and i % 2 == 0:
-                y -= 1
-                d += 1
-            out.append((x, y, z))
-        return out, x, y, z
-
-    zref = SZ                                       # legs centred on the flank, where the rings run straight
-    xs = {}
-    for k in range(NR):
-        row = [x for x in range(0, SX) if LV.get((x, zref)) == k]
-        xs[k] = (min(row) + max(row) + 1) // 2
-    up = {(0, 1): 'north', (0, -1): 'south'}
-    dz = -1 if NR % 2 else 1                        # so that the last leg runs north
-    zt = SZ - dz * STEP                             # the top station, level with the summit
-    x, y, z = xs[NR - 1], surf(NR) + 1, zt
-    buffers.append((x, y, z - dz))
-    cells.append((x, y, z))
-    pads[0] = (up[(0, dz)], 'S_top')
-    for k in range(NR - 1, -1, -1):
-        start = len(cells)
-        seg, x, y, z = run(x, y, z, 0, dz, 2 * STEP, STEP)
-        cells += seg
-        pads[start + (STEP if STEP % 2 else STEP + 1)] = (up[(0, dz)], 'T%d_mid' % k)
-        if k > 0:
-            n = x - xs[k - 1]
-            seg, x, y, z = run(x, y, z, -1, 0, n, 0)
-            cells += seg
-            pads[len(cells) - n + (n - 1) // 2] = ('east', 'S_T%d' % k)
-            dz = -dz
-    assert dz == -1, 'the last leg must run north'
-    seg, x, y, z = run(x, y, z, 0, -1, 1, 0)
-    cells += seg
-    pads[len(cells) - 1] = ('south', 'S_T0_foot')
-    zb = SZ - 12
-    assert z > zb, (z, zb)
-    seg, x, y, z = run(x, y, z, 0, -1, z - zb, 0)   # flat along the lowest ring toward the gate
-    cells += seg
-    pads[len(cells) - 1] = ('south', 'S_bottom')
-    buffers.append((x, y, z - 1))
-    return cells, pads, buffers
+def ground_top(x, z):
+    """Block y of the highest thing under a cell before any chute is built."""
+    k = lv(x, z)
+    if k == -9:
+        return 2                        # gorge floor: a viaduct standing out over the gap
+    if k == WALL_LV:
+        return GRADE + 3                # the crenellated city wall
+    return surf(k)
 
 
-def chute(b):
-    cells, pads, buffers = chute_path()
+def walk_chute(start, d, cw, y0, w_cap, floor_y, max_cells=400):
+    """Walk one chute round the outer faces of the cone, a square spiral that hugs the terraces.
+    Cells are 4-connected. The rail drops one block every second cell (one rise per two cells),
+    only entering a straight cell (a curve or a corner cannot slope); when the next terrace is
+    in the way the line steps one cell outward and carries on, so each leg runs down along a
+    tread as a viaduct that is nine blocks over its floor at the top and rests on it at the
+    bottom. cw / ccw is the sense seen from above. Returns the xz cells and their y."""
+    x, z = start
+    cells = [(x, z)]
+    ys = [y0]
+    y = y0
+    dropped = False
+
+    def rot(dd):
+        return (-dd[1], dd[0]) if cw else (dd[1], -dd[0])
+
+    def outward(dd):
+        return (1 if x >= SX else -1, 0) if dd[0] == 0 else (0, 1 if z >= SZ else -1)
+
+    def width(px, pz, dd):
+        return abs(pz - SZ) if dd[0] != 0 else abs(px - SX)
+
+    def along(px, pz, dd):
+        return abs(px - SX) if dd[0] != 0 else abs(pz - SZ)
+
+    def clear(px, pz, yy):
+        """Is the trough floor at yy at least one block over the ground under its centre?"""
+        return yy - 1 >= ground_top(px, pz) + 1
+
+    turns = 0
+    while len(cells) < max_cells:
+        o = outward(d)
+        w = width(x, z, d)
+        if along(x, z, d) >= w:               # a corner of the spiral: turn
+            if d == (0, -1):
+                break                          # never round onto the north face (the avenue)
+            d = rot(d)
+            turns += 1
+            o = outward(d)
+            w = width(x, z, d)
+        if d[0] != 0 and abs(x - SX) <= 5:
+            break                              # the south face: stop short of its middle
+        n = (x + d[0], z + d[1])
+        n2 = (n[0] + d[0], n[1] + d[1])
+        want_drop = y > floor_y
+        n_corner = along(n[0], n[1], d) >= width(n[0], n[1], d)
+        ok_drop = (want_drop and not dropped and not n_corner and clear(n[0], n[1], y - 1)
+                   and clear(n2[0], n2[1], y - 1))
+        if ok_drop:
+            x, z = n
+            y -= 1
+            dropped = True
+        elif dropped or not want_drop or n_corner:
+            if not clear(n[0], n[1], y):
+                raise RuntimeError('chute blocked at %s y%d' % (n, y))
+            x, z = n
+            dropped = False
+        else:
+            x, z = x + o[0], z + o[1]          # step outward over the next tread
+            dropped = False
+        if not (2 <= x < N - 2 and 2 <= z < N - 2) or math.hypot(x - SX, z - SZ) >= w_cap:
+            break
+        cells.append((x, z))
+        ys.append(y)
+        if y <= floor_y and not dropped and len(cells) > 8:
+            break
+    return cells, ys
+
+
+def chute_specs():
+    """Four chutes: the east and west faces each carry an upper and a lower run, meeting the south
+    face in the middle of its length; the north face (the avenue) carries none."""
+    f1 = surf(NR) + 1
+    return [
+        # name, start xz, first direction, cw?, start y, end y
+        ('A_east_upper', (SX + 12, SZ - 9), (0, 1), True, f1, surf(3) + 2),
+        ('B_west_upper', (SX - 12, SZ - 9), (0, 1), False, f1, surf(3) + 2),
+        ('C_east_lower', (SX + 24, SZ - 14), (0, 1), True, surf(4) + 1, surf(0) + 2),
+        ('D_west_lower', (SX - 24, SZ - 14), (0, 1), False, surf(4) + 1, surf(0) + 2),
+    ]
+
+
+TROUGH_SIDE = 'minecraft:polished_deepslate'
+TROUGH_CAP = 'minecraft:dark_oak_slab'
+TROUGH_FLOOR = 'minecraft:polished_andesite'
+POST = 'minecraft:dark_oak_log'
+BEAM = 'minecraft:dark_oak_planks'
+
+
+def _shapes(cells, buffers):
     n = len(cells)
     shapes = []
+    names = {(0, -1): 'north', (0, 1): 'south', (1, 0): 'east', (-1, 0): 'west'}
+    order = {'north': 0, 'south': 1, 'east': 2, 'west': 3}
     for i, (x, y, z) in enumerate(cells):
-        prv = cells[i - 1] if i > 0 else None
-        nxt = cells[i + 1] if i + 1 < n else None
-        if prv is None:
-            prv = (buffers[0][0], y, buffers[0][2])
-        if nxt is None:
-            nxt = (buffers[1][0], y, buffers[1][2])
+        prv = cells[i - 1] if i > 0 else (buffers[0][0], y, buffers[0][2])
+        nxt = cells[i + 1] if i + 1 < n else (buffers[1][0], y, buffers[1][2])
         d1 = (prv[0] - x, prv[2] - z)
         d2 = (nxt[0] - x, nxt[2] - z)
         if prv[1] > y:
@@ -989,92 +1035,131 @@ def chute(b):
         elif d1[0] == -d2[0] and d1[1] == -d2[1]:
             shape = 'north_south' if d1[0] == 0 else 'east_west'
         else:
-            names = {(0, -1): 'north', (0, 1): 'south', (1, 0): 'east', (-1, 0): 'west'}
-            a, c = names[d1], names[d2]
-            order = {'north': 0, 'south': 1, 'east': 2, 'west': 3}
-            a, c = sorted((a, c), key=lambda s: order[s])
+            a, c = sorted((names[d1], names[d2]), key=lambda s: order[s])
             shape = a + '_' + c
         shapes.append(shape)
-        CHUTE.append((x, y, z, shape))
-    occupied = {(x, z) for (x, y, z) in cells}
-    for i, (x, y, z) in enumerate(cells):
-        shape = shapes[i]
-        g = ground_y(x, z)
-        # support: solid under the trough down to the ground, arches where it is tall
-        for yy in range(g + 1, y - 1):
-            put(b, (x, yy, z), 'minecraft:polished_andesite' if i % 4 == 0 and y - 1 - g >= 6
-                else tex(RETAIN, x, yy, z, 50))
-        slab(b, (x, y - 1, z), 'minecraft:stone_brick_slab', 'top')
-        rail(b, (x, y, z), shape)
-        air(b, x, y + 1, z, x, y + 3, z)
-        for yy in range(y, y + 4):
-            PROTECT.add((x, yy, z))
-        for rx in range(x - 3, x + 4):
-            for rz in range(z - 3, z + 4):
-                RES.add((rx, rz))             # houses keep clear: the chute reads from afar
-        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
-            wx, wz = x + dx, z + dz
-            if (wx, wz) in occupied:
-                continue
-            gw = ground_y(wx, wz)
-            if gw is None:
-                continue
-            # the trough's sides: stone-brick blocks two and a half blocks above the rail's floor,
-            # so the chute reads as a three-wide channel from far off
-            for yy in range(gw + 1, y):
-                put(b, (wx, yy, wz), tex(RETAIN, wx, yy, wz, 51))
-            put(b, (wx, y - 1, wz), 'minecraft:stone_bricks')
-            put(b, (wx, y, wz), 'minecraft:stone_bricks')
-            put(b, (wx, y + 1, wz), 'minecraft:stone_bricks')
-            slab(b, (wx, y + 2, wz), 'minecraft:smooth_stone_slab', 'bottom')   # a pale cap: the channel reads from afar
-            air(b, wx, y + 3, wz, wx, y + 4, wz)
-            RES.add((wx, wz))
-    # arches through the tall viaducts (3 cells of 4 open under a two-block lintel)
-    for i, (x, y, z) in enumerate(cells):
-        g = ground_y(x, z)
-        if y - 1 - g >= 6 and i % 4 != 0:
-            prv, nxt = cells[max(0, i - 1)], cells[min(n - 1, i + 1)]
-            along_x = prv[2] == nxt[2]
-            for yy in range(g + 1, y - 3):
-                put(b, (x, yy, z), 'minecraft:air')
-                if along_x:
-                    for wz in (z - 1, z + 1):
-                        if (x, wz) not in occupied:
-                            put(b, (x, yy, wz), 'minecraft:air')
-                else:
-                    for wx in (x - 1, x + 1):
-                        if (wx, z) not in occupied:
-                            put(b, (wx, yy, z), 'minecraft:air')
-    for (x, y, z) in buffers:
-        put(b, (x, y, z), 'minecraft:stone_bricks')
-        put(b, (x, y - 1, z), 'minecraft:stone_bricks')
-        put(b, (x, y + 1, z), 'minecraft:chiseled_stone_bricks')
-        lantern(b, (x, y + 2, z))
-        RES.add((x, z))
+    return shapes
+
+
+def chute(b):
+    """Build every chute. Returns the lift pads [(pos, facing, name)]."""
     pad_list = []
-    for i in sorted(pads):
-        x, y, z = cells[i]
-        facing, name = pads[i]
-        assert shapes[i] in ('north_south', 'east_west'), (name, shapes[i])
-        assert (shapes[i] == 'north_south') == (facing in ('north', 'south')), name
-        put(b, (x, y - 1, z), PAD, {'facing': facing})
-        pad_list.append(((x, y - 1, z), facing, name))
-    # loading platforms: S4 reached from the plateau, S0 from the T0 street
-    sx, sy, sz = cells[0]
-    for z in range(sz - 1, sz + 2):
-        for x in (sx + 1, sx + 2, sx + 3):
-            put(b, (x, sy - 1, z), 'minecraft:polished_andesite')
-            air(b, x, sy, z, x, sy + 3, z)
-            g = ground_y(x, z)
-            for yy in range(g + 1, sy - 1):
-                put(b, (x, yy, z), tex(RETAIN, x, yy, z, 52))
+    all_occ = set()
+    plans = []
+    for (name, start, d, cw, y0, ye) in chute_specs():
+        xz, ys = walk_chute(start, d, cw, y0, 70, ye)
+        cells = [(x, y, z) for (x, z), y in zip(xz, ys)]
+        # cart stops: a block before the first cell and one after the last, on the line of travel
+        d0 = (cells[0][0] - cells[1][0], cells[0][2] - cells[1][2])
+        d1 = (cells[-1][0] - cells[-2][0], cells[-1][2] - cells[-2][2])
+        buffers = [(cells[0][0] + d0[0], cells[0][1], cells[0][2] + d0[1]),
+                   (cells[-1][0] + d1[0], cells[-1][1], cells[-1][2] + d1[1])]
+        shapes = _shapes(cells, buffers)
+        plans.append((name, cells, buffers, shapes))
+        all_occ.update((x, z) for (x, y, z) in cells)
+        all_occ.update((q[0], q[2]) for q in buffers)
+    for (name, cells, buffers, shapes) in plans:
+        n = len(cells)
+        occupied = {(x, z) for (x, y, z) in cells}
+        CHUTES.append([(x, y, z, sh) for (x, y, z), sh in zip(cells, shapes)])
+        CHUTE.extend(CHUTES[-1])
+        for i, (x, y, z) in enumerate(cells):
+            shape = shapes[i]
+            along_x = shape in ('east_west', 'ascending_east', 'ascending_west')
+            straight = shape in ('north_south', 'east_west') or shape.startswith('ascending')
+            # floor: a pale slab-thick course under the rail, dressed deepslate edges above it
+            put(b, (x, y - 1, z), TROUGH_FLOOR)
+            for q in ((x, z),) + tuple((x + a, z + c) for a, c in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                                       if (x + a, z + c) not in occupied):
+                if ground_top(*q) < y - 2:
+                    put(b, (q[0], y - 2, q[1]), BEAM)      # a dark keel course: the ribbon has body
+            rail(b, (x, y, z), shape)
+            air(b, x, y + 1, z, x, y + 4, z)
+            for yy in range(y, y + 4):
+                PROTECT.add((x, yy, z))
+            for rx in range(x - 2, x + 3):
+                for rz in range(z - 2, z + 3):
+                    RES.add((rx, rz))
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                wx, wz = x + dx, z + dz
+                if (wx, wz) in occupied:
+                    continue
+                gw = ground_top(wx, wz)
+                put(b, (wx, y - 1, wz), 'minecraft:smooth_stone')
+                put(b, (wx, y, wz), TROUGH_SIDE)
+                put(b, (wx, y + 1, wz), TROUGH_SIDE)
+                put(b, (wx, y + 2, wz), TROUGH_SIDE)
+                slab(b, (wx, y + 3, wz), TROUGH_CAP, 'bottom')
+                if gw <= y + 2:
+                    air(b, wx, y + 4, wz, wx, y + 5, wz)
+                RES.add((wx, wz))
+            # support posts every fifth cell where the trough stands clear of the ground: two dark
+            # oak posts under the edges with a beam across; the cells between are an open arch
+            if i % 5 == 2 and straight:
+                for s in (-1, 1):
+                    px, pz = (x, z + s) if along_x else (x + s, z)
+                    if (px, pz) in all_occ and (px, pz) not in occupied:
+                        continue
+                    g = ground_top(px, pz)
+                    for yy in range(g + 1, y - 1):
+                        put(b, (px, yy, pz), POST, {'axis': 'y'})
+                for s in (-1, 0, 1):
+                    px, pz = (x, z + s) if along_x else (x + s, z)
+                    if ground_top(px, pz) < y - 2:
+                        put(b, (px, y - 2, pz), BEAM)
+        for (x, y, z) in buffers:
+            put(b, (x, y, z), 'minecraft:polished_deepslate')
+            put(b, (x, y - 1, z), 'minecraft:polished_deepslate')
+            put(b, (x, y + 1, z), 'minecraft:chiseled_stone_bricks')
+            lantern(b, (x, y + 2, z))
             RES.add((x, z))
-    put(b, (sx + 1, sy, sz), 'minecraft:air')
-    put(b, (sx + 1, sy, sz - 1), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
-    lantern(b, (sx + 1, sy, sz + 1))
-    ex, ey, ez = cells[-1]
-    air(b, ex + 1, ey, ez, ex + 1, ey + 2, ez)
+            g = ground_top(x, z)
+            for yy in range(g + 1, y - 1):
+                put(b, (x, yy, z), POST, {'axis': 'y'})
+        # lift pads: on straight flat cells (entered level), about every tenth cell, the first at the top
+        cand = [i for i in range(n) if shapes[i] in ('north_south', 'east_west')
+                and (i == 0 or cells[i - 1][1] == cells[i][1])]
+        picks, last = [], -99
+        for i in cand:
+            if (i == 0 and not picks) or (i - last >= 9 and i + 1 < n - 1):
+                picks.append(i)
+                last = i
+        if cand and cand[-1] not in picks and cand[-1] - last >= 5:
+            picks.append(cand[-1])
+        for i in picks:
+            x, y, z = cells[i]
+            if i == 0:
+                prev = buffers[0]
+                facing = {(0, -1): 'north', (0, 1): 'south', (1, 0): 'east', (-1, 0): 'west'}[
+                    (prev[0] - x, prev[2] - z)]
+            else:
+                px, _, pz = cells[i - 1]
+                facing = {(0, -1): 'north', (0, 1): 'south', (1, 0): 'east', (-1, 0): 'west'}[(px - x, pz - z)]
+            put(b, (x, y - 1, z), PAD, {'facing': facing})
+            pad_list.append(((x, y - 1, z), facing, '%s_%d' % (name, i)))
+        # the loading niche beside the first cell: an opening in the inner wall and a landing
+        x, y, z = cells[0]
+        inx = -1 if x > SX else 1
+        iz = 0
+        landing = [(x + inx * k, z + dz) for k in (2, 3, 4) for dz in (-1, 0, 1)] if shapes[0] in (
+            'north_south', 'ascending_north', 'ascending_south') else \
+            [(x + dx, z + (-1 if z > SZ else 1) * k) for k in (2, 3, 4) for dx in (-1, 0, 1)]
+        for (lx, lz) in landing:
+            put(b, (lx, y - 1, lz), 'minecraft:polished_andesite')
+            air(b, lx, y, lz, lx, y + 3, lz)
+            g = ground_top(lx, lz)
+            for yy in range(g + 1, y - 1):
+                put(b, (lx, yy, lz), tex(RETAIN, lx, yy, lz, 52))
+            RES.add((lx, lz))
+        if shapes[0] in ('north_south', 'ascending_north', 'ascending_south'):
+            air(b, x + inx, y, z, x + inx, y + 1, z)
+            put(b, (x + inx * 2, y, z - 1), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
+            lantern(b, (x + inx * 2, y, z + 1))
+        CHUTE_STATIONS.append((name, (x + inx * 3, y, z)))
     return pad_list
+
+
+CHUTE_STATIONS = []
 
 
 # --- the palace ----------------------------------------------------------------------------------
@@ -1694,7 +1779,7 @@ def npc_spawns(b):
         ('guard', (63, GRADE + 1, GATE1_Z - 3), 'bridge end, before gate 1'),
         ('gate_earthbender', (62, GRADE + 1, GATE1_Z + 3), 'gate plaza, opens gate 1'),
         ('guard', (60, GRADE + 1, GATE1_Z + 4), 'gate plaza'),
-        ('merchant', (55, GRADE + 1, GATE1_Z + 5), 'plaza stall'),
+        ('merchant', (54, GRADE + 1, GATE1_Z + 5), 'plaza stall'),
         ('merchant', (69, GRADE + 1, GATE1_Z + 5), 'plaza stall'),
         ('townsfolk', (59, GRADE + 1, GATE1_Z + 4), 'cabbage cart'),
         ('gate_earthbender', (61, surf(G) + 1, ZB[G] + 2), 'behind gate 2'),
@@ -1709,8 +1794,8 @@ def npc_spawns(b):
          'arena pit floor'),
         ('rumble_spectator', (ARENA['box'][0] + 1, ARENA['balcony'] + 1, (z0 + z1) // 2 + 2), 'arena west balcony'),
         ('rumble_spectator', (ARENA['box'][2] - 1, ARENA['balcony'] + 1, (z0 + z1) // 2 + 2), 'arena east balcony'),
-        ('chute_operator', (CHUTE[0][0] + 2, CHUTE[0][1], CHUTE[0][2] + 1), 'S4 loading platform'),
-        ('chute_operator', (CHUTE[-1][0] + 1, CHUTE[-1][1], CHUTE[-1][2]), 'S0 loading point'),
+        ('chute_operator', CHUTE_STATIONS[0][1], 'loading landing at the top of the east upper chute'),
+        ('chute_operator', CHUTE_STATIONS[2][1], 'loading landing at the head of the east lower chute'),
     ]
     for role, p, note in want:
         if ok(p):
@@ -1762,6 +1847,8 @@ def extra_chests(b):
                 if spot:
                     chest(b, spot[0], spot[1], LOOT)
                     CHESTS.append((spot[0], 'house on T%d' % ring))
+                    if len(CHESTS) >= 7:
+                        return      # seven adept chests in all: five in the palace, two in the city
                     break
 
 
@@ -1779,22 +1866,23 @@ def verify(b):
     are the right connected groups, and the palace holds no vanilla door."""
     from earth_nbt import gate_groups
     problems = []
-    for i in range(len(CHUTE) - 1):
-        (x, y, z, sh), (x2, y2, z2, sh2) = CHUTE[i], CHUTE[i + 1]
-        d = STEP_DIR[(x2 - x, z2 - z)]
-        back = STEP_DIR[(x - x2, z - z2)]
-        # leaving cell i toward d, entering cell i+1 from `back`
-        if d not in RAIL_LINKS[sh] or back not in RAIL_LINKS[sh2]:
-            problems.append('rail break between %s and %s' % (CHUTE[i][:3], CHUTE[i + 1][:3]))
-        up = sh.startswith('ascending') and RAIL_LINKS[sh][0] == d
-        up2 = sh2.startswith('ascending') and RAIL_LINKS[sh2][0] == back
-        want = y + (1 if up else 0) - (1 if up2 else 0)
-        if y2 != want:
-            problems.append('rail height break at %s -> %s' % (CHUTE[i][:3], CHUTE[i + 1][:3]))
-        if abs(y2 - y) > 1:
-            problems.append('chute steeper than one per cell at %s' % (CHUTE[i][:3],))
-        if b.get((x, y, z), ('',))[0] != 'minecraft:rail':
-            problems.append('no rail at %s' % ((x, y, z),))
+    for chute_cells in CHUTES:
+        for i in range(len(chute_cells) - 1):
+            (x, y, z, sh), (x2, y2, z2, sh2) = chute_cells[i], chute_cells[i + 1]
+            d = STEP_DIR[(x2 - x, z2 - z)]
+            back = STEP_DIR[(x - x2, z - z2)]
+            # leaving cell i toward d, entering cell i+1 from `back`
+            if d not in RAIL_LINKS[sh] or back not in RAIL_LINKS[sh2]:
+                problems.append('rail break between %s and %s' % (chute_cells[i][:3], chute_cells[i + 1][:3]))
+            up = sh.startswith('ascending') and RAIL_LINKS[sh][0] == d
+            up2 = sh2.startswith('ascending') and RAIL_LINKS[sh2][0] == back
+            want = y + (1 if up else 0) - (1 if up2 else 0)
+            if y2 != want:
+                problems.append('rail height break at %s -> %s' % (chute_cells[i][:3], chute_cells[i + 1][:3]))
+            if abs(y2 - y) > 1:
+                problems.append('chute steeper than one per cell at %s' % (chute_cells[i][:3],))
+            if b.get((x, y, z), ('',))[0] != 'minecraft:rail':
+                problems.append('no rail at %s' % ((x, y, z),))
     sizes = sorted(len(g) for g in gate_groups(b))
     if sizes != [12, 12, 90, 90, 90]:
         problems.append('gate groups %s, want two 12-block doors and three 90-block gates' % sizes)
@@ -1803,7 +1891,7 @@ def verify(b):
         if x0 <= x <= x1 and z0 <= z <= z1 and v[0].endswith('_door'):
             problems.append('vanilla door in the palace at %s' % ((x, y, z),))
     # every lift pad sits under a straight rail and faces uphill (toward the previous ride cell)
-    ride = {(x, z): i for i, (x, y, z, sh) in enumerate(CHUTE)}
+    ride = {(x, z): i for cc in CHUTES for i, (x, y, z, sh) in enumerate(cc)}
     pads = 0
     for (x, y, z), v in b.items():
         if v[0] != PAD:
@@ -1820,8 +1908,8 @@ def verify(b):
             problems.append('pad at %s does not face uphill' % ((x, y, z),))
     chests = sum(1 for v in b.values() if v[0] == 'minecraft:chest' and (v[2] or {}).get('LootTable') == LOOT)
     gates = [sorted(g) for g in gate_groups(b)]
-    print('    VERIFY summary: %d rail cells, %d lift pads, %d loot chests, gate groups %s'
-          % (len(CHUTE), pads, chests, sorted(len(g) for g in gates)))
+    print('    VERIFY summary: %d rail cells in %d chutes, %d lift pads, %d loot chests, gate groups %s'
+          % (len(CHUTE), len(CHUTES), pads, chests, sorted(len(g) for g in gates)))
     for g in gates:
         lo, hi = g[0], g[-1]
         dims = tuple(max(p[i] for p in g) - min(p[i] for p in g) + 1 for i in range(3))
@@ -1891,7 +1979,7 @@ def main():
     tcut = section(b, None, x0 - 1, f - 16, z0, x1 + 1, f + 14, z1 + 1)
     write_structure('omashu_throne_cut', rotate_cw(tcut, x1 - x0 + 3, 2), out_dir=REVIEW, check_gates=False)
     # a west chute leg and its viaduct, everything east of it dropped
-    write_structure('omashu_chute_west', section(b, None, 20, GRADE - 2, 44, PALACE[0] - 1, surf(NR) + 4, 74),
+    write_structure('omashu_chute_east', section(b, None, SX + 1, GRADE - 2, 40, 104, surf(NR) + 4, 100),
                     out_dir=REVIEW, check_gates=False)
     # a silhouette copy: the surrounding ground (the rim ring) left out, as a player sees the peak
     # from afar -- spire, gorge floor and city only. Review only; never shipped.

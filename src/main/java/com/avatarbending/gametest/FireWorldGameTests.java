@@ -848,7 +848,7 @@ public class FireWorldGameTests {
     // ------------------------------------------------------------------
     private static final ResourceLocation SUN_WARRIOR_RUINS = new ResourceLocation(AvatarBending.MODID, "sun_warrior_ruins");
     /** Written by build_scripts/generate_sun_warrior_ruins.py; re-run it and update this if the ruins change. */
-    private static final Vec3i SUN_WARRIOR_RUINS_SIZE = new Vec3i(96, 29, 61);
+    private static final Vec3i SUN_WARRIOR_RUINS_SIZE = new Vec3i(96, 43, 61);
     /** Template-local y of the courtyard's paving layer (GROUND_Y in the generator). */
     private static final int RUINS_GROUND_Y = 8;
     private static final String ETERNAL_FLAME_LOOT = "avatarbending:chests/eternal_flame_chamber";
