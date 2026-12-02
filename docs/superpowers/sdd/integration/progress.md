@@ -346,3 +346,4 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   energybending never watched; fire/air armour sets have no worn evidence and the vanilla armour model cannot show
   the signature headgear (needs custom armour models); spec items not registered (fire: poison knife, pearl dagger,
   kabuki masks, paper dragons, fire flakes, chili; air: Pai Sho set). Scope grows: plan a world-fix wave after the reset.
+- 04:57 UTC creatures+NPC fix session_01RfGAotXKdKHDcWMo4LUi3i (world review creature/NPC FAILs). ACTIVE for the 09:45 STOP: lava, water-fix, earth-weak, fire-weak, creatures-npc-fix.
