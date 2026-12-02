@@ -1846,7 +1846,8 @@
         "water.impact",
         "water.release",
         "water.spout_loop",
-        "water.steam"
+        "water.steam",
+        "water.whip"
       ],
       "notes": [],
       "cast": "custom",
@@ -1870,7 +1871,8 @@
         "water.impact",
         "water.release",
         "water.spout_loop",
-        "water.steam"
+        "water.steam",
+        "water.whip"
       ],
       "notes": [
         "variant shares the ice_prison family class: coverage is family-level, variant branches not separable"
@@ -1896,7 +1898,8 @@
         "water.impact",
         "water.release",
         "water.spout_loop",
-        "water.steam"
+        "water.steam",
+        "water.whip"
       ],
       "notes": [
         "variant shares the ice_prison family class: coverage is family-level, variant branches not separable"
@@ -3216,7 +3219,8 @@
         "water.ice_shatter",
         "water.impact",
         "water.release",
-        "water.spout_loop"
+        "water.spout_loop",
+        "water.steam"
       ],
       "notes": [],
       "cast": "custom",
@@ -3238,7 +3242,8 @@
         "water.ice_shatter",
         "water.impact",
         "water.release",
-        "water.spout_loop"
+        "water.spout_loop",
+        "water.steam"
       ],
       "notes": [
         "variant shares the water_whip family class: coverage is family-level, variant branches not separable"
@@ -3262,7 +3267,8 @@
         "water.ice_shatter",
         "water.impact",
         "water.release",
-        "water.spout_loop"
+        "water.spout_loop",
+        "water.steam"
       ],
       "notes": [
         "variant shares the water_whip family class: coverage is family-level, variant branches not separable"
