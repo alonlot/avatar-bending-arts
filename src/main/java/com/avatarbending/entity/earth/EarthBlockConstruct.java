@@ -84,6 +84,10 @@ public class EarthBlockConstruct extends BendingConstruct {
     private static final EntityDataAccessor<Boolean> DATA_SHARD =
             SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BOOLEAN);
 
+    /** Drawn as a small dark round ball of stacked boxes (Sand Spout's compacted sand). */
+    private static final EntityDataAccessor<Boolean> DATA_BALL =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BOOLEAN);
+
     /** Deform progress 0..1 of pulled metal (0 = a clean cube); bent metal renders as a crumpled mass. */
     private static final EntityDataAccessor<Float> DATA_BEND =
             SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.FLOAT);
@@ -235,6 +239,14 @@ public class EarthBlockConstruct extends BendingConstruct {
     }
 
     public boolean isShard() { return this.entityData.get(DATA_SHARD); }
+
+    /** Draws the rock as a small dark compact ball (compacted sand) instead of a cube. */
+    public EarthBlockConstruct ball() {
+        if (!isBall()) this.entityData.set(DATA_BALL, true);
+        return this;
+    }
+
+    public boolean isBall() { return this.entityData.get(DATA_BALL); }
 
     /** Points a shard along {@code dir} (its blade is drawn along its rotation). */
     public EarthBlockConstruct aim(Vec3 dir) {
@@ -794,6 +806,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         this.entityData.define(DATA_HAND, false);
         this.entityData.define(DATA_BEND, 0f);
         this.entityData.define(DATA_SHARD, false);
+        this.entityData.define(DATA_BALL, false);
     }
 
     @Override
@@ -815,6 +828,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         this.entityData.set(DATA_HAND, tag.getBoolean("Hand"));
         crumples = tag.getBoolean("Bent");
         this.entityData.set(DATA_SHARD, tag.getBoolean("Shard"));
+        this.entityData.set(DATA_BALL, tag.getBoolean("Ball"));
     }
 
     @Override
@@ -833,5 +847,6 @@ public class EarthBlockConstruct extends BendingConstruct {
         tag.putBoolean("Hand", isHand());
         tag.putBoolean("Bent", crumples);
         tag.putBoolean("Shard", isShard());
+        tag.putBoolean("Ball", isBall());
     }
 }

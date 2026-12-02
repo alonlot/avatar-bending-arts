@@ -110,21 +110,25 @@ def release():
 
 
 def compaction():
-    """1.0 s: the spiral closes in (0.0-0.3: smaller, faster circles) -> both hands clap together at
-    the chest and squeeze (0.4) -> a straight two-handed push (0.55, the beat the stone leaves on)
-    -> the arms flow back out into a circle (0.75) -> settle (1.0)."""
-    tight = spiral(0.5, reach=0.5, height=-80)
+    """1.0 s: both hands spiral twice round the lifted sand while the circles shrink and sink to the
+    chest (0.0-0.35: the sand is wrung smaller in step) -> both hands clap together and squeeze
+    (0.4-0.45) -> a straight two-handed push (0.55, the beat the stone ball leaves on) -> the arms
+    flow back out into a circle (0.75) -> settle (1.0)."""
     squeeze = pose(right_leg=(0, 4), left_leg=(0, -4), spread=0.1, torso=(2, 0), head=(4, 0), sink=-0.6,
                    right_arm=(-78, -18), left_arm=(-78, 18),
                    right_arm_px=(1.0, 0, -0.6), left_arm_px=(-1.0, 0, -0.6))
     push = pose(right_leg=(-14, 4), left_leg=(10, -4), spread=0.1, torso=(6, 0), head=(0, 0), sink=-0.3,
                 right_arm=(-94, -4), left_arm=(-94, 4),
                 right_arm_px=(0.6, 0, -2.0), left_arm_px=(-0.6, 0, -2.0))
-    return clip("sand_spout_compaction", 1.0, [
-        (0.0, spiral(0.0, reach=0.8), "easeInOutSine"),
-        (0.15, spiral(0.25, reach=0.6, height=-85), "easeInOutSine"),
-        (0.3, tight, "easeInCubic"),
+    keys = []
+    steps = 7  # keys every 0.05 s over 0.0-0.35: two turns, the circle tightening and dropping
+    for i in range(steps + 1):
+        f = i / steps
+        keys.append((round(0.35 * f, 4), spiral(2.0 * f, reach=1.0 - 0.6 * f, height=-95.0 + 15.0 * f, step=4.0),
+                     "easeInOutSine"))
+    return clip("sand_spout_compaction", 1.0, keys + [
         (0.4, squeeze, "easeInExpo"),
+        (0.45, squeeze, "easeInOutSine"),
         (0.55, push, "easeOutQuart"),
         (0.75, spiral(0.75, reach=0.7), "easeInOutSine"),
         (1.0, NEUTRAL, None),
