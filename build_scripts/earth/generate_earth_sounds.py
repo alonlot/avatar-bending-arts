@@ -341,6 +341,13 @@ CUES.update({
         " scattering gravel." + CREATURE, 1.0),
 })
 
+# Hero cue (ruling P-16, Task 14): the badgermole master gate answers a student who has held neutral jing.
+CUES.update({
+    "earth.hero.neutral_jing_gate": cue(["badgermole_trial"], "the gate answers neutral jing",
+        "In a still dark stone cavern, a single deep resonant hum of a huge ancient stone gate waking, a"
+        " slow low swell with a faint grinding of rock and a long calm fade." + WORLD, 2.5),
+})
+
 
 def main():
     key = read_key()

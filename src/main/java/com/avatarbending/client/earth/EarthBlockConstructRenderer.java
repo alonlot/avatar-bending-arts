@@ -1,6 +1,9 @@
 package com.avatarbending.client.earth;
 
+import com.avatarbending.block.earth.QuicksandBlock;
 import com.avatarbending.core.earth.MetalCrumple;
+import com.avatarbending.core.earth.MudBlobShape;
+import com.avatarbending.registry.EarthBlocks;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -57,20 +60,23 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
             EarthBlockConstruct.Mode mode = entity.mode();
             pose.pushPose();
             pose.translate(0.0, h / 2.0, 0.0);
-            if (mode == EarthBlockConstruct.Mode.FLY || mode == EarthBlockConstruct.Mode.CONVERGE) {
+            boolean wetBlob = state.is(EarthBlocks.QUICKSAND.get());
+            if (!wetBlob && (mode == EarthBlockConstruct.Mode.FLY || mode == EarthBlockConstruct.Mode.CONVERGE)) {
                 float turn = (entity.tickCount + partialTick) * TUMBLE_DEG_PER_TICK;
                 // A per-entity phase so two rocks thrown together do not turn in lockstep.
                 float phase = (entity.getId() * 37) % 360;
                 pose.mulPose(Axis.XP.rotationDegrees(turn + phase));
                 pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin((turn + phase) * Mth.DEG_TO_RAD) * 20f));
-            } else if (mode == EarthBlockConstruct.Mode.HELD) {
+            } else if (!wetBlob && mode == EarthBlockConstruct.Mode.HELD) {
                 // Ground between two palms: a slow grinding twist with a fine tremor.
                 float t = entity.tickCount + partialTick;
                 pose.mulPose(Axis.YP.rotationDegrees(Mth.sin(t * 0.21f) * 14f));
                 pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(t * 1.9f) * 2.5f));
             }
             float bend = entity.bend();
-            if (bend >= MetalCrumple.CLEAN_BELOW) {
+            if (wetBlob) {
+                renderMudBlob(entity, state, s, partialTick, pose, buffers, light);
+            } else if (bend >= MetalCrumple.CLEAN_BELOW) {
                 renderCrumpled(entity, state, bend, s, pose, buffers, light);
             } else {
                 pose.translate(-s / 2.0, -s / 2.0, -s / 2.0);
@@ -116,6 +122,37 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
         pose.pushPose();
         pose.translate(cx - width / 2.0, cy - thickness / 2.0, -SHARD_LENGTH / 2.0);
         pose.scale((float) width, (float) thickness, (float) SHARD_LENGTH);
+        blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+    }
+
+    /**
+     * Mire's thrown mud (the carried block is quicksand): a round wet blob, not a cube. Stacked boxes
+     * of the animated wet mud texture make a rounded silhouette that quivers as it flies, with a few
+     * small boxes of pale grain on its upper front as a glossy highlight ({@link MudBlobShape}).
+     * It does not tumble: a wet blob holds its shape, the highlight stays toward the camera side.
+     */
+    private void renderMudBlob(EarthBlockConstruct entity, BlockState state, float s, float partialTick,
+                               PoseStack pose, MultiBufferSource buffers, int light) {
+        float t = entity.tickCount + partialTick;
+        pose.pushPose();
+        // quiver: the axes breathe against each other so the volume stays roughly the same
+        float wx = (float) MudBlobShape.wobble(t, 0), wy = (float) MudBlobShape.wobble(t, 1), wz = (float) MudBlobShape.wobble(t, 2);
+        pose.scale(wx, wy, wz);
+        for (double[] b : MudBlobShape.body()) {
+            blobBox(pose, buffers, light, state, s, b);
+        }
+        BlockState gloss = state.setValue(QuicksandBlock.SANDY, true);
+        for (double[] b : MudBlobShape.gloss()) {
+            blobBox(pose, buffers, 0xF000F0, gloss, s, b);
+        }
+        pose.popPose();
+    }
+
+    private void blobBox(PoseStack pose, MultiBufferSource buffers, int light, BlockState state, float s, double[] b) {
+        pose.pushPose();
+        pose.translate((b[0] - b[3] / 2.0) * s, (b[1] - b[4] / 2.0) * s, (b[2] - b[5] / 2.0) * s);
+        pose.scale((float) (b[3] * s), (float) (b[4] * s), (float) (b[5] * s));
         blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }

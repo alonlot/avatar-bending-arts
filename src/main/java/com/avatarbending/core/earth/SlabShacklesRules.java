@@ -28,8 +28,10 @@ public final class SlabShacklesRules {
     public static final int SLAB_CLAP_TICK = 11;
     /** A refused shackle's slabs rise, lean in, fall short and crumble within this many ticks. */
     public static final int SLAB_FAIL_TICKS = 16;
-    /** The rock cuffs snap shut on this tick: the release clip's wrist clap. */
-    public static final int CUFF_SNAP_TICK = 3;
+    /** The release clip's two-fist clap lands this many ticks (0.35 s) into the clip; the cast fires on it. */
+    public static final int CUFF_CLAP_TICK = 7;
+    /** The rock cuffs snap shut this many ticks after the cast: 0.3 s after the clap. */
+    public static final int CUFF_SNAP_TICK = 6;
 
     private SlabShacklesRules() {}
 

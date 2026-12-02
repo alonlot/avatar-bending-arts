@@ -195,16 +195,21 @@ public final class EarthLook {
 
     /** A stamp or slam at the feet: a thump, a flat dust ring racing out, a crack. {@code power} 0..1. */
     public static void stomp(ServerLevel level, Vec3 feet, BlockState ground, float power) {
+        stomp(level, feet, ground, power, 26);
+    }
+
+    /** {@link #stomp(ServerLevel, Vec3, BlockState, float)} whose dust and debris live {@code lifeTicks} (capped). */
+    public static void stomp(ServerLevel level, Vec3 feet, BlockState ground, float power, int lifeTicks) {
         if (ground.isAir()) return;
         float p = EarthLookMath.clamp01(power);
         VfxRamp ramp = rampFor(level, feet, ground);
         VfxSpec.Builder b = VfxSpec.builder();
         b.emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), UP, 0.3f).sprite(VfxSprite.DUST.id())
                 .count(EarthLookMath.dustCount(EarthLookMath.grains(12, p))).speed(0.12f + 0.08f * p)
-                .scale(EarthLookMath.dustScale(2.6f + 1.2f * p)).lifetime(EarthLookMath.dustLife(26))
+                .scale(EarthLookMath.dustScale(2.6f + 1.2f * p)).lifetime(EarthLookMath.dustLife(lifeTicks))
                 .ramp(ramp).emissive(0f));
         b.emitter(VfxSpec.Emitter.cone(feet.add(0, 0.1, 0), UP, 70f).sprite(VfxSprite.DEBRIS.id())
-                .count(EarthLookMath.grains(6, p)).speed(0.2f + 0.1f * p).scale(1.5f).lifetime(26)
+                .count(EarthLookMath.grains(6, p)).speed(0.2f + 0.1f * p).scale(1.5f).lifetime(Math.min(26, lifeTicks))
                 .ramp(ramp).emissive(0f));
         b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet.add(0, 0.06, 0)).axis(UP).radius(1.3f + 1.2f * p)
                 .length(0.4f).lifetime(8).ramp(ramp).intensity(0.7f));

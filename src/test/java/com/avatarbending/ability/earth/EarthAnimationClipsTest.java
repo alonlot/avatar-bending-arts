@@ -172,6 +172,32 @@ class EarthAnimationClipsTest {
         float from = etch.getAsJsonObject("0.25").getAsJsonArray("vector").get(1).getAsFloat();
         float to = etch.getAsJsonObject("0.75").getAsJsonArray("vector").get(1).getAsFloat();
         assertTrue(to - from > 30f, "the tracing sweeps across the body: yaw " + from + " -> " + to);
+        // ...and the caster stays upright: no bow forward, the arm hangs down towards the ground.
+        JsonObject etchBones = raw("earth_gauntlet_etching").getAsJsonObject("bones");
+        for (String t : List.of("0.25", "0.5", "0.75")) {
+            JsonObject torso = etchBones.getAsJsonObject("torso").getAsJsonObject("rotation");
+            assertTrue(torso.has(t), "torso keyed at " + t);
+            assertTrue(Math.abs(torso.getAsJsonObject(t).getAsJsonArray("vector").get(0).getAsFloat()) <= 3f,
+                    "an upright torso, not a bow, at " + t);
+            float head = etchBones.getAsJsonObject("head").getAsJsonObject("rotation").getAsJsonObject(t)
+                    .getAsJsonArray("vector").get(0).getAsFloat();
+            assertTrue(Math.abs(head) <= 14f, "the head only glances down at " + t + ", was " + head);
+            float armPitch = etch.getAsJsonObject(t).getAsJsonArray("vector").get(0).getAsFloat();
+            assertTrue(armPitch > -30f && armPitch <= 5f, "two fingers pointing at the ground at " + t + ", pitch " + armPitch);
+        }
+    }
+
+    @Test
+    void slabShacklesCuffClapHasAnticipationAndComesSixTicksBeforeTheCuffsClose() throws IOException {
+        assertTrue(SlabShackles.STRIKE_SECONDS >= 0.3f && SlabShackles.STRIKE_SECONDS <= 0.4f,
+                "tap anticipation 0.3 - 0.4 s, was " + SlabShackles.STRIKE_SECONDS);
+        // the cast fires on the clap; the cuffs close this many ticks later
+        assertEquals(6, com.avatarbending.core.earth.SlabShacklesRules.CUFF_SNAP_TICK, "the cuffs close 0.3 s after the clap");
+        JsonObject bones = raw("slab_shackles_release").getAsJsonObject("bones");
+        for (String side : List.of("right_arm", "left_arm")) {
+            JsonObject rot = bones.getAsJsonObject(side).getAsJsonObject("rotation");
+            assertTrue(rot.has(String.valueOf(SlabShackles.STRIKE_SECONDS)), side + " claps on the cast beat");
+        }
     }
 
     @Test
