@@ -99,4 +99,14 @@ class EarthLookMathTest {
         }
         assertEquals(1, EarthLookMath.chunkVelocities(0, 0, 0).length, "at least one chunk, no division by zero");
     }
+
+    @Test
+    void skidLineLaysEvenlySpacedPointsFromEndToEnd() {
+        double[][] pts = EarthLookMath.skidLine(0, 0, 3, 6, 3);
+        assertEquals(4, pts.length);
+        assertArrayEquals(new double[]{0, 0}, pts[0], 1e-9);
+        assertArrayEquals(new double[]{1, 2}, pts[1], 1e-9);
+        assertArrayEquals(new double[]{3, 6}, pts[3], 1e-9);
+        assertEquals(2, EarthLookMath.skidLine(1, 1, 2, 2, 0).length, "a count below 1 still gives both ends");
+    }
 }

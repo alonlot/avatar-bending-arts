@@ -20,6 +20,12 @@ public final class DustCloudLookMath {
     public static final double OTHER_CLEAR = 1.5;
     public static final double OTHER_FULL = 2.4;
 
+    /** A dust-step pillar is drawn this thin (blocks): a slim stalk that nearly vanishes against the dust. */
+    public static final float PILLAR_WIDTH = 0.12f;
+    /** The foot-plate on top of a dust-step pillar (blocks across) and its thickness. */
+    public static final float PILLAR_CAP = 0.28f;
+    public static final float PILLAR_CAP_THICK = 0.08f;
+
     private DustCloudLookMath() {}
 
     /**
