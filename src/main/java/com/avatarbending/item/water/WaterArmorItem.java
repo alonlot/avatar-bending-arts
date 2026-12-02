@@ -1,8 +1,10 @@
 package com.avatarbending.item.water;
 
+import com.avatarbending.item.SculptedArmor;
 import com.avatarbending.registry.WaterArmorMaterials;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -11,6 +13,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.ForgeMod;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -22,7 +26,9 @@ import java.util.UUID;
  * (and the swamp set swim speed) in the piece's own slot. Freeze immunity is data: the parka and
  * Northern warrior pieces are in {@code #minecraft:freeze_immune_wearables}.
  */
-public class WaterArmorItem extends ArmorItem {
+public class WaterArmorItem extends ArmorItem implements SculptedArmor {
+    public static final String GEOMETRY = "water_gear";
+
     private static final Map<ArmorItem.Type, UUID> BONUS_IDS = new EnumMap<>(Map.of(
             ArmorItem.Type.HELMET, UUID.fromString("5b0c7a41-8f3e-4b8e-9a51-6f0e2d1c3a01"),
             ArmorItem.Type.CHESTPLATE, UUID.fromString("5b0c7a41-8f3e-4b8e-9a51-6f0e2d1c3a02"),
@@ -34,6 +40,31 @@ public class WaterArmorItem extends ArmorItem {
 
     public WaterArmorItem(WaterArmorMaterials material, ArmorItem.Type type, Properties properties) {
         super(material, type, properties);
+    }
+
+    /** Sculpted helmet style (build_scripts/water/generate_water_headgear.py), or null for vanilla's model. */
+    @Override
+    @Nullable
+    public String sculptStyle() {
+        if (getType() != ArmorItem.Type.HELMET) return null;
+        return switch (waterMaterial()) {
+            case SOUTHERN_WARRIOR -> "southern_face_paint";
+            case FOGGY_SWAMP -> "leaf_brim_hat";
+            default -> null;
+        };
+    }
+
+    @Override
+    public String sculptGeometry() {
+        return GEOMETRY;
+    }
+
+    @Override
+    @Nullable
+    public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, @Nullable String type) {
+        String style = sculptStyle();
+        if (style == null || slot != getEquipmentSlot()) return null;
+        return SculptedArmor.headgearTexture(style, getMaterial().getName());
     }
 
     public WaterArmorMaterials waterMaterial() {

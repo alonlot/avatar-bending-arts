@@ -184,10 +184,14 @@ class WaterArmorResourcesTest {
             assertEquals(0, alpha(f, 20, y), "bare chest beside the wooden guard (left edge)");
             assertEquals(0, alpha(f, 27, y), "bare chest beside the wooden guard (right edge)");
         }
-        int leaf = 0;
-        for (int x = 40; x < 48; x++)
-            for (int y = 0; y < 8; y++)
-                if (alpha(f, x, y) != 0 && g(f, x, y) > r(f, x, y) + 20) leaf++;
-        assertTrue(leaf >= 63, "the giant leaf covers the whole hat top (" + leaf + " px)");
+        // The chest is straps and a small plate only; the head sheet is clear (the helmets are sculpted).
+        int chest = 0;
+        for (int x = 20; x < 28; x++)
+            for (int y = 20; y < 32; y++)
+                if (alpha(f, x, y) != 0) chest++;
+        assertTrue(chest <= 28, "chest guard is straps and a small plate (" + chest + " px)");
+        for (int x = 0; x < 64; x++)
+            for (int y = 0; y < 16; y++)
+                assertEquals(0, alpha(f, x, y), "the leaf hat is sculpted; sheet head clear at " + x + "," + y);
     }
 }

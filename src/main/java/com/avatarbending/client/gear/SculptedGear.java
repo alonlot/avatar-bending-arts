@@ -43,7 +43,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class SculptedGear {
-    public static final List<String> GEOMETRY_FILES = List.of("fire_headgear", "air_garments");
+    public static final List<String> GEOMETRY_FILES = List.of("fire_headgear", "air_garments", "water_gear");
 
     private static final Map<String, HumanoidModel<LivingEntity>> MODELS = new ConcurrentHashMap<>();
 
