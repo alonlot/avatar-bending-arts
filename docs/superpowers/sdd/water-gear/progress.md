@@ -209,3 +209,16 @@ finish as they are; every later implementer is sonnet.
   seaweed only a small accent (icons/devices.py, generate_device_models.py). Pump untouched.
 - Evidence: evidence/water-gear/{water_skin,betrothal,devices}_final_r2.jpg (scene scenes/water_items_final.txt).
 - Open: the mine is still box-like (two stacked boxes) from the side; the pendant is small at 4+ blocks.
+
+## RESUME POINT (2026-12-02, lane-gear-water-final, final polish round)
+- Rows done (final-review/world.md, updated with evidence): Foggy Swamp set PASS, Water skin PASS,
+  Betrothal PASS, Tangle mine and pump PASS, Southern warrior kit WEAK (2 rounds used, the max).
+- New: SculptedArmor water headgear (headgear/water_gear.json, build_scripts/water/generate_water_headgear.py,
+  WaterHeadgearGeometryTest); worn-gear layer for the hip water skin and betrothal pendants (core/water/WornGear,
+  culture/water/WornGearSync, network/water/SWornGearPacket, client/water/WornGearLayer, WornGearTest);
+  new water skin and tangle mine models. Scenes: scenes/water_armor_final.txt, scenes/water_items_final.txt.
+- Open findings, in order of value: (1) Southern face paint: narrower black eye band, skin gaps on the
+  forehead, no skin-coloured top corners (they read as ears). (2) Tangle mine is a boxy parcel; make it a
+  round drum. (3) Pump SMOKE puffs are large black squares up close; use a lighter steam particle.
+  (4) Foggy Swamp arm/leg wraps are busy. (5) Betrothal "worn when in inventory" rule (see ruling in world.md).
+- WIP branches: none.
