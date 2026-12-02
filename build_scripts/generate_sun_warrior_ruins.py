@@ -292,18 +292,16 @@ def ziggurat(b):
 #   B body   L belly (lighter)   A mane / horn / whisker / flame   K eye   T fang / claw   . field
 DRAGON = """
 ..........A.A...
-.........A.A.A.A
-........ABBBBBBA
-.......ABBBKBBBB
-.......BBBBB.T.T
-..A.A.BBBBLLLLL.
-..BBBBBBBL..A...
-.BBBLLLLLL...A..
-.BBB.T..T.A.A.A.
-.BBBBBBBBBBBBB.A
-..LLLLLLLLLLLLAA
+.........ABBBBBA
+........ABBKBBBB
+.A......BBBBT.T.
+A.A.....BBLLLLL.
+ABBBA...BB...A..
+LLLLB.ABLL...A..
+..B.LBBLB.......
+.TTT.LLTTT......
 """.strip().split('\n')
-PANEL_W, PANEL_H = 16, 11
+PANEL_W, PANEL_H = 16, 9
 # Ran (red, west panel) and Shaw (gold, east panel): glyph -> terracotta
 RAN = {'B': 'minecraft:red_terracotta', 'L': 'minecraft:orange_terracotta', 'A': 'minecraft:yellow_terracotta',
        'K': 'minecraft:black_terracotta', 'T': 'minecraft:white_terracotta'}
@@ -322,18 +320,23 @@ def mural(b):
     """Two dragons, Ran (red) and Shaw (gold), on a pair of pylons that flank the central stair.
 
     The base tier is only 6 high, so each side of the stair is raised into a pylon (the base tier
-    extended forward to the same face plane, 11 + 1 high) whose face is a 16 x 11 panel in framed
+    extended forward to the same face plane, 11 + 1 high) whose face is a 16 x 9 panel in framed
     smooth deepslate: a serpentine dragon with horns, whiskers, open jaw with fangs, a dark eye,
     a lighter belly, legs with claws and a flame at the tail tip. Pixel art: edit DRAGON above."""
     z = ZIG_CZ + TIERS[0][0]
     y_lo = GROUND_Y + 1
-    y_top = y_lo + PANEL_H                      # cornice row (summit height)
+    y_top = y_lo + PANEL_H                      # cornice row, 2 below the summit; the panel top is 3 below
     for side in (-1, +1):
         lo = BASTION_X[0] if side < 0 else 2 * CX - BASTION_X[1]
         hi = BASTION_X[1] if side < 0 else 2 * CX - BASTION_X[0]
-        # the pylon body: solid stone from the ground to the cornice, 4 deep behind the face
+        # the pylon body: solid stone from the ground to the cornice, 4 deep behind the face,
+        # then two steps inward (like the ziggurat's own tiers) so it reads as part of the pyramid
         fill_tex(b, lo, y_lo, z - 3, hi, y_top, z, STONE, salt=210 + side)
-        # frame: chiseled pilasters at both ends, a chiseled cornice, a polished plinth course
+        fill_tex(b, lo + 1, y_top + 1, z - 3, hi - 1, y_top + 1, z - 1, STONE, salt=212 + side)
+        fill_tex(b, lo + 3, y_top + 2, z - 3, hi - 3, y_top + 2, z - 2, STONE, salt=214 + side)
+        for x in range(lo + 1, hi):
+            put(b, (x, y_top + 1, z - 1), 'minecraft:chiseled_stone_bricks') if (x - lo) % 3 == 0 else None
+        # frame: chiseled pilasters at both ends, a chiseled cornice
         for fx in (lo, hi):
             fill(b, fx, y_lo, z, fx, y_top, z, 'minecraft:chiseled_stone_bricks')
         fill(b, lo, y_top, z, hi, y_top, z, 'minecraft:chiseled_stone_bricks')
@@ -530,6 +533,38 @@ def glue_geyser_trap(b):
     })
 
 
+def vn(x, y, z, scale, salt):
+    """Smooth 3D value noise (0..1): trilinear blend of hashed lattice points."""
+    fx, fy, fz = x / scale, y / scale, z / scale
+    ix, iy, iz = math.floor(fx), math.floor(fy), math.floor(fz)
+    tx, ty, tz = fx - ix, fy - iy, fz - iz
+    tx, ty, tz = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty), tz * tz * (3 - 2 * tz)
+    def lerp(a, b_, t):
+        return a + (b_ - a) * t
+    c = [[[noise(ix + i, iy + j, iz + k, salt) for k in (0, 1)] for j in (0, 1)] for i in (0, 1)]
+    return lerp(lerp(lerp(c[0][0][0], c[1][0][0], tx), lerp(c[0][1][0], c[1][1][0], tx), ty),
+                lerp(lerp(c[0][0][1], c[1][0][1], tx), lerp(c[0][1][1], c[1][1][1], tx), ty), tz)
+
+
+# horizontal strata of the crags: (block, thickness); the band edges wobble with smooth noise
+BANDS = [('minecraft:orange_terracotta', 3), ('minecraft:red_terracotta', 2), ('minecraft:terracotta', 2),
+         ('minecraft:orange_terracotta', 2), ('minecraft:white_terracotta', 1), ('minecraft:red_terracotta', 3),
+         ('minecraft:terracotta', 2)]
+BAND_TOTAL = sum(h for _, h in BANDS)
+
+
+def rock_or_band(x, y, z, index):
+    """Strata in 2-3 block bands, with plain rock (stone / andesite) only in coherent 3x3+ patches."""
+    if vn(x, y, z, 3.5, 640 + index) > 0.70:
+        return 'minecraft:andesite' if vn(x, y, z, 5.0, 641) < 0.5 else 'minecraft:stone'
+    v = (y + 2.6 * vn(x, 0, z, 7.0, 642 + index) + 0.9 * vn(x, y, z, 3.0, 643)) % BAND_TOTAL
+    for block, h in BANDS:
+        if v < h:
+            return block
+        v -= h
+    return BANDS[-1][0]
+
+
 def tower(b, cx, cz, inner, index):
     """One crag of the Sun-Blessed Peak: 3 stepped stages in badlands strata, a paved platform,
     and a dragon cave at ground level on the face toward the other crag."""
@@ -550,16 +585,7 @@ def tower(b, cx, cz, inner, index):
                             continue
                     elif d == half and not guarded and si < 2 and y > y0 and n < 0.32:
                         continue                            # a bite out of the outline
-                    r = noise(x, y, z, 620 + index)
-                    block = STRATA[y % len(STRATA)]
-                    if r < 0.12:
-                        block = 'minecraft:andesite'
-                    elif r < 0.19:
-                        block = 'minecraft:stone'
-                    elif r < 0.24:
-                        block = 'minecraft:mossy_cobblestone'
-                    elif r < 0.30:
-                        block = 'minecraft:cobblestone'
+                    block = rock_or_band(x, y, z, index)
                     b[(x, y, z)] = (block, None, None)
     # shrubs and a few jungle leaves clinging to the ledges
     for si, (half, y0, y1) in enumerate(stages[:2]):
@@ -809,6 +835,15 @@ def terraces(b):
                 bush(b, x, y, z)
 
 
+GREEN_THRESHOLD = 0.57
+
+
+def on_path(x, z):
+    """The processional ways and stair approaches that stay bare paving."""
+    return ((21 <= x <= 27 and 31 <= z <= 44) or (38 <= x <= 64 and (31 <= z <= 33 or 45 <= z <= 47))
+            or (50 <= x <= 56 and 31 <= z <= 47) or (50 <= x <= 79 and 40 <= z <= 41))
+
+
 def repave(b):
     """The plaza is not one slab: bands of stone-brick paving, andesite flags, cobble, mossy cobble,
     tuff and bare coarse dirt in the cracks, outside the courtyard disc (the ground calendar)."""
@@ -835,6 +870,13 @@ def repave(b):
                     block = 'minecraft:mossy_stone_bricks'
                 else:
                     block = tex(PAVE, x, GROUND_Y, z, 12)
+                if not on_path(x, z) and vn(x, 0, z, 6.5, 680) > GREEN_THRESHOLD:     # a 4-8 block green blob
+                    if vn(x, 1, z, 4.0, 681) < 0.55:
+                        block = GRASS
+                    else:
+                        block = MOSS
+                        if noise(x, 2, z, 682) < 0.6:
+                            b[(x, GROUND_Y + 1, z)] = (MOSS_CARPET, None, None)
                 put(b, (x, GROUND_Y, z), block)
 
 

@@ -14,7 +14,7 @@ portrait kept indoors in a prominent place; Novice scroll loot.
 renderer (which always frames a template's own centre) can look into each interior up close.
 
 Round-3 (strict review verdict WEAK): the town now sits in a caldera. A ragged basalt rim ring
-(smooth-noise crest ~44 behind the palace, ~16 at the south gate, concave inward slope) encloses a
+(smooth-noise crest ~42 behind the palace, ~16 at the south gate, concave inward slope) encloses a
 bowl whose floor climbs in four terraces (y 1 / 4 / 7 / 11) from the south gate to the palace.
 Retaining walls are polished blackstone bricks with a red nether brick kerb, flights of stairs climb
 the main street. Roofs are red hip roofs with a straight gold ridge line and one upturned gold tip
@@ -85,6 +85,7 @@ TRIM = 'minecraft:yellow_concrete'
 TATAMI = [('minecraft:green_carpet', 3), ('minecraft:brown_carpet', 1)]
 FLOOR = 'minecraft:spruce_planks'
 POST = 'minecraft:stripped_dark_oak_log'
+TIMBER = 'minecraft:dark_oak_planks'     # the dark timber beams at each floor line
 # Round-2: red tile roof (red nether brick) with a gold ridge; no brown dark-oak pyramid.
 ROOF = 'minecraft:red_nether_brick_stairs'
 ROOF_SLAB = 'minecraft:red_nether_brick_slab'
@@ -109,6 +110,15 @@ BASE = 1                     # y=0..1 is solid everywhere (foundation); the lowe
 TERRACES = [(13, 27, 11), (28, 38, 7), (39, 48, 4), (49, 57, 1)]
 STREET_ROWS = {25, 26, 36, 37, 47, 56, 57}   # cross streets in front of each terrace's houses
 KERB = 'minecraft:red_nether_bricks'
+TIP = 'minecraft:bamboo_mosaic_stairs'      # gold-yellow stair: the upturned flicks at eave tips / ridge ends
+# outward-keeping outer-corner stairs for an eave tip, keyed (north?, west?): a small gold nub that
+# curls up and out of the corner
+TIP_CORNER = {
+    (True, True): ('north', 'outer_left'),    # NW keeps NW
+    (True, False): ('north', 'outer_right'),  # NE keeps NE
+    (False, True): ('south', 'outer_right'),  # SW keeps SW
+    (False, False): ('south', 'outer_left'),  # SE keeps SE
+}
 BRICKS = 'minecraft:polished_blackstone_bricks'
 BRICK_STAIR = 'minecraft:polished_blackstone_brick_stairs'
 
@@ -172,9 +182,9 @@ def rim_top(x, z):
     """Crest height wanted at a column: ~44 behind the palace, ~16 at the south gate, with two
     octaves of smooth noise so the skyline is ragged but not speckled."""
     w = min(max((z - RIM_Z0) / (RIM_Z1 - RIM_Z0), 0.0), 1.0)
-    top = 44 - 28 * w
-    top += 2 * 3.5 * (vnoise(x / 7.0, z / 7.0, 5) - 0.5) + 2 * 2.0 * (vnoise(x / 3.3, z / 3.3, 9) - 0.5)
-    return min(top, 47)
+    top = 42 - 26 * w
+    top += 2 * 3.0 * (vnoise(x / 7.0, z / 7.0, 5) - 0.5) + 2 * 1.8 * (vnoise(x / 3.3, z / 3.3, 9) - 0.5)
+    return min(top, 43)
 
 
 def rim_height(x, z, d):
@@ -188,17 +198,33 @@ def rim_height(x, z, d):
     return max(base + 1, int(round(base + (rim_top(x, z) - base) * f)))
 
 
+def _seam(x, z, d):
+    """Long thin magma seams running straight down the inner slope: radial lines about the bowl
+    centre, some of them, each ending at its own height up the slope."""
+    ang = math.atan2(z - 35.0, x - 32.0)
+    phase = ang * 18 / (2 * math.pi) + 0.5 * (vnoise(d * 0.12, ang * 4, 61) - 0.5)
+    idx = math.floor(phase)
+    if phase - idx > 0.15 or noise(idx, 0, 0, 63) < 0.55:
+        return False
+    return 0.5 <= d <= 3.5 + 6.5 * noise(idx, 1, 0, 64)
+
+
 def rim_block(x, y, z, h, d):
-    """One hue family (dark basalt): blackstone / basalt / smooth basalt in smooth ~5 block
-    patches (blackstone / basalt / polished blackstone, all dark); a little magma at the foot."""
+    """One hue family (dark volcanic rock) in coherent wavy strata: blackstone / basalt / polished
+    blackstone bands, a few small patches, magma seams down the slope and a little magma at the foot."""
+    if y >= h - 2 and _seam(x, z, d):
+        return ('minecraft:magma_block', None)
     if y <= 6 and d <= 3 and noise(x, y, z, 77) > 0.965:
         return ('minecraft:magma_block', None)
-    n = vnoise(x * 0.34 + y * 0.45, z * 0.34 - y * 0.27, 31)
-    if n < 0.58:
+    g = y * 0.19 + 2.6 * vnoise(x * 0.07, z * 0.07, 55)
+    band = int(math.floor(g)) % 3
+    if vnoise(x * 0.3 + y * 0.4, z * 0.3 - y * 0.25, 31) > 0.86:
+        band = (band + 1) % 3                    # a few patches, not a chessboard
+    if band == 0:
         return ('minecraft:blackstone', None)
-    if n < 0.92:
-        return ('minecraft:polished_blackstone', None)
-    return ('minecraft:basalt', {'axis': 'y'})
+    if band == 1:
+        return ('minecraft:basalt', {'axis': 'z'})
+    return ('minecraft:polished_blackstone', None)
 
 
 def surface_block(x, z):
@@ -257,6 +283,30 @@ def terrace_walls(b):
 WALL_PROPS = {'east': 'none', 'north': 'none', 'south': 'none', 'west': 'none', 'up': 'true', 'waterlogged': 'false'}
 
 
+def rim_path(b):
+    """A stair path climbing from the middle terrace up the west rim toward the crest: a ledge cut
+    into the slope (the rock above it is cleared; where the rock is lower it is built up)."""
+    cells = [(10, 32, 'west'), (9, 32, 'west'), (8, 32, 'west')]
+    cells += [(7, z, 'north') for z in range(32, 4, -1)]
+    y = 8
+    for i, (x, z, facing) in enumerate(cells):
+        d = bowl_distance(x, z)
+        top = max(rim_height(x, z, max(d, 1)), y)
+        if i > 3 and y >= rim_height(x, z, max(d, 1)) + 1 and y >= 30:
+            break                                    # reached the crest
+        for off in (-1, 0, 1):
+            px, pz = (x, z + off) if facing == 'west' else (x + off, z)
+            for yy in range(y + 1, min(top + 4, 44)):
+                put(b, (px, yy, pz), 'minecraft:air')
+            for yy in range(1, y):
+                if (px, yy, pz) not in b or b[(px, yy, pz)][0] == 'minecraft:air':
+                    put(b, (px, yy, pz), 'minecraft:blackstone')
+            stair(b, (px, y, pz), BRICK_STAIR, facing)
+        if i % 6 == 5:
+            lamp_post(b, x - 2 if facing == 'north' else x, y + 1, z if facing == 'north' else z - 2, height=1)
+        y += 1
+
+
 def lamp_post(b, x, y, z, height=2):
     """A short polished-blackstone-brick post with a lantern on top; y = first post block."""
     for i in range(height):
@@ -312,8 +362,8 @@ def _ring(x0, z0, x1, z1):
 def eave(b, x0, z0, x1, z1, y, reach=2, skip=None, tips=False):
     """The eave of a hip roof / skirt roof around the box x0..x1 x z0..z1: an optional flat lip
     `reach` out (reach 2), and a ring of inward-facing stairs one block out, both in the brighter
-    brick red so the edge reads. Corner flicks: a top slab, with (tips=True) a gold cube upturned
-    on it, else a bottom slab stacked on it."""
+    brick red so the edge reads. Corner flicks: a top slab, with (tips=True) a gold stair curling up
+    and out on it, else a bottom slab stacked on it."""
     skip = skip or (lambda x, z: False)
     if reach == 2:
         xa, xb, za, zb = x0 - 2, x1 + 2, z0 - 2, z1 + 2
@@ -324,8 +374,9 @@ def eave(b, x0, z0, x1, z1, y, reach=2, skip=None, tips=False):
             near = (x in (xa, xb) and z in (za + 1, zb - 1)) or (z in (za, zb) and x in (xa + 1, xb - 1))
             slab(b, (x, y, z), EDGE_SLAB, 'top' if (corner or near) else 'bottom')
             if corner:
-                if tips:
-                    put(b, (x, y + 1, z), RIDGE)       # the one gold accent at each eave tip
+                if tips:                               # the one gold flick at each eave tip
+                    facing, shape = TIP_CORNER[(z == za, x == xa)]
+                    stair(b, (x, y + 1, z), TIP, facing, shape=shape)
                 else:
                     slab(b, (x, y + 1, z), EDGE_SLAB, 'bottom')
     ex0, ez0, ex1, ez1 = x0 - 1, z0 - 1, x1 + 1, z1 + 1
@@ -353,7 +404,7 @@ def roof(b, x0, z0, x1, z1, y, truncate=None):
     """Rectangular pagoda hip roof: a bright-brick eave with an upturned gold tip at each of its
     4 corners, then red-nether-brick stair courses each one block in and one block up (45 degrees)
     with outer-corner stairs on the hips (red, never gold), closing on a straight gold ridge LINE
-    along the long axis. The short side must be odd and >= 2 shorter than the long side, so the
+    along the long axis whose two ends curl up in gold stairs. The short side must be odd and >= 2 shorter than the long side, so the
     ridge is >= 3 blocks. truncate=n stops after n courses and leaves a flat red top (a skirt roof
     to build the next tier on); it then has no ridge, only the 4 tips."""
     w, d = x1 - x0 + 1, z1 - z0 + 1
@@ -368,6 +419,12 @@ def roof(b, x0, z0, x1, z1, y, truncate=None):
             break
         if ex0 == ex1 or ez0 == ez1:
             fill(b, ex0, yy, ez0, ex1, yy, ez1, RIDGE)             # the gold ridge line
+            if ex0 == ex1:                                          # ridge ends curl up and out
+                stair(b, (ex0, yy, ez0 - 1), TIP, 'north')
+                stair(b, (ex0, yy, ez1 + 1), TIP, 'south')
+            else:
+                stair(b, (ex0 - 1, yy, ez0), TIP, 'west')
+                stair(b, (ex1 + 1, yy, ez0), TIP, 'east')
             break
         for x, z in _ring(ex0, ez0, ex1, ez1):
             if x in (ex0, ex1) and z in (ez0, ez1):
@@ -390,7 +447,7 @@ def roof(b, x0, z0, x1, z1, y, truncate=None):
 
 def assert_roofs_attached(b):
     """Every roof block must touch another block face-to-face (no floating eave pieces)."""
-    roofish = {ROOF, ROOF_SLAB, EDGE_STAIR, EDGE_SLAB, RIDGE, 'minecraft:red_nether_bricks'}
+    roofish = {ROOF, ROOF_SLAB, EDGE_STAIR, EDGE_SLAB, RIDGE, TIP, 'minecraft:red_nether_bricks'}
     bad = []
     for (x, y, z), v in b.items():
         if v[0] not in roofish:
@@ -402,10 +459,11 @@ def assert_roofs_attached(b):
 
 
 def assert_gold_only_ridge_and_tips(b):
-    """Gold (RIDGE) may only be a straight ridge line (>= 3 cells, one axis) or a single eave tip
-    standing on a top slab: never a hip cube."""
+    """Gold cubes (RIDGE) may only be a straight ridge line (>= 3 cells, one axis); the only other
+    gold is the TIP stairs (eave corners, ridge ends), each resting on a roof block. No gold cube
+    may sit on a hip."""
     gold = {p for p, v in b.items() if v[0] == RIDGE}
-    seen, tips, ridges = set(), 0, 0
+    seen, ridges = set(), 0
     for p in sorted(gold):
         if p in seen:
             continue
@@ -418,15 +476,14 @@ def assert_gold_only_ridge_and_tips(b):
                 if n in gold and n not in seen:
                     seen.add(n)
                     stack.append(n)
-        if len(comp) == 1:
-            x, y, z = comp[0]
-            below = b.get((x, y - 1, z), ('',))[0]
-            assert below == EDGE_SLAB, 'gold cube on a hip at %s' % (comp[0],)
+        assert len(comp) >= 3 and (len({c[0] for c in comp}) == 1 or len({c[2] for c in comp}) == 1), \
+            'gold cube(s) that are not a straight ridge line (a hip?): %s' % sorted(comp)[:6]
+        ridges += 1
+    tips = 0
+    for (x, y, z), v in b.items():
+        if v[0] == TIP:
+            assert b.get((x, y - 1, z), ('minecraft:air',))[0] != 'minecraft:air', 'floating tip at %s' % ((x, y, z),)
             tips += 1
-        else:
-            assert len(comp) >= 3 and (len({c[0] for c in comp}) == 1 or len({c[2] for c in comp}) == 1), \
-                'gold that is not a straight ridge line: %s' % sorted(comp)[:6]
-            ridges += 1
     return tips, ridges
 
 
@@ -441,8 +498,8 @@ def pane(b, pos, along_x):
 
 def pagoda_building(b, x0, z0, w, d, floors, salt, door='south', ladder=None,
                     base_block=BRICKS, truncate=None):
-    """A 2-3 storey building: plank floors under tatami, red walls on dark-oak corner posts, a
-    white plaster band and gold trim course at each floor line, windows, and a pagoda roof."""
+    """A 2-3 storey building: plank floors under tatami, red walls on dark-oak corner posts with a red pillar every 3 blocks, a
+    dark timber beam at each floor line and a thin gold band under the eave, windows, and a pagoda roof."""
     x1, z1 = x0 + w - 1, z0 + d - 1
     top = floors * FLOOR_HEIGHT
     lx, lz = ladder or (x1 - 1, z0 + 1)
@@ -451,17 +508,17 @@ def pagoda_building(b, x0, z0, w, d, floors, salt, door='south', ladder=None,
         y0 = level * FLOOR_HEIGHT
         fill(b, x0 + 1, y0, z0 + 1, x1 - 1, y0, z1 - 1, FLOOR)
         for x, z in _ring(x0, z0, x1, z1):
-            put(b, (x, y0, z), TRIM if level > 0 else base_block)
+            put(b, (x, y0, z), (TRIM if level == floors else TIMBER) if level > 0 else base_block)
         if level == floors:
             break
         for y in range(y0 + 1, y0 + FLOOR_HEIGHT):
             for x, z in _ring(x0, z0, x1, z1):
                 if x in (x0, x1) and z in (z0, z1):
                     b[(x, y, z)] = (POST, {'axis': 'y'}, None)
-                elif y == y0 + FLOOR_HEIGHT - 1 and level < floors - 1:
-                    put(b, (x, y, z), WALL_WHITE)  # plaster band under the next floor
+                elif (x - x0) % 3 == 0 and z in (z0, z1) or (z - z0) % 3 == 0 and x in (x0, x1):
+                    put(b, (x, y, z), WALL_BASE)       # a red pillar every 3 blocks between the posts
                 elif level == 0 and y == 1:
-                    put(b, (x, y, z), WALL_BASE)
+                    put(b, (x, y, z), BRICKS)          # stone footing
                 else:
                     put(b, (x, y, z), WALL_RED)
         fill(b, x0 + 1, y0 + 1, z0 + 1, x1 - 1, y0 + 3, z1 - 1, 'minecraft:air')
@@ -476,11 +533,13 @@ def pagoda_building(b, x0, z0, w, d, floors, salt, door='south', ladder=None,
         wy = y0 + 2
         for x in (x0 + 2, x1 - 2):
             for z in (z0, z1):
-                if not (level == 0 and ((door == 'south' and z == z1) or (door == 'north' and z == z0))):
+                if not (level == 0 and ((door == 'south' and z == z1) or (door == 'north' and z == z0))) \
+                        and (x - x0) % 3:
                     pane(b, (x, wy, z), True)
         for z in (z0 + 2, z1 - 2):
             for x in (x0, x1):
-                pane(b, (x, wy, z), False)
+                if (z - z0) % 3:
+                    pane(b, (x, wy, z), False)
 
     # ladder up the inside of the back wall (the one it touches), through every upper floor
     lfacing = 'south' if lz == z0 + 1 else 'north'
@@ -547,7 +606,7 @@ def pagoda_tower(b, cx, cz):
         fy = 3 * t
         fill(b, x0, fy, z0, x1, fy, z1, FLOOR)
         for x, z in _ring(x0, z0, x1, z1):
-            put(b, (x, fy, z), TRIM if t else BRICKS)
+            put(b, (x, fy, z), TIMBER if t else BRICKS)
             for y in (fy + 1, fy + 2):
                 if x in (x0, x1) and z in (z0, z1):
                     b[(x, y, z)] = (POST, {'axis': 'y'}, None)
@@ -559,7 +618,7 @@ def pagoda_tower(b, cx, cz):
                 pane(b, (x, fy + 2, z), ax)
         fill(b, x0, fy + 3, z0, x1, fy + 3, z1, FLOOR)
         for x, z in _ring(x0, z0, x1, z1):
-            put(b, (x, fy + 3, z), TRIM)
+            put(b, (x, fy + 3, z), TIMBER)
         if t < len(sizes) - 1:
             eave(b, x0, z0, x1, z1, fy + 3, reach=1)
     fill(b, cx, 1, cz - 3, cx, 2, cz - 3, 'minecraft:air')  # door, north face
@@ -623,11 +682,11 @@ def _merge(b, part, claimed, what):
 
 # (x0, z0, w, d, floors, terrace surface y, door): every roof's short side is odd and the ridge >= 3
 HOUSES = [
-    (12, 29, 9, 7, 2, 7, 'south'),     # T2 west
-    (44, 29, 9, 7, 2, 7, 'south'),     # T2 east
-    (44, 40, 9, 7, 2, 4, 'south'),     # T1 east
-    (15, 49, 5, 7, 3, 1, 'south'),     # T0 west tower-house
-    (45, 49, 5, 7, 3, 1, 'south'),     # T0 east tower-house
+    (12, 29, 9, 7, 2, 7, 'south'),     # T2 west, two storeys
+    (44, 29, 9, 7, 1, 7, 'south'),     # T2 east, one storey
+    (44, 40, 9, 7, 1, 4, 'south'),     # T1 east, one storey
+    (11, 49, 5, 7, 1, 1, 'south'),     # T0 west, one storey
+    (49, 49, 5, 7, 1, 1, 'south'),     # T0 east, one storey
 ]
 PAGODA = (22, 43, 4)                   # T1 west: centre x, z, terrace y
 WINGS = [(12, 14, 7, 11), (46, 14, 7, 11)]   # palace wings x0, z0, w, d (floors 2, on the top terrace)
@@ -663,6 +722,7 @@ def build():
     claimed = set()
     crater(b)
     terrace_walls(b)
+    rim_path(b)
     square = {}
     central_square(square, *PLAZA)
     _merge(b, shift(square, BASE), claimed, 'central square')
@@ -690,7 +750,7 @@ def build():
     assert_roofs_attached(b)
     tips, ridges = assert_gold_only_ridge_and_tips(b)
     roofs = len(HOUSES) + len(WINGS) + 3          # +palace skirt roof, palace tier 2, tower top
-    assert tips == 4 * roofs, (tips, roofs)       # exactly 4 gold tips per roof
+    assert tips == 4 * roofs + 2 * (roofs - 1), (tips, roofs)   # 4 corner tips per roof + 2 ridge ends
     assert ridges == roofs - 1, (ridges, roofs)   # every roof but the truncated skirt has a ridge
     # the crater rim must stand well above the tallest roof at the back (north): per column x behind
     # the palace, the crest within z 0..8 is at least 6 above the palace ridge
