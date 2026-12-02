@@ -59,6 +59,7 @@ public final class ShowcaseMotionDriver {
         yaw += in.yawDelta();
         p.setYRot(yaw);
         p.setYHeadRot(yaw);
+        if (!Float.isNaN(in.setPitch())) p.setXRot(in.setPitch());
     }
 
     private static Entity nearestDummy(Minecraft mc, LocalPlayer p) {

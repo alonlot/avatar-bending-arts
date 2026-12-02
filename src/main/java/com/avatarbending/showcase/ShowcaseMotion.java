@@ -32,15 +32,25 @@ public final class ShowcaseMotion {
      * @param sneak      hold the sneak key this tick
      */
     public record Input(boolean forward, boolean sprint, float yawDelta, float setYaw, boolean aim, boolean bend,
-                        boolean jump, boolean sneak) {
+                        boolean jump, boolean sneak, float setPitch) {
         public static final Input NONE = new Input(false, false, 0f, Float.NaN, false, false, false, false);
+
+        public Input(boolean forward, boolean sprint, float yawDelta, float setYaw, boolean aim, boolean bend,
+                     boolean jump, boolean sneak) {
+            this(forward, sprint, yawDelta, setYaw, aim, bend, jump, sneak, Float.NaN);
+        }
+
+        /** Only the look pitch (degrees, negative looks up) is set this tick. */
+        public static Input pitch(float degrees) {
+            return new Input(false, false, 0f, Float.NaN, false, false, false, false, degrees);
+        }
 
         public Input(boolean forward, boolean sprint, float yawDelta, float setYaw, boolean aim, boolean bend) {
             this(forward, sprint, yawDelta, setYaw, aim, bend, false, false);
         }
 
         public boolean any() {
-            return forward || sprint || yawDelta != 0f || !Float.isNaN(setYaw) || aim || bend || jump || sneak;
+            return forward || sprint || yawDelta != 0f || !Float.isNaN(setYaw) || aim || bend || jump || sneak || !Float.isNaN(setPitch);
         }
     }
 
@@ -67,7 +77,22 @@ public final class ShowcaseMotion {
 
     private static Input move(boolean sprint, float yaw) { return new Input(true, sprint, yaw, Float.NaN, false, false); }
 
+    /** Earth tunneling: the caster looks up this many ticks after the release to surface among the dummies. */
+    static final int TUNNEL_SURFACE_TICK = 32;
+    static final float TUNNEL_SURFACE_PITCH = -55f;
+
     private static final Map<String, Script> SCRIPTS = Map.ofEntries(
+            // Thick mud: the staged walker needs time to crawl the whole patch (a few blocks a second slower on mud).
+            Map.entry("avatarbending:mire_thick_mud", new Script() {
+                @Override public Input at(long t, boolean full) { return Input.NONE; }
+                @Override public int minFollow(boolean full) { return 110; }
+            }),
+            Map.entry("avatarbending:earth_armor_earth_tunneling", new Script() {
+                @Override public Input at(long t, boolean full) {
+                    return t >= TUNNEL_SURFACE_TICK ? Input.pitch(TUNNEL_SURFACE_PITCH) : Input.NONE;
+                }
+                @Override public int minFollow(boolean full) { return 96; }
+            }),
             Map.entry(FLIGHT_TAKE, new Script() {
                 // Double-tap jump to take off (vanilla flight), rise, circle, come down with sneak.
                 @Override public Input at(long t, boolean full) {

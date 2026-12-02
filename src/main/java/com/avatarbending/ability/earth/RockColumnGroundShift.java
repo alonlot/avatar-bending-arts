@@ -61,6 +61,8 @@ public class RockColumnGroundShift extends EarthAbility {
     static final double GLIDE_BLOCKS = 1.5;
     /** Ticks from a block being taken until it is set down again. */
     static final int SLIDE_TICKS = 2 * OUT_TICKS;
+    /** The sliding plate rides this far above the flush ground, so the moved layer reads as offset. */
+    static final double PLATE_LIFT = 0.14;
 
     public RockColumnGroundShift() {
         super("rock_column_ground_shift", "rock_column", AbilityVariant.MODIFIER, MasteryTier.NOVICE, 10f, 40);
@@ -105,7 +107,7 @@ public class RockColumnGroundShift extends EarthAbility {
                     BlockPos under = stoodOn.get(t.getUUID());
                     if (under != null) {
                         skid(level, player, session, under, right, side, slid);
-                        carry(level, t, side, under.getY() + 1.0);
+                        carry(level, t, side, under.getY() + 1.0 + PLATE_LIFT);
                     }
                     EarthScheduler.schedule(level, under != null ? OUT_TICKS + 1 : 0, () -> {
                         t.setDeltaMovement(t.getDeltaMovement().add(push));
@@ -153,19 +155,24 @@ public class RockColumnGroundShift extends EarthAbility {
         if (!take.construct()) return;
         BlockState state = take.state();
         Vec3 base = Vec3.atBottomCenterOf(ground);
+        Vec3 plate = base.add(0, PLATE_LIFT, 0);
         EarthBlockConstruct out = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
-                        base, state, "avatarbending:rock_column_ground_shift", OUT_TICKS + 2)
+                        plate, state, "avatarbending:rock_column_ground_shift", OUT_TICKS + 2)
                 .rise(OUT_TICKS, 0.0, right, GLIDE_BLOCKS);
         if (take.phantom()) out.phantom();
         RockColumnVfx.skidLine(level, base, side, state);
-        for (int i = 1; i < OUT_TICKS; i += 2) {
+        RockColumnVfx.seam(level, base, side);
+        for (int i = 2; i < OUT_TICKS; i += 3) {
             final double reach = GLIDE_BLOCKS * i / OUT_TICKS;
-            EarthScheduler.schedule(level, i, () -> RockColumnVfx.skidLine(level, base.add(side.scale(reach + 0.5)), side, state));
+            EarthScheduler.schedule(level, i, () -> {
+                RockColumnVfx.skidLine(level, base.add(side.scale(reach + 0.5)), side, state);
+                RockColumnVfx.seam(level, base.add(side.scale(reach)), side);
+            });
         }
         EarthScheduler.schedule(level, OUT_TICKS, () -> {
             out.discard();
             EarthBlockConstruct back = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
-                            base.add(side.scale(GLIDE_BLOCKS)), state, "avatarbending:rock_column_ground_shift", OUT_TICKS + 2)
+                            plate.add(side.scale(GLIDE_BLOCKS)), state, "avatarbending:rock_column_ground_shift", OUT_TICKS + 2)
                     .rise(OUT_TICKS, 0.0, right.getOpposite(), GLIDE_BLOCKS);
             if (take.phantom()) back.phantom();
             EarthScheduler.schedule(level, OUT_TICKS, () -> {

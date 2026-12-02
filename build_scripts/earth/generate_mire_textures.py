@@ -48,7 +48,7 @@ def flow(x, y, t, salt=1):
     return max(-1.0, min(1.0, 1.5 * (field(x, y, salt) * math.cos(a) + field(x, y, salt + 29) * math.sin(a))))
 
 
-BUBBLES = 4
+BUBBLES = 0
 
 
 def wet_highlight(x, y, t):
@@ -59,9 +59,21 @@ def wet_highlight(x, y, t):
 
 
 def ripple(x, y, t):
-    """Slow concentric ripples spreading from the tile centre (a heave in the surface), in -1..1."""
-    r = math.hypot(x - 7.5, y - 7.5)
-    return math.sin(2 * math.pi * (r / 8.0 - t)) * max(0.0, 1.0 - r / 11.0)
+    """Irregular ripples (tileable): three travelling waves of different direction, each bent by a noise
+    field, so the surface heaves in uneven swells with no repeating ring or dot at the block centre."""
+    w = 0.0
+    for k, (kx, ky, salt) in enumerate(((1, 2, 61), (2, -1, 67), (3, 1, 71))):
+        warp = 0.9 * field(x, y, salt)
+        w += math.sin(2 * math.pi * ((kx * x + ky * y) / N - t * (1 if k != 1 else -1)) + 2.2 * warp) / (1.0 + 0.4 * k)
+    return max(-1.0, min(1.0, w / 1.6))
+
+
+def sheen(x, y, t):
+    """Long glossy ribbons that drift across the surface and bend with the flow (tileable, continuous
+    from block to block): the sheen of wet mud, never a dot."""
+    ph = (x + y) / N - t + 0.75 * field(x, y, 83)
+    band = 0.5 + 0.5 * math.cos(2 * math.pi * ph)
+    return band ** 9
 
 
 def bubble_at(x, y, f, salt):
@@ -91,13 +103,13 @@ def slurry(dark, mid, light, salt, wet=1.0):
                 v = flow(x, y, t, salt)
                 g = hash01(x, y, salt) - 0.5
                 rp = ripple(x, y, t)
-                body = max(0.0, min(1.0, 0.5 + 0.35 * v + 0.25 * rp))
+                body = max(0.0, min(1.0, 0.45 + 0.3 * v + 0.2 * rp))
                 c = mix(dark, mid, body)
-                gloss = wet_highlight(x, y, t) * (0.35 + 0.65 * max(0.0, rp + 0.4)) * wet
-                c = mix(c, light, min(1.0, gloss * 0.85))
+                gloss = sheen(x, y, t) * (0.6 + 0.4 * max(0.0, rp + 0.5)) * wet
+                c = mix(c, light, min(1.0, gloss * 0.9))
                 bub = bubble_at(x, y, f, salt)
                 if bub > 0:
-                    c = mix(c, light, 0.35 + 0.5 * bub)
+                    c = mix(c, light, 0.2 + 0.3 * bub)
                 c = tuple(max(0, min(255, int(ch + g * 10))) for ch in c[:3]) + (255,)
                 img.putpixel((x, f * N + y), c)
     return img

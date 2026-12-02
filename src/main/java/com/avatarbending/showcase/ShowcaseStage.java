@@ -805,7 +805,7 @@ public final class ShowcaseStage {
         Mob walker = EntityType.HUSK.create(level);
         if (walker == null) return;
         double z = CASTER_Z + 5 + 0.5;
-        double startX = CASTER_X + 2.6;
+        double startX = CASTER_X + 2.0; // right beside the patch's near edge: it steps on at once and crosses the whole 3 blocks
         double endX = CASTER_X - 3.5;
         walker.moveTo(startX, y0 + 1, z, 90f, 0f);
         walker.setYHeadRot(90f);
