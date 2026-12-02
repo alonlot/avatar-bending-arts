@@ -769,6 +769,36 @@ public class FireBreathingGameTests {
     }
 
     // ------------------------------------------------------------------
+    // Shift: the veto at the source. A husk standing in the cloud keeps its LIVE nearest-player and hurt-by
+    // target goals and is TOLD to hold the caster every tick; on no tick of the cloud's life may it end up
+    // holding them (LivingChangeTargetEvent is cancelled for a mob the cloud hides the caster from, so the
+    // answer does not depend on where the goals' random interval falls between two scans).
+    // Red if FireBreathingEvents stops cancelling the target change.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "firebreathing", timeoutTicks = 70)
+    public static void aMobInTheSmokescreenCanNeverTakeTheCasterAsItsTarget(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        whenPlotHeld(helper, () -> {
+            ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            Mob hunter = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 1, 4));
+            helper.assertTrue(cast(caster, master(), SMOKE, 0f), "setup: the smokescreen must be accepted");
+            for (int t = 3; t <= 24; t++) {
+                int tick = t;
+                helper.runAfterDelay(t, () -> {
+                    hunter.setTarget(caster);
+                    hunter.setLastHurtByMob(caster);
+                    helper.assertTrue(hunter.getTarget() != caster,
+                            "tick " + tick + ": the husk in the cloud must not be able to target the caster");
+                });
+            }
+            helper.runAfterDelay(26, () -> {
+                breathsOf(helper, caster).forEach(b -> b.discard());
+                helper.succeed();
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------
     // Shift: players. The cloud blinds a player only where the caster could hurt them, and only once
     // per cast. One test because it toggles the server's PvP flag (restored in every exit path) and no
     // other test of the batch may see it flip. Targets are real players added to the level (a detached
