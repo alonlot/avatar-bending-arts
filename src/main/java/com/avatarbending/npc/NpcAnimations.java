@@ -19,6 +19,12 @@ public final class NpcAnimations {
     /** The lane-owned combat-idle loop in the nation's style. */
     public static String guardClip(NpcNation nation) { return "avatarbending:npc_" + nation.key() + "_guard"; }
 
+    /** The lane-owned windup in the nation's style: the long anticipation (Tai Chi circle, bow stance, horse stance, turning palms). */
+    public static String windupClip(NpcNation nation) { return "avatarbending:npc_" + nation.key() + "_windup"; }
+
+    /** The lane-owned hands-draw-back after a strike (water: the pull of the push-pull). */
+    public static String pullBackClip(NpcNation nation) { return "avatarbending:npc_" + nation.key() + "_pullback"; }
+
     /** The lane-owned teaching gesture in the nation's style (presents the technique, then demonstrates). */
     public static String teachClip(NpcNation nation) { return "avatarbending:npc_" + nation.key() + "_teach"; }
 

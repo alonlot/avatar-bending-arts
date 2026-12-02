@@ -196,6 +196,24 @@ public final class ShowcaseDirector {
             // Earth etching: close on the stone a block ahead of the caster, from the caster's right and above, so the
             // glowing groove and the carved sigil read; the caster stays in frame at the left edge.
             ShowcaseCamera.frame(new double[]{3.2, 2.4, -0.3, 0.0, 0.1, 1.0, 50.0});
+        } else if (ShowcaseRoster.PROFILE_SLIDE_TO_WALL.equals(roster.get(index).profile())) {
+            // Rock shoes: the slide runs 5 blocks to the pillar and the caster clings to it. A fixed camera from the
+            // caster's right, ahead of the start and looking at the wall face, keeps the whole run in frame without a cut.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frameFixed(new double[]{5.5, 2.6, 1.0, -0.4, 1.9, 4.2, 62.0});
+        } else if ("avatarbending:earth_armor_earth_tunneling".equals(roster.get(index).abilityId())) {
+            // Tunneling: the follow camera would sink with the caster and show only cross-sections. A fixed, low
+            // surface camera looks down the line of the swim, so the ground ripple above the caster and the exit burst show.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frameFixed(new double[]{5.5, 2.4, 3.0, -0.5, 0.0, 4.2, 62.0});
+        } else if ("avatarbending:sand_spout_compaction".equals(roster.get(index).abilityId())) {
+            // The squeezed ball is half a block: close, from the front right, with the lifting hands in frame.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frame(new double[]{3.6, 2.0, 0.6, -0.2, 1.2, 2.4, 54.0});
+        } else if ("avatarbending:sand_spout".equals(roster.get(index).family())
+                && roster.get(index).holdTicks() <= ShowcaseRoster.TAP_TICKS) {
+            // A tap lifts one column: the normal stage distance, so the column is not a smudge in a far frame.
+            ShowcaseCamera.defaultFraming();
         } else if ("avatarbending:sand_spout".equals(roster.get(index).family())) {
             // The ridden spout stands 4-7 blocks tall and travels: farther back and higher, the follow
             // on the ground plane only, so the whole funnel and its rider stay in frame.
@@ -203,9 +221,10 @@ public final class ShowcaseDirector {
             ShowcaseCamera.frameTallRise(new double[]{12.0, 4.6, -2.0, 0.0, 4.6, 3.0, 70.0});
         } else if (ShowcaseRoster.PROFILE_ARROWS_RACE.equals(roster.get(index).profile())
                 && roster.get(index).holdTicks() > ShowcaseRoster.TAP_TICKS) {
-            // Returning wind's race: farther back, so the 3.5-block cyclone is a third of the frame, not half of it,
-            // and the arrows that cross from the front are seen from the side.
-            ShowcaseCamera.frame(new double[]{9.5, 2.8, 2.5, 0.3, 1.5, 3.3, 52.0});
+            // The lens stays where it is (the circle is about 2 blocks in radius, round a point 2 to the caster's left),
+            // near enough that the sprinting caster is a quarter of the frame height.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frameFixed(new double[]{7.0, 3.0, 0.5, -1.8, 1.3, 0.5, 55.0});
         } else if ("avatarbending:air_spout".equals(roster.get(index).abilityId())) {
             // Air Spout rises 6-10 blocks: farther back and level with the column's middle, the follow on the ground
             // plane only, so the whole column from the ground to the caster's feet stays in frame for the whole hover.
@@ -238,11 +257,17 @@ public final class ShowcaseDirector {
             // Line skating: a pure side view, from the open left, from behind the caster so the camera never overtakes the stage wall at the strip end,
             // following the slide: the caster stays in frame from the start of the strip to the end of the take.
             ShowcaseCamera.frame(new double[]{-5.5, 1.8, -2.5, 0.0, 1.0, 0.8, 50.0});
+        } else if (com.avatarbending.showcase.NpcScenes.fighterCamera(roster.get(index)) != null) {
+            ShowcaseCamera.defaultFraming();
+            double[] f = com.avatarbending.showcase.NpcScenes.fighterCamera(roster.get(index));
+            ShowcaseCamera.frameFighters(f[0], f[1], f[2], f[3], f[4] > 0.5, f[5]);
         } else if (com.avatarbending.showcase.NpcScenes.camera(roster.get(index)) != null) {
             ShowcaseCamera.defaultFraming();
             ShowcaseCamera.frame(com.avatarbending.showcase.NpcScenes.camera(roster.get(index)));
         } else ShowcaseCamera.defaultFraming();
-        WaterSceneClient.renderDistance(com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index))); // water lane
+        int wantedRender = com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index)); // water lane
+        if (wantedRender == 0 && creatureSpec != null) wantedRender = CreatureTakes.renderDistance(creatureSpec);
+        WaterSceneClient.renderDistance(wantedRender);
         clearLeftovers();
         counter = 0;
         state = State.SETTLE;
@@ -286,7 +311,10 @@ public final class ShowcaseDirector {
             case SETTLE -> {
                 if (++counter >= Math.max(SETTLE_TICKS, com.avatarbending.showcase.WaterScenes.settleTicks(take))) { // water lane: big builds settle longer
                     if (creatureSpec != null) ShowcaseCamera.setSubject(findSubject(mc, creatureSpec));
-                    else if (com.avatarbending.showcase.NpcScenes.followsNpc(take)) ShowcaseCamera.setSubject(findNpc(mc));
+                    else if (com.avatarbending.showcase.NpcScenes.followsNpc(take)) {
+                        ShowcaseCamera.setSubject(findNpc(mc));
+                        ShowcaseCamera.setFightTarget(findFightTarget(mc));
+                    }
                     beginCapture(take);
                 }
             }
@@ -301,7 +329,10 @@ public final class ShowcaseDirector {
                         case SHIFT -> mc.options.keyShift;
                         case PRIMARY -> null;
                     };
-                    if (variantKey != null) variantKey.setDown(true);
+                    // Returning wind is the SHIFT variant but the race is run upright: the sneak key (which would crouch and
+                    // stop the sprint) goes down only for the last ticks of the hold, before the release picks the variant.
+                    boolean lateShift = ShowcaseRoster.PROFILE_ARROWS_RACE.equals(take.profile()) && take.holdTicks() > ShowcaseRoster.TAP_TICKS;
+                    if (variantKey != null && !lateShift) variantKey.setDown(true);
                     KeyBinds.BEND.setDown(true);
                     windupTick = ticks;
                     holdLeft = take.holdTicks();
@@ -337,8 +368,9 @@ public final class ShowcaseDirector {
                     mc.options.keyUp.setDown(true);
                     mc.options.keySprint.setDown(true);
                     mc.player.setYRot(mc.player.getYRot()
-                            + 360f * ShowcaseRoster.RACE_LAPS / ShowcaseRoster.RACE_HOLD_TICKS);
+                            - 360f * ShowcaseRoster.RACE_LAPS / ShowcaseRoster.RACE_HOLD_TICKS); // left turns: the circle bends away from the camera
                     holdLeft--;
+                    if (holdLeft == 4 && variantKey != null) variantKey.setDown(true); // the sneak that picks the variant at the release
                 } else if (--holdLeft <= 0) {
                     if (ShowcaseRoster.PROFILE_CIRCLE.equals(take.profile())) {
                         mc.options.keyUp.setDown(false);
@@ -698,6 +730,19 @@ public final class ShowcaseDirector {
 
     /** The staged creature: the mob of the take's species nearest the staged spot. */
     /** The NPC an NPC scene is about: the one nearest the staged spot (the camera follows it, not the recording player). */
+    /** The opponent the NPC fights: the nearest non-NPC mob on the stage. */
+    private static Entity findFightTarget(Minecraft mc) {
+        Entity best = null;
+        double bestD = Double.MAX_VALUE;
+        AABB box = new AABB(stagedAt, stagedAt).inflate(16, 8, 16);
+        for (Entity e : mc.level.getEntities((Entity) null, box,
+                e -> e instanceof net.minecraft.world.entity.Mob && !(e instanceof com.avatarbending.npc.NpcBenderEntity))) {
+            double d = e.distanceToSqr(stagedAt.add(0, 0, 7));
+            if (d < bestD) { bestD = d; best = e; }
+        }
+        return best;
+    }
+
     private static Entity findNpc(Minecraft mc) {
         Entity best = null;
         double bestD = Double.MAX_VALUE;

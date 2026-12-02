@@ -150,14 +150,16 @@ class WaterLookTest {
     }
 
     @Test
-    void theWhipIsAThickRibbonWithACrackAndTheIceEndIsIce() {
+    void theWhipIsAThinTaperedRopeWithASnapAndTheIceEndIsIce() {
         List<Vec3> path = WaterWhipVfx.path(new Vec3(0, 65, 0), new Vec3(0, 65, 7), new Vec3(1, 0, 0));
         VfxSpec water = WaterWhipVfx.lash(path, false, 1f, true);
         assertEquals(VfxRamp.WATER, water.ribbons().get(0).ramp());
         var rope = water.ribbons();
         assertTrue(rope.size() >= 3, "a rope in tapering pieces");
-        assertTrue(rope.get(0).width() >= 0.12f && rope.get(0).width() <= 0.25f, "a thin rope: " + rope.get(0).width());
-        assertTrue(rope.get(0).width() > rope.get(rope.size() - 1).width(), "thinner toward the tip");
+        assertTrue(rope.get(0).width() >= 0.04f && rope.get(0).width() <= 0.12f, "a thin rope: " + rope.get(0).width());
+        assertTrue(rope.get(0).width() > rope.get(2).width(), "thinner toward the tip");
+        assertTrue(rope.size() >= 4, "the snap curl past the tip");
+        assertTrue(water.meshes().stream().anyMatch(m -> m.kind() == MeshKind.FLASH), "the bright snap at the tip");
         assertTrue(water.meshes().stream().anyMatch(m -> m.kind() == MeshKind.SHOCKWAVE), "the crack ring");
         VfxSpec ice = WaterWhipVfx.lash(path, true, 1f, true);
         assertTrue(ice.ribbons().stream().anyMatch(r -> r.ramp() == VfxRamp.ICE));

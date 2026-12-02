@@ -77,6 +77,34 @@ def main():
         'left_arm': ((-48, 0, 22), None), 'right_arm': ((-38, 0, -18), None),
         'body': ((0, 0, 0), (0, -0.8, 0))},
         {'torso': (0, 24, 0), 'head': (0, -20, 0), 'left_arm': (8, 0, -10), 'right_arm': (-12, 0, 10)}, 3.0)
+    # WATER windup - Tai Chi, 1.5 s: both arms sweep a large circle in front of the body (one up while the other
+    # goes down), a weight shift and side step (the right leg steps out, the hip sinks, the torso turns with the
+    # arms, the head follows the hands), ending in a two-palm push. Arm pitch keys mirror
+    # NpcWaterWindupVisual.RIGHT_ARM / LEFT_ARM (the droplets that follow the hands).
+    T = (0, 0.3, 0.6, 0.9, 1.2, 1.5)
+
+    def track(vals, last_ease='easeOutCubic', ease='linear'):
+        out = {}
+        for i, (t, v) in enumerate(zip(T, vals)):
+            out['%g' % t] = {'vector': list(v)}
+            if i < len(T) - 1:
+                out['%g' % t]['easing'] = last_ease if i == len(T) - 2 else ease
+        return out
+    clip('npc_water_windup', 1.5, {
+        'right_arm': {'rotation': track([(a, 0, -14) for a in (-10, -95, -175, -255, -330, -450)])},
+        'left_arm': {'rotation': track([(a, 0, 14) for a in (-190, -270, -350, -420, -450, -450)])},
+        'torso': {'rotation': track([(0, -34, 0), (0, -8, 0), (4, 22, 0), (6, 36, 0), (2, 14, 0), (0, 0, 0)], ease='easeInOutSine')},
+        'head': {'rotation': track([(6, -30, 0), (-4, -14, 0), (-22, 14, 0), (-8, 34, 0), (4, 14, 0), (0, 0, 0)], ease='easeInOutSine')},
+        'right_leg': {'rotation': track([(0, 0, 12), (-10, 0, 26), (-20, 0, 38), (-22, 0, 40), (-26, 0, 30), (-30, 0, 16)], ease='easeInOutSine')},
+        'left_leg': {'rotation': track([(0, 0, -10), (4, 0, -14), (10, 0, -18), (14, 0, -20), (18, 0, -16), (22, 0, -10)], ease='easeInOutSine')},
+        'body': {'position': track([(0, -0.6, 0), (0, -0.9, 0), (0, -1.4, 0), (0, -1.6, 0), (0, -1.4, 0), (0, -1.1, 0.3)], ease='easeInOutSine')}})
+    # WATER pull-back - the hands draw back to the chest after the strike (the pull of the push-pull).
+    clip('npc_water_pullback', 0.6, {
+        'right_arm': {'rotation': kf((0, (-90, 0, -14)), (0.6, (-50, 0, -22)))},
+        'left_arm': {'rotation': kf((0, (-90, 0, 14)), (0.6, (-50, 0, 22)))},
+        'torso': {'rotation': kf((0, (0, 0, 0)), (0.6, (0, -10, 0)))},
+        'head': {'rotation': kf((0, (0, 0, 0)), (0.6, (4, -8, 0)))},
+        'body': {'position': kf((0, (0, -1.1, 0.3)), (0.6, (0, -0.8, 0)))}})
     # EARTH - Hung Gar: wide low horse stance, tiger claws at chest, rooted and nearly still.
     guard('npc_earth_guard', {
         'left_leg': ((0, 0, -34), None), 'right_leg': ((0, 0, 34), None),
@@ -147,7 +175,7 @@ def main():
         'right_arm': {'rotation': kf((0, (0, 0, 0)), (0.4, (-70, 0, 35)), (0.8, (-70, 0, 35)), (1.4, (-60, 0, -70)))},
         'head': {'rotation': kf((0, (0, 0, 0)), (0.4, (20, 0, 0)), (0.8, (20, 0, 0)), (1.4, (-5, 0, 0)))},
         'torso': {'rotation': kf((0, (0, 0, 0)), (0.4, (15, 0, 0)), (0.8, (15, 0, 0)), (1.4, (0, 0, 0)))}})
-    print('wrote 16 clips')
+    print('wrote 18 clips')
 
 
 if __name__ == '__main__':

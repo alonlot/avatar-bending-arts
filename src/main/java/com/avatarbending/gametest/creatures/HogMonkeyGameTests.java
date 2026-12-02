@@ -7,7 +7,7 @@ import com.avatarbending.registry.CreatureEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -27,6 +27,18 @@ public class HogMonkeyGameTests {
         HogMonkeyEntity monkey = helper.spawn(CreatureEntities.HOG_MONKEY.get(), new BlockPos(8, 1, 8));
         Vec3 start = monkey.position();
         helper.assertTrue(monkey.isAlive(), "it spawns");
+        // The vanilla stroll goal only fires with chance 1/120 a tick and may pick a target a block away, so waiting
+        // for luck is not a test. Assert the monkey really has its stroll goal, then re-trigger it whenever it is
+        // idle until it has walked off its spot: the goal, the targets it picks and the navigation are all real.
+        WaterAvoidingRandomStrollGoal stroll = monkey.goalSelector.getAvailableGoals().stream()
+                .map(w -> w.getGoal())
+                .filter(WaterAvoidingRandomStrollGoal.class::isInstance)
+                .map(WaterAvoidingRandomStrollGoal.class::cast)
+                .findFirst().orElse(null);
+        helper.assertTrue(stroll != null, "it has a stroll goal");
+        helper.onEachTick(() -> {
+            if (monkey.getNavigation().isDone() && monkey.position().distanceTo(start) <= 2.5) stroll.trigger();
+        });
         helper.succeedWhen(() -> helper.assertTrue(monkey.position().distanceTo(start) > 2.5,
                 "it wanders away from where it spawned"));
     }

@@ -105,12 +105,73 @@ public final class CreatureStage {
         return new ShowcaseStage.Placement(x, y + lift, z, 0f, 0f);
     }
 
-    /** The Lion Turtle standing in a pool, facing the camera's side (its own entity type, not a creature species). */
+    /** Half the size of the sea the Lion Turtle stands in: out past the camera, round the whole creature. */
+    private static final int OCEAN_X0 = -150, OCEAN_X1 = 150, OCEAN_Z0 = -165, OCEAN_Z1 = 150;
+
+    /**
+     * The Lion Turtle standing in open sea, facing the camera's side (its own entity type, not a creature
+     * species). The arena's pillars and walls are taken down and the floor becomes water three blocks deep, so
+     * nothing stands between the camera and the creature; it is placed with its feet on the sea bed.
+     */
     private static com.avatarbending.avatar.LionTurtleEntity lionTurtle(ServerLevel level, double x, double y, double z) {
-        pool(level, x, y, z);
-        var t = spawn(level, com.avatarbending.registry.AvatarItems.LION_TURTLE.get(), x, y - 0.6, z - 4, 0f);
+        int y0 = (int) Math.floor(y) - 1;
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        net.minecraft.world.level.block.state.BlockState air = Blocks.AIR.defaultBlockState();
+        net.minecraft.world.level.block.state.BlockState water = Blocks.WATER.defaultBlockState();
+        for (int bx = ShowcaseStage.CASTER_X - 16; bx <= ShowcaseStage.CASTER_X + 16; bx++) {
+            for (int bz = ShowcaseStage.CASTER_Z - 10; bz <= ShowcaseStage.CASTER_Z + 24; bz++) {
+                for (int dy = 1; dy <= 8; dy++) level.setBlock(p.set(bx, y0 + dy, bz), air, 2 | 16); // the arena's landmarks
+            }
+        }
+        for (int bx = OCEAN_X0; bx <= OCEAN_X1; bx++) {
+            for (int bz = OCEAN_Z0; bz <= OCEAN_Z1; bz++) {
+                for (int dy = -2; dy <= 0; dy++) level.setBlock(p.set(bx, y0 + dy, bz), water, 2 | 16);
+            }
+        }
+        var t = spawn(level, com.avatarbending.registry.AvatarItems.LION_TURTLE.get(), x, y - com.avatarbending.avatar.LionTurtleEntity.SUBMERGED, z - 4, 0f);
         t.setSilent(true);
+        scaleReferences(level, y0, x, y, z);
         return t;
+    }
+
+    /**
+     * Things of a known size near the head, in front of the camera: a pier with a villager on it and a
+     * rowing boat with another, so the head can be read against a person (1.9 blocks tall).
+     */
+    private static void scaleReferences(ServerLevel level, int y0, double x, double y, double z) {
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        int px = (int) Math.floor(x) - 62, pz = (int) Math.floor(z) + 66;
+        for (int dx = 0; dx < 3; dx++) for (int dz = 0; dz < 8; dz++) {
+            level.setBlock(p.set(px + dx, y0 + 1, pz + dz), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2 | 16);
+        }
+        for (int dz : new int[]{0, 7}) for (int dx : new int[]{0, 2}) {
+            level.setBlock(p.set(px + dx, y0 + 2, pz + dz), Blocks.SPRUCE_FENCE.defaultBlockState(), 2 | 16);
+            level.setBlock(p.set(px + dx, y0, pz + dz), Blocks.SPRUCE_LOG.defaultBlockState(), 2 | 16);
+        }
+        var onPier = spawn(level, net.minecraft.world.entity.EntityType.VILLAGER, px + 1.5, y0 + 2, pz + 3.5, 150f);
+        onPier.setNoAi(true);
+        onPier.setSilent(true);
+        var boat = new net.minecraft.world.entity.vehicle.Boat(level, px + 5.5, y, pz + 4.5);
+        boat.setVariant(net.minecraft.world.entity.vehicle.Boat.Type.OAK);
+        boat.setYRot(70f);
+        level.addFreshEntity(boat);
+        var rower = spawn(level, net.minecraft.world.entity.EntityType.VILLAGER, px + 5.5, y, pz + 4.5, 70f);
+        rower.setNoAi(true);
+        rower.setSilent(true);
+        rower.startRiding(boat, true);
+    }
+
+    /** Puts the grass and dirt back where a Lion Turtle take made sea (the arena reset only restores the arena). */
+    public static void restoreOcean(ServerLevel level, int y0) {
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        if (!level.getBlockState(p.set(OCEAN_X1 - 2, y0, OCEAN_Z1 - 2)).is(Blocks.WATER)) return;
+        for (int bx = OCEAN_X0; bx <= OCEAN_X1; bx++) {
+            for (int bz = OCEAN_Z0; bz <= OCEAN_Z1; bz++) {
+                level.setBlock(p.set(bx, y0, bz), Blocks.GRASS_BLOCK.defaultBlockState(), 2 | 16);
+                level.setBlock(p.set(bx, y0 - 1, bz), Blocks.DIRT.defaultBlockState(), 2 | 16);
+                level.setBlock(p.set(bx, y0 - 2, bz), Blocks.DIRT.defaultBlockState(), 2 | 16);
+            }
+        }
     }
 
     private static <T extends Mob> T spawn(ServerLevel level, EntityType<T> type, double x, double y, double z, float yaw) {
@@ -334,9 +395,36 @@ public final class CreatureStage {
             if (d <= 4.6) {
                 level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.WATER.defaultBlockState(), 2);
                 level.setBlock(p.set(cx + dx, y0 - 1, cz + dz), Blocks.SAND.defaultBlockState(), 2);
+                // lily pads float at the rim only, so the middle of the pond stays open
+                if (d > 3.7 && (dx * 3 + dz * 5) % 4 == 0)
+                    level.setBlock(p.set(cx + dx, y0 + 1, cz + dz), Blocks.LILY_PAD.defaultBlockState(), 2);
             } else if (d <= 6.5) {
                 level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.SAND.defaultBlockState(), 2);
             }
+        }
+        clearWaterBiome(level, cx, cz);
+    }
+
+    /**
+     * Water takes its colour from the biome it sits in; the stage's default biome paints it deep blue over the
+     * fish and the sand. Staging the pond's chunks in the mod's pale-water pond biome and resending them to the viewer
+     * leaves a pale, clear pond.
+     */
+    private static void clearWaterBiome(ServerLevel level, int cx, int cz) {
+        var biome = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                        new net.minecraft.resources.ResourceLocation("avatarbending", "koi_pond")));
+        java.util.Set<net.minecraft.world.level.ChunkPos> chunks = new java.util.HashSet<>();
+        for (int dx = -9; dx <= 9; dx += 3) for (int dz = -9; dz <= 9; dz += 3)
+            chunks.add(new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(cx + dx, 0, cz + dz)));
+        for (var cp : chunks) {
+            var chunk = level.getChunk(cp.x, cp.z);
+            for (var section : chunk.getSections())
+                for (int bx = 0; bx < 4; bx++) for (int by = 0; by < 4; by++) for (int bz = 0; bz < 4; bz++)
+                    ((net.minecraft.world.level.chunk.PalettedContainer<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>) section.getBiomes()).getAndSetUnchecked(bx, by, bz, biome);
+            chunk.setUnsaved(true);
+            var packet = new net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null);
+            for (var player : level.getChunkSource().chunkMap.getPlayers(cp, false)) player.connection.send(packet);
         }
     }
 
@@ -345,9 +433,9 @@ public final class CreatureStage {
         com.avatarbending.entity.creatures.KoiEntity first = null;
         var patterns = com.avatarbending.entity.creatures.KoiEntity.Pattern.values();
         for (int i = 0; i < patterns.length; i++) {
-            var k = spawn(level, CreatureEntities.KOI.get(), x + 0.8 * i - 1.2, y - 0.6, z + (i % 2), 0f);
+            var k = spawn(level, CreatureEntities.KOI.get(), x + 0.8 * i - 1.2, y - 0.3, z + (i % 2), 0f);
             k.setPattern(patterns[i]);
-            k.setCirclingAnchor(net.minecraft.core.BlockPos.containing(x, y - 0.6, z + 1), 0.8 + 0.35 * i);
+            k.setCirclingAnchor(net.minecraft.core.BlockPos.containing(x, y - 0.3, z + 1), 0.8 + 0.35 * i);
             if (first == null) first = k;
         }
         run(first, t -> { });

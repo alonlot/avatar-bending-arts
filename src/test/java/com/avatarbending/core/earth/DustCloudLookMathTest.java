@@ -62,4 +62,12 @@ class DustCloudLookMathTest {
         assertEquals(1.0, t0[1], 1e-9, "counter-clockwise from above: at angle 0 the grit moves along +z");
         assertEquals(0.55, DustCloudLookMath.tangentialSpeed(2.5, 0.22), 1e-9);
     }
+
+    @Test
+    void dustStepPillarsAreSlimStalksWithAFootPlateJustWiderThanThem() {
+        assertTrue(DustCloudLookMath.PILLAR_WIDTH <= 0.15f, "a slim column, not a block");
+        assertTrue(DustCloudLookMath.PILLAR_CAP > DustCloudLookMath.PILLAR_WIDTH);
+        assertTrue(DustCloudLookMath.PILLAR_CAP < 0.4f, "the plate under a foot stays small");
+        assertTrue(DustCloudLookMath.PILLAR_CAP_THICK > 0f && DustCloudLookMath.PILLAR_CAP_THICK < 0.15f);
+    }
 }

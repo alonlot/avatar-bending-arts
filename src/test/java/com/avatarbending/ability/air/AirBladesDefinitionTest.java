@@ -105,8 +105,8 @@ class AirBladesDefinitionTest {
         VfxSpec f = AirVfx.bladeFlight(0.35f, NORTH, 0.5f);
         assertAir(f);
         assertTrue(f.hasAnchorTrail(), "the current's trail");
-        assertTrue(f.ribbons().stream().anyMatch(rb -> !rb.isAnchorTrail() && rb.points().size() >= 9 && rb.width() <= 0.15f && rb.width() >= 0.1f),
-                "the razor crescent: a bright edge about 0.12 wide, readable at recorder distance");
+        assertTrue(f.ribbons().stream().anyMatch(rb -> !rb.isAnchorTrail() && rb.points().size() >= 9 && rb.width() <= 0.36f && rb.width() >= 0.2f),
+                "the crescent: a bright edge about 0.3 wide, readable at recorder distance");
         for (VfxSpec.Emitter e : f.emitters()) {
             assertTrue(e.baseCount() >= 1 && e.baseCount() <= 6, "sustained per-tick counts stay small");
         }

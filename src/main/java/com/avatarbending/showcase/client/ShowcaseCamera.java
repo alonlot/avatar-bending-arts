@@ -118,6 +118,8 @@ public final class ShowcaseCamera {
     /** Back to the ability framing (defaults or the -D override). */
     public static void defaultFraming() {
         fixedFrame = false;
+        fighters = false;
+        fightTarget = null;
         followVertical = true;
         eye = DEFAULT_EYE.clone();
         look = DEFAULT_LOOK.clone();
@@ -129,6 +131,94 @@ public final class ShowcaseCamera {
     public static void frameTallRise(double[] spec) {
         frame(spec);
         followVertical = false;
+    }
+
+    // ---- fighter framing (NPC fight scenes) -------------------------------------------------
+    /** The pinned opponent the orbit camera keeps in frame with the subject; null = ordinary framing. */
+    private static net.minecraft.world.entity.Entity fightTarget;
+    private static boolean fighters;
+    /** Profile mode: the camera stands at 90 degrees to the subject-opponent line, on the subject's right. */
+    private static boolean profile;
+    /** Where the camera aims, as a fraction of the way from the subject to the opponent (0.5 = the midpoint). */
+    private static double aimFraction = 0.5;
+    private static Vec3 orbitEye = Vec3.ZERO;
+    private static double fightDist = 4.8, fightEye = 2.4, fightLook = 1.1;
+    private static double orbitAngle;      // radians, 0 = the target's back (stage -forward) side
+    private static Vec3 orbitAim = Vec3.ZERO;
+    private static double orbitStamp = Double.NaN;
+    private static final double MAX_ORBIT = Math.PI;
+    private static final double ORBIT_TAU_TICKS = 7.0;
+
+    /**
+     * Frames a fight: the camera stands {@code distFromTarget} blocks behind the subject (as seen from the opponent), on the side the subject
+     * is on (so it orbits with the subject, outside its ring, subject large and opponent behind it), at
+     * {@code eyeHeight} above the feet, aimed at the point between the two. The angle is limited to
+     * +-105 degrees round the stage's -forward axis (the arena wall is behind the opponent) and low-pass
+     * filtered in game time, so it does not jitter.
+     */
+    public static void frameFighters(double distFromTarget, double eyeHeight, double lookHeight, double vfov) {
+        frameFighters(distFromTarget, eyeHeight, lookHeight, vfov, false);
+    }
+
+    /**
+     * {@code gap} is how far behind the subject (seen from the opponent) the camera stands; with {@code profileView}
+     * the camera instead stands {@code gap} blocks to the subject's right of the line through the two fighters,
+     * at its midpoint, so the subject is seen exactly in profile (limbs sweeping across the frame).
+     */
+    public static void frameFighters(double gap, double eyeHeight, double lookHeight, double vfov, boolean profileView) {
+        frameFighters(gap, eyeHeight, lookHeight, vfov, profileView, 0.5);
+    }
+
+    /** As above, aiming {@code aimAt} (0..1) of the way from the subject to the opponent. In profile the line is the subject's facing. */
+    public static void frameFighters(double gap, double eyeHeight, double lookHeight, double vfov, boolean profileView, double aimAt) {
+        aimFraction = aimAt;
+        fightDist = gap; fightEye = eyeHeight; fightLook = lookHeight; fov = vfov;
+        profile = profileView;
+        fighters = true;
+        orbitStamp = Double.NaN;
+    }
+
+    private static float headYaw(net.minecraft.world.entity.Entity e, float partial) {
+        return e instanceof net.minecraft.world.entity.LivingEntity le ? Mth.rotLerp(partial, le.yHeadRotO, le.yHeadRot) : e.getViewYRot(partial);
+    }
+
+    public static void setFightTarget(net.minecraft.world.entity.Entity e) { fightTarget = e; orbitStamp = Double.NaN; }
+
+    private static boolean fightersReady() {
+        return fighters && fightTarget != null && fightTarget.isAlive() && subject != null && subject.isAlive();
+    }
+
+    /** Eye and aim for the fighter framing at this frame, advancing the filter by the game time since the last frame. */
+    private static Vec3[] fightersView(float partial) {
+        Vec3 m = subject.getPosition(partial), t = fightTarget.getPosition(partial);
+        double now = subject.tickCount + partial;
+        double dx = m.x - t.x, dz = m.z - t.z;
+        double rad = Math.toRadians(anchorYaw);
+        double bx = Math.sin(rad), bz = -Math.cos(rad); // stage -forward, the target's back
+        double raw = Math.atan2(bx * dz - bz * dx, bx * dx + bz * dz); // signed angle from -forward to the subject
+        raw = Mth.clamp(raw, -MAX_ORBIT, MAX_ORBIT);
+        double fwdX = -Math.sin(Math.toRadians(headYaw(subject, partial))), fwdZ = Math.cos(Math.toRadians(headYaw(subject, partial)));
+        double reachLine = Math.max(Math.sqrt(dx * dx + dz * dz), 3.0);
+        Vec3 aim = profile
+                ? new Vec3(m.x + fwdX * reachLine * aimFraction, m.y + fightLook, m.z + fwdZ * reachLine * aimFraction)
+                : new Vec3(m.x + (t.x - m.x) * aimFraction, Math.min(m.y, t.y) + fightLook, m.z + (t.z - m.z) * aimFraction);
+        boolean fresh = Double.isNaN(orbitStamp) || now < orbitStamp;
+        double a = fresh ? 1.0 : 1 - Math.exp(-(now - orbitStamp) / ORBIT_TAU_TICKS);
+        orbitStamp = now;
+        orbitAngle += Mth.wrapDegrees((float) Math.toDegrees(raw - orbitAngle)) * Math.PI / 180.0 * a;
+        orbitAim = fresh ? aim : orbitAim.add(aim.subtract(orbitAim).scale(a));
+        double horiz = Math.max(Math.sqrt(dx * dx + dz * dz), 1.0E-3);
+        double y = Math.min(m.y, t.y) + fightEye;
+        Vec3 eyeNow;
+        if (profile) {
+            double fx = fwdX, fz = fwdZ; // the subject's facing: it always squares up to its opponent
+            eyeNow = new Vec3(orbitAim.x - fz * fightDist, y, orbitAim.z + fx * fightDist);
+        } else {
+            double c = Math.cos(orbitAngle), sn = Math.sin(orbitAngle), reach = horiz + fightDist;
+            eyeNow = new Vec3(t.x + (bx * c - bz * sn) * reach, y, t.z + (bx * sn + bz * c) * reach);
+        }
+        orbitEye = fresh ? eyeNow : orbitEye.add(eyeNow.subtract(orbitEye).scale(a));
+        return new Vec3[]{orbitEye, orbitAim};
     }
 
     public static void setSubject(net.minecraft.world.entity.Entity e) { subject = e; }
@@ -157,9 +247,16 @@ public final class ShowcaseCamera {
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if (!active) return;
         float partial = (float) event.getPartialTick();
-        Vec3 shift = follow(partial);
-        Vec3 eyePos = anchor.add(toWorld(eye, anchorYaw)).add(shift);
-        Vec3 target = anchor.add(toWorld(look, anchorYaw)).add(shift);
+        Vec3 eyePos, target;
+        if (fightersReady()) {
+            Vec3[] v = fightersView(partial);
+            eyePos = v[0];
+            target = v[1];
+        } else {
+            Vec3 shift = follow(partial);
+            eyePos = anchor.add(toWorld(eye, anchorYaw)).add(shift);
+            target = anchor.add(toWorld(look, anchorYaw)).add(shift);
+        }
         Vec3 d = target.subtract(eyePos);
         double horiz = Math.sqrt(d.x * d.x + d.z * d.z);
         float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90.0);

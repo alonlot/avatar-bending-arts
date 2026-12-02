@@ -126,7 +126,8 @@ public final class ShowcaseRoster {
      */
     public static final String PROFILE_ARROWS_RACE = "arrows_race";
     public static final int RACE_LAPS = 3;
-    public static final int RACE_HOLD_TICKS = 80;
+    /** Three sprinted laps of about 2 blocks' radius (sprint speed 0.28 blocks/tick, 8 degrees a tick), turning left, away from the camera. */
+    public static final int RACE_HOLD_TICKS = 135;
 
     /** Rival air balls fly in at the caster's front-left, each inside the swipe's reach at the strike (air lane: the redirect). */
     public static final String PROFILE_SWIPE_INCOMING = "swipe_incoming";
@@ -299,6 +300,17 @@ public final class ShowcaseRoster {
 
     /** The takes for {@code target}; empty when the target names nothing registered. */
     public static List<Take> build(AbilityRegistry registry, String target) {
+        List<Take> all = buildAll(registry, target);
+        // Dev knob: -Davatarbending.showcase.only=<family>/<variant>_<hold>,... keeps only those takes (a re-record of one take).
+        String only = System.getProperty("avatarbending.showcase.only", "").trim();
+        if (only.isEmpty()) return all;
+        List<String> keep = List.of(only.split(","));
+        List<Take> out = new ArrayList<>();
+        for (Take take : all) if (keep.contains(take.familyDir() + "/" + take.variantDir())) out.add(take);
+        return out;
+    }
+
+    private static List<Take> buildAll(AbilityRegistry registry, String target) {
         String t = target == null ? "" : target.trim().toLowerCase(Locale.ROOT);
         List<Take> out = new ArrayList<>();
         if (t.isEmpty()) return out;

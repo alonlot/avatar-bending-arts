@@ -3,6 +3,8 @@ package com.avatarbending.ability.earth;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.world.earth.EarthCastContext;
 import com.avatarbending.world.earth.EarthEditSession;
 import com.avatarbending.world.earth.EarthScheduler;
@@ -31,8 +33,9 @@ import java.util.UUID;
  * Rock Column's R modifier - canon <i>ground shift</i>: slide the ground itself sideways to shove
  * and disorient. A strip of ground straight ahead, from {@link #START} out to {@link #RANGE},
  * slides one block to the bender's right, near to far, one block per tick: each surface block of
- * the strip really moves onto its right-hand neighbour (and stays), leaving a trench on the line
- * and a ridge beside it. Anyone standing on or beside the strip is thrown to the right with the
+ * the strip is lifted off its cell as a moving block, skids a block sideways along the ground
+ * ({@link #SLIDE_TICKS}) over a low line of dust, and sets down on its right-hand neighbour (and
+ * settles back), so the ground stays flush. Anyone standing on or beside the strip is thrown to the right with the
  * moving ground, nauseated and slowed; the ground under them slides too.
  *
  * <p>Animation (Hung Gar): from the bow stance a flat palm sweeps across the body at hip height,
@@ -41,7 +44,7 @@ import java.util.UUID;
 public class RockColumnGroundShift extends EarthAbility {
     public static final String SHIFT_CLIP = "avatarbending:rock_column_ground_shift";
     /** Seconds into the clip where the sweeping palm crosses the body's centre line. */
-    public static final float STRIKE_SECONDS = 0.35f;
+    public static final float STRIKE_SECONDS = 0.4f;
 
     static final int START = 2;
     static final double RANGE = 10.0;
@@ -51,7 +54,13 @@ public class RockColumnGroundShift extends EarthAbility {
     static final int CONFUSION_TICKS = 80;
     static final int SLOW_TICKS = 40;
     /** Ticks before the first block slides: the palm's sweep reaches the strip. */
-    static final int LEAD_TICKS = 5;
+    static final int LEAD_TICKS = 6;
+    /** Ticks a loose surface block takes to skid one block sideways before it sets down on its neighbour. */
+    static final int OUT_TICKS = 6;
+    /** How far a surface block glides sideways before it glides back and settles (blocks). */
+    static final double GLIDE_BLOCKS = 1.5;
+    /** Ticks from a block being taken until it is set down again. */
+    static final int SLIDE_TICKS = 2 * OUT_TICKS;
 
     public RockColumnGroundShift() {
         super("rock_column_ground_shift", "rock_column", AbilityVariant.MODIFIER, MasteryTier.NOVICE, 10f, 40);
@@ -67,7 +76,7 @@ public class RockColumnGroundShift extends EarthAbility {
         Vec3 side = new Vec3(right.getStepX(), 0, right.getStepZ());
         Vec3 ahead = EarthTargets.horizontalLook(player);
         Vec3 start = player.position();
-        Vec3 push = side.scale(1.1 * release).add(0, 0.42, 0);
+        Vec3 push = side.scale(0.5 * release).add(0, 0.1, 0);
         BlockState feet = EarthFists.groundState(player);
         RockColumnVfx.sweep(level, start, side, feet);
         EarthSoundCues.play(level, start, familyPath(), "windup", 0.9f, 0.8f);
@@ -89,17 +98,19 @@ public class RockColumnGroundShift extends EarthAbility {
                     BlockPos under = EarthTargets.groundUnder(t, 2);
                     if (under != null) stoodOn.put(t.getUUID(), under);
                 }
-                if (ground != null) slide(level, session, ground, right, side, slid);
+                if (ground != null) skid(level, player, session, ground, right, side, slid);
                 if (dist == START) EarthSoundCues.play(level, at, familyPath(), "loop", 1.0f, 0.75f);
                 for (LivingEntity t : hit) {
                     shoved.add(t.getUUID());
                     BlockPos under = stoodOn.get(t.getUUID());
                     if (under != null) {
-                        slide(level, session, under, right, side, slid);
-                        carry(level, t, under, right);
+                        skid(level, player, session, under, right, side, slid);
+                        carry(level, t, side, under.getY() + 1.0);
                     }
-                    t.setDeltaMovement(t.getDeltaMovement().add(push));
-                    t.hurtMarked = true;
+                    EarthScheduler.schedule(level, under != null ? OUT_TICKS + 1 : 0, () -> {
+                        t.setDeltaMovement(t.getDeltaMovement().add(push));
+                        t.hurtMarked = true;
+                    });
                     t.addEffect(new MobEffectInstance(MobEffects.CONFUSION, CONFUSION_TICKS, 0));
                     t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 1));
                     RockColumnVfx.shoved(level, t.position(), side, feet);
@@ -108,28 +119,61 @@ public class RockColumnGroundShift extends EarthAbility {
                 }
             });
         }
-        EarthScheduler.schedule(level, LEAD_TICKS + (length - START) + 1, session::close);
+        EarthScheduler.schedule(level, LEAD_TICKS + (length - START) + SLIDE_TICKS + 2, session::close);
     }
 
     /**
-     * The ground under {@code t} slid away to the right: they go with it, set down on top of the
-     * block one cell to the right (when there is room), before the shove throws them on.
+     * The creature is carried sideways on the sliding ground: every tick of the glide it moves with the
+     * strip (flat, not launched), then the shove takes over.
      */
-    private static void carry(ServerLevel level, LivingEntity t, BlockPos under, Direction right) {
-        BlockPos moved = under.relative(right).above();
-        if (!level.getBlockState(under).isAir() || level.getBlockState(moved).isAir()) return;
-        double dx = right.getStepX(), dz = right.getStepZ(), dy = moved.getY() + 1.0 - t.getY();
-        if (!level.noCollision(t, t.getBoundingBox().move(dx, dy, dz))) return;
-        t.teleportTo(t.getX() + dx, t.getY() + dy, t.getZ() + dz);
+    private static void carry(ServerLevel level, LivingEntity t, Vec3 side, double surfaceY) {
+        double per = GLIDE_BLOCKS / OUT_TICKS;
+        for (int i = 1; i <= OUT_TICKS; i++) {
+            EarthScheduler.schedule(level, i, () -> {
+                if (!t.isAlive()) return;
+                double nx = t.getX() + side.x * per, nz = t.getZ() + side.z * per;
+                if (!level.noCollision(t, t.getBoundingBox().move(side.x * per, surfaceY - t.getY(), side.z * per))) return;
+                t.setDeltaMovement(0, 0, 0);
+                t.teleportTo(nx, surfaceY, nz);
+                t.hurtMarked = true;
+            });
+        }
     }
 
-    /** One surface block slides onto its right-hand neighbour (once per cell). */
-    private static void slide(ServerLevel level, EarthEditSession session, BlockPos ground, Direction right, Vec3 side,
-                              Set<BlockPos> slid) {
+    /**
+     * One loose surface block skids sideways (once per cell) and settles: taken off the ground, drawn as a
+     * moving block gliding {@link #GLIDE_BLOCKS} to the right at ground level along a line of dust, then
+     * gliding back and set down in its own cell so the ground is flush again. Where the edit is not
+     * allowed as a real block (caps, constructs-only) only the skid is seen.
+     */
+    private static void skid(ServerLevel level, ServerPlayer player, EarthEditSession session, BlockPos ground,
+                             Direction right, Vec3 side, Set<BlockPos> slid) {
         if (!slid.add(ground)) return;
-        BlockState state = level.getBlockState(ground);
-        EarthEditSession.Outcome out = session.move(ground, ground.relative(right).above(), Direction.UP);
-        RockColumnVfx.shift(level, Vec3.atCenterOf(ground).add(0, 0.5, 0), side, state,
-                out == EarthEditSession.Outcome.EDITED);
+        EarthEditSession.Take take = session.take(ground, Direction.UP);
+        if (!take.construct()) return;
+        BlockState state = take.state();
+        Vec3 base = Vec3.atBottomCenterOf(ground);
+        EarthBlockConstruct out = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
+                        base, state, "avatarbending:rock_column_ground_shift", OUT_TICKS + 2)
+                .rise(OUT_TICKS, 0.0, right, GLIDE_BLOCKS);
+        if (take.phantom()) out.phantom();
+        RockColumnVfx.skidLine(level, base, side, state);
+        for (int i = 1; i < OUT_TICKS; i += 2) {
+            final double reach = GLIDE_BLOCKS * i / OUT_TICKS;
+            EarthScheduler.schedule(level, i, () -> RockColumnVfx.skidLine(level, base.add(side.scale(reach + 0.5)), side, state));
+        }
+        EarthScheduler.schedule(level, OUT_TICKS, () -> {
+            out.discard();
+            EarthBlockConstruct back = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
+                            base.add(side.scale(GLIDE_BLOCKS)), state, "avatarbending:rock_column_ground_shift", OUT_TICKS + 2)
+                    .rise(OUT_TICKS, 0.0, right.getOpposite(), GLIDE_BLOCKS);
+            if (take.phantom()) back.phantom();
+            EarthScheduler.schedule(level, OUT_TICKS, () -> {
+                back.discard();
+                boolean set = !take.phantom() && session.isPlaceable(ground)
+                        && session.place(ground, state, Direction.UP) == EarthEditSession.Outcome.EDITED;
+                RockColumnVfx.shift(level, Vec3.atCenterOf(ground).add(0, 0.5, 0), side, state, set);
+            });
+        });
     }
 }

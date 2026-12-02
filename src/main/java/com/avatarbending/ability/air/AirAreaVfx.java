@@ -132,20 +132,31 @@ public final class AirAreaVfx {
     public static VfxSpec breath(Vec3 look, float range, float halfAngle, boolean gale) {
         Vec3 d = safe(look);
         Vec3 mouth = mouthOffset(d);
-        Vec3 start = gale ? mouth.add(d.scale(0.9)) : mouth; // the tap's cone starts at the lips: it reads as breath // the cone opens ahead of the face: no glare at the lips
+        Vec3 start = gale ? mouth.add(d.scale(0.25)) : mouth; // the gale's cone opens right at the lips
         float r = Math.max(1f, Math.min(24f, range));
         float half = Math.max(1f, Math.min(60f, halfAngle));
-        float far = gale ? Math.min(3.0f, (float) (Math.tan(Math.toRadians(half)) * r * 0.5)) // a wide gust, 3 blocks across at the far end
+        float far = gale ? Math.min(1.8f, (float) (Math.tan(Math.toRadians(half)) * r * 0.5)) // a wide gust, about 1.8 blocks across at the far end
                 : (float) Math.min(16.0, Math.tan(Math.toRadians(half)) * r * 0.5) + 0.06f;
         // The tap's gust: a short visible cone (a scaled-down hold), whatever the needle-thin physics.
         float tapLen = Math.min(r * 0.55f, 6.5f);
         VfxSpec.Builder b = VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(gale ? r * 0.7f : tapLen).radius(gale ? far : 1.15f)
-                        .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(gale ? 0.32f : 0.55f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(gale ? r * 0.8f : tapLen).radius(gale ? far : 1.15f)
+                        .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(gale ? 0.9f : 0.55f))
                 .emitter(VfxSpec.Emitter.cone(mouth, d, gale ? half * 0.7f : 16f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius(0.05f).count(gale ? 5 : 5).speed(gale ? 1.0f : 0.9f).scale(gale ? 1.2f : 1.2f).lifetime(gale ? 8 : 10))
+                        .radius(0.05f).count(gale ? 12 : 5).speed(gale ? 1.0f : 0.9f).scale(gale ? 1.4f : 1.2f).lifetime(gale ? 9 : 10))
                 .emitter(VfxSpec.Emitter.cone(mouth, d, gale ? half : 22f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .radius(0.1f).count(gale ? 4 : 4).speed(gale ? 0.5f : 0.45f).scale(gale ? 1.2f : 1.0f).lifetime(gale ? 12 : 14));
+                        .radius(0.1f).count(gale ? 8 : 4).speed(gale ? 0.5f : 0.45f).scale(gale ? 1.5f : 1.0f).lifetime(gale ? 12 : 14));
+        if (gale) { // dense nested cones spinning against each other, and rings widening along it: a cone, not lines
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(r * 0.8f).radius(far * 0.7f).spin(2.5f)
+                    .lifetime(8).ramp(VfxRamp.AIR).intensity(1.0f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(r * 0.7f).radius(far * 0.4f).spin(-3f)
+                    .lifetime(8).ramp(VfxRamp.AIR).intensity(1.0f));
+            for (int i = 1; i <= 4; i++) {
+                b.mesh(VfxSpec.Mesh.of(MeshKind.RING, start.add(d.scale(r * 0.17 * i))).axis(d)
+                        .radius(0.25f + far * 0.22f * i).length(0.22f).spin(i % 2 == 0 ? 3f : -3f).lifetime(8)
+                        .ramp(VfxRamp.AIR_STREAK).intensity(1.1f));
+            }
+        }
         if (!gale) {
             b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(tapLen * 0.8f).radius(0.8f).spin(2f)
                     .lifetime(8).ramp(VfxRamp.AIR).intensity(0.5f));
@@ -189,10 +200,10 @@ public final class AirAreaVfx {
         float p = clamp(power);
         float r = Math.max(1f, Math.min(12f, radius));
         return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(0, -0.3, 0)).axis(UP).radius(r).length(0.4f + 0.2f * p)
-                        .lifetime(16).ramp(VfxRamp.AIR).intensity(1.6f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(0, -1.0, 0)).axis(UP).radius(r * 0.85f).length(0.3f)
-                        .lifetime(18).ramp(VfxRamp.AIR_STREAK).intensity(1.2f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(0, -0.3, 0)).axis(UP).radius(r).length(0.9f + 0.3f * p)
+                        .lifetime(20).ramp(VfxRamp.AIR).intensity(3.0f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(0, -1.0, 0)).axis(UP).radius(r * 0.85f).length(0.7f)
+                        .lifetime(22).ramp(VfxRamp.AIR_STREAK).intensity(2.2f))
                 .emitter(VfxSpec.Emitter.ring(head.add(0, -0.5, 0), UP, 0.8f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
                         .count(18).speed(0.35f + 0.05f * r).scale(1.2f).lifetime(12))
                 .build();
@@ -208,12 +219,14 @@ public final class AirAreaVfx {
         float r = Math.max(1f, Math.min(12f, radius));
         Vec3 d = safe(look);
         VfxSpec.Builder b = VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head).axis(UP).radius(r).length(0.35f + 0.2f * p)
-                        .lifetime(16).ramp(VfxRamp.AIR).intensity(1.6f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(0, -0.6, 0)).axis(UP).radius(r * 0.7f).length(0.25f)
-                        .lifetime(18).ramp(VfxRamp.AIR_STREAK).intensity(1.0f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(d.scale(0.5))).axis(d).radius(r * 0.5f).length(0.25f)
-                        .lifetime(10).ramp(VfxRamp.AIR_STREAK).intensity(1.0f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head).axis(UP).radius(r).length(0.9f + 0.3f * p)
+                        .lifetime(20).ramp(VfxRamp.AIR).intensity(3.2f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(0, -0.6, 0)).axis(UP).radius(r * 0.7f).length(0.7f)
+                        .lifetime(22).ramp(VfxRamp.AIR_STREAK).intensity(2.4f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(0, -1.2, 0)).axis(UP).radius(r * 0.5f).length(0.6f)
+                        .lifetime(22).ramp(VfxRamp.AIR).intensity(2.0f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(d.scale(0.5))).axis(d).radius(r * 0.5f).length(0.5f)
+                        .lifetime(12).ramp(VfxRamp.AIR_STREAK).intensity(1.8f))
                 .emitter(VfxSpec.Emitter.ring(head, UP, 0.5f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
                         .count(24 + Math.round(12 * p)).speed(0.4f + 0.05f * r).scale(1.1f).lifetime(10));
         b.shake(head, 0.12f + 0.1f * p, r + 4f);

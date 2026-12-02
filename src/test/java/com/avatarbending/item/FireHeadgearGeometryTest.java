@@ -132,4 +132,69 @@ class FireHeadgearGeometryTest {
         assertEquals(0, img.getRGB(fx + 4, fy + 2) >>> 24, "2x2 centre hole");
         assertEquals(0, img.getRGB(fx + 5, fy + 3) >>> 24, "2x2 centre hole");
     }
+
+    @Test
+    void fireSageHeadpieceIsOneFlamePlateOnAGoldBand() throws Exception {
+        JsonObject sage;
+        try (InputStream in = getClass().getResourceAsStream("/assets/avatarbending/headgear/fire_headgear.json")) {
+            sage = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject()
+                    .getAsJsonObject("styles").getAsJsonObject("fire_sage_headpiece");
+        }
+        JsonObject plate = null;
+        int plates = 0, band = 0;
+        for (JsonElement el : sage.getAsJsonArray("boxes")) {
+            JsonObject b = el.getAsJsonObject();
+            String n = b.get("name").getAsString();
+            if (n.equals("plate")) { plate = b; plates++; }
+            if (n.equals("band")) band++;
+            assertTrue(!n.matches("p[0-9]|f1|tip"), "no stacked layer-cake plates: " + n);
+        }
+        assertEquals(1, plates, "exactly one plate");
+        assertEquals(1, band, "gold head band kept");
+        assertTrue(plate.getAsJsonArray("size").get(1).getAsFloat() >= 12f, "tall plate");
+        assertTrue(plate.getAsJsonArray("size").get(2).getAsFloat() <= 2f, "front face 1-2 px thick");
+        int u = plate.getAsJsonArray("uv").get(0).getAsInt();
+        int v = plate.getAsJsonArray("uv").get(1).getAsInt();
+        int w = (int) plate.getAsJsonArray("size").get(0).getAsFloat();
+        int h = (int) plate.getAsJsonArray("size").get(1).getAsFloat();
+        int d = (int) plate.getAsJsonArray("size").get(2).getAsFloat();
+        BufferedImage img;
+        try (InputStream in = getClass().getResourceAsStream(
+                "/assets/avatarbending/textures/models/armor/headgear/fire_sage_headpiece_fire_sage.png")) {
+            img = ImageIO.read(in);
+        }
+        int fx = u + d, fy = v + d;
+        int[] widths = new int[h];
+        int maxW = 0, widestRow = 0;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) if ((img.getRGB(fx + x, fy + y) >>> 24) != 0) widths[y]++;
+            if (widths[y] > maxW) { maxW = widths[y]; widestRow = y; }
+        }
+        assertEquals(2, widths[0], "2x2 tip block at the top");
+        assertEquals(2, widths[1], "2x2 tip block at the top");
+        assertTrue(maxW >= 10 && maxW <= 11, "widest about 10 px: " + maxW);
+        assertTrue(widestRow > 3 && widestRow < h - 3, "widest in the middle");
+        assertTrue(widths[h - 1] <= 4, "narrow at the head band");
+        for (int y = 1; y <= widestRow; y++) assertTrue(widths[y] >= widths[y - 1], "widens upward-to-middle");
+        // gold rim on the outline, red inside, and no full-width gold stripe across the plate
+        int mid = w / 2;
+        assertTrue(isGold(img.getRGB(fx + mid, fy)) && isGold(img.getRGB(fx + mid, fy + 1)), "gold tip");
+        int goldInside = 0;
+        for (int y = 0; y < h; y++) {
+            int gold = 0;
+            for (int x = 0; x < w; x++) if (isGold(img.getRGB(fx + x, fy + y))) gold++;
+            assertTrue(gold < widths[y] || widths[y] <= 4, "no gold stripe across row " + y);
+            if (y >= 5 && y <= 11) goldInside += gold;
+        }
+        assertTrue(goldInside >= 20, "gold flame emblem plus rim in the middle rows");
+        assertTrue(isRed(img.getRGB(fx + mid + 2, fy + 6)), "red fill beside the emblem");
+    }
+
+    private static boolean isGold(int argb) {
+        return (argb >>> 24) != 0 && (argb >> 16 & 255) > 180 && (argb >> 8 & 255) > 140 && (argb & 255) < 120;
+    }
+
+    private static boolean isRed(int argb) {
+        return (argb >>> 24) != 0 && (argb >> 16 & 255) > 120 && (argb >> 8 & 255) < 70;
+    }
 }

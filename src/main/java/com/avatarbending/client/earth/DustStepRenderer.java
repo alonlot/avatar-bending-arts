@@ -1,5 +1,6 @@
 package com.avatarbending.client.earth;
 
+import com.avatarbending.core.earth.DustCloudLookMath;
 import com.avatarbending.entity.earth.DustStepConstruct;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -18,9 +19,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * ({@link DustStepConstruct#extent}): the column is drawn from its base to {@code extent * height}.
  */
 public class DustStepRenderer extends EntityRenderer<DustStepConstruct> {
-    static final float COLUMN = 0.22f;
-    static final float CAP = 0.42f;
-    static final float CAP_THICK = 0.12f;
+    static final float COLUMN = DustCloudLookMath.PILLAR_WIDTH;
+    static final float CAP = DustCloudLookMath.PILLAR_CAP;
+    static final float CAP_THICK = DustCloudLookMath.PILLAR_CAP_THICK;
 
     private final BlockRenderDispatcher blocks;
 

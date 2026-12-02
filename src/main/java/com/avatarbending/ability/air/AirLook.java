@@ -212,8 +212,8 @@ public final class AirLook {
                     0.4f + 0.25f * p, 140f, 4, p);
             // the staff's two-handed reaping crescent (half width over 0.8) is longer, thicker and brighter than the hand's razor
             case BLADE -> hw > 0.8f
-                    ? crescentMesh(Vec3.ZERO, d, tiltedUp(d, 1.2), hw * 1.4f, 0.2f + 0.06f * p, 150f, 4, 1f)
-                    : crescentMesh(Vec3.ZERO, d, tiltedUp(d, 0.4), Math.max(0.4f, hw * 1.05f), 0.1f + 0.06f * p, 130f, 4, p);
+                    ? crescentMesh(Vec3.ZERO, d, tiltedUp(d, 1.2), hw * 2.2f, 1.2f + 0.1f * p, 160f, 4, 1f)
+                    : crescentMesh(Vec3.ZERO, d, tiltedUp(d, 0.4), Math.max(1.6f, hw * 4.5f), 0.8f + 0.1f * p, 140f, 4, Math.max(p, 0.9f));
             // a blast packet crosses its range in a few ticks: the long tail is what the eye catches
             default -> ballMesh(Vec3.ZERO, 0.42f + 0.18f * p, d, Math.min(room, 2.6f + 1.2f * p), 4, p);
         };
@@ -248,6 +248,22 @@ public final class AirLook {
     /** CONSTANT: how wide (blocks, tip to tip) the drawn blade crescents are. */
     public static final float BLADE_HAND_CHORD = 1.8f;
     public static final float BLADE_STAFF_CHORD = 3.2f;
+
+    /**
+     * The denser shell drawn round a levitation sphere that carries a load (half width {@link AirBall#CARRY_SIZE}): two
+     * bright spinning orbs about a block across, so the creature inside is seen wrapped in wind. Empty for any other body.
+     */
+    public static java.util.List<VfxSpec.Mesh> carryShell(AirProjectileConstruct.Shape shape, float halfWidth, Vec3 heading) {
+        if (shape != AirProjectileConstruct.Shape.BALL || Math.abs(halfWidth - AirBall.CARRY_SIZE) > 0.01f) {
+            return java.util.List.of();
+        }
+        Vec3 d = safe(heading);
+        return java.util.List.of(
+                VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).axis(d).radius(1.25f).length(0f).spin(1.1f).lifetime(4)
+                        .ramp(VfxRamp.AIR).intensity(1.0f).build(),
+                VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).axis(UP).radius(0.95f).length(0f).spin(-1.6f).lifetime(4)
+                        .ramp(VfxRamp.AIR).intensity(1.1f).build());
+    }
 
     /** World-up leaned {@code lean} toward the heading's side: a crescent's plane, slightly banked. */
     private static Vec3 tiltedUp(Vec3 d, double lean) {

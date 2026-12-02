@@ -320,6 +320,35 @@ public class EarthWaveGameTests {
         });
     }
 
+    /** A solid built staircase (bricks under every step) folds into one slope: nothing stands above the ramp surface. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 80)
+    public static void earthWaveStairFoldingGrindsTheMassIntoASlope(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int i = 0; i < 4; i++) {
+            for (int y = 5; y < 5 + i; y++) h.setBlock(8, y, 6 + i, Blocks.STONE_BRICKS);
+            h.setBlock(8, 5 + i, 6 + i, Blocks.STONE_BRICK_STAIRS);
+        }
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 3f);
+        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "earth_wave");
+        h.assertTrue(EarthTestSupport.cast(caster, "earth_wave_earth_elevator", 0f), "the cast must be accepted");
+
+        h.runAtTickTime(EarthWaveEarthElevator.FOLD_TICKS + 4 * EarthWaveEarthElevator.FOLD_EVERY + 6, () -> {
+            int[] topY = {5, 5, 6, 6};
+            SlabType[] half = {SlabType.BOTTOM, SlabType.TOP, SlabType.BOTTOM, SlabType.TOP};
+            for (int i = 0; i < 4; i++) {
+                var top = EarthTestSupport.at(h, 8, topY[i], 6 + i);
+                h.assertTrue(top.is(Blocks.STONE_BRICK_SLAB) && top.getValue(SlabBlock.TYPE) == half[i],
+                        "column " + i + " ends in the ramp slab " + half[i] + ": " + top);
+                for (int y = topY[i] + 1; y <= 8; y++) {
+                    h.assertTrue(EarthTestSupport.at(h, 8, y, 6 + i).isAir(),
+                            "nothing stands above the ramp in column " + i + " at y=" + y);
+                }
+            }
+            finish(h, caster);
+            h.succeed();
+        });
+    }
+
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 60)
     public static void earthWaveStairFoldingFlattensTheStaircase(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
@@ -336,12 +365,19 @@ public class EarthWaveGameTests {
         h.assertFalse(caster.isPassenger(), "aimed at stairs: no elevator");
 
         h.runAtTickTime(EarthWaveEarthElevator.FOLD_TICKS + 10, () -> {
-            for (BlockPos p : List.of(new BlockPos(8, 5, 6), new BlockPos(8, 6, 7), new BlockPos(8, 7, 8))) {
-                var state = EarthTestSupport.at(h, p.getX(), p.getY(), p.getZ());
-                h.assertTrue(state.is(Blocks.STONE_BRICK_SLAB) && state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM,
-                        "every connected stair folds flat into its slab: " + p + " is " + state);
-            }
-            h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).is(Blocks.STONE_BRICKS), "the flight's support stays");
+            // The flight folds into a smooth ramp climbing half a block per step: bottom slab, top slab
+            // one cell later in the same height, then the next bottom slab one cell up (StairRamp).
+            var low = EarthTestSupport.at(h, 8, 5, 6);
+            var mid = EarthTestSupport.at(h, 8, 5, 7);
+            var high = EarthTestSupport.at(h, 8, 6, 8);
+            h.assertTrue(low.is(Blocks.STONE_BRICK_SLAB) && low.getValue(SlabBlock.TYPE) == SlabType.BOTTOM,
+                    "the first step is a bottom slab: " + low);
+            h.assertTrue(mid.is(Blocks.STONE_BRICK_SLAB) && mid.getValue(SlabBlock.TYPE) == SlabType.TOP,
+                    "the second step is the top slab of the same height: " + mid);
+            h.assertTrue(high.is(Blocks.STONE_BRICK_SLAB) && high.getValue(SlabBlock.TYPE) == SlabType.BOTTOM,
+                    "the third step is a bottom slab one cell up, replacing the support: " + high);
+            h.assertTrue(EarthTestSupport.at(h, 8, 6, 7).isAir(), "the stair that stood above the ramp is ground away");
+            h.assertTrue(EarthTestSupport.at(h, 8, 7, 8).isAir(), "so is the top step: the ramp is smooth, not stepped");
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).is(Blocks.STONE), "and the ground underfoot is untouched");
             finish(h, caster);
             h.succeed();

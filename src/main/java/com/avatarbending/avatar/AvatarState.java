@@ -56,6 +56,18 @@ public final class AvatarState {
         return t;
     }
 
+    /** Clears any Avatar State without the exhaustion (recorder scenes: no state or VFX leaks in from an earlier take). */
+    public static void clearForShowcase(ServerPlayer player, BenderState s) {
+        AvatarStateVfx.stop(player);
+        s.avatar().setStateTicks(0);
+        s.avatar().setStateReadyAt(0);
+        player.removeEffect(MobEffects.WEAKNESS);
+        player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+        broadcast(player, s);
+        if (player.connection != null) BenderCapability.sync(player);
+    }
+
     private static void exit(ServerPlayer player, BenderState s) {
         AvatarStateVfx.stop(player);
         s.avatar().setStateTicks(0);
@@ -97,7 +109,7 @@ public final class AvatarState {
             if (left % 20 == 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 30, 1, false, false));
                 player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0,
-                        player.getZ(), 12, 0.5, 0.9, 0.5, 0.02);
+                        player.getZ(), 3, 1.2, 0.9, 1.2, 0.02); // few, wide: the caster stays visible
             }
         });
     }

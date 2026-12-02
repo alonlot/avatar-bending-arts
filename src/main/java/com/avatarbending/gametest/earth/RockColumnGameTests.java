@@ -250,17 +250,27 @@ public class RockColumnGameTests {
 
         h.assertTrue(EarthTestSupport.cast(caster, "rock_column_ground_shift", 0f), "cast accepted");
 
-        h.runAtTickTime(25, () -> {
+        // Mid-glide: the strip's top layer is off its cells and moving, level with the ground (nothing raised).
+        h.runAtTickTime(12, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 6).isAir(), "the ground under the target has lifted off its cell");
+            h.assertTrue(EarthTestSupport.at(h, 7, 5, 6).isAir() && EarthTestSupport.at(h, 7, 4, 6).is(Blocks.STONE),
+                    "it glides at ground level: no block is set down raised beside the line");
+            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).stream().anyMatch(c -> h.relativeVec(c.position()).x < 8.4),
+                    "a loose block is visibly sliding to the right (-X)");
+            h.assertTrue(husk.getX() < x0 - 0.3 && h.relativeVec(husk.position()).y < 5.3,
+                    "the target is carried sideways on it, not launched up: " + husk.position());
+        });
+        h.runAtTickTime(40, () -> {
             h.assertTrue(husk.getX() < x0 - 0.5,
-                    "facing +Z the bender's right is -X: the target must be thrown that way, moved " + (husk.getX() - x0));
+                    "facing +Z the bender's right is -X: the target must be carried that way, moved " + (husk.getX() - x0));
             h.assertTrue(husk.hasEffect(MobEffects.CONFUSION), "ground shift disorients");
             h.assertTrue(husk.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "and staggers");
-            h.assertTrue(EarthTestSupport.at(h, 8, 4, 6).isAir() && EarthTestSupport.at(h, 7, 5, 6).is(Blocks.STONE),
-                    "the ground under the target must really slide one block to the right");
             for (int z = 4; z <= 12; z++) {
-                h.assertTrue(EarthTestSupport.at(h, 8, 4, z).isAir() && EarthTestSupport.at(h, 7, 5, z).is(Blocks.STONE),
-                        "the whole strip ahead slides right (z=" + z + ")");
+                h.assertTrue(EarthTestSupport.at(h, 8, 4, z).is(Blocks.STONE) && EarthTestSupport.at(h, 8, 5, z).isAir(),
+                        "the strip has settled back flush with the ground (z=" + z + ")");
+                h.assertTrue(EarthTestSupport.at(h, 7, 5, z).isAir(), "and no ridge is left beside it (z=" + z + ")");
             }
+            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "no loose block is left");
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).is(Blocks.STONE), "never the ground the bender stands on");
             h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 4, 6), new BlockPos(8, 4, 8), new BlockPos(8, 4, 10), new BlockPos(8, 4, 12)) == 0, "nothing may drop");
             h.succeed();
@@ -275,7 +285,7 @@ public class RockColumnGameTests {
 
         EarthTestSupport.cast(caster, "rock_column_ground_shift", 0f);
 
-        h.runAtTickTime(7, () -> {
+        h.runAtTickTime(8, () -> {
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 4).isAir(), "the near cell has slid");
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 11).is(Blocks.STONE), "the far cell has not yet");
             h.succeed();

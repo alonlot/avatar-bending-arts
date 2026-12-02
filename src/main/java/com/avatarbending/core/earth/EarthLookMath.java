@@ -57,6 +57,20 @@ public final class EarthLookMath {
         return out;
     }
 
+    /**
+     * {@code n + 1} evenly spaced {x, z} points from (x0, z0) to (x1, z1), both ends included: where the
+     * dust of a skid line is laid along an edge. {@code n} below 1 gives the two ends.
+     */
+    public static double[][] skidLine(double x0, double z0, double x1, double z1, int n) {
+        int parts = Math.max(1, n);
+        double[][] out = new double[parts + 1][];
+        for (int i = 0; i <= parts; i++) {
+            double t = i / (double) parts;
+            out[i] = new double[]{x0 + (x1 - x0) * t, z0 + (z1 - z0) * t};
+        }
+        return out;
+    }
+
     /** Puffs for a dust effect that used to send {@code base}: half, at least 1. */
     public static int dustCount(int base) {
         return Math.max(1, Math.round(Math.max(0, base) * DUST_COUNT_FACTOR));

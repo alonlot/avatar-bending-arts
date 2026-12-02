@@ -113,16 +113,17 @@ COCK = NEUTRAL.but(rf=HORSE_R, lf=HORSE_L, hip=(-0.6, 0.0), lean=6, sink=1.6, ty
                    ra=(-46, -58, 4), la=(18, 2, 14), head=(10, -26, 0))
 SWEEP = NEUTRAL.but(rf=HORSE_R, lf=HORSE_L, hip=(0.4, 0.2), lean=8, sink=1.4, tyaw=22,
                     ra=(-58, 30, 6), la=(22, 4, 14), head=(12, 20, 0))
-clip("rock_column_ground_shift", 1.0, [
+clip("rock_column_ground_shift", 1.1, [
     (0.0, NEUTRAL, "easeInOutQuad"),
-    # the palm cocks across the body at the left hip, the waist winds left, the weight on the left leg
-    (0.2, COCK, "easeInQuart"),
-    # the sweep crosses the centre line at hip height (the beat), the waist unwinding right
-    (0.35, SWEEP, "easeOutCirc"),
+    # anticipation (0.3 s): the palm cocks across the body at the left hip, the waist winds left, the weight on the
+    # left leg, the gaze already down the strip of ground
+    (0.3, COCK, "easeInQuart"),
+    # the flat sweep crosses the centre line at hip height (the beat, 0.4 s): the ground is dragged sideways
+    (0.4, SWEEP, "easeOutCirc"),
     # follow-through: the palm flat out to the right side, the ground slides away with it
-    (0.5, SWEEP.but(ra=(-52, 74, 10), tyaw=30, hip=(0.6, 0.2), head=(14, 30, 0)), None),
-    (0.7, SWEEP.but(ra=(-48, 76, 10), tyaw=28, hip=(0.6, 0.2), head=(12, 26, 0)), "easeInOutCubic"),
-    (1.0, NEUTRAL, None)], strike=0.35)
+    (0.55, SWEEP.but(ra=(-52, 74, 10), tyaw=30, hip=(0.6, 0.2), head=(14, 30, 0)), None),
+    (0.8, SWEEP.but(ra=(-48, 76, 10), tyaw=28, hip=(0.6, 0.2), head=(12, 26, 0)), "easeInOutCubic"),
+    (1.1, NEUTRAL, None)], strike=0.4)
 
 
 # ------------------------------------------------------------------ writer (water_clips' solver contract)

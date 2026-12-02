@@ -197,7 +197,7 @@ public final class AirVfx {
         // the ring of compressed air the packet punches through, square to the strike
         b.emitter(VfxSpec.Emitter.ring(limb.add(d.scale(0.35)), d, heavy ? 0.3f : 0.18f).sprite(WISP).ramp(VfxRamp.AIR)
                 .count(heavy ? 12 : 8).speed(heavy ? 0.09f : 0.06f).scale(heavy ? 0.45f : 0.32f).lifetime(10));
-        dustSwirl(b, feet, heavy ? 1.6f : 1.1f, heavy ? 16 : 10);
+        dustSwirl(b, feet, heavy ? 2.4f : 1.9f, heavy ? 28 : 20); // grit picked up off the floor
         if (heavy) gustCone(b, limb, dir, 4f + 2f * p, 16f, p);
         return b.build();
     }
@@ -258,6 +258,21 @@ public final class AirVfx {
             default -> { core = 0.35f + 0.15f * p; arcs = 1; }
         }
         swirlRing(b, Vec3.ZERO, core, arcs, 8);
+        if (shape == AirProjectileConstruct.Shape.PACKET) {
+            // A white crescent of compressed air leading the packet, square to the heading, so it reads at a distance.
+            float cw = 1.0f + hw + 0.4f * p;
+            b.ribbon(new VfxSpec.Ribbon(crescentEdge(Vec3.ZERO, d, cw, 11), 0.3f, 6, VfxRamp.AIR, 2.0f))
+                    .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.5), d, cw * 0.85f, 9), 0.2f, 6, VfxRamp.AIR, 1.0f));
+            // Stacked, offset crescents (each a thin band, under the width cap) read as one wide white blade.
+            for (int k = -2; k <= 2; k++) {
+                if (k == 0) continue;
+                b.ribbon(new VfxSpec.Ribbon(crescentEdge(new Vec3(0, 0.16 * k, 0).subtract(d.scale(0.12 * Math.abs(k))), d, cw * (1f - 0.06f * Math.abs(k)), 11),
+                        0.3f, 6, VfxRamp.AIR, 1.6f));
+            }
+            // A burst of white gusts along the heading.
+            b.emitter(VfxSpec.Emitter.cone(Vec3.ZERO, d, 35f).sprite(WISP).ramp(VfxRamp.AIR).radius(cw * 0.5f)
+                    .count(6).speed(0.12f).scale(1.0f).lifetime(10));
+        }
         if (shape == AirProjectileConstruct.Shape.BALL) sphereLook(b, core);
         // curls shed off a ring square to the heading, widening as they fall behind: a tube of wind
         b.emitter(VfxSpec.Emitter.ring(Vec3.ZERO, d, core).sprite(WISP).ramp(VfxRamp.AIR)
@@ -272,7 +287,8 @@ public final class AirVfx {
     public static VfxSpec impact(Vec3 at, float power) {
         VfxSpec.Builder b = burst(VfxSpec.builder(), at, power);
         // grit blown out in a ring on the ground under the struck body (the centre is about a body's half-height up)
-        return dustSwirl(b, at.add(0, -0.85, 0), 1.0f + clamp(power), 10 + Math.round(clamp(power) * 8f)).build();
+        AirLook.shockRing(b, at.add(0, -0.8, 0), UP, 2.6f + clamp(power), 12, 1f);
+        return dustSwirl(b, at.add(0, -0.85, 0), 2.0f + clamp(power), 20 + Math.round(clamp(power) * 10f)).build();
     }
 
     /** A gust cone from {@code from} along {@code dir}. One-shot. */
@@ -887,7 +903,7 @@ public final class AirVfx {
         Vec3 plane = d.cross(slash).lengthSqr() < 1e-6 ? UP : d.cross(slash).normalize();
         // The staff's reaping arc is banked toward the bender's right (60 degrees off flat) so a side view sees its face.
         AirLook.crescentBlade(b, centre.add(d.scale(0.2)), d, staff ? safe(UP.add(side.scale(1.2))) : plane,
-                (float) Math.max(0.5, slash.length() * 0.55), 0.3f + 0.1f * p, staff ? 150f : 120f, 7, p); // a bold crescent, wider than the hit edge
+                (float) Math.max(staff ? 1.4 : 0.9, slash.length() * 0.8), (staff ? 0.7f : 0.35f) + 0.1f * p, staff ? 160f : 140f, staff ? 6 : 5, p);
         b.emitter(VfxSpec.Emitter.line(from, to).sprite(CRIT).count(4 + Math.round(p * 3f)).speed(0.08f).lifetime(5))
                 .emitter(VfxSpec.Emitter.cone(centre, d, 3f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.04f)
                         .count(4 + Math.round(p * 3f)).speed(1.0f + 0.4f * p).scale(0.5f + 0.2f * p).lifetime(5));
@@ -909,12 +925,13 @@ public final class AirVfx {
         // A blade at 2.2 blocks a tick crosses the stage in a few ticks: its path stays drawn for 10 (a fast packet's pale trail lingers).
         VfxSpec.Builder b = (staff ? streakTrail(VfxSpec.builder(), 0.12f + 0.1f * w, 0f, 0f)
                 : streakTrail(VfxSpec.builder(), 1.2f, 0f, 0f, 10, 16, 1.2f))
-                .ribbon(new VfxSpec.Ribbon(edge, (staff ? 0.07f : 0.11f) + 0.04f * p, staff ? 4 : 10, VfxRamp.AIR, staff ? 1.5f : 3.4f));
+                .ribbon(new VfxSpec.Ribbon(edge, (staff ? 0.2f : 0.26f) + 0.06f * p, staff ? 6 : 10, VfxRamp.AIR, staff ? 2.6f : 3.9f));
         if (staff) {
-            b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 1.1f, 11), 0.38f, 8, VfxRamp.AIR, 2.0f));
+            b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 1.1f, 11), 0.6f, 10, VfxRamp.AIR, 2.6f))
+                    .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-1.1), d, w * 1.25f, 11), 0.5f, 10, VfxRamp.AIR, 1.8f));
         } else { // a bright edge with a soft wake behind it, and a banked crescent body that a side view sees
-            AirLook.crescentBlade(b, Vec3.ZERO, d, safe(UP.add(side(d).scale(1.2))), 1.1f, 0.5f, 140f, 6, 1f);
-            AirLook.crescentBlade(b, d.scale(-0.3), d, safe(UP.add(side(d).scale(1.2))), 1.2f, 0.35f, 140f, 6, 1f);
+            AirLook.crescentBlade(b, Vec3.ZERO, d, safe(UP.add(side(d).scale(1.2))), 1.5f, 0.8f, 150f, 6, 1f);
+            AirLook.crescentBlade(b, d.scale(-0.4), d, safe(UP.add(side(d).scale(1.2))), 1.7f, 0.6f, 150f, 6, 1f);
             b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.3), d, w * 1.1f, 9), 0.5f, 12, VfxRamp.AIR, 2.0f))
                     .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.7), d, w * 1.2f, 9), 0.35f, 12, VfxRamp.AIR, 1.4f));
         }

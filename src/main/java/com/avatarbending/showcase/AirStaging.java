@@ -43,6 +43,12 @@ final class AirStaging {
         if (ShowcaseRoster.PROFILE_SPIRIT_BOND.equals(profile)) spiritBond(player, level, y0);
     }
 
+    /** Takes whose subject needs the lane clear: the stock dummies stand well off to the side instead of behind it. */
+    static boolean clearLane(String profile) {
+        return ShowcaseRoster.PROFILE_STANCE_BLOW.equals(profile) || ShowcaseRoster.PROFILE_LEVITATE_LOAD.equals(profile)
+                || ShowcaseRoster.PROFILE_AUGMENT_THROWN.equals(profile);
+    }
+
     /** Ticks from the release to the strike keyframe of {@code abilityId}'s release clip. */
     static int strikeTicks(String abilityId) {
         return Math.round(AirClips.strikeSeconds(AirClips.of(abilityId).release()) * 20f);
@@ -91,14 +97,15 @@ final class AirStaging {
     }
 
     /**
-     * Stunning stance: a husk steps up at the caster's left front and its blow is thrown at it (a rival air ball that
+     * Stunning stance: a husk stands 7 blocks down the lane, on the far side of the caster from the camera, and its blow is thrown at it (a rival air ball that
      * only shows it, and the blow itself, struck through the guard's own damage rule because a creative caster takes
      * none), so the stance takes it, keeps its footing and the blast goes back at the husk.
      */
     private static void stanceBlow(ServerPlayer player, ServerLevel level, int y0, ShowcaseRoster.Take take) {
         Mob striker = EntityType.HUSK.create(level);
         if (striker == null) return;
-        Vec3 at = new Vec3(CASTER_X + 0.5 - 3.2, y0 + 1, CASTER_Z + 0.5 + 3.0);
+        // far side of the caster from the camera, down the dummy lane: caster, incoming blast and returned blast read in one line
+        Vec3 at = new Vec3(CASTER_X + 0.5 + 0.4, y0 + 1, CASTER_Z + 0.5 + 7.5);
         striker.moveTo(at.x, at.y, at.z, 0f, 0f);
         striker.setNoAi(true);
         striker.setPersistenceRequired();
@@ -129,21 +136,21 @@ final class AirStaging {
     }
 
     /**
-     * Tornado merge: an Air Nomad stands at the caster's left front beside a small funnel of its own, so the merged
+     * Tornado merge: an Air Nomad stands at the caster's far (left) side beside a small funnel of its own behind the caster, which drifts forward into the merged one after the strike, so the merged
      * tornado is made of two (the merge counts the nomad and takes the funnel in).
      */
     private static void allyFunnel(ServerLevel level, int y0) {
         var ally = com.avatarbending.registry.NpcEntities.AIR_NOMAD_BENDER.get().create(level);
         if (ally == null) return;
-        ally.moveTo(CASTER_X + 0.5 - 3.0, y0 + 1, CASTER_Z + 0.5 + 2.0, -90f, 0f);
+        ally.moveTo(CASTER_X + 0.5 + 2.0, y0 + 1, CASTER_Z + 0.5 - 2.5, 90f, 0f);
         ally.configure(com.avatarbending.npc.NpcRank.SOLDIER, com.avatarbending.npc.NpcRole.MONK);
         ally.setNoAi(true);
         ally.setPersistenceRequired();
         level.addFreshEntity(ally);
         var id = new ResourceLocation(AvatarBending.MODID, "tornado");
-        // a small standing funnel beside the nomad, 2 blocks nearer the dummies (where the merged one peels off)
+        // a small standing funnel behind the caster's line, so its drift into the merged one (which peels off ahead) runs across the camera's view
         com.avatarbending.entity.air.AirVortexConstruct.spawn(ally.proxy(), id,
-                new Vec3(CASTER_X + 0.5 - 3.0, y0 + 1, CASTER_Z + 0.5 + 4.5),
+                new Vec3(CASTER_X + 0.5 + 2.0, y0 + 1, CASTER_Z + 0.5 - 4.5),
                 com.avatarbending.entity.air.AirVortexConstruct.Mode.STATIC, Vec3.ZERO, 0, 1.6f, 6f, 400, 0.5f);
     }
 
