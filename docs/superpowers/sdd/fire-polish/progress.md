@@ -5,6 +5,18 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- 2026-12-02 (sixth fire session, final-review WEAK rows). Source of truth: final-review/fire.md.
+  Group 1 DONE (all PASS): fire_breathing_wall (3 rounds; per-take 3/4 camera behind the caster),
+  jet_propulsion_wall_run, lightning_redirect (per-take high front camera, hurler to the side),
+  jet_propulsion (2 rounds; coast jets FLIGHT_COAST_TICKS 40, per-take camera, open_lane stage),
+  jet_propulsion_air_walk, fire_breathing (no hand orb, lean-back inhale), fire_stream (strike beat
+  0.4 s via DelayedCasts, fist orb, longer visual flow on a full hold).
+  Rulings: Fire Breathing wall ground flames 40 ticks (was 100) - cost if wrong: the line of fire
+  hurts for a shorter time. Wall run: Slow Fall removed, braked descent with foot-jet pulses for up to
+  40 ticks - cost if wrong: the landing feel of the wall run. Jet flight coast keeps fall distance at 0
+  while fast - cost if wrong: a fall-damage exploit by chaining coasts.
+  Group 2 (in progress): fire_whip_barrage, flame_shield + flame_shield_wall, blazing_ring_sun_warrior
+  agents running; then fire_blade_disc, fireball_barrage_scatter, flame_knives_blowtorch, dragon mane.
 - 2026-12-01 (fifth fire session, final-review fixes; stopped at the coordinator's budget wrap-up).
   Source of truth: docs/superpowers/sdd/final-review/fire.md (rows updated with "was ..." and commits).
   DONE Group 1 (all 4 FAIL rows): fire_breathing_smoke PASS (11d21dd0), leg_forms_fire_bomb PASS
