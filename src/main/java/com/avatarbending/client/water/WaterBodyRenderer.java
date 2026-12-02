@@ -217,12 +217,18 @@ final class WaterBodyRenderer {
      */
     static void ice(PoseStack pose, MultiBufferSource buffers, int light, Vec3 centre, WaterMeshes.Mesh mesh,
                     float scale, Vec3 heading, float spin, Vec3 cam) {
-        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam);
+        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam, 1f);
+    }
+
+    /** {@link #ice}, brighter and fully opaque ({@code boost} above 1): a white-cyan core with bright edges. */
+    static void iceBright(PoseStack pose, MultiBufferSource buffers, int light, Vec3 centre, WaterMeshes.Mesh mesh,
+                          float scale, Vec3 heading, float spin, Vec3 cam, float boost) {
+        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam, boost);
     }
 
     /** The shared ice look: flat-shaded translucent ice facets with an additive facet glint. */
     private static void drawIce(PoseStack pose, MultiBufferSource buffers, int light, float[] pos, int[] tri,
-                                Vec3 centre, float scale, Vec3 cam) {
+                                Vec3 centre, float scale, Vec3 cam, float boost) {
         PoseStack.Pose last = pose.last();
         Matrix4f m = last.pose();
         Matrix3f nm = last.normal();
@@ -237,8 +243,8 @@ final class WaterBodyRenderer {
             float ndl = Math.max(0f, (float) (fn[0] * LIGHT.x + fn[1] * LIGHT.y + fn[2] * LIGHT.z));
             // Every facet its own value (a hash of its index): the crystal reads cut, not smooth.
             float facet = 0.84f + 0.32f * (((t * 2654435761L) >>> 7 & 255) / 255f);
-            float shade = (0.66f + 0.6f * ndl + 0.2f * fres) * facet;
-            float alpha = Math.min(1f, 0.88f + 0.12f * fres);
+            float shade = (0.66f + 0.6f * ndl + 0.2f * fres) * facet * boost;
+            float alpha = boost > 1f ? 1f : Math.min(1f, 0.88f + 0.12f * fres);
             for (int k = 0; k < 4; k++) {
                 int kk = Math.min(k, 2);
                 int i = tri[t + kk];
@@ -250,7 +256,7 @@ final class WaterBodyRenderer {
                         .normal(nm, fn[0], fn[1], fn[2]).endVertex();
             }
         }
-        rimShell(buffers, m, nm, pos, null, tri, centre, 1.0f, cam, 0.7f, 2.2f, 22f, true);
+        rimShell(buffers, m, nm, pos, null, tri, centre, 1.0f, cam, 0.7f * boost, 2.2f, 22f, true);
         glints(buffers, m, nm, pos, centre, scale, cam);
     }
 
@@ -558,7 +564,7 @@ final class WaterBodyRenderer {
             }
         }
         if (razor) {
-            drawIce(pose, buffers, light, pos, grid(segs, sides, true, true), centre, 0.5f, cam);
+            drawIce(pose, buffers, light, pos, grid(segs, sides, true, true), centre, 0.5f, cam, 1f);
         } else {
             drawLiquid(pose, buffers, light, pos, grid(segs, sides, true, false, true), centre, time, cam, 0.62f, false);
         }
