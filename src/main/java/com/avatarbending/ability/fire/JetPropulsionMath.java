@@ -37,6 +37,10 @@ public final class JetPropulsionMath {
     public static final int FLIGHT_MAX_TICKS = 40;
     /** A flight this long (a held charge, not a tap) also fires jets from the fists. */
     public static final int FLIGHT_FIST_JET_TICKS = 25;
+    /** After the thrust ends the jets keep burning (fading) while the caster is still moving faster than this per tick. */
+    public static final double COAST_MIN_SPEED = 0.35;
+    /** The longest the coast may last, in ticks. */
+    public static final int FLIGHT_COAST_TICKS = 40;
     /** The most fuel (ticks of any jet's thrust) that may be burned between touches of the ground. */
     public static final int AIR_BUDGET_TICKS = 70;
     /** Slow-fall ticks added after the thrust ends, so the caster floats down instead of dropping. */
