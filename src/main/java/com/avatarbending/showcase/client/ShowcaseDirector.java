@@ -165,6 +165,13 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(roster.get(index).profile())) {
             // High behind the caster's right shoulder, looking down the line at the text and the dummy beyond it.
             ShowcaseCamera.frame(new double[]{3.2, 4.2, -0.8, 0.0, 0.0, 5.6, 55.0});
+        } else if ("avatarbending:flame_shield".equals(roster.get(index).abilityId())) {
+            // 3/4 front from the caster's right: the disc faces the threat (the camera), so its round face
+            // reads as a shield and the guard pose is seen from the front.
+            ShowcaseCamera.frame(new double[]{2.6, 1.7, 4.6, 0.0, 1.2, 0.8, 56.0});
+        } else if ("avatarbending:flame_shield_wall".equals(roster.get(index).abilityId())) {
+            // Wide, high and to the side of the caster: the caster and the whole 5-wide wall 4 blocks ahead.
+            ShowcaseCamera.frame(new double[]{7.5, 3.6, -2.2, 0.0, 1.2, 3.2, 62.0});
         } else if ("avatarbending:fire_breathing_wall".equals(roster.get(index).abilityId())) {
             // 3/4 view from behind and above the caster's right shoulder (about 30 degrees off the line of
             // fire): the wall's face turns to the camera and the target stands visible beyond it.
@@ -344,10 +351,15 @@ public final class ShowcaseDirector {
                             ? com.avatarbending.showcase.FireScenes.SCENE_TICKS : com.avatarbending.showcase.NpcScenes.SCENE_TICKS;
                     if (since >= length) endTake(take);
                 } else if ((since >= Math.max(MIN_FOLLOW, com.avatarbending.showcase.ShowcaseMotion.minFollow(take.abilityId(), take.holdKind()))
-                        && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
+                        && quiet >= QUIET_TAIL) || since >= maxFollow(take)) endTake(take);
             }
             default -> { }
         }
+    }
+
+    /** Takes that stand for seconds on end (a placed wall lives 10 s) are cut short: the show is the rise, not the wait. */
+    private static int maxFollow(ShowcaseRoster.Take take) {
+        return "avatarbending:flame_shield_wall".equals(take.abilityId()) ? 70 : MAX_FOLLOW;
     }
 
     private static void tickEnd() {
