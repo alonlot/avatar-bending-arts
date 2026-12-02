@@ -397,3 +397,4 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (Imperial helmet, air robes, lava burn-through + three rocks), sound-audit session_01RfGAowU9i1LyNKUWTaHhAU.
   No stop at the reset: they finish their groups in the new week; the 22:05 UTC restart does not duplicate them.
 - 18:32 UTC lane-water 4ec5206f merged (tree = lane-tested 1559/1559 + docs only): water WEAK group 2.
+- 18:53 UTC Batch 21 MERGED, FULLY GREEN (unit + 1564/1564): lane-fire 85601b06 (fire final review: all 30 rows PASS; lightning_redirect spot check PASS: clear in/out V; GameTest crash fix).
