@@ -5,6 +5,26 @@ Plan: `docs/superpowers/plans/2026-11-30-npc-avatar.md`
 
 ## Resume point
 
+2026-12-02 (final polish round): all 8 world rows of this lane re-judged (max 2 record rounds each). Rows updated in
+docs/superpowers/sdd/final-review/world.md. Evidence in docs/superpowers/evidence/npc/.
+New scenes: scene:npc_clips, npc_dai_li, npc_heal, npc_civilians, avatar_awaken (NpcClipScenes, NpcRoleScenes,
+NpcCivilianScene, AvatarAwakenScene). New: NpcAirVisual (NPC air blast bundle + impact, thin fading trail), DaiLiHatLayer,
+civilian skins (build_scripts/npc/generate_civilian_skins.py), npc_water_heal_hands clip, longer npc_*_hit/bark clips.
+Energybending: columns above the heads, WHIP_BODY orange, forehead flare, target slump (energy_slump). No new VfxRamp ids
+(LavaLookTest allows ids >= 28 only for lava).
+
+Results: PASS Dai Li agent, Water healer, Civilian skins, Teaching, Becoming the Avatar, Guard/hit/bark clips.
+WEAK (cap reached): Air Nomad fight (blasts still thin streaks from the raised camera, weak hit), Energybending (the hand at
+the forehead is hidden behind the Avatar's head; the flare and slump read).
+
+Open findings / next: air fight lower camera or denser cone + shock ring; energybending 3/4 camera from the far side or
+forehead hand on the near arm; child civilian skins render at adult size (no entity scale); awakening earth burst is pale
+grey (pick a green-brown existing ramp); teach demo residual burst overlaps the master at t65.
+WIP branches: none. Old local history kept only in this container as branch stale-local-lane-npc-avatar (not pushed).
+Gate: see the line below.
+
+## Previous resume point (2026-12-02 late)
+
 2026-12-02 (late): group "water NPC Tai Chi readability + air NPC fight framing" done (2 rounds).
 Commits on lane-npc-avatar: 0730465a (round 1), e3b91391 (round 2), then the review rows in
 docs/superpowers/sdd/final-review/world.md and this resume point.
