@@ -49,6 +49,10 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
     private double wallDx, wallDz;
     private VfxRamp ramp = VfxRamp.FIRE;
     private int elapsed;
+    private int runTicks;
+    private boolean descending;
+    private int descentTick;
+    private Vec3 lastPos;
 
     public JetPropulsionConstruct(EntityType<? extends JetPropulsionConstruct> type, Level level) {
         super(type, level);
@@ -65,8 +69,11 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
                                                VfxRamp ramp) {
         cancelMovementOf(owner);
         return spawn(owner.serverLevel(), FireEntities.JET_PROPULSION_CONSTRUCT.get(), owner, abilityId,
-                owner.position(), Math.max(1, ticks), c -> {
+                owner.position(),
+                Math.max(1, ticks) + (mode == Mode.WALL_RUN ? JetPropulsionMath.WALL_DESCENT_TICKS : 0)
+                        + (mode == Mode.FLIGHT ? JetPropulsionMath.FLIGHT_COAST_TICKS : 0), c -> {
                     c.configured = true;
+                    c.runTicks = Math.max(1, ticks);
                     c.mode = mode;
                     c.vx = velocity[0];
                     c.vy = velocity[1];
@@ -78,6 +85,9 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
     }
 
     public Mode mode() { return mode; }
+
+    /** True once a wall run has left the wall (vault or fuel out) and is coming down on braking pulses. */
+    public boolean descending() { return descending; }
 
     /** Ticks this jet has run. */
     public int elapsedTicks() { return elapsed; }
@@ -103,8 +113,26 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
     }
 
     private void flightTick(ServerLevel level, ServerPlayer owner, int tick) {
-        if (tick > 3 && owner.onGround()) { // landed: the flight is over
+        Vec3 pos = owner.position();
+        Vec3 moved = lastPos == null ? Vec3.ZERO : pos.subtract(lastPos);
+        lastPos = pos;
+        boolean fists = runTicks >= JetPropulsionMath.FLIGHT_FIST_JET_TICKS;
+        if (tick > 3 && owner.onGround()) { // landed: the flight is over, with a short flare
+            if (tick > 6) vfx().play(JetPropulsionVfx.landingBurst(pos, ramp));
             discard();
+            return;
+        }
+        if (tick >= runTicks) { // the thrust is spent: coast on the jets' fading flame while still fast
+            double speed = moved.length();
+            if (speed < JetPropulsionMath.COAST_MIN_SPEED) {
+                discard();
+                return;
+            }
+            owner.resetFallDistance();
+            if (tick % 2 == 0) {
+                float fade = (float) Math.min(1.0, 0.45 + speed / 1.2);
+                vfx().play(JetPropulsionVfx.exhaust(pos, moved, ramp, fists, fade));
+            }
             return;
         }
         Vec3 look = owner.getLookAngle();
@@ -113,7 +141,7 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
         vy = v[1];
         vz = v[2];
         push(owner, v);
-        if (tick % 2 == 0) vfx().play(JetPropulsionVfx.exhaust(owner.position(), new Vec3(vx, vy, vz), ramp));
+        if (tick % 2 == 0) vfx().play(JetPropulsionVfx.exhaust(pos, new Vec3(vx, vy, vz), ramp, fists));
         if (tick == 0) {
             // The thrust loop sounds for as long as this jet burns: it follows the construct and ends with it.
             LoopingSounds.startBeat(this, "loop", abilityId().toString(), Beat.LOOP, lifeTicks() + 2);
@@ -134,12 +162,22 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
     }
 
     private void wallRunTick(ServerLevel level, ServerPlayer owner, int tick) {
-        if (!wallStillThere(level, owner)) {
-            if (tick >= JetPropulsionMath.MIN_TICKS_FOR_VAULT) { // the top: hop over the ledge
-                push(owner, JetPropulsionMath.vaultVelocity(wallDx, wallDz));
-                vfx().play(JetPropulsionVfx.step(owner.position(), ramp));
-            }
+        if (descending) {
+            descentTick(owner);
+            return;
+        }
+        boolean wallGone = !wallStillThere(level, owner);
+        if (wallGone && tick < JetPropulsionMath.MIN_TICKS_FOR_VAULT) { // never got going
             discard();
+            return;
+        }
+        if (wallGone || tick >= runTicks) {
+            if (wallGone) { // the top: hop over the ledge on a heavy burst from the feet
+                push(owner, JetPropulsionMath.vaultVelocity(wallDx, wallDz));
+                vfx().play(JetPropulsionVfx.vaultBurst(owner.position(), wallDx, wallDz, ramp));
+            }
+            descending = true; // fuel out mid-wall falls through the same braked descent
+            descentTick = 0;
             return;
         }
         push(owner, JetPropulsionMath.wallRunVelocity(wallDx, wallDz));
@@ -148,7 +186,24 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
         }
         if (tick == 0) {
             // A wall run thrusts like the jet it is a variant of (the family root's loop cue).
-            LoopingSounds.startBeat(this, "loop", abilityId().toString(), Beat.LOOP, lifeTicks() + 2);
+            LoopingSounds.startBeat(this, "loop", abilityId().toString(), Beat.LOOP, runTicks + 2);
+        }
+    }
+
+    /** Coming down after the climb: foot-jet braking pulses while falling, a landing burst on touchdown. */
+    private void descentTick(ServerPlayer owner) {
+        int t = ++descentTick;
+        if (t >= 3 && owner.onGround()) {
+            vfx().play(JetPropulsionVfx.landingBurst(owner.position(), ramp));
+            discard();
+            return;
+        }
+        owner.resetFallDistance();
+        Vec3 v = owner.getDeltaMovement();
+        if (JetPropulsionMath.isBrakeTick(t) && v.y < -JetPropulsionMath.BRAKE_FALL_SPEED) {
+            owner.setDeltaMovement(v.x, -JetPropulsionMath.BRAKE_FALL_SPEED, v.z);
+            owner.hurtMarked = true;
+            vfx().play(JetPropulsionVfx.brakePulse(owner.position(), ramp));
         }
     }
 

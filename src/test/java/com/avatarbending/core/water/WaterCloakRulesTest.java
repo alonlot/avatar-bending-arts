@@ -74,4 +74,38 @@ class WaterCloakRulesTest {
         for (int i = 0; i < 6; i++) starts.add(WaterCloakRules.stagger(i, true));
         assertEquals(6, starts.size());
     }
+
+    @Test
+    void armsReachOutFromTheShouldersAndLeaveTheHeadClear() {
+        for (boolean octopus : new boolean[] {false, true}) {
+            for (int i = 0; i < WaterCloakRules.tendrils(octopus); i++) {
+                for (int age = 0; age < 200; age += 7) {
+                    WaterCloakRules.Point root = WaterCloakRules.root(i);
+                    WaterCloakRules.Point tip = WaterCloakRules.idleTip(i, age, octopus);
+                    WaterCloakRules.Point ctrl = WaterCloakRules.control(root, tip);
+                    for (int k = 0; k <= 8; k++) {
+                        double t = k / 8.0;
+                        WaterCloakRules.Point a = root.lerp(ctrl, t), b = ctrl.lerp(tip, t), p = a.lerp(b, t);
+                        boolean overHead = Math.abs(p.right()) < 0.35 && p.up() > 1.5;
+                        assertFalse(overHead, "arm " + i + " passes over the head at t=" + t);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void octopusTendrilsReachThreeBlocksOutAtThreeHeights() {
+        double minReach = Double.MAX_VALUE;
+        java.util.Set<Long> heights = new HashSet<>();
+        for (int i = 0; i < 6; i++) {
+            WaterCloakRules.Point root = WaterCloakRules.root(i), tip = WaterCloakRules.idleTip(i, 0, true);
+            double d = Math.sqrt(Math.pow(tip.right() - root.right(), 2) + Math.pow(tip.up() - root.up(), 2)
+                    + Math.pow(tip.forward() - root.forward(), 2));
+            minReach = Math.min(minReach, d);
+            heights.add(Math.round(tip.up() * 2));
+        }
+        assertTrue(minReach > 2.7, "every tendril reaches out at least 2.7 blocks, got " + minReach);
+        assertTrue(heights.size() >= 3, "tendrils are spread over several heights");
+    }
 }

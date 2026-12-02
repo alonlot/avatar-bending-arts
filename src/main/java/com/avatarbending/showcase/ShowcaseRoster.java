@@ -37,8 +37,15 @@ public final class ShowcaseRoster {
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
     /** A wall ahead (as wall_ahead) filmed from behind the caster's right, so the touched face is in view. */
     public static final String PROFILE_WALL_TOUCH = "wall_touch";
+    /** A plate of iron blocks three blocks ahead of the caster, for this take only (fire: the blowtorch heats it). */
+    public static final String PROFILE_IRON_TORCH = "iron_torch";
     /** Wall ahead, filmed from the caster's right side so the wall never hides the runner (jet propulsion wall run). */
     public static final String PROFILE_WALL_SIDE = "wall_side";
+    /**
+     * An open lane for a long horizontal flight (jet propulsion, air walk): no landmark pillars or back wall
+     * along the line of travel, and the dummies stand off to the caster's left so nobody is crowded.
+     */
+    public static final String PROFILE_OPEN_LANE = "open_lane";
     /**
      * Earth Wall's rock shield (lane-earth-a): the staging lifts the caster's shield out of the
      * ground just as the take starts recording, so the take's press shows the second input - the
@@ -188,6 +195,8 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:water_bullet_snowball", PROFILE_SNOW),
             Map.entry("avatarbending:phase_change_tunnel", PROFILE_ICE_WALL),
             Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_SIDE),
+            Map.entry("avatarbending:jet_propulsion", PROFILE_OPEN_LANE),
+            Map.entry("avatarbending:jet_propulsion_air_walk", PROFILE_OPEN_LANE),
             Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
             Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),
             Map.entry("avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING),
@@ -251,7 +260,8 @@ public final class ShowcaseRoster {
             "avatarbending:earth_gauntlet_earth_writing", new String[]{"tap_topdown", PROFILE_WRITING_TOPDOWN},
             "avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD},
             "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
-            "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE});
+            "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE},
+            "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH});
 
     /** Abilities whose held ("full") take is staged differently from their tap: {@code ability id -> profile}. */
     private static final Map<String, String> FULL_PROFILES = Map.of(

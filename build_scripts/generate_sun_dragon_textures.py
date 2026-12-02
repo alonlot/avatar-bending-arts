@@ -12,14 +12,34 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 
 PALETTES = {
     "ran": {"scale": (178, 32, 24), "scale_hi": (226, 74, 38), "belly": (240, 186, 92), "mane": (255, 214, 120),
+            "mane_ramp": [(60, 6, 6), (170, 22, 14), (240, 80, 24), (255, 160, 40), (255, 236, 150)],
             "eye": (255, 250, 165), "dark": (70, 10, 8)},
     "shaw": {"scale": (28, 70, 170), "scale_hi": (60, 130, 220), "belly": (206, 226, 240), "mane": (255, 196, 84),
+             "mane_ramp": [(70, 28, 4), (150, 80, 8), (230, 150, 20), (255, 206, 60), (255, 246, 190)],
              "eye": (255, 250, 165), "dark": (10, 20, 60)},
 }
 
 
 def jitter(c, rnd, a=10):
     return tuple(max(0, min(255, v + rnd.randint(-a, a))) for v in c)
+
+
+def mane_px(x, y, p, rnd):
+    ramp = p["mane_ramp"]
+    f = x / 15.0
+    # strands: a few distinct stripes whose brightness wobbles along the blade
+    strand = (y * 7 + (x // 4) * 3) % 5
+    wob = [0.0, 0.18, -0.12, 0.28, -0.22][strand]
+    g = max(0.0, min(1.0, f * 1.05 + wob * (0.4 + 0.6 * f)))
+    pos = g * (len(ramp) - 1)
+    i = min(int(pos), len(ramp) - 2)
+    t = pos - i
+    c = tuple(int(a + (b - a) * t) for a, b in zip(ramp[i], ramp[i + 1]))
+    if y in (0, 15) or (y in (1, 14) and f < 0.7):
+        c = tuple(int(v * 0.35) for v in ramp[min(1 + int(f * 2), 2)])  # dark edge reads against the sky
+    if y in (4, 8, 11) :
+        c = tuple(int(v * 0.55) for v in c)  # dark gap between strands
+    return jitter(c, rnd, 5)
 
 
 def make(name, p):
@@ -46,9 +66,9 @@ def make(name, p):
             if y >= 12 and x in (6, 9):
                 c = p["dark"]  # nostrils
             img.putpixel((x, 16 + y), jitter(c, rnd, 6) + (255,))
-            # mane / horn: streaks
-            c = p["mane"] if (x + y // 3) % 3 else tuple(v * 4 // 5 for v in p["mane"])
-            img.putpixel((16 + x, 16 + y), jitter(c, rnd, 8) + (255,))
+            # mane blade / whisker / claw: x runs root -> tip (dark roots to bright tips), y runs across the
+            # blade as flame-hair strands (alternating light/dark stripes), dark outline on both edges
+            img.putpixel((16 + x, 16 + y), mane_px(x, y, p, rnd) + (255,))
     img.save(os.path.join(OUT, "sun_dragon_%s.png" % name))
 
 

@@ -40,7 +40,17 @@ LOOP = Clip("flame_shield_charge_loop", 1.0, [
 PARRY = Pose(ra=(-94, 65, 0), la=(-94, -65, 0), torso=(12, -36, 0), head=(16, -16, 0), **horse(35))
 OVERHEAD = Pose(ra=(-168, 0, 24), la=(-168, 0, -24), torso=(-6, 10, 0), head=(-20, 0, 0), **horse(34))
 
-RELEASE = Clip("flame_shield_release", 1.0, [
+# The held guard: forearms crossed in front of the chest, palms out toward the threat, the disc
+# burning in front of the hands (the rig is rigid: two straight arms crossing at chest height).
+GUARD = Pose(ra=(-88, -22, 0), la=(-88, 22, 0), torso=(4, 0, 0), head=(4, 0, 0), **horse(30))
+GUARD_BREATH = GUARD.but(ra=(-92, -26, 0), la=(-92, 26, 0), torso=(6, 3, 0), head=(6, 0, 0), **horse(31))
+GUARD_KEYS = [(0.9, GUARD, "easeInOutSine")]
+for _i in range(1, 11):
+    GUARD_KEYS.append((0.9 + _i * 0.5, GUARD_BREATH if _i % 2 else GUARD, "easeInOutSine"))
+GUARD_KEYS.append((5.8, GUARD, "easeInOutSine"))
+GUARD_KEYS = [k for k in GUARD_KEYS if k[0] < 5.8] + [GUARD_KEYS[-1]]
+
+RELEASE = Clip("flame_shield_release", 6.0, [
     (0.0, CROSSED, {"*": "easeOutExpo", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
     # the circular parry outward...
     (0.1, PARRY, {"*": "easeInOutSine", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
@@ -48,7 +58,10 @@ RELEASE = Clip("flame_shield_release", 1.0, [
     (0.3, OVERHEAD, "easeInOutSine"),
     (0.55, OVERHEAD.but(ra=(-170, 0, 20), la=(-170, 0, -20), torso=(-4, -6, 0), head=(-16, 4, 0), **horse(32)),
      "easeInOutCubic"),
-    (1.0, NEUTRAL, None),
+    # the guard: the circle comes down into the shield pose and HOLDS while the disc burns
+    # (a fully held shield lives 6 s, so the clip is 6 s and only lets go at the very end)
+] + GUARD_KEYS + [
+    (6.0, NEUTRAL, None),
 ])
 
 UP = Pose(ra=(-174, -14, 0), la=(-174, 14, 0), torso=(-8, 0, 0), head=(-22, 0, 0), **horse(40))

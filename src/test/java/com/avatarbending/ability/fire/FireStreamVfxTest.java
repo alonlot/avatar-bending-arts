@@ -124,4 +124,31 @@ class FireStreamVfxTest {
         VfxSpec spec = FireStreamVfx.beam(MUZZLE, MUZZLE, VfxRamp.FIRE, 0.5f, true);
         assertFalse(spec.emitters().isEmpty());
     }
+
+    @Test
+    void aFullTorrentIsVisiblyThickerThanATap() {
+        VfxSpec tap = FireStreamVfx.beam(MUZZLE, END, VfxRamp.FIRE, 0f, false);
+        VfxSpec full = FireStreamVfx.beam(MUZZLE, END, VfxRamp.FIRE, 1f, false);
+        var tapCone = tap.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE).findFirst().orElseThrow();
+        var fullCone = full.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE).findFirst().orElseThrow();
+        assertTrue(fullCone.radius() >= 2.5f * tapCone.radius(), "the flame volume is 2.5x wider: " + tapCone.radius() + " -> " + fullCone.radius());
+        assertTrue(full.ribbons().get(0).width() >= 2.5f * tap.ribbons().get(0).width(), "and so is the core ribbon");
+    }
+
+    @Test
+    void aFlowPulseIsTheJetWithoutTheOpeningFlashOrImpactBurst() {
+        VfxSpec first = FireStreamVfx.beam(MUZZLE, END, VfxRamp.FIRE, 1f, true);
+        VfxSpec pulse = FireStreamVfx.flow(MUZZLE, END, VfxRamp.FIRE, 1f);
+        assertFalse(pulse.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.FLASH));
+        assertTrue(pulse.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE), "the flame volume stays");
+        assertTrue(pulse.emitters().size() < first.emitters().size());
+        assertEquals(1, pulse.ribbons().size());
+    }
+
+    @Test
+    void theCastFlareIsASmallSpecAtTheFist() {
+        VfxSpec cast = FireStreamVfx.cast(MUZZLE, VfxRamp.FIRE);
+        assertFalse(cast.emitters().isEmpty() && cast.meshes().isEmpty());
+        assertTrue(cast.ribbons().isEmpty(), "no jet yet: it leaves on the strike beat");
+    }
 }

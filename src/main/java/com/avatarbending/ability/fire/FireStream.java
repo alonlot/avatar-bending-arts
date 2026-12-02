@@ -16,6 +16,7 @@ import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.ProjectileMath;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.core.sound.Beat;
 import com.avatarbending.sound.FireCues;
 import com.avatarbending.sound.LoopingSounds;
@@ -86,6 +87,15 @@ public class FireStream implements ServerAbility {
     public static final String LOOP_CLIP = "avatarbending:fire_stream_charge_loop";
     public static final String RELEASE_CLIP = "avatarbending:fire_stream_release";
 
+    /**
+     * Seconds into {@link #RELEASE_CLIP} of the strike beat: the release first cocks both hands back
+     * to the hip (the anticipation), then the punch lands at full extension and the jet is resolved
+     * and drawn from the fist. Must match the clip's keyframe (fire_stream.py, GATHER -> THRUST).
+     */
+    public static final float STRIKE_SECONDS = 0.4f;
+    /** {@link #STRIKE_SECONDS} in server ticks (as {@code AnimationBinding.strikeTicks} rounds it). */
+    public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
+
     /** Where the jet leaves the lead palm, relative to the eye: a little ahead and below. */
     private static final double MUZZLE_AHEAD = 0.8;
     private static final double MUZZLE_BELOW = 0.3;
@@ -102,16 +112,17 @@ public class FireStream implements ServerAbility {
      * Registers the family root, its tracking variant and the animation clip set (ruling R-MS: one
      * call from {@code FireAbilities.bootstrap}).
      *
-     * <p>Clips: windup, charge-hold loop, release. {@code strikeSeconds} is 0: the jet is resolved
-     * on the server in the cast tick and its effect is shown at once; the server never waits for an
-     * animation beat. No modifier clip: the tracking variant uses the same release pose (it emits
-     * no player-emitter spec, so the server's fallback RELEASE phase plays this root's clip).
+     * <p>Clips: windup, charge-hold loop, release. {@code strikeSeconds} is {@link #STRIKE_SECONDS}:
+     * the release opens with a cock-back and the server resolves the jet (damage, fire, effect) on
+     * the strike tick, as Fire Whip does. No modifier clip: the tracking variant uses the same
+     * release pose (it emits no player-emitter spec, so the server's fallback RELEASE phase plays
+     * this root's clip) and launches its missile on the same beat.
      */
     public static void register(AbilityRegistry registry, AnimationBinding animations) {
         FireStream root = new FireStream();
         registry.register(root);
         registry.register(new FireStreamTrack());
-        animations.register(root.id(), new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, RELEASE_CLIP, null), 0f);
+        animations.register(root.id(), new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, RELEASE_CLIP, null), STRIKE_SECONDS);
     }
 
     @Override
@@ -120,6 +131,22 @@ public class FireStream implements ServerAbility {
         ServerLevel level = player.serverLevel();
         float charge = FireStreamCurve.clamp(ctx.charge());
         VfxRamp ramp = FirePassives.rampFor(ctx.state());
+
+        // The jet leaves on the release clip's strike beat, after the cock-back; the aim is read then.
+        DelayedCasts.schedule(player.server, STRIKE_TICKS, player, () -> {
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            strike(ctx, player, level, charge, ramp);
+        });
+
+        // A player-emitter play at cast time is the cast start (R29): it carries the release clip
+        // (the jet itself comes on the strike beat).
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        ctx.vfx().play(FireStreamVfx.cast(eye.add(look.scale(MUZZLE_AHEAD)).add(0, -MUZZLE_BELOW, 0), ramp));
+    }
+
+    /** The jet itself, on the strike tick: damage, fire, the effect, and the pulses that keep a full torrent flowing. */
+    private void strike(AbilityContext ctx, ServerPlayer player, ServerLevel level, float charge, VfxRamp ramp) {
 
         double range = FireStreamCurve.range(charge);
         Vec3 eye = player.getEyePosition();
@@ -167,7 +194,14 @@ public class FireStream implements ServerAbility {
         // --- effects ---
         Vec3 muzzle = eye.add(look.scale(MUZZLE_AHEAD)).add(0, -MUZZLE_BELOW, 0);
         ctx.vfx().play(FireStreamVfx.beam(muzzle, end, ramp, charge, reachedBlock || struckCreature));
-        playCue(level, player, ctx.abilityId().toString());
+        // A full torrent keeps flowing: the jet is drawn again every few ticks (a tap is one burst).
+        for (int offset : FireStreamCurve.flowPulses(charge)) {
+            DelayedCasts.schedule(player.server, offset, player, () -> {
+                if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+                ctx.vfx().play(FireStreamVfx.flow(muzzle, end, ramp, charge));
+            });
+        }
+        playCue(level, player, ctx.abilityId().toString(), FireStreamCurve.flowTicks(charge));
     }
 
     /** A creature the jet crosses, and how far along the jet (fraction of the path). */
@@ -232,8 +266,8 @@ public class FireStream implements ServerAbility {
     private static final int ROAR_TICKS = 12;
 
     /** The release, then the jet's roar for as long as the jet is on screen (a loop that ends with the effect). */
-    private static void playCue(ServerLevel level, ServerPlayer player, String abilityId) {
+    private static void playCue(ServerLevel level, ServerPlayer player, String abilityId, int flowTicks) {
         FireCues.play(level, player, "fire_stream.cast");
-        LoopingSounds.startBeat(player, "stream", abilityId, Beat.LOOP, ROAR_TICKS);
+        LoopingSounds.startBeat(player, "stream", abilityId, Beat.LOOP, ROAR_TICKS + flowTicks);
     }
 }

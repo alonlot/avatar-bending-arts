@@ -215,8 +215,8 @@ public class FireBreathConstruct extends BendingConstruct {
         if (mode == FireBreathMode.WALL && lifeTicks() % 10 == 0) {
             FireCues.play(level, origin, "fire_breathing_wall.loop");
         }
-        if (fx == null || FireBreathCurve.redrawsOn(mode.followsHead(), age)) {
-            send(FireBreathVfx.flame(mode, mouth.subtract(origin), axis, reach, length, endRadius, ramp, power));
+        if (fx == null || mode == FireBreathMode.WALL || FireBreathCurve.redrawsOn(mode.followsHead(), age)) {
+            send(FireBreathVfx.flame(mode, mouth.subtract(origin), axis, reach, length, endRadius, ramp, power, age));
         }
     }
 

@@ -2,6 +2,7 @@ package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.primitive.EmitterShape;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -92,6 +93,19 @@ class MovementVfxTest {
         });
         assertTrue(spec.emitters().stream().anyMatch(e -> e.shape() == EmitterShape.LINE), "a heat trail");
         assertFalse(spec.heatSources().isEmpty());
+    }
+
+    @Test
+    void theWallRunExitFiresJetsFromTheFeetOnTheVaultTheBrakingPulsesAndTheLanding() {
+        VfxSpec vault = JetPropulsionVfx.vaultBurst(AT, 0, 1, VfxRamp.FIRE);
+        assertTrue(vault.meshes().stream().filter(m -> m.kind() == MeshKind.CONE).count() >= 4, "two layered jets per foot");
+        assertTrue(vault.meshes().stream().anyMatch(m -> m.kind() == MeshKind.CONE && m.length() > JetPropulsionVfx.WALL_JET_LENGTH),
+                "the vault jet is stronger than the climbing jet");
+        VfxSpec brake = JetPropulsionVfx.brakePulse(AT, VfxRamp.FIRE);
+        assertTrue(brake.meshes().stream().allMatch(m -> m.axis().y < 0), "braking jets point down");
+        VfxSpec land = JetPropulsionVfx.landingBurst(AT, VfxRamp.FIRE);
+        assertFalse(land.emitters().isEmpty());
+        assertTrue(land.meshes().stream().anyMatch(m -> m.kind() == MeshKind.SHOCKWAVE));
     }
 
     @Test

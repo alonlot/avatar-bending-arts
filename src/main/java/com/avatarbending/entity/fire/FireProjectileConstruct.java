@@ -481,17 +481,25 @@ public class FireProjectileConstruct extends BendingConstruct {
             if (damageOnce(target, pass.candidate(), params.damage(), FireDamage.source(level, this, owner))) {
                 if (params.igniteSeconds() > 0) target.setSecondsOnFire(params.igniteSeconds());
                 // A small spark where the blade cuts through, sent while the entity still has viewers.
-                vfx().play(FireProjectileVfx.impact(target.getBoundingBox().getCenter(), params.ramp(),
-                        params.power() * 0.5f));
+                vfx().play(pierceSpec(target.getBoundingBox().getCenter()));
             }
         }
     }
+
+    /** Extension point: the effect where a piercing projectile cuts through a creature. */
+    protected VfxSpec pierceSpec(Vec3 at) {
+        return FireProjectileVfx.impact(at, params.ramp(), params.power() * 0.5f);
+    }
+
+    /** Extension point: what a block impact adds besides blocks lit by {@link #ignitesBlocks()}. Default nothing. */
+    protected void onBlockHit(ServerLevel level, ServerPlayer owner, BlockHitResult hit) {}
 
     private void hitBlock(ServerLevel level, BlockHitResult hit) {
         ServerPlayer owner = owner();
         // No owner online means no actor to post the place events with (claim mods and spawn
         // protection need one), so a block impact edits nothing - the burst still plays.
         if (owner != null && ignitesBlocks()) igniteAt(level, owner, hit);
+        if (owner != null) onBlockHit(level, owner, hit);
         Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
         conclude(level, hit.getLocation(), blockImpactSpec(hit.getLocation(), normal));
     }

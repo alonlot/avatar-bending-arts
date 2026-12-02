@@ -18,6 +18,8 @@ import net.minecraft.world.phys.Vec3;
  *       direction (construct emitter).</li>
  *   <li>{@link #step}: a jet step of the Air Walk, a quick flame burst under the foot.</li>
  *   <li>{@link #wallBurst}: the Wall Run's jets, fired down and back off the wall from the feet.</li>
+ *   <li>{@link #vaultBurst}, {@link #brakePulse}, {@link #landingBurst}: the wall run's exit - a heavy jet off the
+ *       top, foot-jet braking pulses on the way down, and a flare at touchdown.</li>
  *   <li>{@link #fizzle}: a puff of smoke for a cast that had nothing to do (no wall, no fuel).</li>
  * </ul>
  * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller reads
@@ -59,39 +61,76 @@ public final class JetPropulsionVfx {
                 .build();
     }
 
-    /** One tick of the flight's exhaust at {@code at}, opposite to {@code travel} (a zero travel fires straight down). */
+    /** One tick of a tap flight's exhaust: foot jets only. */
     public static VfxSpec exhaust(Vec3 at, Vec3 travel, VfxRamp ramp) {
+        return exhaust(at, travel, ramp, false);
+    }
+
+    /**
+     * One tick of the flight's exhaust at {@code at}, opposite to {@code travel} (a zero travel fires straight
+     * down): two flame jets {@link #FLIGHT_JET_LENGTH} blocks long from the feet (orange shell, pale hot core),
+     * jets from the fists too on a full hold ({@code fists}), and a short streak of heat and embers behind.
+     */
+    public static VfxSpec exhaust(Vec3 at, Vec3 travel, VfxRamp ramp, boolean fists) {
+        return exhaust(at, travel, ramp, fists, 1f);
+    }
+
+    /** As above, with every jet's length and width scaled by {@code scale} (0..1: the coast fades the jets out). */
+    public static VfxSpec exhaust(Vec3 at, Vec3 travel, VfxRamp ramp, boolean fists, float scale) {
         double len = travel.length();
         Vec3 axis = (Double.isFinite(len) && len > 1e-6) ? travel.scale(-1.0 / len) : DOWN;
-        return VfxSpec.builder()
-                // Two short-lived flame jets from the feet, opposite the travel (re-sent every 2 ticks).
-                .mesh(jet(at.add(0.16, 0.25, 0), axis, 1.7f, 0.38f, 3, ramp))
-                .mesh(jet(at.add(-0.16, 0.25, 0), axis, 1.7f, 0.38f, 3, ramp))
-                .emitter(VfxSpec.Emitter.cone(at.add(0, 0.3, 0), axis, 18f)
-                        .count(4)
-                        .speed(0.2f)
-                        .scale(1.0f)
-                        .lifetime(10)
-                        .ramp(ramp))
-                .heat(at, 0.25f)
+        Vec3 fwd = axis.scale(-1);
+        Vec3 side = new Vec3(-axis.z, 0, axis.x);
+        side = side.lengthSqr() > 1e-6 ? side.normalize().scale(0.16) : new Vec3(0.16, 0, 0);
+        Vec3 sole = at.add(0, 0.3, 0);
+        VfxSpec.Builder b = VfxSpec.builder();
+        // The emitter comes first: it carries the exhaust direction.
+        b.emitter(VfxSpec.Emitter.cone(sole, axis, 18f).count(6).speed(0.22f).scale(1.1f).lifetime(12).ramp(ramp));
+        for (int sign = -1; sign <= 1; sign += 2) {
+            addJet(b, sole.add(side.scale(sign)), axis, FLIGHT_JET_LENGTH * scale, 0.4f * scale, ramp);
+        }
+        if (fists) {
+            Vec3 hands = at.add(0, 0.5, 0).add(fwd.scale(1.1));
+            for (int sign = -1; sign <= 1; sign += 2) {
+                addJet(b, hands.add(side.scale(2.6 * sign)), axis, FLIGHT_FIST_JET_LENGTH * scale, 0.32f * scale, ramp);
+            }
+        }
+        return b.emitter(VfxSpec.Emitter.line(sole, sole.add(axis.scale(3.2))).count(6).speed(0.03f).scale(0.8f)
+                        .lifetime(16).ramp(ramp)) // the ember trail
+                .heat(sole.add(axis.scale(0.8)), 0.4f)
                 .build();
     }
 
-    /** A jet step under the foot at {@code feet}. */
+    /** One flame jet: an orange shell cone with a pale, hot core cone inside it. */
+    private static void addJet(VfxSpec.Builder b, Vec3 from, Vec3 axis, float length, float radius, VfxRamp ramp) {
+        b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, from).axis(axis).length(length).radius(radius)
+                .lifetime(3).ramp(ramp).intensity(1.3f));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, from).axis(axis).length(length * 0.7f).radius(radius * 0.42f)
+                .lifetime(3).ramp(ramp).intensity(2.4f));
+    }
+
+    /** Length of each flight foot jet, in blocks. */
+    public static final float FLIGHT_JET_LENGTH = 1.9f;
+    /** Length of each fist jet on a full-hold flight. */
+    public static final float FLIGHT_FIST_JET_LENGTH = 1.5f;
+    /** Length of the downward flame cone of an Air Walk step. */
+    public static final float STEP_JET_LENGTH = 1.3f;
+
+    /** A jet step under the foot at {@code feet}: a cone of flame 1.3 blocks long straight down, a flash and a ring. */
     public static VfxSpec step(Vec3 feet, VfxRamp ramp) {
-        return VfxSpec.builder()
-                // A burst under the foot to stand on: a jet, a flash and a puff ring.
-                .mesh(jet(feet.add(0, 0.1, 0), DOWN, 1.2f, 0.4f, 4, ramp))
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet).axis(UP).radius(1.2f).length(0.4f).lifetime(6)
+        VfxSpec.Builder b = VfxSpec.builder();
+        Vec3 sole = feet.add(0, 0.15, 0);
+        // The emitter comes first: it carries the burst direction.
+        b.emitter(VfxSpec.Emitter.cone(sole, DOWN, 30f).radius(0.15f).count(18).speed(0.22f).scale(1.2f)
+                .lifetime(12).ramp(ramp));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, sole).axis(DOWN).length(STEP_JET_LENGTH).radius(0.75f)
+                .lifetime(5).ramp(ramp).intensity(1.3f)); // the orange cone
+        b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, sole).axis(DOWN).length(STEP_JET_LENGTH * 0.75f).radius(0.3f)
+                .lifetime(5).ramp(ramp).intensity(2.4f)); // the pale core
+        return b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet).axis(UP).radius(1.6f).length(0.5f).lifetime(7)
                         .ramp(ramp))
-                .emitter(VfxSpec.Emitter.cone(feet.add(0, 0.1, 0), DOWN, 32f)
-                        .radius(0.15f)
-                        .count(12)
-                        .speed(0.18f)
-                        .scale(0.9f)
-                        .lifetime(10)
-                        .ramp(ramp))
-                .heat(feet, 0.3f)
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, sole).radius(0.7f).lifetime(3).ramp(ramp))
+                .heat(feet, 0.4f)
                 .build();
     }
 
@@ -121,6 +160,59 @@ public final class JetPropulsionVfx {
                 .emitter(VfxSpec.Emitter.line(sole, sole.add(0, 1.8, 0)).count(5).speed(0.02f).scale(0.8f)
                         .lifetime(14).ramp(ramp)) // the heat trail along the wall below the runner
                 .heat(sole.add(0, 0.1, 0), 0.5f)
+                .build();
+    }
+
+    /**
+     * The jet burst from the feet as the runner vaults off the top of the wall: both feet fire a long, fat
+     * jet down and back off the wall, with a flash and a heavy flame cone.
+     */
+    public static VfxSpec vaultBurst(Vec3 feet, double wallDx, double wallDz, VfxRamp ramp) {
+        Vec3 axis = new Vec3(-0.5 * wallDx, -1.0, -0.5 * wallDz);
+        Vec3 side = new Vec3(-wallDz, 0, wallDx).scale(0.16);
+        Vec3 sole = feet.add(0, 0.2, 0);
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int sign = -1; sign <= 1; sign += 2) {
+            Vec3 foot = sole.add(side.scale(sign));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(axis).length(2.6f).radius(0.6f)
+                    .lifetime(7).ramp(ramp).intensity(1.5f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(axis).length(1.9f).radius(0.24f)
+                    .lifetime(7).ramp(ramp).intensity(2.6f));
+        }
+        return b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, sole).radius(1.1f).lifetime(4).ramp(ramp))
+                .emitter(VfxSpec.Emitter.cone(sole, axis, 28f).count(22).speed(0.3f).scale(1.3f)
+                        .lifetime(16).ramp(ramp))
+                .heat(sole, 0.7f)
+                .build();
+    }
+
+    /** One braking pulse of the descent: both feet fire a short jet straight down. */
+    public static VfxSpec brakePulse(Vec3 feet, VfxRamp ramp) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int sign = -1; sign <= 1; sign += 2) {
+            Vec3 foot = feet.add(0.16 * sign, 0.2, 0);
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(DOWN).length(1.4f).radius(0.34f)
+                    .lifetime(4).ramp(ramp).intensity(1.4f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(DOWN).length(1.0f).radius(0.14f)
+                    .lifetime(4).ramp(ramp).intensity(2.4f));
+        }
+        return b.emitter(VfxSpec.Emitter.cone(feet.add(0, 0.2, 0), DOWN, 24f).count(7).speed(0.2f).scale(1.0f)
+                        .lifetime(10).ramp(ramp))
+                .heat(feet, 0.3f)
+                .build();
+    }
+
+    /** The landing burst at the feet at {@code feet}: a flare ring along the ground and flame thrown up and out. */
+    public static VfxSpec landingBurst(Vec3 feet, VfxRamp ramp) {
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet.add(0, 0.05, 0)).axis(UP).radius(2.2f).length(0.6f)
+                        .lifetime(8).ramp(ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, feet.add(0, 0.2, 0)).radius(1.2f).lifetime(4).ramp(ramp))
+                .emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), UP, 1.0f).count(18).speed(0.2f).scale(1.2f)
+                        .lifetime(14).ramp(ramp))
+                .emitter(VfxSpec.Emitter.cone(feet.add(0, 0.1, 0), UP, 55f).count(16).speed(0.22f).scale(1.2f)
+                        .lifetime(14).ramp(ramp))
+                .heat(feet.add(0, 0.2, 0), 0.6f)
                 .build();
     }
 

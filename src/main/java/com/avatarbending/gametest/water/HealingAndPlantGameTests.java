@@ -249,7 +249,7 @@ public class HealingAndPlantGameTests {
         h.assertTrue(cast(caster, state, "plantbending", 0f), "L must be accepted");
         h.assertTrue(zombie.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && ArmBinding.isBound(zombie),
                 "the vines and leaves around the target must bind it");
-        h.assertTrue(zombie.getHealth() < before, "the seize squeezes");
+        h.assertTrue(zombie.getHealth() == before, "the squeeze waits for the vines to arrive (the strike beat)");
         List<VineBindConstruct> binds = inTest(h, VineBindConstruct.class);
         h.assertTrue(binds.size() == 1 && binds.get(0).plants().size() == 3,
                 "one vine from each of the three plants (" + (binds.isEmpty() ? 0 : binds.get(0).plants().size()) + ")");
@@ -262,6 +262,9 @@ public class HealingAndPlantGameTests {
             double free = Math.abs(control.getDeltaMovement().z);
             h.assertTrue(bound < 0.05 && bound < free * 0.25,
                     "a bound target is rooted in place (" + bound + " vs unbound " + free + ")");
+        });
+        h.runAfterDelay(WhipAndShieldGameTests.strike("plantbending") + 2, () -> {
+            h.assertTrue(zombie.getHealth() < before, "the seize squeezes once the vines have arrived");
             inTest(h, VineBindConstruct.class).forEach(c -> c.discard());
             h.succeed();
         });

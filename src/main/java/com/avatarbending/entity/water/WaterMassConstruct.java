@@ -35,6 +35,9 @@ public class WaterMassConstruct extends WaterConstruct {
     /** The holder's entity id, synced so the client can hang the body on the holder's interpolated hand. */
     private static final EntityDataAccessor<Integer> DATA_HOLDER =
             SynchedEntityData.defineId(WaterMassConstruct.class, EntityDataSerializers.INT);
+    /** The colour (0xRRGGBB) of the bent liquid this mass is still tinted with, or -1 for plain water. */
+    private static final EntityDataAccessor<Integer> DATA_TINT =
+            SynchedEntityData.defineId(WaterMassConstruct.class, EntityDataSerializers.INT);
     public static final int LIFE_TICKS = 1200;
     public static final int MAX_VOLUME = 8;
     /** The held mass's sloshing loop is re-played this often (spec 7: "the heavy sloshing weight of a held mass"). */
@@ -54,7 +57,13 @@ public class WaterMassConstruct extends WaterConstruct {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_HOLDER, -1);
+        this.entityData.define(DATA_TINT, -1);
     }
+
+    /** The liquid's colour (0xRRGGBB) a potion or stew gave this mass, or -1 when it is plain water. */
+    public int tint() { return this.entityData.get(DATA_TINT); }
+
+    public void setTint(int rgb) { this.entityData.set(DATA_TINT, rgb < 0 ? -1 : rgb & 0xFFFFFF); }
 
     /** The holder's entity id as the client knows it, or -1. */
     public int holderId() { return this.entityData.get(DATA_HOLDER); }
@@ -141,6 +150,7 @@ public class WaterMassConstruct extends WaterConstruct {
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         volume = Math.max(1, Math.min(MAX_VOLUME, tag.getInt("Volume")));
+        setTint(tag.contains("Tint") ? tag.getInt("Tint") : -1);
         origins.clear();
         for (long l : tag.getLongArray("Origins")) {
             if (origins.size() >= MAX_ORIGINS) break;
@@ -152,6 +162,7 @@ public class WaterMassConstruct extends WaterConstruct {
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Volume", volume);
+        tag.putInt("Tint", tint());
         tag.putLongArray("Origins", origins);
     }
 }

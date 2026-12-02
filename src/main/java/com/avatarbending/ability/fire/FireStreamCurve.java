@@ -38,6 +38,11 @@ public final class FireStreamCurve {
     public static final int CHARGED_BLOCK_CAP = 6;
     /** Distance between the points along the jet where it tries to light a block. */
     public static final double IGNITE_SPACING = 1.0;
+
+    /** Extra ticks the jet keeps flowing after the strike at full charge (a tap has none): about 1.3 s on screen with the last pulse's life. */
+    public static final int FULL_FLOW_TICKS = 20;
+    /** Gap between the flame pulses that keep the jet visible while it flows. */
+    public static final int FLOW_PULSE_TICKS = 4;
     /**
      * How far ahead of the eye (along the look vector) the creature sweep starts: a creature at or
      * behind the caster is never struck. Without it a torrent's wide box (0.8 on every side) reached
@@ -146,6 +151,21 @@ public final class FireStreamCurve {
     /** Ticks the missile may live: its flight time at {@link #TRACK_SPEED} plus a margin. */
     public static int trackLifeTicks() {
         return (int) Math.ceil(TRACK_RANGE / TRACK_SPEED) + 2;
+    }
+
+    /** Ticks after the strike the jet keeps flowing: 0 for a tap, {@link #FULL_FLOW_TICKS} at full charge. */
+    public static int flowTicks(float charge) {
+        return Math.round(FULL_FLOW_TICKS * clamp(charge));
+    }
+
+    /** Tick offsets after the strike at which the flowing jet is drawn again (empty for a tap). */
+    public static int[] flowPulses(float charge) {
+        int flow = flowTicks(charge);
+        int n = 0;
+        while ((n + 1) * FLOW_PULSE_TICKS < flow) n++;
+        int[] out = new int[n];
+        for (int i = 0; i < n; i++) out[i] = (i + 1) * FLOW_PULSE_TICKS;
+        return out;
     }
 
     static float clamp(float charge) {
