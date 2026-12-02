@@ -552,10 +552,10 @@ def omashu_sash(img, faces, p):
         if name in ('front', 'back'):
             for yy in range(h):
                 # front: from the wearer's right shoulder (screen left) down to the left hip
-                c0 = (yy * (w - 4)) // max(1, h - 1) if name == 'front' else (w - 4) - (yy * (w - 4)) // max(1, h - 1)
-                for k in range(4):
+                c0 = (yy * (w - 5)) // max(1, h - 1) if name == 'front' else (w - 5) - (yy * (w - 5)) // max(1, h - 1)
+                for k in range(5):
                     xx = c0 + k
-                    t = (-10 if k == 3 else (14 if k == 0 else 0)) + lit(name)
+                    t = (-10 if k == 4 else (14 if k == 0 else 0)) + lit(name)
                     put(img, x + xx, y + yy, shade(brown, t + (hash01(xx, yy, 33) - 0.5) * 4))
                 put(img, x + c0 + 1, y + yy, shade(brown, -22 + lit(name)) if yy % 2 else shade(brown, 8 + lit(name)))
             continue
@@ -568,7 +568,7 @@ def omashu_cuirass_style():
     """The light army cuirass plus the Omashu brown sash."""
     g = army_cuirass_style(heavy=False)
     boxes = list(g['boxes'])
-    boxes.insert(3, ('sash', 'body', (-4.5, -0.2, -3), (9, 10, 6), 0.3, False, omashu_sash))
+    boxes.insert(3, ('sash', 'body', (-5, -0.2, -3.5), (10, 10, 7), 0.3, False, omashu_sash))
     g['boxes'] = boxes
     return g
 
@@ -1372,7 +1372,7 @@ METAL_CLAN_CAP = {
     'slot': 'helmet', 'texture': (64, 32),
     'boxes': [
         ('cap', 'head', (-4, -8, -4), (8, 8, 8), 0.4, False, mc_cap),
-        ('crest', 'head', (-1, -9.8, -4.2), (2, 1, 9), 0.0, False, mc_crest),
+        ('crest', 'head', (-1, -10.4, -4.6), (2, 2, 10), 0.0, False, mc_crest),
         ('ear_r', 'head', (-5.3, -5, -1.5), (1, 3, 3), 0.0, False, mc_ear),
         ('ear_l', 'head', (4.3, -5, -1.5), (1, 3, 3), 0.0, True, mc_ear),
     ],
@@ -1428,9 +1428,9 @@ METAL_CLAN_GREAVES = {
         ('trousers_r', 'right_leg', (-2, 0, -2), (4, 12, 4), 0.3, False, mc_trousers),
     ) + [
         # the cable spool on the outside of the right thigh: two grey flanges, dark wound cable between
-        ('spool_in', 'right_leg', (-3.5, 0.8, -2.5), (1, 5, 5), 0.0, False, mc_flange),
-        ('spool_core', 'right_leg', (-5.5, 1.3, -2), (2, 4, 4), 0.0, False, mc_cable),
-        ('spool_out', 'right_leg', (-6.5, 0.8, -2.5), (1, 5, 5), 0.0, False, mc_flange),
+        ('spool_in', 'right_leg', (-3.5, 0, -3.5), (1, 7, 7), 0.0, False, mc_flange),
+        ('spool_core', 'right_leg', (-5.5, 1, -2.5), (2, 5, 5), 0.0, False, mc_cable),
+        ('spool_out', 'right_leg', (-6.5, 0, -3.5), (1, 7, 7), 0.0, False, mc_flange),
     ],
 }
 

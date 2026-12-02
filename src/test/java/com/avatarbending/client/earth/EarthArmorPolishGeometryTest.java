@@ -18,12 +18,22 @@ import static org.junit.jupiter.api.Assertions.*;
 class EarthArmorPolishGeometryTest {
     private static final String ASSETS = "/assets/avatarbending/";
 
-    private static JsonObject styles() throws Exception {
+    private static JsonObject root() throws Exception {
         try (InputStream in = EarthArmorPolishGeometryTest.class.getResourceAsStream(ASSETS + "headgear/earth_headgear.json")) {
             assertNotNull(in, "missing earth_headgear.json");
-            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject()
-                    .getAsJsonObject("styles");
+            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
         }
+    }
+
+    private static JsonObject styles() throws Exception {
+        return root().getAsJsonObject("styles");
+    }
+
+    /** The boxes of a style: the old headgear styles are a plain array, the garments an object. */
+    private static JsonArray boxesOf(JsonObject styles, String style) {
+        var e = styles.get(style);
+        assertNotNull(e, "no geometry for " + style);
+        return e.isJsonArray() ? e.getAsJsonArray() : e.getAsJsonObject().getAsJsonArray("boxes");
     }
 
     private static BufferedImage texture(String dir, String style, String material) throws Exception {
@@ -42,14 +52,16 @@ class EarthArmorPolishGeometryTest {
     }
 
     private static void checkStyle(String style, String dir, String material) throws Exception {
-        JsonObject s = styles().getAsJsonObject(style);
-        assertNotNull(s, "no geometry for " + style);
-        int tw = s.getAsJsonArray("texture_size").get(0).getAsInt();
-        int th = s.getAsJsonArray("texture_size").get(1).getAsInt();
+        JsonObject all = styles();
+        var def = all.get(style);
+        assertNotNull(def, "no geometry for " + style);
+        JsonArray size = def.isJsonArray() ? root().getAsJsonArray("texture_size") : def.getAsJsonObject().getAsJsonArray("texture_size");
+        int tw = size.get(0).getAsInt();
+        int th = size.get(1).getAsInt();
         BufferedImage img = texture(dir, style, material);
         assertEquals(tw, img.getWidth(), style + " width");
         assertEquals(th, img.getHeight(), style + " height");
-        for (var e : s.getAsJsonArray("boxes")) {
+        for (var e : boxesOf(all, style)) {
             JsonObject b = e.getAsJsonObject();
             JsonArray uv = b.getAsJsonArray("uv");
             JsonArray sz = b.getAsJsonArray("size");

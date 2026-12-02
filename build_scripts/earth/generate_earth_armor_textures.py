@@ -74,7 +74,7 @@ PALETTES = {
                              R=(116, 78, 46), SA=(112, 74, 42)),
     # Ba Sing Se mixed: dark green tunic, light green plates, brown sleeves and tassets, yellow trim
     'ba_sing_se_mixed': pal(B=(46, 80, 48), P=(144, 180, 106), T=(222, 186, 72), K=(118, 82, 48),
-                            H=(132, 168, 98), SL=(120, 82, 48), TP=(124, 86, 50), TB=(104, 72, 42)),
+                            H=(54, 92, 58), SL=(120, 82, 48), TP=(124, 86, 50), TB=(104, 72, 42)),
     # elite palace guard: deep green plate, heavy gold
     'royal_earthbender_guard': pal(B=(36, 64, 44), P=(64, 104, 68), T=(236, 198, 84), H=(60, 98, 64),
                                    royal=True),
