@@ -138,8 +138,14 @@ public final class EarthTestSupport {
         return new AABB(a, b).inflate(1.0);
     }
 
+    /**
+     * Item entities inside this test's own plot volume. Never the 1-block margin of {@link #arena}: that
+     * reaches into the neighbouring plot, whose own drops (seen: a stray rail 0.125 blocks past the plot
+     * edge, spawned at the start of the test) fail a "nothing dropped" assertion depending on where the
+     * plot lands.
+     */
     public static int itemEntities(GameTestHelper h) {
-        return h.getLevel().getEntitiesOfClass(ItemEntity.class, arena(h)).size();
+        return itemsInsidePlot(h);
     }
 
     /** Ids of every item entity in the arena now; pass to {@link #newItemsNear} to ignore them. */
