@@ -1,17 +1,21 @@
 package com.avatarbending.world.earth;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.earth.LavabendingRules;
 import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import javax.annotation.Nullable;
 
 /**
  * Every visual of Lavabending in ONE place (disc, column, moat, cool to stone), built on the VFX toolkit
@@ -29,12 +33,18 @@ import java.util.List;
 public final class LavabendingVfx {
     /** How far the flying disc's spin axis leans from vertical, so it reads as a whirling blade from behind. */
     public static final double DISC_TILT_DEGREES = 50.0;
+    /** How bright a molten moat cell is drawn (the pre-staged bright squares were the target). */
+    public static final float MOAT_POOL_INTENSITY = 1.6f;
     /** Moat cells drawn per held pool effect (the mesh cap per spec is 16). */
     public static final int POOL_CHUNK = 12;
     /** Ticks before a moat ends in which its crust spreads. */
     public static final int MOAT_COOLING_TICKS = 60;
-    /** Height of a molten cell's surface above the bottom of its hole. */
-    private static final double POOL_SURFACE = 0.86;
+    /**
+     * Height of a molten cell's surface above the bottom of its hole (the hole is one block deep): just
+     * under the surrounding blocks' tops. Lower than this the neighbours hide most of it from a low camera
+     * and the ring shows as thin slits.
+     */
+    static final double POOL_SURFACE = 0.98;
 
     private static final Vec3 UP = LavaLook.UP;
 
@@ -108,8 +118,17 @@ public final class LavabendingVfx {
 
     /** A block melts away under the disc: a glowing hole, embers and sizzling smoke. */
     public static void burn(ServerLevel level, BlockPos pos) {
+        burn(level, pos, new Vec3(0, 0, 1), List.of());
+    }
+
+    /**
+     * A block melted away under the disc flying along {@code travel}: a hole whose solid faces
+     * ({@code solidFaces}: the directions from the hole into a block that is still there) glow, with
+     * embers and smoke.
+     */
+    public static void burn(ServerLevel level, BlockPos pos, Vec3 travel, List<Direction> solidFaces) {
         Vec3 c = Vec3.atCenterOf(pos);
-        play(level, c, LavaLook.burnHole(VfxSpec.builder(), c).build());
+        play(level, c, LavaLook.burnHole(VfxSpec.builder(), c, travel, solidFaces).build());
     }
 
     /** Where a ray {@code from} along {@code dir} first meets the block at {@code cell}, and the face's normal. */
@@ -188,11 +207,14 @@ public final class LavabendingVfx {
     }
 
     /**
-     * The standing column as an ANCHORED effect (offsets from its foot): a thick molten body of radius
-     * ~0.9 over the full {@code height}, a glowing blob at the top throwing spatter, 2-3 LAVA ribbons
-     * spiralling up it, a pool at its foot and heat. {@code grow} (0..1) is how much of the height has
-     * erupted so far; {@code crust} (0..1) is how much of it has cooled from the bottom up: that part is
-     * a LAVA_CRUST body and the ribbons shorten to the molten part above it.
+     * The standing column as an ANCHORED effect (offsets from its foot): viscous molten rock, not a fire
+     * pillar. A thick body of radius ~0.9 over the full {@code height} (drawn deep orange-red with a thin
+     * hot core and dark crust blotches creeping up it, see the painter), a small dim lump at the top
+     * throwing spatter, two thin LAVA ribbons spiralling up it, SPARKs and EMBERs dripping off its sides,
+     * a pool at its foot and a little heat. {@code grow} (0..1) is how much of the height has erupted so
+     * far; {@code crust} (0..1) is how much of it has cooled from the bottom up: that part is a LAVA_CRUST
+     * body and the ribbons shorten to the molten part above it. The drawn height is exactly
+     * {@code height * grow}: the construct's own height.
      */
     public static VfxSpec column(double height, float grow, float crust) {
         float g = Math.max(0.05f, Math.min(1f, grow));
@@ -201,25 +223,35 @@ public final class LavabendingVfx {
         double cut = h * c;
         VfxSpec.Builder b = VfxSpec.builder();
         if (c < 0.999f) {
-            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, cut, 0)).axis(UP).radius(0.88f).length((float) (h - cut))
-                    .lifetime(4).ramp(VfxRamp.LAVA).intensity(1.1f));
-            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, new Vec3(0, h, 0)).radius(0.62f).lifetime(4).ramp(VfxRamp.LAVA));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, cut, 0)).axis(UP).radius(COLUMN_BODY_RADIUS)
+                    .length((float) (h - cut)).lifetime(4).ramp(VfxRamp.LAVA).intensity(COLUMN_INTENSITY));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, new Vec3(0, h, 0)).radius(0.5f).lifetime(4).ramp(VfxRamp.LAVA)
+                    .intensity(COLUMN_TOP_INTENSITY));
         }
         if (c > 0.001f) {
             b.mesh(VfxSpec.Mesh.of(MeshKind.RING, Vec3.ZERO).axis(UP).radius(0.92f).length((float) Math.max(0.1, cut))
                     .lifetime(4).ramp(VfxRamp.LAVA_CRUST));
         }
         b.mesh(VfxSpec.Mesh.of(MeshKind.POOL, new Vec3(0, 0.03, 0)).radius(1.4f).lifetime(4)
-                .ramp(c > 0.6f ? VfxRamp.LAVA_CRUST : VfxRamp.LAVA).intensity(1.1f));
+                .ramp(c > 0.6f ? VfxRamp.LAVA_CRUST : VfxRamp.LAVA).intensity(0.9f));
         if (h - cut > 0.6) {
-            for (int k = 0; k < 3; k++) {
-                b.ribbon(new VfxSpec.Ribbon(spiral(cut + 0.1, h, 0.95, k * 2.0 * Math.PI / 3.0, 1.6, 12), 0.4f, 6,
-                        VfxRamp.LAVA, 1.3f));
+            for (int k = 0; k < COLUMN_RIBBONS; k++) {
+                b.ribbon(new VfxSpec.Ribbon(spiral(cut + 0.1, h, 0.95, k * Math.PI, 1.4, 12), 0.2f, 6,
+                        VfxRamp.LAVA, 0.75f));
             }
-            b.emitter(VfxSpec.Emitter.cone(new Vec3(0, h + 0.2, 0), UP, 35f).sprite(VfxSprite.EMBER.id()).count(4)
-                    .speed(0.07f).scale(1f).lifetime(22).ramp(VfxRamp.LAVA));
-            b.emitter(VfxSpec.Emitter.cone(new Vec3(0, h + 0.2, 0), UP, 50f).sprite(VfxSprite.SPARK.id()).count(2)
-                    .speed(0.25f).scale(1f).lifetime(14).ramp(VfxRamp.LAVA));
+            Vec3 top = new Vec3(0, h + 0.15, 0);
+            // Spatter at the top.
+            b.emitter(VfxSpec.Emitter.cone(top, UP, 40f).sprite(VfxSprite.EMBER.id()).count(3)
+                    .speed(0.06f).scale(1f).lifetime(22).ramp(VfxRamp.LAVA));
+            b.emitter(VfxSpec.Emitter.cone(top, UP, 55f).sprite(VfxSprite.SPARK.id()).count(2)
+                    .speed(0.22f).scale(1f).lifetime(14).ramp(VfxRamp.LAVA));
+            // Drips running off its sides: sparks and embers leave the skin and fall.
+            b.emitter(VfxSpec.Emitter.ring(new Vec3(0, cut + (h - cut) * 0.8, 0), UP, 0.95f).sprite(VfxSprite.SPARK.id())
+                    .count(1).speed(0.012f).scale(1f).lifetime(20).ramp(VfxRamp.LAVA));
+            b.emitter(VfxSpec.Emitter.ring(new Vec3(0, cut + (h - cut) * 0.5, 0), UP, 0.95f).sprite(VfxSprite.EMBER.id())
+                    .count(1).speed(0.01f).scale(1.1f).lifetime(24).ramp(VfxRamp.LAVA));
+            b.emitter(VfxSpec.Emitter.ring(new Vec3(0, cut + (h - cut) * 0.3, 0), UP, 0.95f).sprite(VfxSprite.SPARK.id())
+                    .count(1).speed(0.01f).scale(0.9f).lifetime(18).ramp(VfxRamp.LAVA));
         }
         if (c < 0.6f) {
             b.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.1, 0), UP, 1.1f).sprite(VfxSprite.EMBER.id()).count(2).speed(0.02f)
@@ -229,9 +261,15 @@ public final class LavabendingVfx {
             b.emitter(VfxSpec.Emitter.sphere(new Vec3(0, Math.max(0.3, cut), 0), 0.6f).sprite(VfxSprite.MIST.id()).count(3)
                     .speed(0.04f).scale(1.3f).lifetime(30).ramp(VfxRamp.VAPOR).emissive(0f));
         }
-        b.heat(new Vec3(0, h * 0.6, 0), c < 0.999f ? 0.7f - 0.5f * c : 0.2f);
+        b.heat(new Vec3(0, h * 0.6, 0), c < 0.999f ? 0.45f - 0.3f * c : 0.15f);
         return b.build();
     }
+
+    /** The molten body's radius, brightness (low: viscous rock, not a fire pillar), top lump brightness and ribbon count. */
+    public static final float COLUMN_BODY_RADIUS = 0.88f;
+    public static final float COLUMN_INTENSITY = 0.9f;
+    public static final float COLUMN_TOP_INTENSITY = 0.6f;
+    public static final int COLUMN_RIBBONS = 2;
 
     /** {@code points} points on a helix round the Y axis from {@code fromY} to {@code toY}, {@code turns} turns. */
     public static List<Vec3> spiral(double fromY, double toY, double radius, double phase, double turns, int points) {
@@ -272,18 +310,24 @@ public final class LavabendingVfx {
         play(level, centre, moatStrikeSpec(centre));
     }
 
+    /** Radius the release shockwave races out to: past the ring's outer edge. */
+    public static final float STRIKE_RADIUS = 4.6f;
+
     public static VfxSpec moatStrikeSpec(Vec3 centre) {
         return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, centre.add(0, 0.1, 0)).axis(UP).radius(4.3f).length(1.0f)
-                        .lifetime(10).ramp(VfxRamp.LAVA).intensity(1.3f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, centre.add(0, 0.4, 0)).radius(1.5f).lifetime(5).ramp(VfxRamp.LAVA))
-                .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.1, 0), UP, 1.4f).sprite(VfxSprite.DUST.id()).count(10)
-                        .speed(0.2f).scale(1.1f).lifetime(18).ramp(VfxRamp.EARTH_STONE).emissive(0f))
-                .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.1, 0), UP, 3.0f).sprite(VfxSprite.EMBER.id()).count(16)
-                        .speed(0.05f).scale(1f).lifetime(20).ramp(VfxRamp.LAVA))
-                .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.1, 0), UP, 2.0f).sprite(VfxSprite.SPARK.id()).count(10)
-                        .speed(0.3f).scale(1f).lifetime(12).ramp(VfxRamp.LAVA))
-                .heat(centre.add(0, 0.3, 0), 0.7f)
+                // A low molten wall racing out across the ground (seen edge-on from a low camera, a flat ring is not).
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre.add(0, 0.02, 0)).axis(UP).radius(STRIKE_RADIUS).length(0.6f)
+                        .lifetime(12).ramp(VfxRamp.LAVA).intensity(1.4f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, centre.add(0, 0.06, 0)).axis(UP).radius(STRIKE_RADIUS + 0.2f)
+                        .length(1.4f).lifetime(12).ramp(VfxRamp.LAVA).intensity(1.6f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, centre.add(0, 0.4, 0)).radius(1.8f).lifetime(5).ramp(VfxRamp.LAVA))
+                .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.1, 0), UP, 1.4f).sprite(VfxSprite.DUST.id()).count(14)
+                        .speed(0.26f).scale(1.2f).lifetime(20).ramp(VfxRamp.EARTH_STONE).emissive(0f))
+                .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.1, 0), UP, 3.0f).sprite(VfxSprite.EMBER.id()).count(20)
+                        .speed(0.05f).scale(1.1f).lifetime(24).ramp(VfxRamp.LAVA))
+                .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.1, 0), UP, 2.0f).sprite(VfxSprite.SPARK.id()).count(16)
+                        .speed(0.34f).scale(1f).lifetime(14).ramp(VfxRamp.LAVA))
+                .heat(centre.add(0, 0.3, 0), 0.8f)
                 .shake(centre, 0.15f, 16f)
                 .build();
     }
@@ -321,7 +365,7 @@ public final class LavabendingVfx {
         for (int i = first; i < end; i++) {
             boolean crust = i < crustFront;
             b.mesh(VfxSpec.Mesh.of(MeshKind.POOL, poolCentre(cells.get(i)).subtract(centre)).radius(0.52f).lifetime(4)
-                    .ramp(crust ? VfxRamp.LAVA_CRUST : VfxRamp.LAVA).intensity(1.1f));
+                    .ramp(crust ? VfxRamp.LAVA_CRUST : VfxRamp.LAVA).intensity(crust ? 1.1f : MOAT_POOL_INTENSITY));
         }
         return b.build();
     }
@@ -336,35 +380,73 @@ public final class LavabendingVfx {
         VfxSpec.Builder b = VfxSpec.builder();
         if (k < 0.85f) {
             b.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.2, 0), UP, 3.0f).sprite(VfxSprite.EMBER.id())
-                    .count(k < 0.4f ? 3 : 1).speed(0.012f).scale(0.9f).lifetime(24).ramp(VfxRamp.LAVA));
+                    .count(k < 0.4f ? 6 : 2).speed(0.012f).scale(1.0f).lifetime(26).ramp(VfxRamp.LAVA));
+            if (k < 0.4f) {
+                b.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.25, 0), UP, 3.0f).sprite(VfxSprite.SPARK.id())
+                        .count(1).speed(0.04f).scale(0.9f).lifetime(10).ramp(VfxRamp.LAVA));
+            }
         }
         if (k > 0f) {
             b.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.3, 0), UP, 3.0f).sprite(VfxSprite.MIST.id()).count(1 + Math.round(2 * k))
                     .speed(0.035f).scale(1.4f).lifetime(34).ramp(VfxRamp.VAPOR).emissive(0f));
         }
-        float heat = 0.45f * (1f - 0.8f * k);
-        for (int i = 0; i < 4; i++) {
-            double ang = i * Math.PI / 2 + 0.4;
-            b.heat(new Vec3(Math.cos(ang) * 3.0, 0.4, Math.sin(ang) * 3.0), heat);
+        // A heat haze band over the whole ring: eight sources round it.
+        float heat = HAZE * (1f - 0.8f * k);
+        for (int i = 0; i < HAZE_POINTS; i++) {
+            double ang = i * 2 * Math.PI / HAZE_POINTS + 0.4;
+            b.heat(new Vec3(Math.cos(ang) * 3.0, 0.5, Math.sin(ang) * 3.0), heat);
         }
         return b.build();
     }
 
-    /** The moat sets: stone appears in every cell, with a crust flash and a steam burst on each. */
-    public static void moatSettled(ServerLevel level, List<BlockPos> cells) {
-        for (int i = 0; i < cells.size(); i += 6) {
-            List<BlockPos> group = cells.subList(i, Math.min(cells.size(), i + 6));
-            VfxSpec.Builder b = VfxSpec.builder();
-            for (BlockPos cell : group) {
-                Vec3 c = Vec3.atCenterOf(cell).add(0, 0.5, 0);
-                b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, c).radius(0.8f).lifetime(5).ramp(VfxRamp.LAVA_CRUST))
-                        .emitter(VfxSpec.Emitter.sphere(c, 0.4f).sprite(VfxSprite.MIST.id()).count(6).speed(0.05f)
-                                .scale(1.3f).lifetime(34).ramp(VfxRamp.VAPOR).emissive(0f))
-                        .emitter(VfxSpec.Emitter.sphere(c, 0.3f).sprite(VfxSprite.DEBRIS.id()).count(2).speed(0.08f)
-                                .scale(0.8f).lifetime(12).ramp(VfxRamp.EARTH_STONE).emissive(0f));
+    /** Heat sources round the ring, and how strong each is. */
+    public static final int HAZE_POINTS = 8;
+    public static final float HAZE = 0.6f;
+
+    /**
+     * The moat sets: over {@link LavaLook#COOL_TOTAL_TICKS} ticks every cell goes bright orange, dark red,
+     * charcoal crust and grey, rippling from the caster outward, with a steam burst on each (the stone is
+     * already there, the crust is drawn just above it). {@code stoneTops} are the stone blocks' positions.
+     * Tick 0 plays now, the rest are scheduled (owned by {@code owner}, if any).
+     */
+    public static void moatCooling(ServerLevel level, Vec3 centre, List<BlockPos> stoneTops, @Nullable UUID owner) {
+        List<BlockPos> cells = List.copyOf(stoneTops);
+        for (int t = 0; t < LavaLook.COOL_TOTAL_TICKS; t++) {
+            final int tick = t;
+            if (t == 0) {
+                playCool(level, centre, cells, 0);
+            } else {
+                com.avatarbending.world.earth.EarthScheduler.schedule(level, t, owner,
+                        () -> playCool(level, centre, cells, tick));
             }
-            play(level, Vec3.atCenterOf(group.get(0)), b.build());
         }
+    }
+
+    private static void playCool(ServerLevel level, Vec3 centre, List<BlockPos> cells, int tick) {
+        for (VfxSpec spec : moatCoolStep(centre, cells, tick)) {
+            play(level, new Vec3(spec.meshes().get(0).origin().x, spec.meshes().get(0).origin().y,
+                    spec.meshes().get(0).origin().z), spec);
+        }
+    }
+
+    /** The specs (chunks under the mesh cap) of one tick of the setting: every cell that is mid change on {@code tick}. */
+    public static List<VfxSpec> moatCoolStep(Vec3 centre, List<BlockPos> cells, int tick) {
+        List<VfxSpec> out = new ArrayList<>();
+        VfxSpec.Builder b = VfxSpec.builder();
+        int in = 0;
+        for (BlockPos cell : cells) {
+            double dist = Math.hypot(cell.getX() + 0.5 - centre.x, cell.getZ() + 0.5 - centre.z);
+            int since = tick - LavaLook.coolStart(dist, LavabendingRules.RING_INNER, LavabendingRules.RING_OUTER);
+            if (since < 0 || since >= LavaLook.COOL_TICKS) continue;
+            LavaLook.coolCell(b, new Vec3(cell.getX() + 0.5, cell.getY() + 1.0, cell.getZ() + 0.5), since);
+            if (++in == 8) {
+                out.add(b.build());
+                b = VfxSpec.builder();
+                in = 0;
+            }
+        }
+        if (in > 0) out.add(b.build());
+        return out;
     }
 
     // ---------------------------------------------------------------- cool / fizzle

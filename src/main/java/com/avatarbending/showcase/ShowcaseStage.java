@@ -104,6 +104,7 @@ public final class ShowcaseStage {
         int y0 = floorY(level);
         ShowcaseMobilityStage.resetCaster(player); // air mobility: no ride or hover carried into the next take
         environment(level);
+        lavaWorldRules(level, take);
         if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
         clearEntities(level, y0);
         buildArena(level, y0);
@@ -165,6 +166,19 @@ public final class ShowcaseStage {
         WaterScenes.cleanup(level); // water lane: restores the footprint of the last template
         clearEntities(level, y0);
         buildArena(level, y0);
+        com.avatarbending.world.earth.EarthConfig.overrideWorldEdits(null); // the lava takes' staging override
+    }
+
+    /**
+     * Lavabending's disc burns planks away, which needs mobGriefing on and real world edits: the showcase
+     * world states both for the lava takes (and puts the edit mode back to the config's for every other take),
+     * never anywhere else.
+     */
+    private static void lavaWorldRules(ServerLevel level, ShowcaseRoster.Take take) {
+        boolean lava = take.profile().startsWith("lava_");
+        if (lava) level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING).set(true, level.getServer());
+        com.avatarbending.world.earth.EarthConfig.overrideWorldEdits(
+                lava ? com.avatarbending.world.earth.EarthConfig.WorldEditMode.PERMANENT : null);
     }
 
     private static void environment(ServerLevel level) {
