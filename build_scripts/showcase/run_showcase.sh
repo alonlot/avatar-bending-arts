@@ -94,6 +94,7 @@ GRADLE=(./gradlew runShowcase "-Pshowcase=$TARGET" "-PshowcaseWidth=$WIDTH" "-Ps
         "-PshowcaseLockstep=${SHOWCASE_LOCKSTEP:-true}" "-PshowcaseFpt=${SHOWCASE_FPT:-3}"
         --console=plain --max-workers=2)
 if [ -n "${SHOWCASE_CAMERA:-}" ]; then GRADLE+=("-PshowcaseCamera=$SHOWCASE_CAMERA"); fi
+if [ -n "${SHOWCASE_ONLY:-}" ]; then GRADLE+=("-PshowcaseOnly=$SHOWCASE_ONLY"); fi # e.g. air_blades/primary_tap,breath_of_wind/primary_full
 if [ -n "${SHOWCASE_GRADLE_LOCK:-}" ]; then GRADLE=(flock "$SHOWCASE_GRADLE_LOCK" "${GRADLE[@]}"); fi
 
 say "target=$TARGET display=$DISP window=${WIDTH}x$HEIGHT log=$LOG"

@@ -887,7 +887,7 @@ public final class AirVfx {
         Vec3 plane = d.cross(slash).lengthSqr() < 1e-6 ? UP : d.cross(slash).normalize();
         // The staff's reaping arc is banked toward the bender's right (60 degrees off flat) so a side view sees its face.
         AirLook.crescentBlade(b, centre.add(d.scale(0.2)), d, staff ? safe(UP.add(side.scale(1.2))) : plane,
-                (float) Math.max(0.5, slash.length() * 0.55), 0.08f + 0.05f * p, staff ? 150f : 120f, 7, p);
+                (float) Math.max(staff ? 1.4 : 0.9, slash.length() * 0.8), (staff ? 0.7f : 0.35f) + 0.1f * p, staff ? 160f : 140f, staff ? 6 : 5, p);
         b.emitter(VfxSpec.Emitter.line(from, to).sprite(CRIT).count(4 + Math.round(p * 3f)).speed(0.08f).lifetime(5))
                 .emitter(VfxSpec.Emitter.cone(centre, d, 3f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.04f)
                         .count(4 + Math.round(p * 3f)).speed(1.0f + 0.4f * p).scale(0.5f + 0.2f * p).lifetime(5));
@@ -909,12 +909,13 @@ public final class AirVfx {
         // A blade at 2.2 blocks a tick crosses the stage in a few ticks: its path stays drawn for 10 (a fast packet's pale trail lingers).
         VfxSpec.Builder b = (staff ? streakTrail(VfxSpec.builder(), 0.12f + 0.1f * w, 0f, 0f)
                 : streakTrail(VfxSpec.builder(), 1.2f, 0f, 0f, 10, 16, 1.2f))
-                .ribbon(new VfxSpec.Ribbon(edge, (staff ? 0.07f : 0.11f) + 0.04f * p, staff ? 4 : 10, VfxRamp.AIR, staff ? 1.5f : 3.4f));
+                .ribbon(new VfxSpec.Ribbon(edge, (staff ? 0.2f : 0.26f) + 0.06f * p, staff ? 6 : 10, VfxRamp.AIR, staff ? 2.6f : 3.9f));
         if (staff) {
-            b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 1.1f, 11), 0.38f, 8, VfxRamp.AIR, 2.0f));
+            b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 1.1f, 11), 0.6f, 10, VfxRamp.AIR, 2.6f))
+                    .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-1.1), d, w * 1.25f, 11), 0.5f, 10, VfxRamp.AIR, 1.8f));
         } else { // a bright edge with a soft wake behind it, and a banked crescent body that a side view sees
-            AirLook.crescentBlade(b, Vec3.ZERO, d, safe(UP.add(side(d).scale(1.2))), 1.1f, 0.5f, 140f, 6, 1f);
-            AirLook.crescentBlade(b, d.scale(-0.3), d, safe(UP.add(side(d).scale(1.2))), 1.2f, 0.35f, 140f, 6, 1f);
+            AirLook.crescentBlade(b, Vec3.ZERO, d, safe(UP.add(side(d).scale(1.2))), 1.5f, 0.8f, 150f, 6, 1f);
+            AirLook.crescentBlade(b, d.scale(-0.4), d, safe(UP.add(side(d).scale(1.2))), 1.7f, 0.6f, 150f, 6, 1f);
             b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.3), d, w * 1.1f, 9), 0.5f, 12, VfxRamp.AIR, 2.0f))
                     .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.7), d, w * 1.2f, 9), 0.35f, 12, VfxRamp.AIR, 1.4f));
         }
