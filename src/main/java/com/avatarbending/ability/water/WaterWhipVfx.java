@@ -4,6 +4,7 @@ import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.water.WaterWhipRules;
 import com.avatarbending.core.water.WaterPhase;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.primitive.MeshKind;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -71,12 +72,12 @@ public final class WaterWhipVfx {
         for (int i = 0; i < segments; i++) {
             double f = (i + 0.5) / segments;
             boolean ice = frozenTip && WaterWhipRules.frozenAt(f);
-            float taper = (float) (1.0 - 0.55 * f); // thick at the palm, thin at the tip
+            float taper = (float) (1.0 - 0.7 * f); // thick at the palm, thin at the tip
             if (ice) {
                 b.emitter(WaterLook.glints(VfxSpec.Emitter.line(path.get(i), path.get(i + 1)).radius(0.08f * h),
                         1.3f).count(n(2 + h)).speed(0.03f).lifetime(12));
             } else {
-                b.emitter(WaterLook.spray(VfxSpec.Emitter.line(path.get(i), path.get(i + 1)).radius(0.07f * h * taper),
+                b.emitter(WaterLook.spray(VfxSpec.Emitter.line(path.get(i), path.get(i + 1)).radius(0.04f * h * taper),
                         VfxRamp.WATER, WaterLook.SPRAY_SCALE * 0.7f * taper)
                         .count(n(2 + h)).speed(0.03f).lifetime(10));
             }
@@ -85,7 +86,7 @@ public final class WaterWhipVfx {
         int split = frozenTip ? firstFrozenPoint(path.size()) : path.size();
         int last = path.size() - 1;
         int third = Math.max(2, split / 3);
-        float w = 0.13f + 0.06f * h;
+        float w = 0.045f + 0.02f * h;
         b.ribbon(WaterLook.ribbon(path.subList(0, Math.min(split, third + 1)), w, 10, WaterPhase.LIQUID, 1.3f));
         if (split > third) {
             b.ribbon(WaterLook.ribbon(path.subList(third, Math.min(split, 2 * third + 1)), w * 0.72f, 10,
@@ -122,7 +123,7 @@ public final class WaterWhipVfx {
         Vec3 heading = unit(tip.subtract(path.get(path.size() - 2)), new Vec3(0, 0, 1));
         WaterPhase tipPhase = frozenTip ? WaterPhase.ICE : WaterPhase.LIQUID;
         // The crack at the end of the rope: a ring thrown across the line, spray and a burst forward.
-        if (!frozenTip) WaterLook.crack(b, tip, heading, tipPhase, (h - 0.5f) / 2f);
+        if (!frozenTip) snap(b, path, heading, (h - 0.5f) / 2f);
         if (h > 1.35f) {
             // The water gathered in the hold lets go at the palm.
             Vec3 palm = path.get(0);
@@ -146,6 +147,36 @@ public final class WaterWhipVfx {
                     .count(n(8)).speed(0.18f).lifetime(14));
         }
         return b.build();
+    }
+
+    /**
+     * The crack of a lashed whip: the rope's last stretch snaps back on itself in a small tight
+     * curl past the tip, a bright flash and a thin shock ring open at the very end, and a fine
+     * spray flicks forward. Small on purpose: a crisp snap, not a splash.
+     */
+    static void snap(VfxSpec.Builder b, List<Vec3> path, Vec3 heading, float power) {
+        int last = path.size() - 1;
+        Vec3 tip = path.get(last);
+        Vec3 up = new Vec3(0, 1, 0);
+        Vec3 side = unit(heading.cross(up), new Vec3(1, 0, 0));
+        Vec3 lift = unit(side.cross(heading), up);
+        List<Vec3> curl = new ArrayList<>(9);
+        curl.add(path.get(last - 1));
+        for (int i = 0; i < 8; i++) {
+            double f = i / 7.0;
+            double a = f * 4.4;
+            double r = 0.55 * (1.0 - 0.45 * f);
+            curl.add(tip.add(heading.scale(0.1 + 0.35 * Math.sin(a * 0.5) + 0.12 * f))
+                    .add(lift.scale(Math.sin(a) * r)).add(side.scale((1.0 - Math.cos(a)) * r * 0.6)));
+        }
+        b.ribbon(WaterLook.ribbon(curl, 0.07f, 10, WaterPhase.LIQUID, 2.0f));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius(0.75f + 0.35f * Math.max(0f, Math.min(1f, power))).lifetime(5)
+                .ramp(VfxRamp.ICE).intensity(2.4f));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, tip).axis(heading).radius(0.9f).length(0.2f).lifetime(5)
+                .ramp(VfxRamp.WATER));
+        b.emitter(WaterLook.glints(VfxSpec.Emitter.sphere(tip, 0.15f), 1.4f).count(14).speed(0.3f).lifetime(10));
+        b.emitter(WaterLook.spray(VfxSpec.Emitter.cone(tip, heading, 25f), VfxRamp.WATER, WaterLook.SPRAY_SCALE)
+                .count(12).speed(0.4f).lifetime(10));
     }
 
     /**

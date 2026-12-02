@@ -740,3 +740,12 @@ EXACT NEXT STEPS:
 4. Optional polish from the PASS-weak notes: dome surface detail, encase shell size, disc rim, gauntlet at the hip.
 Process notes: Sonnet agents in worktrees, all Gradle runs under `flock /tmp/avatar-gradle.lock`, recorder with
 SHOWCASE_GRADLE_LOCK and a separate SHOWCASE_DISPLAY per agent; this worked for two agents in parallel.
+
+## Group 3a: water_whip charge-hold visual (branch lane-water-g3a)
+WaterChargeVisual (pure sizing, opt-in by ability id) + WaterChargeTicker (server tick, same pattern as the earth
+charge ticker) + WaterChargeVfx (orb 0.3 -> 0.9 at the lead palm, two crossed spinning ribbons, drips, glints). Only
+water_whip opted in; ice_breath, healing and water_bullet add their id to WaterChargeVisual.OPT_IN. Whip: thinner tapered
+rope, snap curl + bright flash at the tip. Judgement of water_whip_primary_full.jpg: orb and spinning rings appear at
+tick ~15 and grow to a bright glowing ball by the release (clearly readable at recorder distance and in the caster
+close-up, the caster stays visible); the lash is a thin tapered rope with a bright flash at the end. Still weak: the rope
+is thin at recorder distance and the tip snap is a short flash rather than a visible curl.
