@@ -5,6 +5,29 @@ Plan: `docs/superpowers/plans/2026-11-30-npc-avatar.md`
 
 ## Resume point
 
+2026-12-02 (late): group "water NPC Tai Chi readability + air NPC fight framing" done (2 rounds).
+Commits on lane-npc-avatar: 0730465a (round 1), e3b91391 (round 2), then the review rows in
+docs/superpowers/sdd/final-review/world.md and this resume point.
+
+Results:
+- PASS: Water fight. 1.5 s two-arm circle windup (npc_water_windup, 30-tick hold via NpcBendGoal.holdTicks;
+  DEFENSE/REACTION rows keep their quick timing), side step, 0.6 s pull-back clip after the strike,
+  NpcWaterWindupVisual draws a WaterLook ribbon band along each hand path (only with a water source in reach),
+  profile camera at ~3.4 blocks (ShowcaseCamera.frameFighters, NpcScenes.fighterCamera).
+- WEAK (cap reached): Air fight. Framing fixed (raised orbit camera behind the monk, props cleared by
+  NpcScenes.clearProps, floor trail NpcBendGoal.airTrail shows the ring). Open: air blasts hardly visible from
+  the raised camera; the trail looks like a thick dust cloud. Next: thicker NPC blast bundles, thinner fading
+  spiral trail.
+
+Behaviour changes to know: water NPCs hold offensive casts at least 30 ticks; Air Nomad NPCs leave a pale floor
+trail while moving in combat; the NPC fight scenes for water and air use the new fighter camera; ShowcaseDirector
+picks the nearest non-NPC mob as the fight target.
+
+Next task for a fresh session: air fight blast visibility (above), civilian skins F-11, teaching close-up,
+becoming-the-Avatar take, Dai Li / healer takes, guard/hit/bark clip takes.
+
+## Previous resume point (2026-12-02 ~20:20 UTC)
+
 2026-12-02 ~20:20 UTC: WEAK group "NPC fights per nation, Avatar State look, scrolls" done (2 rounds max).
 Gate after merging origin/dev (10af8512): ./gradlew test green; runGameTestServer all 1568 required passed, no flakes seen.
 Commits on lane-npc-avatar: bcb760c0 (scrolls), 923610e8 (round 1), 5dad1a42 (round 2) + review rows in
