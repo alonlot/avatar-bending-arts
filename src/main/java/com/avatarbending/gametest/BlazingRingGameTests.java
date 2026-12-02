@@ -541,14 +541,17 @@ public class BlazingRingGameTests {
     public static void circleBurnsWhatTouchesItNotTheInsideNorTheOutsideNorTheOwner(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        LivingEntity onLine = husk(helper, 8, 6);    // box z 6.2-6.8; the band's near edge is at z 6.7-6.3
+        // On the line: one block-cell husk whose box straddles the band, placed from the radius constant
+        // (the circle's centre is z 8.5) so the visible ring and the hit band stay the same thing.
+        LivingEntity onLine = husk(helper, 8, (int) Math.floor(8.5 - BlazingRingMath.RING_RADIUS));
         LivingEntity inside = husk(helper, 8, 8);    // the middle of the circle
         LivingEntity outside = husk(helper, 13, 8);  // 4.5 blocks from the middle
         Husk ownerLookalike = EntityType.HUSK.create(helper.getLevel());
         helper.assertTrue(ownerLookalike != null, "setup: a husk must be creatable");
         ownerLookalike.setNoAi(true);
         ownerLookalike.setUUID(caster.getUUID());     // owner immunity is by UUID (it survives a relog)
-        Vec3 where = helper.absoluteVec(new Vec3(10.5, 1.0, 6.5)); // 2.4 from the middle: on the band
+        double diag = BlazingRingMath.RING_RADIUS / Math.sqrt(2.0); // exactly one radius from the middle: on the band
+        Vec3 where = helper.absoluteVec(new Vec3(8.5 + diag, 1.0, 8.5 - diag));
         ownerLookalike.moveTo(where.x, where.y, where.z);
         helper.getLevel().addFreshEntity(ownerLookalike);
         float[] start = {onLine.getHealth(), inside.getHealth(), outside.getHealth(), ownerLookalike.getHealth()};
@@ -595,7 +598,7 @@ public class BlazingRingGameTests {
     public static void circleHitsEachCreatureOnceAndARefusedHitDoesNothingMore(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        LivingEntity onLine = husk(helper, 8, 6);
+        LivingEntity onLine = husk(helper, 8, (int) Math.floor(8.5 - BlazingRingMath.RING_RADIUS)); // on the band
         Vec3 velocity = onLine.getDeltaMovement();
         AttackLog log = blockAttacksOn(onLine);
         AutoCloseable noKnockback = noVanillaKnockback(Set.of(onLine));
