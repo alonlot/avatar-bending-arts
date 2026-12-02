@@ -52,4 +52,5 @@ Evidence: `docs/superpowers/evidence/world/<place>_r<N>_*.jpg`.
   raise the tiers by moving the flame chest only if a test allows it); a longer Omashu bridge (needs a wider footprint
   than 124 or a separate bridge piece); raided-village bow larger on the sea side outside the lane; Caldera gold hips.
 - Render tip: export assets to a private dir per agent if two agents render at once.
-- No WIP branches.
+- Gates at 4a5f8013+docs (dev 04e36829 merged): `./gradlew test` green (2745 passed), `runGameTestServer` green (All 1569 required tests passed), no flakes.
+- No WIP branches. READY sent; session stopped.
