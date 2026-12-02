@@ -239,9 +239,7 @@ public final class CreatureStage {
                         target.setSilent(true);
                     }
                 }
-                run(m, t -> {
-                    if (t % 2 == 0 && t > 40) AvatarBending.LOGGER.info("DBGMOUNT t={} z={} sprint={} charge={}", t, m.getZ(), player.isSprinting(), m instanceof com.avatarbending.entity.creatures.KomodoRhinoEntity k ? k.chargeTicks() : -1);
-                });
+                run(m, t -> { });
             }
             default -> throw new IllegalArgumentException("no mount action " + spec.action());
         }

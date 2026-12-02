@@ -98,7 +98,7 @@ public final class Energybending {
         Vec3 look = new Vec3(caster.getLookAngle().x, 0, caster.getLookAngle().z);
         if (look.lengthSqr() < 1.0e-4) return;
         look = look.normalize();
-        Vec3 spot = caster.position().add(look.scale(1.05));
+        Vec3 spot = caster.position().add(look.scale(1.0));
         if (target.position().distanceTo(spot) > 0.05
                 && caster.level().noCollision(target, target.getBoundingBox().move(spot.subtract(target.position())))) {
             target.moveTo(spot.x, spot.y, spot.z, caster.getYRot() + 180f, 0f);
@@ -187,30 +187,29 @@ public final class Energybending {
      * column of light that stands on the target.
      */
     static void contestVfx(ServerLevel level, LivingEntity caster, LivingEntity target, float progress) {
-        Vec3 a = caster.position().add(0, caster.getBbHeight() * 0.72, 0);
-        Vec3 b = target.position().add(0, target.getBbHeight() * 0.72, 0);
-        Vec3 up = new Vec3(0, 1, 0);
+        // A narrow stream from the Avatar's hand to the target's forehead; the figures stay readable.
+        Vec3 a = caster.position().add(0, caster.getBbHeight() * 0.8, 0);
+        Vec3 b = target.position().add(0, target.getBbHeight() * 0.86, 0);
         double split = 0.3 + 0.65 * progress; // where the blue meets the orange, from the Avatar (0) to the target (1)
         var r = level.random;
-        for (int i = 0; i < 18; i++) {
+        for (int i = 0; i < 16; i++) {
             double f = r.nextDouble();
-            Vec3 p = a.lerp(b, f).add((r.nextDouble() - 0.5) * 0.12, (r.nextDouble() - 0.5) * 0.12, (r.nextDouble() - 0.5) * 0.12);
-            level.sendParticles(f < split ? (r.nextInt(4) == 0 ? BLUE_PALE : BLUE) : (r.nextInt(3) == 0 ? RED : ORANGE),
-                    p.x, p.y, p.z, 1, 0, 0, 0, 0);
+            Vec3 p = a.lerp(b, f).add((r.nextDouble() - 0.5) * 0.05, (r.nextDouble() - 0.5) * 0.05, (r.nextDouble() - 0.5) * 0.05);
+            level.sendParticles(f < split ? BLUE : ORANGE, p.x, p.y, p.z, 1, 0, 0, 0, 0);
         }
         Vec3 meet = a.lerp(b, split);
-        level.sendParticles(ParticleTypes.END_ROD, meet.x, meet.y, meet.z, 3, 0.1, 0.1, 0.1, 0.03);
-        // The column on the target: orange from the ground up, blue from above pressing down; the border sinks (and the blue rises) as the Avatar wins.
-        double height = target.getBbHeight() + 1.4;
-        double border = height * (0.72 - 0.66 * progress);
-        for (int i = 0; i < 14; i++) {
+        level.sendParticles(BLUE_PALE, meet.x, meet.y, meet.z, 1, 0.04, 0.04, 0.04, 0);
+        if (r.nextInt(8) == 0) level.sendParticles(ParticleTypes.END_ROD, meet.x, meet.y, meet.z, 1, 0.05, 0.05, 0.05, 0.02);
+        // A thin ring of light around the target's body: orange from the ground up, blue pressing down from above, the border sinking as the Avatar wins.
+        double height = target.getBbHeight() + 0.2;
+        double border = height * (0.7 - 0.6 * progress);
+        for (int i = 0; i < 4; i++) {
             double y = r.nextDouble() * height;
             double ang = r.nextDouble() * Math.PI * 2;
-            double rad = 0.3 + r.nextDouble() * 0.2;
+            double rad = 0.55 + r.nextDouble() * 0.1;
             Vec3 p = target.position().add(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
             level.sendParticles(y > border ? BLUE : (r.nextInt(3) == 0 ? RED : ORANGE), p.x, p.y, p.z, 1, 0, 0, 0, 0);
         }
-        level.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + border, target.getZ(), 2, 0.35, 0.05, 0.35, 0.02);
     }
 
     /** The orange drains out of the target and blue motes settle: the bending is gone. */
@@ -249,9 +248,8 @@ public final class Energybending {
         cs.avatar().setEnergyReadyAt(caster.level().getGameTime() + AvatarRules.ENERGY_COOLDOWN);
         if (caster.level() instanceof ServerLevel sl) {
             // The final surge: blue floods the target and its own light bursts out and drains away.
-            sl.sendParticles(ParticleTypes.FLASH, target.getX(), target.getY() + target.getBbHeight() * 0.7, target.getZ(), 1, 0, 0, 0, 0);
-            sl.sendParticles(remove ? ORANGE : BLUE, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 60, 0.3, 0.6, 0.3, 0.25);
-            sl.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 30, 0.3, 0.6, 0.3, 0.2);
+            sl.sendParticles(remove ? ORANGE : BLUE, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 24, 0.25, 0.6, 0.25, 0.12);
+            sl.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 4, 0.3, 0.6, 0.3, 0.1);
             FADES.put(target.getUUID(), new Fade(sl, new int[]{FADE_TICKS}));
         }
         caster.level().playSound(null, target.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.2f, remove ? 0.5f : 1.4f);

@@ -129,7 +129,7 @@ public final class NpcScenes {
                 NpcBenderEntity target = NpcEntities.FIRE_NATION_BENDER.get().create(level);
                 if (target == null) return;
                 double yawRad = Math.toRadians(at.yaw());
-                target.moveTo(at.x() - Math.sin(yawRad) * 1.1, at.y(), at.z() + Math.cos(yawRad) * 1.1, at.yaw() + 180f, 0f);
+                target.moveTo(at.x() - Math.sin(yawRad) * 1.0, at.y(), at.z() + Math.cos(yawRad) * 1.0, at.yaw() + 180f, 0f);
                 target.setYHeadRot(at.yaw() + 180f);
                 target.setYBodyRot(at.yaw() + 180f);
                 target.configure(NpcRank.SOLDIER, NpcRole.WARRIOR);

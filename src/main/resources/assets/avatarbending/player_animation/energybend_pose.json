@@ -79,33 +79,33 @@
      "rotation": {
       "0.0": {
        "vector": [
-        -30,
-        0,
-        0
+        -66,
+        18,
+        4
        ],
        "easing": "easeInOutSine"
       },
       "0.15": {
        "vector": [
-        -76,
-        22,
-        6
+        -66,
+        18,
+        4
        ],
        "easing": "easeInOutSine"
       },
       "1.0": {
        "vector": [
-        -78,
-        22,
-        6
+        -66,
+        18,
+        4
        ],
        "easing": "easeInOutSine"
       },
       "2.0": {
        "vector": [
-        -76,
-        22,
-        6
+        -66,
+        18,
+        4
        ],
        "easing": "easeInOutSine"
       }

@@ -97,7 +97,9 @@ public class KomodoRhinoEntity extends CreatureMount {
                 float yawBack = getYRot() * Mth.DEG_TO_RAD;
                 dust.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, below),
                         getX() + Mth.sin(yawBack) * 0.9, getY() + 0.15, getZ() - Mth.cos(yawBack) * 0.9,
-                        chargeTicks >= CHARGE_TICKS ? 8 : 4, 0.5, 0.1, 0.5, 0.08);
+                        chargeTicks >= CHARGE_TICKS ? 14 : 8, 0.6, 0.1, 0.6, 0.12);
+                dust.sendParticles(ParticleTypes.POOF, getX() + Mth.sin(yawBack) * 0.9, getY() + 0.2,
+                        getZ() - Mth.cos(yawBack) * 0.9, 2, 0.4, 0.05, 0.4, 0.04);
             }
         }
         if (chargeTicks >= CHARGE_TICKS && ramCooldown == 0) {

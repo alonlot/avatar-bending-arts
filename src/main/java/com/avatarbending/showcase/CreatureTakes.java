@@ -84,8 +84,8 @@ public final class CreatureTakes {
                     seg(120, 132, 0f, 10f, "forward", "jump"),
                     seg(132, 180, -0.6f, 10f, "forward"))));
         }
-        add(new Spec("komodo_rhino", "charge", 100, new double[]{6.5, 2.8, 4.0, 0.0, 1.0, 5.0, 58}, true, List.of(
-                seg(10, 90, 0f, 10f, "forward", "sprint"))));
+        add(new Spec("komodo_rhino", "charge", 100, new double[]{8.0, 3.0, 1.5, 0.0, 0.9, 4.5, 62}, true, List.of(
+                seg(10, 56, 0f, 10f, "forward", "sprint"))));
     }
 
     static {
