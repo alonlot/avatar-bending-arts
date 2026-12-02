@@ -421,13 +421,8 @@ def elder_tent(v, cx, cz):
     with one course of bricks, mats on four sides, the stew pot hung on a chain from a cross-pole,
     headdresses, spears and skins on the walls, a sleeping tent at the far end."""
     b = v.b
-<<<<<<< HEAD
     radius, height = 6.8, 9
-    door = cone_tent(v, cx, cz, radius, height, 6, 301, door='east', pelts=True, band="minecraft:blue_wool")
-=======
-    radius, height = 5.2, 7
-    door = cone_tent(v, cx, cz, radius, height, 3, 301, door='east', pelts=True, band='minecraft:blue_wool')
->>>>>>> origin/dev
+    door = cone_tent(v, cx, cz, radius, height, 8, 301, door='east', pelts=True, band="minecraft:blue_wool")
     # clear the floor ring round the pit of pelts, then build the pit
     for x in range(cx - 3, cx + 4):
         for z in range(cz - 3, cz + 4):
@@ -448,40 +443,26 @@ def elder_tent(v, cx, cz):
             W.put(b, (x, F, z), 'minecraft:yellow_carpet')
             W.put(b, (x, G, z), 'minecraft:bamboo_mosaic')
     # the stew pot: a cauldron hung on a chain from a cross-pole lashed across the upper tent
-<<<<<<< HEAD
     pole_y = F + 5
     for x in range(cx - 3, cx + 4):
-=======
-    pole_y = F + 4
-    for x in range(cx - 2, cx + 3):
->>>>>>> origin/dev
         if b.get((x, pole_y, cz), (K.AIR,))[0] == K.AIR:
             W.log(b, (x, pole_y, cz), 'minecraft:stripped_spruce_log', 'x')
     for y in range(F + 3, pole_y):
         W.put(b, (cx, y, cz), 'minecraft:chain', {'axis': 'y', 'waterlogged': 'false'})
     W.put(b, (cx, F + 2, cz), 'minecraft:cauldron')
     # the sleeping tent at the far (west) end: a low white hide shelter over furs
-    sx = cx - 4
-    for z in range(cz - 1, cz + 2):
+    sx = cx - 5
+    for z in range(cz - 2, cz + 3):
         W.put(b, (sx, F, z), 'minecraft:white_carpet')
         W.put(b, (sx + 1, F, z), 'minecraft:white_carpet')
         if b.get((sx, F + 2, z), (K.AIR,))[0] == K.AIR:
             W.put(b, (sx, F + 2, z), 'minecraft:white_wool')
         W.put(b, (sx + 1, F + 2, z), 'minecraft:white_wool')
-        W.put(b, (sx + 2, F + 1, z), 'minecraft:white_wool' if z in (cz - 1, cz + 1) else K.AIR)
-    W.put(b, (cx + 2, F, cz - 3), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
-    # the store niche: the chest keeps its old cell, a bay pushed out of the smaller tent wall
-    skin_at = skin(3, 301)
-    for x in range(cx - 4, cx - 1):
-        for z in range(cz + 3, cz + 6):
-            for y in (F, F + 1, F + 2):
-                if (x, z) == (cx - 3, cz + 3) or ((x, z) == (cx - 3, cz + 4) and y < F + 2):
-                    W.put(b, (x, y, z), K.AIR)
-                elif z == cz + 5 and (x != cx - 3 or y == F + 2):
-                    continue
-                elif z >= cz + 4 and b.get((x, y, z), (K.AIR,))[0] in (K.AIR, 'minecraft:snow'):
-                    W.put(b, (x, y, z), skin_at(x, y, z))
+        W.put(b, (sx + 2, F + 1, z), 'minecraft:white_wool' if z in (cz - 2, cz + 2) else K.AIR)
+    W.put(b, (sx + 2, F + 1, cz - 1), 'minecraft:white_wool')
+    W.put(b, (sx + 2, F + 1, cz + 1), 'minecraft:white_wool')
     W.chest(b, (cx - 3, F, cz + 4), 'north', LOOT)
+    W.put(b, (cx + 3, F, cz - 4), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
     # headdresses, spears and skins on the walls
     frame_on_wall(v, cx, cz - 1, F + 2, 'north', 'minecraft:leather_helmet', ('compound', HEADDRESS))
     frame_on_wall(v, cx + 1, cz - 1, F + 2, 'north', SPEAR)
@@ -492,12 +473,12 @@ def elder_tent(v, cx, cz):
     frame_on_wall(v, cx + 2, cz - 2, F + 1, 'north', 'minecraft:bone')
     frame_on_wall(v, cx + 2, cz + 2, F + 1, 'south', 'minecraft:rabbit_hide')
     # skins pinned to the hide walls
-    for (x, z, face) in ((cx - 2, cz - 4, 'south'), (cx - 2, cz + 4, 'north')):
+    for (x, z, face) in ((cx - 2, cz - 5, 'south'), (cx - 2, cz + 5, 'north')):
         while b.get((x, F + 1, z), (K.AIR,))[0] != K.AIR:
             z += 1 if face == 'south' else -1
         W.put(b, (x, F + 1, z), 'minecraft:brown_wall_banner', {'facing': face}, {'id': 'minecraft:banner'})
-    W.npc_point(v.npcs, cx + 1, F, cz + 3, 'southern_elder', 'north')
-    W.npc_point(v.npcs, cx + 3, F, cz - 1, 'child', 'west')
+    W.npc_point(v.npcs, cx + 2, F, cz + 3, 'southern_elder', 'north')
+    W.npc_point(v.npcs, cx + 4, F, cz, 'child', 'west')
     return door
 
 
@@ -554,7 +535,6 @@ def wall_cells(v):
 
 
 def snow_wall_raided(v):
-<<<<<<< HEAD
     """Sokka's snow wall, a continuous ring of snow blocks two to three high round the land side
     (with three gates) and along the shore, wrecked on the sea side where the Fire Navy ship
     rammed in: a wide breach with the rubble thrown inward, and crumbled lengths either side."""
@@ -794,83 +774,6 @@ def feather_edges(v):
                 layers = max(1, min(7, int(1 + dd * 1.9 + W.noise(x, 1, z, 96) * 2.0)))
                 W.put(b, (x, G, z), 'minecraft:snow', {'layers': str(layers)})
 
-=======
-    """Sokka's wall: a continuous snow-block wall, two to three high and two thick, round the
-    outer (landward and flank) arc, packed hard and capped with a half-block of snow; the only
-    openings are the gate between two lashed posts and two narrow gaps where the sleds go out."""
-    b = v.b
-    gaps = ((31, 35, 12), (13, 15, 99), (50, 52, 99))              # (z0, z1, x limit)
-    for x in range(0, v.size[0]):
-        for z in range(0, v.size[2]):
-            e = wall_e(x, z)
-            if not (0.965 <= e <= 1.012) or x >= v.shore(z) - 2:
-                continue
-            if any(z0 <= z <= z1 and x < xl for z0, z1, xl in gaps):
-                continue
-            h = 3 if W.noise(x // 4, 1, z // 4, 72) < 0.65 else 2
-            for y in range(F, F + h):
-                W.put(b, (x, y, z), 'minecraft:packed_ice' if y == F and W.noise(x, 2, z, 77) < 0.7 else SNOW)
-            if W.noise(x // 2, 4, z // 2, 73) < 0.45:
-                W.put(b, (x, F + h, z), 'minecraft:snow', {'layers': '4'})
-    for z in (30, 36):                                      # lashed gate posts
-        x = next(x for x in range(0, 20) if wall_e(x, z) >= 0.965)
-        for y in range(F, F + 5):
-            W.log(b, (x, y, z), 'minecraft:spruce_log')
-        W.put(b, (x, F + 5, z), 'minecraft:spruce_fence')
-
-
-def feather_edge(v):
-    """Soften the hard square edge of the snow floor: snow layers bank up from nothing at the
-    rim to a few layers four blocks in, falling away again toward the camp."""
-    b = v.b
-    sx, sy, sz = v.size
-    for x in range(0, sx):
-        for z in range(0, sz):
-            if x >= v.shore(z) - 1:
-                continue
-            d = min(x, z, sz - 1 - z)
-            if d > 5:
-                continue
-            if b.get((x, F, z), (K.AIR,))[0] != K.AIR or b.get((x, G, z), ('',))[0] != SNOW:
-                continue
-            ramp = (0, 1, 2, 3, 3, 1)[d]
-            ramp += int(W.noise(x, 9, z, 76) * 2.2) - 1
-            if ramp > 0:
-                W.put(b, (x, F, z), 'minecraft:snow', {'layers': str(min(ramp, 4))})
-
-
-def lookout(v, x, z):
-    """A small snow-block lookout: a square tower of snow blocks on a packed-ice foot, a ladder
-    up the inside, slit windows, and a packed-ice platform with a snow-block parapet."""
-    b = v.b
-    top = F + 7
-    ICE = 'minecraft:packed_ice'
-    for dx in range(4):
-        for dz in range(4):
-            edge = dx in (0, 3) or dz in (0, 3)
-            for y in range(F, top):
-                if edge:
-                    W.put(b, (x + dx, y, z + dz), ICE if y == F else SNOW)
-                else:
-                    W.put(b, (x + dx, y, z + dz), K.AIR)
-    for y in (F, F + 1):                                # the doorway, south face
-        W.put(b, (x + 2, y, z + 3), K.AIR)
-    for dz in (1, 2):                                   # slit windows on the flanks
-        W.put(b, (x + 3, F + 4, z + dz), 'minecraft:light_blue_stained_glass')
-        W.put(b, (x, F + 4, z + dz), 'minecraft:light_blue_stained_glass') if dz == 2 else None
-    for dx in range(-1, 5):                              # the platform, a block wider than the tower
-        for dz in range(-1, 5):
-            W.put(b, (x + dx, top, z + dz), ICE)
-            if dx in (-1, 4) or dz in (-1, 4):
-                corner = dx in (-1, 4) and dz in (-1, 4)
-                if corner or (dx + dz) % 2 == 0:
-                    W.put(b, (x + dx, top + 1, z + dz), SNOW)
-                else:
-                    W.put(b, (x + dx, top + 1, z + dz), 'minecraft:snow', {'layers': '4'})
-    for y in range(F, top + 1):                         # ladder up the inside, on the west wall
-        W.put(b, (x + 1, y, z + 1), 'minecraft:ladder', {'facing': 'east', 'waterlogged': 'false'})
-    W.npc_point(v.npcs, x + 2, top + 1, z + 2, 'warrior', 'east')
->>>>>>> origin/dev
 
 
 TENT_HUB = (32, 33)
@@ -1053,35 +956,23 @@ def raided():
     for (kind_name, _), ((x, z, r), door) in zip(kinds, spots):
         j = count[kind_name]
         count[kind_name] += 1
-<<<<<<< HEAD
         if kind_name == 'cone' and j in burnt:
             doors.append(track(v, 'burnt%d' % j, burnt_tent, v, x, z, r - 0.4, 500 + j, door))
         elif kind_name == 'cone':
-            kind = (6, 4, 1, 5, 3, 4, 5)[j]
+            kind = (8, 6, 1, 7, 3, 6, 7)[j]
             h = int(round(r * (1.3 + 0.2 * W.noise(j, 0, 0, 381))))
-=======
-        if kind_name == 'cone':
-            kind = (4, 1, 5, 2, 0, 3, 2)[j]
-            h = int(round((r - 0.4) * 1.25))      # a low, broad hide tent
->>>>>>> origin/dev
             doors.append(track(v, 'tent%d' % j, cone_tent, v, x, z, r - 0.4, h, kind, 310 + j,
-                               door=door, loot=(j == 3), band=('minecraft:blue_wool' if j in (1, 3) else None)))
+                               door=door, loot=(j == 3), band=BANDS[j % 4]))
         elif kind_name == 'aframe':
             axis = 'x' if door in ('east', 'west') else 'z'
             length, half = (7, 3) if j == 0 else (6, 2)
             x0 = x - length // 2 if axis == 'x' else x
             z0 = z if axis == 'x' else z - length // 2
-<<<<<<< HEAD
-            doors.append(track(v, 'aframe%d' % j, a_frame_tent, v, x0, z0, length, half, (4, 1, 5)[j],
+            doors.append(track(v, 'aframe%d' % j, a_frame_tent, v, x0, z0, length, half, (6, 1, 7)[j],
                                330 + j, axis=axis, door_at_start=door in ('west', 'north'),
                                band=BANDS[j]))
         elif j == smash_j:
             doors.append(track(v, 'igloo%d' % j, smashed_igloo, v, x, z, r - 0.7, 340 + j, door))
-=======
-            doors.append(track(v, 'aframe%d' % j, a_frame_tent, v, x0, z0, length, half, (5, 1, 3)[j],
-                               330 + j, axis=axis, door_at_start=door in ('west', 'north'),
-                               band=None))
->>>>>>> origin/dev
         else:
             doors.append(track(v, 'igloo%d' % j, igloo, v, x, z, r - 0.7, 340 + j, door))
     for i, (x, z, n, axis) in enumerate(((44, 18, 5, 'z'), (44, 40, 4, 'z'), (43, 51, 5, 'z'))):
@@ -1120,12 +1011,8 @@ def raided():
         mound = False
         if (near and W.noise(x, 5, z, 74) < 0.5) or mound:
             W.put(b, (x, F, z), 'minecraft:snow', {'layers': str(1 + int(W.noise(x, 6, z, 75) * (4 if near else 2)))})
-<<<<<<< HEAD
     soot_streak(v, BREACH_C, (30, 33))
     feather_edges(v)
-=======
-    feather_edge(v)
->>>>>>> origin/dev
     for i, d in enumerate(doors):
         if i in (1, 3, 5, 9, 12, 15):
             W.npc_point(v.npcs, d[0], d[1], d[2], 'villager', 'north')

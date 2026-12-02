@@ -388,9 +388,9 @@
     {
       "facing": "west",
       "role": "child",
-      "x": 25,
+      "x": 26,
       "y": 4,
-      "z": 32
+      "z": 33
     },
     {
       "facing": "east",
@@ -437,7 +437,7 @@
     {
       "facing": "north",
       "role": "southern_elder",
-      "x": 23,
+      "x": 24,
       "y": 4,
       "z": 36
     },
@@ -494,13 +494,8 @@
       "facing": "east",
       "role": "warrior",
       "x": 44,
-<<<<<<< HEAD
       "y": 13,
       "z": 10
-=======
-      "y": 12,
-      "z": 9
->>>>>>> origin/dev
     },
     {
       "facing": "south",
