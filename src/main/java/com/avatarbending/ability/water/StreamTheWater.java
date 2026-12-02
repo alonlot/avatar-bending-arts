@@ -1,5 +1,7 @@
 package com.avatarbending.ability.water;
 
+import com.avatarbending.core.water.WaterSoundCatalog;
+import com.avatarbending.sound.water.WaterSoundPlayer;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.water.WaterAbilityIds;
@@ -98,6 +100,9 @@ public final class StreamTheWater extends WaterAbility {
         List<BlockPos> origins = mass.origins();
         for (int i = known; i < origins.size(); i++) {
             ctx.vfx().play(StreamTheWaterVfx.draw(Vec3.atCenterOf(origins.get(i)), hand, mass.size()));
+        }
+        if (origins.size() > known) {
+            WaterSoundPlayer.play(player.serverLevel(), hand.x, hand.y, hand.z, WaterSoundCatalog.STREAM_LOOP, 0.5f, 1f);
         }
     }
 

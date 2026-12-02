@@ -1,5 +1,7 @@
 package com.avatarbending.entity.water;
 
+import com.avatarbending.core.water.WaterSoundCatalog;
+import com.avatarbending.sound.water.WaterSoundPlayer;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.ability.water.StreamTheWaterVfx;
 import com.avatarbending.ability.water.WaterCast;
@@ -109,6 +111,11 @@ public class WaterMassConstruct extends WaterConstruct {
         setPos(hoverPosition(owner, owner.position(), owner.getYRot(), tickCount, size()));
         if (tickCount % LOOP_PERIOD_TICKS == 1 && phase() != WaterPhase.ICE && level() instanceof ServerLevel server) {
             WaterSoundCues.playFamily(server, position(), FAMILY, "loop", 0.35f);
+        }
+        if (tickCount % LOOP_PERIOD_TICKS == LOOP_PERIOD_TICKS / 2 + 1 && phase() != WaterPhase.ICE
+                && level() instanceof ServerLevel server) {
+            // the sloshing weight of the held mass answers the family loop half a period later
+            WaterSoundPlayer.play(server, getX(), getY(), getZ(), WaterSoundCatalog.HOLD_SLOSH, 0.3f, 1f);
         }
     }
 

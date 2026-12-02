@@ -81,6 +81,9 @@ CUES = {
         "A large bird-horse's falling dying squawk that trails into a breathy wheeze.", 1.6),
     "creature.ostrich_horse.angry": cue(
         "An angry big bird-horse: a hissing squawk and a stamping snort, warning.", 1.2),
+    "creature.ostrich_horse.footfalls": cue(
+        "A big long-legged flightless bird-horse trotting on packed dirt: a quick rhythmic run of four "
+        "light springy two-toed hoof-claw steps, thudding and scratching.", 1.2),
     # ---------------------------------------------------------------- polar bear dog (spec 3.5)
     "creature.polar_bear_dog.ambient": cue(
         "A huge friendly bear-sized dog's deep booming woof, two barks, warm and loyal.", 1.3),
@@ -88,6 +91,9 @@ CUES = {
     "creature.polar_bear_dog.death": cue("A giant dog-bear's long sad whine fading into a sigh.", 1.8),
     "creature.polar_bear_dog.angry": cue(
         "A huge bear-dog's low rumbling growl with bared teeth, menacing.", 1.6),
+    "creature.polar_bear_dog.happy_whine": cue(
+        "A giant friendly dog's happy whine: a soft rising excited whimper with a contented huff, "
+        "affectionate and eager.", 1.4),
     # ---------------------------------------------------------------- komodo rhino (spec 3.7)
     "creature.komodo_rhino.ambient": cue(
         "A huge armoured lizard-rhino's heavy snort and a low throaty rumble, reptilian and massive.", 1.6),
@@ -126,16 +132,6 @@ CUES = {
     "creature.winged_lemur.flap": cue(
         "Two quick soft flaps of small furry membrane wings: a light leathery flutter and a puff of air, "
         "no feathers, no bird.", 0.6),
-        "A huge blind burrowing badger-like beast sniffing the air: three or four quick loud snuffling "
-        "sniffs through a big wet nose, curious, close.", 1.5),
-        "An enormous badger-mole creature rearing up with a deep threatening warning growl: a low "
-        "rumbling snarl that swells, heavy and territorial, felt in the chest.", 2.0),
-        "A giant creature digging through rock with huge claws: heavy scraping of claws on stone, "
-        "crumbling earth and a deep rumble of rock shifting underground.", 2.0),
-        "A huge gentle badger-like beast making a slow contented hum: a deep soft rumbling croon, "
-        "peaceful and drowsy, as if swaying to music.", 2.5),
-        "A giant badger-like beast's short pained grunt and snort, deep and startled.", 1.0),
-        "An enormous burrowing beast's long low dying groan that sinks into a final heavy breath.", 2.5),
     # ---------------------------------------------------------------- armadillo lion (spec 3.8)
     "creature.armadillo_lion.roar": cue(
         "A huge armoured lion-like predator's ferocious roar: a deep chesty lion roar with a gravelly "

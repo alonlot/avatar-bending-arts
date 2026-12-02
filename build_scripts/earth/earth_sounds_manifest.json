@@ -2162,12 +2162,35 @@
       },
       "success": true,
       "check": "ok"
+    },
+    {
+      "name": "earth.hero.neutral_jing_gate",
+      "abilities": [
+        "badgermole_trial"
+      ],
+      "beat": "the gate answers neutral jing",
+      "prompt": "In a still dark stone cavern, a single deep resonant hum of a huge ancient stone gate waking, a slow low swell with a faint grinding of rock and a long calm fade. Sound effect for a fantasy martial-arts game: real heavy stone and earth, no voice, no music.",
+      "duration": 2.5,
+      "loop": false,
+      "file": "sounds/earth/earth.hero.neutral_jing_gate.ogg",
+      "attempts": 1,
+      "character_cost": "14",
+      "loop_flag_sent": false,
+      "bytes": 24825,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.48
+      },
+      "success": true,
+      "check": "ok"
     }
   ],
   "stats_last_run": {
-    "requests": 4,
+    "requests": 1,
     "retries_of_failures": 0,
-    "credits": 37
+    "credits": 14
   },
   "note": "credits = sum of character-cost response headers of the last run"
 }
