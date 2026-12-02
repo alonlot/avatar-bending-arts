@@ -128,8 +128,8 @@ public class AirClothingGameTests {
         AirClothingItem nun = (AirClothingItem) AirItems.NUN_ROBE.get();
         String monkTex = monk.getArmorTexture(new ItemStack(monk), p, EquipmentSlot.CHEST, null);
         String nunTex = nun.getArmorTexture(new ItemStack(nun), p, EquipmentSlot.CHEST, null);
-        helper.assertTrue("avatarbending:textures/models/armor/monk_robes_layer_1.png".equals(monkTex), "monk texture: " + monkTex);
-        helper.assertTrue("avatarbending:textures/models/armor/nun_robes_layer_1.png".equals(nunTex), "nun texture: " + nunTex);
+        helper.assertTrue("avatarbending:textures/models/armor/garments/monk_robe.png".equals(monkTex), "monk texture: " + monkTex);
+        helper.assertTrue("avatarbending:textures/models/armor/garments/nun_robe.png".equals(nunTex), "nun texture: " + nunTex);
         helper.assertTrue(monk.getDefense() <= 1 && nun.getDefense() == monk.getDefense(),
                 "there is no Air Nomad armour (R-ARMOR)");
         String legs = ((AirClothingItem) AirItems.MONK_TROUSERS.get())
