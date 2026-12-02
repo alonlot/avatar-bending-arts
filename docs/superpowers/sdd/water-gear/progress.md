@@ -222,3 +222,5 @@ finish as they are; every later implementer is sonnet.
   round drum. (3) Pump SMOKE puffs are large black squares up close; use a lighter steam particle.
   (4) Foggy Swamp arm/leg wraps are busy. (5) Betrothal "worn when in inventory" rule (see ruling in world.md).
 - WIP branches: none.
+- Tests at READY (dev merged): unit 2761/0; GameTests run 1: 1 failure, LightningGameTests.aFullChargeHitsMuchHarderThanATap
+  (fire, not touched here: full charge hit 0.0, a flake); run 2: all 1569 required passed.
