@@ -842,13 +842,13 @@ public class FireWorldGameTests {
     }
 
     // ------------------------------------------------------------------
-    // Task 7: Sun Warrior Ruins (Fire spec section 3). Like Caldera Town, the 96x27x61 template
+    // Task 7: Sun Warrior Ruins (Fire spec section 3). Like Caldera Town, the 96x29x61 template
     // is scanned through its public API (filterBlocks / save) instead of being placed: it would
     // spill across the neighbouring plots of the shared 16x6x12 "empty" template.
     // ------------------------------------------------------------------
     private static final ResourceLocation SUN_WARRIOR_RUINS = new ResourceLocation(AvatarBending.MODID, "sun_warrior_ruins");
     /** Written by build_scripts/generate_sun_warrior_ruins.py; re-run it and update this if the ruins change. */
-    private static final Vec3i SUN_WARRIOR_RUINS_SIZE = new Vec3i(96, 27, 61);
+    private static final Vec3i SUN_WARRIOR_RUINS_SIZE = new Vec3i(96, 29, 61);
     /** Template-local y of the courtyard's paving layer (GROUND_Y in the generator). */
     private static final int RUINS_GROUND_Y = 8;
     private static final String ETERNAL_FLAME_LOOT = "avatarbending:chests/eternal_flame_chamber";
