@@ -157,13 +157,14 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
     /** One to three rings at waist, chest and overhead (heights relative to the ward, which rides the bender's hips + 1.1). */
     private void renderRings(WaterWardConstruct ward, float time, Vec3 cam, PoseStack pose, MultiBufferSource buffers,
                              int light) {
-        double[] heights = {-0.4, 0.25, 0.95};
-        float r = (float) ward.radius();
+        double[] heights = com.avatarbending.ability.water.WaterWardVfx.RING_HEIGHTS;
         for (int i = 0; i < Math.max(1, Math.min(3, ward.rings())); i++) {
+            float r = (float) Math.min(com.avatarbending.ability.water.WaterWardVfx.RING_RADII[i],
+                    Math.max(1.0, ward.radius()));
             float tiltX = 0.10f * (float) Math.sin(time * 0.09 + i * 2.1);
             float tiltZ = 0.10f * (float) Math.cos(time * 0.11 + i * 1.3);
             double head = time * (i % 2 == 0 ? 0.16 : -0.19) + i * 2.0;
-            WaterBodyRenderer.ring(pose, buffers, light, new Vec3(0, heights[i], 0), r, tiltX, tiltZ, head,
+            WaterBodyRenderer.ring(pose, buffers, light, new Vec3(0, heights[i] - 1.1, 0), r, tiltX, tiltZ, head,
                     ward.isRazor(), time, cam);
         }
     }
@@ -201,7 +202,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         long seed = shot.getId();
         Vec3 c = Vec3.ZERO;
         if (kind == Kind.SNOWBALL) {
-            WaterBodyRenderer.snow(pose, buffers, light, c, 0.35f * size, seed);
+            WaterBodyRenderer.snow(pose, buffers, light, c, 0.7f * size, seed); // a fist-sized clump, readable at range
             return;
         }
         if (phase == WaterPhase.ICE) {

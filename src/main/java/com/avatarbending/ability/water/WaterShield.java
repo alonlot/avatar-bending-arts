@@ -92,7 +92,8 @@ public final class WaterShield extends WaterAbility {
         ServerLevel level = player.serverLevel();
         dismiss(player, WaterWardConstruct.Kind.DISC);
         float compression = charge(ctx);
-        Vec3 at = player.getEyePosition().add(player.getLookAngle().scale(ShieldMath.DISC_DISTANCE));
+        Vec3 at = player.getEyePosition().add(player.getLookAngle().scale(ShieldMath.DISC_DISTANCE))
+                .subtract(0, ShieldMath.DISC_DROP, 0);
         WaterWardConstruct disc = WaterConstruct.spawnFor(level, WaterEntities.WATER_WARD.get(), player,
                 ctx.abilityId(), at, ShieldMath.discLifeTicks(compression), WaterPhase.LIQUID, power.scale());
         disc.setup(WaterWardConstruct.Kind.DISC, compression, 1);

@@ -322,7 +322,8 @@ public class WaterProjectileConstruct extends WaterConstruct {
             discard();
             return;
         }
-        if (flight == null) flight = vfx().startAnchored(WaterProjectileVfx.flight(phase(), size()));
+        if (flight == null) flight = vfx().startAnchored(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowFlight(size())
+                : WaterProjectileVfx.flight(phase(), size()));
         if (heldTicks >= 0) {
             tickHold(owner);
             return;
@@ -455,8 +456,8 @@ public class WaterProjectileConstruct extends WaterConstruct {
     private void conclude(ServerLevel level, Vec3 at, Vec3 away) {
         setPos(at);
         stopFlight();
-        vfx().play(WaterProjectileVfx.impact(at, away, phase(), size(),
-                kind == Kind.BLAST || kind == Kind.ICE_SLUG));
+        vfx().play(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowImpact(at, away)
+                : WaterProjectileVfx.impact(at, away, phase(), size(), kind == Kind.BLAST || kind == Kind.ICE_SLUG));
         playImpact(level, at);
         discard();
     }
