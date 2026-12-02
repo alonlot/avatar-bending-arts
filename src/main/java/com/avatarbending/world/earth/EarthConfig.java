@@ -58,6 +58,12 @@ public final class EarthConfig {
                     + " 0 means that ability is always construct-only. Unlisted abilities use their own default.")
             .defineList("abilityBlockCaps", List.of(), BlockCapTable::isValidEntry);
 
+    public static final ForgeConfigSpec.BooleanValue LAVABENDING_WRITES_REAL_LAVA = BUILDER
+            .comment("Lavabending (ruling L-1): when true the lava moat's cells hold real lava source blocks"
+                    + " while it lasts (journalled; the moat always ends as stone). Default false: the moat"
+                    + " is a molten construct over dug-out cells.")
+            .define("lavabending.writesRealLava", false);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private EarthConfig() {}
@@ -75,12 +81,32 @@ public final class EarthConfig {
      */
     private static WorldEditMode worldEditsOverride;
     private static Integer journalCapOverride;
+    private static Boolean writesRealLavaOverride;
+    private static Integer moatLifeOverride;
 
     /** Test seam: overrides {@link #worldEdits()} until reset with null. */
     public static void overrideWorldEdits(WorldEditMode mode) { worldEditsOverride = mode; }
 
     /** Test seam: overrides {@link #journalCapPerPlayer()} until reset with null. */
     public static void overrideJournalCap(Integer cap) { journalCapOverride = cap; }
+
+    /** Test seam: overrides {@link #writesRealLava()} until reset with null. */
+    public static void overrideWritesRealLava(Boolean value) { writesRealLavaOverride = value; }
+
+    /** Test seam: overrides the lava moat's lifetime in ticks until reset with null. */
+    public static void overrideMoatLife(Integer ticks) { moatLifeOverride = ticks; }
+
+    /** Lavabending ruling L-1: the moat holds real lava source blocks. */
+    public static boolean writesRealLava() {
+        Boolean o = writesRealLavaOverride;
+        return o != null ? o : read(LAVABENDING_WRITES_REAL_LAVA, false);
+    }
+
+    /** The lava moat's lifetime: {@code defaultTicks} unless a test shortened it. */
+    public static int moatLifeTicks(int defaultTicks) {
+        Integer o = moatLifeOverride;
+        return o != null ? o : defaultTicks;
+    }
 
     public static WorldEditMode worldEdits() {
         WorldEditMode o = worldEditsOverride;

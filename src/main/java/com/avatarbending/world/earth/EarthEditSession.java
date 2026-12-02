@@ -145,6 +145,21 @@ public final class EarthEditSession implements AutoCloseable {
         return take(pos, face).outcome();
     }
 
+    /**
+     * Burns a block away (the lava disc through a wooden door, a plank wall, iron bars). Not for
+     * earth: any block without a block entity that is not netherite, taken with no drops and
+     * journalled like every other edit. Refused while {@code mobGriefing} is off or in a protected
+     * place, and in {@code constructs_only} mode it is {@link Outcome#DEGRADED}.
+     */
+    public Outcome burnAway(BlockPos pos, Direction face) {
+        if (!level.isLoaded(pos) || !level.mayInteract(actor, pos)) return Outcome.REFUSED;
+        if (!level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) return Outcome.REFUSED;
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir() || level.getBlockEntity(pos) != null || state.is(EarthBlockTags.PLATINUM)) return Outcome.REFUSED;
+        if (!admit(1)) return Outcome.DEGRADED;
+        return transact(pending -> breakRaw(pos, pending));
+    }
+
     /** Places a state into air or a replaceable block (a construct resolving on landing). */
     public Outcome place(BlockPos pos, BlockState state, Direction face) {
         if (!isPlaceable(pos) || !level.mayInteract(actor, pos)) return Outcome.REFUSED;
