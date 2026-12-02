@@ -188,7 +188,7 @@ public final class WaterMasterStaging {
 
     /**
      * Water Shield L: nothing flies at the bender in a bare take, so the parry is unseen. Once the disc has risen, one
-     * arrow is shot at it from ahead (checked each tick for up to three seconds), reaching the disc about 6 ticks later.
+     * arrow is shot at it from ahead (checked each tick for up to three seconds), reaching the disc 14 ticks later.
      */
     private static void shieldArrow(ServerLevel level, ServerPlayer player) {
         shieldArrowWait(level, player, 0);
@@ -206,12 +206,12 @@ public final class WaterMasterStaging {
             return;
         }
         final var ward = disc;
-        com.avatarbending.ability.water.StrikeTimer.schedule(level, 4, () -> {
+        com.avatarbending.ability.water.StrikeTimer.schedule(level, 2, () -> {
             net.minecraft.world.phys.Vec3 look = player.getLookAngle();
             net.minecraft.world.phys.Vec3 to = ward.position();
-            net.minecraft.world.phys.Vec3 from = to.add(look.scale(7.0));
+            net.minecraft.world.phys.Vec3 from = to.add(look.scale(6.5));
             net.minecraft.world.phys.Vec3 d = to.subtract(from);
-            double v0 = d.length() * 0.01 / (1 - Math.pow(0.99, 7));
+            double v0 = d.length() * 0.01 / (1 - Math.pow(0.99, 14));
             var arrow = new net.minecraft.world.entity.projectile.Arrow(level, from.x, from.y, from.z);
             arrow.setNoGravity(true);
             arrow.setDeltaMovement(d.normalize().scale(v0));

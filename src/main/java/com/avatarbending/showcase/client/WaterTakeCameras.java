@@ -21,6 +21,8 @@ final class WaterTakeCameras {
             // The disc faces the crosshair, so from the side it is edge-on: from behind the caster's right shoulder it
             // reads as a round pane held at the hands, the staged arrow flying into it ahead.
             case "avatarbending:water_shield" -> Optional.of(new double[]{2.6, 2.3, -2.8, -0.2, 1.2, 2.4, 58.0});
+            // The three rings span about three blocks round the bender: a closer front view keeps them all in frame.
+            case "avatarbending:water_rings" -> Optional.of(new double[]{3.4, 2.0, 4.4, 0.0, 1.2, 0.0, 52.0});
             default -> Optional.empty();
         };
     }
