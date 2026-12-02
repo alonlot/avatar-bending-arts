@@ -31,6 +31,12 @@ def shade(col, d):
 
 
 BLACK = c(30, 28, 32)
+IRON = c(38, 38, 43)
+IRON_HI = c(69, 69, 77)
+IRON_SH = c(20, 20, 23)
+IRON_EDGE = c(96, 96, 104)
+TRIM_RED = c(92, 18, 20)
+CLEAR = (0, 0, 0, 0)
 DARK_RED = c(118, 22, 24)
 RED = c(176, 30, 28)
 GOLD = c(226, 184, 62)
@@ -44,23 +50,15 @@ FACE_SHADE = {'top': 34, 'front': 0, 'right': -16, 'left': -6, 'back': -30, 'bot
 
 STYLES = {
     # (material, boxes)
+    # bell helmet: dome, two flaring skirt boxes, a faceplate with three see-through eye holes, three spikes
     'imperial_helmet': ('imperial_firebender', [
-        ('shell', (-4, -8, -4), (8, 8, 8), 0.5, BLACK),
-        ('bell', (-4, -4, -4), (8, 4, 8), 1.2, BLACK),
-        ('rim', (-6, -1.5, -6), (12, 1, 12), 0.0, DARK_RED),
-        ('mask', (-4, -8, -5.5), (8, 8, 1), 0.0, GUN),
-        ('c1', (-1.5, -11, -1.5), (3, 2, 3), 0.0, BLACK),
-        ('c2', (-1, -14, -1), (2, 3, 2), 0.0, RED),
-        ('c3', (-1, -17, -1), (2, 3, 2), 0.0, RED),
-        ('c4', (-1, -19, -1), (2, 2, 2), 0.0, GOLD),
-        ('r1', (-4, -11, -1), (2, 2, 2), 0.0, BLACK),
-        ('r2', (-5, -13, -1), (2, 2, 2), 0.0, RED),
-        ('r3', (-6, -15, -1), (2, 2, 2), 0.0, GOLD),
-        ('l1', (2, -11, -1), (2, 2, 2), 0.0, BLACK),
-        ('l2', (3, -13, -1), (2, 2, 2), 0.0, RED),
-        ('l3', (4, -15, -1), (2, 2, 2), 0.0, GOLD),
-        ('ear_r', (-5.5, -5, -2), (1, 4, 4), 0.0, DARK_RED),
-        ('ear_l', (4.5, -5, -2), (1, 4, 4), 0.0, DARK_RED),
+        ('dome', (-4, -8, -4), (8, 6, 8), 0.6, IRON),
+        ('flare1', (-4, -2, -4), (8, 2, 8), 1.2, IRON),
+        ('flare2', (-4, 0, -4), (8, 1, 8), 1.8, IRON),
+        ('mask', (-5, -6, -6.2), (10, 6, 1), 0.0, IRON),
+        ('spike_c', (-0.5, -17.5, -0.5), (1, 9, 1), 0.0, IRON),
+        ('spike_r', (-3.5, -14.5, -0.5), (1, 6, 1), 0.0, IRON),
+        ('spike_l', (2.5, -14.5, -0.5), (1, 6, 1), 0.0, IRON),
     ]),
     'fire_lord_crown': ('fire_lord_headpiece', [
         ('cup', (-1.5, -10, -1.5), (3, 2, 3), 0.0, GOLD),
@@ -127,7 +125,32 @@ def noise(x, y):
     return ((x * 7 + y * 13 + x * y) % 5 - 2)
 
 
+def paint_iron(img, fc):
+    """Near-black iron: vertical gradient (lighter up top), darker sides, dull metal edge line."""
+    side_sh = {'top': 1.0, 'front': 0.45, 'right': 0.0, 'left': 0.15, 'back': 0.0, 'bottom': 0.0}
+    for fname, (x, y, w, h) in fc.items():
+        for yy in range(y, y + h):
+            t = (yy - y) / max(1, h - 1)
+            for xx in range(x, x + w):
+                if fname == 'top':
+                    col = IRON_HI
+                else:
+                    k = side_sh[fname] * (1.0 - t * 0.8) + (1.0 - side_sh[fname]) * 0.0
+                    lo, hi = IRON_SH, IRON_HI
+                    mix = 0.30 + 0.45 * k - 0.30 * t
+                    mix = max(0.0, min(1.0, mix))
+                    col = tuple(int(lo[i] + (hi[i] - lo[i]) * mix) for i in range(3)) + (255,)
+                    col = shade(col, noise(xx, yy))
+                edge = xx in (x, x + w - 1) or yy in (y, y + h - 1)
+                if edge and w >= 3 and h >= 2 and fname != 'bottom':
+                    col = tuple(int(col[i] * 0.5 + IRON_EDGE[i] * 0.5) for i in range(3)) + (255,)
+                img.putpixel((xx, yy), col)
+
+
 def paint_box(img, fc, base, name):
+    if base == IRON:
+        paint_iron(img, fc)
+        return
     for fname, (x, y, w, h) in fc.items():
         sh = FACE_SHADE[fname]
         for yy in range(y, y + h):
@@ -153,20 +176,28 @@ def rect(img, x0, y0, x1, y1, col):
 
 def decor(img, style, name, fc):
     if style == 'imperial_helmet':
-        if name == 'bell':
-            for fn in ('right', 'left', 'back', 'front'):
-                fx, fy, fw, fh = fc[fn]
-                rect(img, fx, fy + fh - 1, fx + fw, fy + fh, shade(GOLD, -30))   # gold lower trim
+        if name == 'dome':
+            x, y, w, h = fc['front']
+            rect(img, x, y + 4, x + w, y + 6, CLEAR)           # eye strip: the mask in front carries the holes
+        if name == 'flare1':
+            x, y, w, h = fc['front']
+            rect(img, x, y, x + w, y + h, CLEAR)               # hidden behind the faceplate anyway
+        if name == 'flare2':
+            for fn in ('front', 'right', 'left', 'back'):
+                x, y, w, h = fc[fn]
+                rect(img, x, y + h - 1, x + w, y + h, TRIM_RED)  # thin dark-red trim line on the lip
         if name == 'mask':
-            x, y, w, h = fc['front']        # 8 x 8
-            rect(img, x + 3, y + 0, x + 5, y + 2, VOID)                            # forehead eye 2x2
-            rect(img, x, y + 2, x + w, y + 3, shade(GOLD, -20))                    # gold brow line
-            for ex in (x + 1, x + 5):
-                rect(img, ex, y + 3, ex + 2, y + 5, VOID)                          # two eye holes 2x2
-            rect(img, x + 3, y + 5, x + 5, y + 6, shade(GUN, -40))                 # nose
-            rect(img, x + 1, y + 6, x + 7, y + 8, VOID)                            # jagged mouth grille
-            for i in range(6):
-                rect(img, x + 1 + i, y + 6 + (i % 2), x + 2 + i, y + 7 + (i % 2), shade(BLACK, 40))
+            for fn in ('front', 'back'):
+                x, y, w, h = fc[fn]                             # 10 x 6, three 2x3? holes: rows 2-3
+                rect(img, x, y + 1, x + w, y + 2, shade(IRON_SH, -4))             # brow shadow
+                for ex in (1, 4, 7):
+                    rect(img, x + ex, y + 2, x + ex + 2, y + 4, CLEAR)            # three see-through eyes, 2x2
+                for gx in range(1, 9, 2):
+                    rect(img, x + gx, y + 5, x + gx + 1, y + 6, IRON_SH)          # subtle grille ticks
+        if name.startswith('spike'):
+            for fn in ('front', 'back', 'right', 'left'):
+                x, y, w, h = fc[fn]
+                rect(img, x, y, x + w, y + 1, IRON_HI)                              # lit tip
     elif style == 'fire_lord_crown' or style == 'crown_prince_crown':
         if name.startswith('cup'):
             for fn in ('front', 'right', 'left', 'back'):
