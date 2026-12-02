@@ -126,13 +126,13 @@ public final class ShowcaseStage {
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(player, level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
         if (take.family().equals("avatarbending:earth_gauntlet")) earthGauntletStage(level, y0, take);
-        if (take.abilityId().equals("avatarbending:earth_fists_earth_smash")) incomingRocks(level, y0);
         if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
                 || ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(take.profile())) writingFloor(level, y0);
         if (ShowcaseRoster.PROFILE_STOMP_NEAR.equals(take.profile()) || ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
             spawnStompNeighbours(level, y0);
         }
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
+        if (take.abilityId().endsWith("earth_fists_earth_smash")) incomingRocks(level, y0);
         if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
                 || ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(take.profile())) placement = writingNote(player, placement);
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
@@ -636,8 +636,8 @@ public final class ShowcaseStage {
     }
 
     /**
-     * Earth Smash: a stream of earth rocks thrown by a staged rival (a fake player, so they are another
-     * bender's) flies in at the caster's chest from nine blocks ahead and to the right, one every 8 ticks from 22
+     * Earth Smash: an earth rock thrown by a staged rival (a fake player, so they are another
+     * bender's) flies in at the caster's chest from nine blocks ahead and to the right, one at
      * ticks after staging, slow enough to follow (0.4 blocks per tick). The tap lands about 40 ticks after
      * staging, so one is in the smash's range and cone and breaks in mid-air; they carry no damage.
      */
@@ -648,9 +648,12 @@ public final class ShowcaseStage {
         double[] to = {CASTER_X + 0.5, y0 + 1.5, CASTER_Z + 0.5};
         double[] v = com.avatarbending.core.earth.ShowcaseRockFlight.velocity(from, to, 0.4);
         BlockState rock = Blocks.COBBLED_DEEPSLATE.defaultBlockState();
-        for (int t = 22; t <= 62; t += 8) {
+        for (int t = 21; t <= 21; t += 8) {
             EarthScheduler.schedule(level, t, () -> {
-                if (!(rival instanceof ServerPlayer fake)) return;
+                if (!(rival instanceof ServerPlayer fake)) {
+                    com.avatarbending.AvatarBending.LOGGER.warn("[showcase] incoming rock: rival is not a server player");
+                    return;
+                }
                 com.avatarbending.entity.earth.EarthBlockConstruct.create(level,
                                 com.avatarbending.registry.EarthEntities.EARTH_BLOCK.get(), fake,
                                 new Vec3(from[0], from[1] - 0.3, from[2]), rock, "avatarbending:earth_fists", 60)

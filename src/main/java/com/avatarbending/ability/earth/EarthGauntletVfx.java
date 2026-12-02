@@ -194,7 +194,7 @@ final class EarthGauntletVfx {
             if (n++ >= 24) break;
             double[] w = com.avatarbending.core.earth.EtchGroove.toWorld(uv[0], uv[1], face.getStepX(), face.getStepY(), face.getStepZ());
             b.emitter(VfxSpec.Emitter.sphere(at.add(w[0], w[1], w[2]), 0.02f).sprite(VfxSprite.SPARK.id()).count(1)
-                    .speed(0.0f).scale(0.45f).lifetime(14).ramp(VfxRamp.EARTH_SAND).emissive(1f));
+                    .speed(0.0f).scale(0.9f).lifetime(16).ramp(VfxRamp.EARTH_SAND).emissive(1f));
         }
         return b.build();
     }
