@@ -33,6 +33,9 @@ import org.jetbrains.annotations.Nullable;
 public class VaporCloudConstruct extends WaterConstruct {
     public enum Kind { FREEZING_MIST, STEAM }
 
+    /** Ticks the exhale takes to reach a freezing mist before it chills anyone. */
+    public static final int ARRIVE_TICKS = 8;
+
     private static final String FAMILY = "ice_breath";
     private static final int LOOP_PERIOD_TICKS = 40;
 
@@ -61,6 +64,8 @@ public class VaporCloudConstruct extends WaterConstruct {
     protected void waterTick(@Nullable ServerPlayer owner) {
         ServerLevel level = (ServerLevel) level();
         if (tickCount % LOOP_PERIOD_TICKS == 1) WaterSoundCues.playFamily(level, position(), FAMILY, "loop", 0.4f);
+        // The breath has to cross to the cloud first: a freezing mist does nothing until it has arrived.
+        if (kind == Kind.FREEZING_MIST && tickCount < ARRIVE_TICKS) return;
         for (LivingEntity e : Targeting.sphere(level, position(), radius, null)) {
             boolean own = isOwnedBy(e);
             if (kind == Kind.FREEZING_MIST) {

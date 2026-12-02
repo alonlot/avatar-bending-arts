@@ -51,6 +51,7 @@ public final class WaterMasterStaging {
         if (take.abilityId().equals("avatarbending:ice_spear_anchor") || take.abilityId().equals("avatarbending:ice_sled_ramp")) {
             openWall(level, y0);
         }
+        if (take.abilityId().equals("avatarbending:water_shield")) shieldArrow(level, player);
         switch (family) {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
@@ -61,8 +62,11 @@ public final class WaterMasterStaging {
             case "avatarbending:ice_sled" -> iceSled(level, take, y0);
             case "avatarbending:ice_breath" -> iceBreath(level, take, y0);
             case "avatarbending:water_cloak" -> waterCloak(level, take, y0);
+            case "avatarbending:ice_claws" -> iceClaws(level, take, y0);
+            case "avatarbending:ice_prison" -> icePrison(level, take, y0);
             default -> { }
         }
+        if (take.abilityId().equals("avatarbending:water_rings_suspend_rain")) suspendRain(level, player, y0);
     }
 
     /**
@@ -173,15 +177,127 @@ public final class WaterMasterStaging {
      * the whole take.
      */
     private static void waterCloak(ServerLevel level, ShowcaseRoster.Take take, int y0) {
-        if (!"avatarbending:water_cloak_ice_spears".equals(take.abilityId())) return;
-        BlockPos at = rel(2, y0 + 1, 3);
+        String id = take.abilityId();
+        if ("avatarbending:water_cloak_ice_spears".equals(id)) {
+            stand(level, y0, "dummy 1", 2, 3, true);
+        } else if ("avatarbending:water_cloak_octopus".equals(id)) {
+            // Tendrils strike independently: three foes inside the six arms' reach, spread across the front.
+            stand(level, y0, "dummy 1", 2, 3, true);
+            stand(level, y0, "dummy 2", -2, 3, true);
+            stand(level, y0, "dummy 3", 0, 4, true);
+        } else {
+            // The cloak: two arms, each with a foe to lash and grab.
+            stand(level, y0, "dummy 1", 2, 3, true);
+            stand(level, y0, "dummy 2", -2, 3, true);
+        }
+    }
+
+    /** Ice claws rake a foe at arm's length: the first dummy steps up two blocks ahead, hardy enough to take every cut. */
+    private static void iceClaws(ServerLevel level, ShowcaseRoster.Take take, int y0) {
+        if (!"avatarbending:ice_claws".equals(take.abilityId())) return;
+        stand(level, y0, "dummy 1", 0, 2, true);
+    }
+
+    /** The dome and the encasement close on a foe five blocks ahead (near enough to read the freeze, clear of the caster). */
+    private static void icePrison(ServerLevel level, ShowcaseRoster.Take take, int y0) {
+        boolean encase = "avatarbending:ice_prison_encase".equals(take.abilityId());
+        boolean dome = "avatarbending:ice_prison".equals(take.abilityId()) && take.holdTicks() > ShowcaseRoster.TAP_TICKS;
+        if (encase || dome) stand(level, y0, "dummy 1", 0, 5, false);
+    }
+
+    /** Moves a stage dummy to {@code lateral}/{@code forward} of the caster, facing it; {@code hardy} makes it survive the whole take. */
+    private static void stand(ServerLevel level, int y0, String name, int lateral, int forward, boolean hardy) {
+        BlockPos at = rel(lateral, y0 + 1, forward);
         for (Mob mob : level.getEntitiesOfClass(Mob.class, stageBox(y0))) {
-            if (mob.getCustomName() == null || !"dummy 1".equals(mob.getCustomName().getString())) continue;
+            if (mob.getCustomName() == null || !name.equals(mob.getCustomName().getString())) continue;
             mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
             mob.setYHeadRot(180f);
             mob.setYBodyRot(180f);
-            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
-            mob.setHealth(400f);
+            if (hardy) {
+                mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+                mob.setHealth(400f);
+            }
+        }
+    }
+
+    /**
+     * Water Shield L: nothing flies at the bender in a bare take, so the parry is unseen. Once the disc has risen, one
+     * arrow is shot at it from ahead (checked each tick for up to three seconds), reaching the disc 14 ticks later.
+     */
+    private static void shieldArrow(ServerLevel level, ServerPlayer player) {
+        shieldArrowWait(level, player, 0);
+    }
+
+    private static void shieldArrowWait(ServerLevel level, ServerPlayer player, int waited) {
+        if (waited > 90 || !player.isAlive()) return;
+        com.avatarbending.entity.water.WaterWardConstruct disc = null;
+        for (var w : com.avatarbending.entity.water.WaterConstructs.ownedBy(player,
+                com.avatarbending.entity.water.WaterWardConstruct.class)) {
+            if (w.kind() == com.avatarbending.entity.water.WaterWardConstruct.Kind.DISC) disc = w;
+        }
+        if (disc == null) {
+            com.avatarbending.ability.water.StrikeTimer.schedule(level, 1, () -> shieldArrowWait(level, player, waited + 1));
+            return;
+        }
+        final var ward = disc;
+        com.avatarbending.ability.water.StrikeTimer.schedule(level, 2, () -> {
+            net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+            net.minecraft.world.phys.Vec3 to = ward.position();
+            net.minecraft.world.phys.Vec3 from = to.add(look.scale(6.5));
+            net.minecraft.world.phys.Vec3 d = to.subtract(from);
+            double v0 = d.length() * 0.01 / (1 - Math.pow(0.99, 14));
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(level, from.x, from.y, from.z);
+            arrow.setNoGravity(true);
+            arrow.setDeltaMovement(d.normalize().scale(v0));
+            arrow.setBaseDamage(0);
+            arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+            level.addFreshEntity(arrow);
+        });
+    }
+
+    /**
+     * Suspending rain is told by what it stops: it is raining hard through the whole take (the stage's rain), and
+     * arrows keep crossing the caster's front from the left, one every eight ticks around the cast, so one of them is
+     * mid-flight when the field closes and hangs where it stood. They are aimed to pass beside the caster.
+     */
+    private static void suspendRain(ServerLevel level, ServerPlayer player, int y0) {
+        level.setWeatherParameters(0, 1_000_000, true, false);
+        level.setRainLevel(1f);
+        // Rain falls in sight from the start (the client's own rain takes seconds to build up): thin blue-white
+        // streaks (the wind-streak sprite along a downward velocity) until the field closes and holds the drops.
+        var vfx = new com.avatarbending.network.ServerVfxEmitter(player,
+                new ResourceLocation("avatarbending:water_rings_suspend_rain"));
+        for (int t = 1; t <= 9; t++) {
+            com.avatarbending.world.earth.EarthScheduler.schedule(level, 2 * t, () -> {
+                if (player.isRemoved()) return;
+                Vec3 top = new Vec3(ShowcaseStage.CASTER_X + 0.5 + 2.0, y0 + 7.0, ShowcaseStage.CASTER_Z + 0.5 + 5.0);
+                Vec3 down = new Vec3(0, -7.0, 0);
+                vfx.play(com.avatarbending.ability.VfxSpec.builder()
+                        .emitter(com.avatarbending.ability.VfxSpec.Emitter.line(top, top.add(down)).radius(4.5f)
+                                .sprite(com.avatarbending.vfx.VfxSprite.SPRAY.id())
+                                .ramp(com.avatarbending.primitive.VfxRamp.WATER).count(48).speed(0.5f).scale(2.2f)
+                                .lifetime(16).emissive(0f).turbulence(0f))
+                        .emitter(com.avatarbending.ability.VfxSpec.Emitter.line(top, top.add(down)).radius(4.5f)
+                                .sprite(com.avatarbending.vfx.VfxSprite.SPRAY.id())
+                                .ramp(com.avatarbending.primitive.VfxRamp.VAPOR).count(24).speed(0.5f).scale(1.8f)
+                                .lifetime(16).emissive(0f).turbulence(0f))
+                        .build());
+            });
+        }
+        // Arrows start just outside the field's radius (8) and fly in level from the caster's left, so each is seen
+        // flying for a moment and then hangs where it crosses the rim, in front of the quartz pillar.
+        for (int i = 0; i < 6; i++) {
+            final int k = i;
+            com.avatarbending.world.earth.EarthScheduler.schedule(level, 22 + 8 * i, () -> {
+                Vec3 from = new Vec3(ShowcaseStage.CASTER_X + 0.5 + 9.6, y0 + 1.8 + 0.35 * (k % 3),
+                        ShowcaseStage.CASTER_Z + 0.5 + 0.9 * k);
+                var arrow = new net.minecraft.world.entity.projectile.Arrow(level, from.x, from.y, from.z);
+                arrow.setNoGravity(true);
+                arrow.shoot(-1, 0, 0, 0.9f, 0f);
+                arrow.setBaseDamage(0);
+                arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+                level.addFreshEntity(arrow);
+            });
         }
     }
 
@@ -240,7 +356,9 @@ public final class WaterMasterStaging {
                     : Blocks.GRASS.defaultBlockState());
         }
         if (take.abilityId().endsWith("_liquids")) {
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.POTION));
+            // A regeneration potion: its own pink is what the bent liquid keeps.
+            player.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.alchemy.PotionUtils.setPotion(
+                    new ItemStack(Items.POTION), net.minecraft.world.item.alchemy.Potions.REGENERATION));
         }
     }
 
