@@ -71,6 +71,27 @@ public class MountGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 200)
+    public static void aPolarBearDogSwimsWithItsRiderAboveTheWaterline(GameTestHelper helper) {
+        for (int x = 0; x < 12; x++) for (int z = 0; z < 12; z++) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+            for (int y = 1; y <= 4; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.WATER);
+            for (int y = 5; y <= 8; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        }
+        PolarBearDogEntity dog = helper.spawnWithNoFreeWill(CreatureEntities.POLAR_BEAR_DOG.get(), new BlockPos(6, 4, 6));
+        net.minecraft.world.entity.player.Player rider = helper.makeMockPlayer();
+        dog.tameWithName(rider);
+        dog.equipSaddle(null);
+        rider.startRiding(dog, true);
+        helper.runAfterDelay(100, () -> {
+            double surface = helper.absolutePos(new BlockPos(0, 5, 0)).getY();
+            helper.assertTrue(dog.isInWater(), "the dog is in the water");
+            helper.assertTrue(dog.getY() > surface - 1.6, "the dog floats: feet at " + dog.getY() + ", water surface " + surface);
+            helper.assertTrue(rider.getEyeY() > surface, "the rider's head is above the water: " + rider.getEyeY());
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", batch = BATCH)
     public static void aPolarBearDogBitesWhatHurtsItsRider(GameTestHelper helper) {
         AirTestSupport.buildFloor(helper, Blocks.SNOW_BLOCK);
