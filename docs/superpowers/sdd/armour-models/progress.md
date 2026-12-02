@@ -29,5 +29,25 @@ cost if wrong: fire bodies still look flat next to earth bodies (open finding).
   skirt: legs show plain trousers. Verdict: young airbender WEAK, monk/nun WEAK (round 1 pendant was a
   checkerboard; round 2 is too large).
 
+- Fire headgear (2 rounds used): evidence/gear/fire_headgear.jpg. Round 1: skull faceplate strong,
+  sage headpiece floated above the head and its paint read as a second face (FAIL), crown prince read as
+  rabbit ears. Round 2: imperial PASS (three 2x2 spikes, stepped dome, three equal eye holes), heavy PASS
+  (skull face; crest small, neck guard hidden by the shoulders), crowns PASS (gold flame on the top-knot;
+  Fire Lord and Crown Prince look alike at 5 blocks), sage WEAK (tall hat on the head, but reads as a
+  striped stack). Photos use NoAI husks: armor stand heads are thin sticks.
+- Mechanism review: `item/SculptedArmor` (no client types) + `client/gear/SculptedGear` (reads
+  fire_headgear.json and air_garments.json, reuses EarthHeadgear.Style/definition, attaches per slot,
+  clears cache on AddLayers). Generators: build_scripts/fire/generate_fire_headgear.py,
+  build_scripts/air/gen_air_garments.py. Tests: FireHeadgearGeometryTest, AirGarmentsGeometryTest.
+
 ## Resume point
-In progress. See log.
+Group done (READY sent). Open findings for a next session, in order of value:
+1. Monk/nun pendant: 3x3 disc on a U of 1 px beads, 2-tone curl; narrower sleeves; a robe skirt
+   (leggings style) for monk, nun and young airbender.
+2. Fire Sage headpiece: one flared plate with a curved flame outline instead of stacked striped plates.
+3. Fire Army heavy: bigger crest, photograph the back to judge the neck guard.
+4. Fire Lord vs Crown Prince: make the five prongs separate at 5 blocks (wider fan).
+5. Fire set bodies (chest/legs/boots) and the Yuyan archer helmet still use the vanilla model.
+6. Earth could move onto SculptedGear (one loader); not done to keep earth untouched.
+Scenes: build_scripts/fire/scenes/fire_headgear.txt, build_scripts/air/scenes/air_robes.txt
+(run with build_scripts/water/gear_photo.sh).
