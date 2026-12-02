@@ -336,3 +336,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - 04:43 UTC Owner: usage 80% at the week stop. Ruling: BUILD Lavabending (spec: docs/superpowers/specs/
   2026-09-17-earth-kingdom-design.md row 14 + the "lava and the world" deviation + third-gate teaching by a lavabending
   NPC in the Earth Rumble circuit). Added as item 0 of the resume plan (own fresh earth session, parallel to the rest).
+- 04:47 UTC Owner allows 5 more hours (~5% -> ceiling ~85%). Fresh sessions: lava session_01RfGAotj451mKDi49tA2Ve6
+  (branch lane-earth-lava), water-fix session_01RfGAotCSaTtypSeYy5iiRh, review-world session_01RfGAosh7CxWm3bWhQXP4Yd,
+  earth-weak session_01RfGAoup8wAsm88UNsXfBdE, fire-weak session_01RfGAouFZNMhj8JDDpH1Roa. Safety STOP 09:45 UTC
+  (11:45 Israel). Automatic restart after the reset: Wed 22:05 UTC (trig_0156zBpSbBVXJsc1TQWsLuh3).
