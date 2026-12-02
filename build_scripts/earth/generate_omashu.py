@@ -48,12 +48,12 @@ from earth_nbt import (REVIEW, rotate_cw, ROOT, air, chain, chest, emblem, entit
 
 N = 124                    # footprint side (x and z)
 RCX, RCZ = 62, 62         # rim / gorge centre (the spire shares it: one symmetric cone)
-GRADE = 26                 # rim / T0 surface block y: the exposed rock shaft below the city
-STEP = 6                   # terrace rise
-TOP = 102                  # highest y the template writes (sky air ceiling)
+GRADE = 20                 # rim / T0 surface block y: the exposed rock shaft below the city
+STEP = 10                  # terrace rise
+TOP = 124                  # highest y the template writes (sky air ceiling): GRADE + 7 * STEP + 34
 RIM_IN, RIM_OUT = 61.0, 62.4
-SX, SZ, SAX, SAZ, SP = 62, 62, 41, 41, 2.0   # spire outline: a circle of radius 41 (x 21..103)
-RW = [6, 3, 3, 6, 3, 3, 3]               # ring widths, equal all round: T0..T6 (T0 plaza, T3 gate 2); T7 is the summit
+SX, SZ, SAX, SAZ, SP = 62, 62, 41, 41, 3.0   # spire outline: a squircle of half-width 41 (x 21..103), so terrace sides run straight
+RW = [5, 4, 4, 5, 4, 3, 3]               # ring widths, equal all round: T0..T6 (T0 plaza, T3 gate 2); T7 is the summit
 NR = len(RW)                             # number of rings below the summit plateau
 G = 3                                    # gate 2 stands at the head of this ring's first rows
 RING = [2.5]                             # edge-distance thresholds: wall | T0 | ... | T6 | summit
