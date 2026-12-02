@@ -53,7 +53,6 @@ final class EarthFistsVfx {
     static void gather(ServerLevel level, Vec3 centre, BlockState state) {
         EarthParticles.dust(level, centre, state, 16, 0.6);
         EarthParticles.chips(level, centre, state, 12, 0.15);
-        EarthLook.cloud(level, centre, state, 0.5f, 5);
     }
 
     /** While the palms squeeze: grit is pressed out of the rock's seams and falls away. */
@@ -68,7 +67,6 @@ final class EarthFistsVfx {
     static void fused(ServerLevel level, Vec3 centre, BlockState dense) {
         EarthParticles.chips(level, centre, dense, 30, 0.22);
         EarthParticles.dust(level, centre, dense, 16, 0.45);
-        EarthLook.cloud(level, centre, dense, 0.45f, 6);
         EarthLook.impact(level, centre, null, dense, 0.4f);
     }
 
@@ -81,7 +79,6 @@ final class EarthFistsVfx {
     /** Nothing bendable in reach: a little dust kicked up at the feet, nothing more. */
     static void fizzle(ServerLevel level, Vec3 feet, BlockState ground) {
         EarthParticles.dust(level, feet.add(0, 0.1, 0), ground, 8, 0.3);
-        EarthLook.cloud(level, feet.add(0, 0.3, 0), ground, 0.4f, 3);
     }
 
     /** Earth smash: the stomp (dust ring at the feet) and the chop's grit thrown forward. */

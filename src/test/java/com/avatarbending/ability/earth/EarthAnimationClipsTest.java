@@ -175,6 +175,25 @@ class EarthAnimationClipsTest {
     }
 
     @Test
+    void earthWallIsADoubleIronBridgeWithFourTenthsOfASecondOfAnticipation() throws IOException {
+        JsonObject bones = raw("earth_wall_release").getAsJsonObject("bones");
+        String beat = String.valueOf(EarthWall.STRIKE_SECONDS);
+        assertTrue(EarthWall.STRIKE_SECONDS >= 0.4f, "the bridge lands no sooner than 0.4 s into the clip");
+        float[] right = new float[3], left = new float[3];
+        for (String side : List.of("right_arm", "left_arm")) {
+            JsonObject rot = bones.getAsJsonObject(side).getAsJsonObject("rotation");
+            assertTrue(rot.has(beat), side + " is keyed at the bridge beat " + beat);
+            var v = rot.getAsJsonObject(beat).getAsJsonArray("vector");
+            float[] out = side.startsWith("right") ? right : left;
+            for (int i = 0; i < 3; i++) out[i] = v.get(i).getAsFloat();
+        }
+        assertTrue(right[0] < -75f && right[0] > -95f && left[0] < -75f && left[0] > -95f,
+                "both forearms at chest height, pitch " + right[0] + " / " + left[0]);
+        assertTrue(Math.abs(right[1]) >= 15f && Math.abs(left[1]) >= 15f && right[1] * left[1] < 0f,
+                "both arms cross the centre line (mirrored yaw), " + right[1] + " / " + left[1]);
+    }
+
+    @Test
     void slabShacklesBindsItsFourClipsAndTheBeatsMatchTheServer() throws IOException {
         assertTrue(CLIPS.keySet().containsAll(List.of("slab_shackles_windup", "slab_shackles_sink_loop",
                 "slab_shackles_release", "slab_shackles_shackles")), "Slab Shackles' four clips: " + CLIPS.keySet());

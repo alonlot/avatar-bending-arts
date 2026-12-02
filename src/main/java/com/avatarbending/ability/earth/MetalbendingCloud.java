@@ -155,18 +155,19 @@ public final class MetalbendingCloud {
         Vec3 c = centre(player, 0, 1, 0f, 0);
         return EarthBlockConstruct.create(level, EarthEntities.EARTH_SHARD.get(), player,
                         c.subtract(0, 0.2, 0), state, abilityId, 20 * 30)
-                .phantom().bent().hold(c.subtract(0, 0.2, 0), SHARD_SCALE);
+                .phantom().shard().hold(c.subtract(0, 0.2, 0), SHARD_SCALE);
     }
 
     /** Hangs {@code shards} in the fan in front of the bender (called every tick until they are loosed). */
     static void arrange(ServerPlayer player, List<EarthBlockConstruct> shards, int total, float spread, int tick) {
         int n = Math.max(1, total);
-        List<double[]> fan = ShardFan.directions(player.getYRot(), player.getXRot(), Math.max(n, 2), spread);
+        List<double[]> fan = ShardFan.directions(player.getYRot(), player.getXRot(), Math.max(n, 2), spread, ShardFan.TILT);
         for (int i = 0; i < shards.size() && i < fan.size(); i++) {
             EarthBlockConstruct s = shards.get(i);
             if (s.isRemoved()) continue;
             Vec3 c = centre(player, i, n, spread, tick, fan.get(i));
             s.hold(c.subtract(0, 0.2, 0), SHARD_SCALE);
+            s.aim(new Vec3(fan.get(i)[0], fan.get(i)[1], fan.get(i)[2]));
         }
     }
 

@@ -68,6 +68,42 @@ public final class EarthLook {
                 at.x, at.y, at.z, AUDIENCE, level.dimension())), new SPlayVfxPacket(-1, ID, spec, false));
     }
 
+    // ------------------------------------------------------------------------- ground dust
+
+    /** Y of the top of the floor under {@code at} (looks down at most 4 blocks), else {@code at.y}. */
+    public static double floorY(ServerLevel level, Vec3 at) {
+        BlockPos p = BlockPos.containing(at);
+        for (int i = 0; i < 5; i++) {
+            BlockPos q = p.below(i);
+            BlockState st = level.getBlockState(q);
+            if (!st.getCollisionShape(level, q).isEmpty()) return q.getY() + st.getCollisionShape(level, q).max(
+                    net.minecraft.core.Direction.Axis.Y);
+        }
+        return at.y;
+    }
+
+    /**
+     * The one dust primitive of the earth abilities: about half the old puffs, each living about 0.55 s,
+     * spread {@code spread} blocks around {@code at} and pulled down to the floor (never above the knee), so
+     * dust is never born on a caster's body. {@code count} is the OLD count; it is halved here.
+     */
+    public static void groundDust(ServerLevel level, Vec3 at, BlockState state, int count, double spread) {
+        groundDust(level, at, state, count, spread, EarthLookMath.DUST_LIFE_TICKS);
+    }
+
+    /** {@link #groundDust(ServerLevel, Vec3, BlockState, int, double)} with puffs that live {@code lifeTicks} (capped). */
+    public static void groundDust(ServerLevel level, Vec3 at, BlockState state, int count, double spread, int lifeTicks) {
+        if (state.isAir()) return;
+        double floor = floorY(level, at);
+        Vec3 low = new Vec3(at.x, EarthLookMath.dustHeight(at.y, floor), at.z);
+        VfxRamp ramp = rampFor(level, low, state);
+        VfxSpec.Builder b = VfxSpec.builder();
+        b.emitter(VfxSpec.Emitter.sphere(low, (float) Math.max(0.1, spread)).sprite(VfxSprite.DUST.id())
+                .count(EarthLookMath.dustCount(count)).speed(0.03f).scale(EarthLookMath.dustScale(1.3f))
+                .lifetime(Math.min(EarthLookMath.dustLife(lifeTicks), EarthLookMath.DUST_LIFE_TICKS)).ramp(ramp).emissive(0f));
+        play(level, low, b.build());
+    }
+
     // ------------------------------------------------------------------------- tear-out
 
     /**
@@ -81,13 +117,15 @@ public final class EarthLook {
         VfxRamp ramp = rampFor(level, mouth, state);
         VfxSpec.Builder b = VfxSpec.builder();
         b.emitter(VfxSpec.Emitter.ring(mouth.add(0, 0.1, 0), UP, 0.35f + 0.25f * p).sprite(VfxSprite.DUST.id())
-                .count(EarthLookMath.grains(10, p)).speed(0.1f + 0.06f * p).scale(2.4f + 1.4f * p).lifetime(26)
+                .count(EarthLookMath.dustCount(EarthLookMath.grains(10, p))).speed(0.1f + 0.06f * p)
+                .scale(EarthLookMath.dustScale(2.4f + 1.4f * p)).lifetime(EarthLookMath.dustLife(26))
                 .ramp(ramp).emissive(0f));
         b.emitter(VfxSpec.Emitter.cone(mouth, faceUp ? UP : UP.scale(0.5), 55f).sprite(VfxSprite.DEBRIS.id())
                 .count(EarthLookMath.grains(8, p)).speed(0.28f + 0.12f * p).scale(1.6f).lifetime(30)
                 .ramp(ramp).emissive(0f));
         b.emitter(VfxSpec.Emitter.sphere(mouth.add(0, 0.3, 0), 0.3f).sprite(VfxSprite.SMOKE.id())
-                .count(EarthLookMath.grains(2, p)).speed(0.03f).scale(0.9f + 0.7f * p).lifetime(30)
+                .count(EarthLookMath.dustCount(EarthLookMath.grains(2, p))).speed(0.03f)
+                .scale(EarthLookMath.dustScale(0.9f + 0.7f * p)).lifetime(EarthLookMath.dustLife(30))
                 .ramp(ramp).emissive(0f));
         if (faceUp) {
             b.decal(mouth.add(0, 0.01, 0), UP, 0.55f + 0.5f * p, DecalKind.CRACK, CRACK_TICKS);
@@ -105,7 +143,8 @@ public final class EarthLook {
         Vec3 back = motion.lengthSqr() < 1e-6 ? Vec3.ZERO : motion.normalize().scale(-0.05);
         VfxSpec.Builder b = VfxSpec.builder();
         b.emitter(VfxSpec.Emitter.sphere(centre, 0.25f + 0.2f * p).sprite(VfxSprite.DUST.id())
-                .count(EarthLookMath.grains(2, p)).speed(0.01f).scale(1.3f + 1.0f * p).lifetime(18)
+                .count(EarthLookMath.dustCount(EarthLookMath.grains(2, p))).speed(0.01f)
+                .scale(EarthLookMath.dustScale(1.3f + 1.0f * p)).lifetime(EarthLookMath.dustLife(18))
                 .ramp(ramp).emissive(0f));
         b.emitter(VfxSpec.Emitter.cone(centre, back.lengthSqr() == 0 ? UP : back, 50f).sprite(VfxSprite.DEBRIS.id())
                 .count(2).speed(0.05f).scale(1.2f).lifetime(24).ramp(ramp).emissive(0f));
@@ -126,18 +165,24 @@ public final class EarthLook {
         float p = EarthLookMath.clamp01(m);
         VfxRamp ramp = rampFor(level, point, state);
         Vec3 n = normal == null || normal.lengthSqr() < 1e-9 ? UP : normal.normalize();
+        // a hit on a creature (no normal) leaves half the cloud of a hit on the ground
+        float cloud = normal == null ? EarthLookMath.TARGET_CLOUD_FACTOR : 1f;
         VfxSpec.Builder b = VfxSpec.builder();
         b.emitter(VfxSpec.Emitter.sphere(point, 0.12f).sprite(VfxSprite.DEBRIS.id())
                 .count(EarthLookMath.grains(12, p)).speed(0.3f + 0.12f * p).scale(1.7f).lifetime(34)
                 .ramp(ramp).emissive(0f));
         b.emitter(VfxSpec.Emitter.sphere(point, 0.3f).sprite(VfxSprite.DUST.id())
-                .count(EarthLookMath.grains(12, p)).speed(0.07f + 0.05f * p).scale(2.2f + 1.1f * p).lifetime(28)
+                .count(EarthLookMath.dustCount(Math.round(EarthLookMath.grains(12, p) * cloud))).speed(0.07f + 0.05f * p)
+                .scale(EarthLookMath.dustScale((2.2f + 1.1f * p) * cloud)).lifetime(EarthLookMath.dustLife(28))
                 .ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.sphere(point.add(n.scale(0.2)), 0.3f).sprite(VfxSprite.SMOKE.id())
-                .count(EarthLookMath.grains(2, p)).speed(0.035f).scale(1.2f + 0.9f * p).lifetime(32)
+        // no smoke core for a hit on a creature or in the air: it would hang at chest height
+        if (normal != null) b.emitter(VfxSpec.Emitter.sphere(point.add(n.scale(0.2)), 0.3f).sprite(VfxSprite.SMOKE.id())
+                .count(EarthLookMath.dustCount(EarthLookMath.grains(2, p))).speed(0.035f)
+                .scale(EarthLookMath.dustScale((1.2f + 0.9f * p) * cloud)).lifetime(EarthLookMath.dustLife(32))
                 .ramp(ramp).emissive(0f));
         b.emitter(VfxSpec.Emitter.ring(point.add(n.scale(0.1)), n, 0.2f).sprite(VfxSprite.DUST.id())
-                .count(EarthLookMath.grains(10, p)).speed(0.16f + 0.08f * p).scale(2.6f).lifetime(24)
+                .count(EarthLookMath.dustCount(Math.round(EarthLookMath.grains(10, p) * cloud))).speed(0.16f + 0.08f * p)
+                .scale(EarthLookMath.dustScale(2.6f * cloud)).lifetime(EarthLookMath.dustLife(24))
                 .ramp(ramp).emissive(0f));
         if (m >= MIN_SHAKE_MASS) b.shake(point, EarthLookMath.shakeStrength(m), EarthLookMath.shakeRadius(m));
         if (normal != null) {
@@ -155,7 +200,8 @@ public final class EarthLook {
         VfxRamp ramp = rampFor(level, feet, ground);
         VfxSpec.Builder b = VfxSpec.builder();
         b.emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), UP, 0.3f).sprite(VfxSprite.DUST.id())
-                .count(EarthLookMath.grains(12, p)).speed(0.12f + 0.08f * p).scale(2.6f + 1.2f * p).lifetime(26)
+                .count(EarthLookMath.dustCount(EarthLookMath.grains(12, p))).speed(0.12f + 0.08f * p)
+                .scale(EarthLookMath.dustScale(2.6f + 1.2f * p)).lifetime(EarthLookMath.dustLife(26))
                 .ramp(ramp).emissive(0f));
         b.emitter(VfxSpec.Emitter.cone(feet.add(0, 0.1, 0), UP, 70f).sprite(VfxSprite.DEBRIS.id())
                 .count(EarthLookMath.grains(6, p)).speed(0.2f + 0.1f * p).scale(1.5f).lifetime(26)
