@@ -72,7 +72,7 @@ Frame references are "take @ time" (time after the release marker, as printed on
 
 **Totals: 20 PASS / 18 WEAK / 9 FAIL.**
 
-**After the lane-water Group 1 pass (2026-12-02): 28 PASS (2 of them weak) / 19 WEAK / 0 FAIL.** The 9 FAIL rows were fixed and re-judged by lane-water from new sheets in `evidence/water/final/` (verdicts marked "lane-water re-judge").
+**After the lane-water Group 1 pass (2026-12-02): 28 PASS (2 of them weak) / 19 WEAK / 0 FAIL.** The 9 FAIL rows were fixed and re-judged by lane-water from new sheets in `evidence/water/final/` (verdicts marked "lane-water re-judge"). Evidence files (family_variant_hold): freeze = stream_the_water_modifier_tap.jpg, return = stream_the_water_shift_tap.jpg, steam = ice_breath_modifier_tap.jpg, cloak ice spears = water_cloak_shift_tap.jpg, ice spear = ice_spear_primary_tap.jpg + ice_spear_primary_full.jpg, anchor = ice_spear_shift_tap.jpg, sled = ice_sled_primary_tap.jpg, ramp = ice_sled_modifier_tap.jpg, mist step = ice_sled_shift_tap.jpg; discs = ice_spear_modifier_tap.jpg and encase = ice_prison_modifier_tap.jpg re-recorded (on the strike beat now, look still WEAK). The `_caster.jpg` close-ups of sled and cloak are from the old run.
 
 Common findings:
 - 5 of the 9 FAILs are mostly staging problems: the effect is not in the take (freeze/return with no held mass,
