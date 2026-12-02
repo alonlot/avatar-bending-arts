@@ -185,10 +185,15 @@ public final class ShowcaseDirector {
             // Cavity probe: higher and looking down, so the hollow cubes under the floor stay in frame.
             ShowcaseCamera.frame(new double[]{6.0, 4.6, 0.0, -0.5, 0.0, 3.0, 56.0});
         } else if ("avatarbending:earth_wall".equals(roster.get(index).abilityId())
-                && roster.get(index).holdTicks() > ShowcaseRoster.TAP_TICKS) {
-            // The held wall is 5 x 4: the default frame is too close and the wall fills it. Three blocks further back
-            // (and a little higher), so the whole wall, the grit and the caster's pose are in view.
-            ShowcaseCamera.frame(new double[]{6.5, 3.0, -1.5, -0.7, 1.6, 4.0, 56.0});
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.PRIMARY) {
+            // The wall spans the caster's left-right axis: the default camera (6.5 blocks to the right) looks along
+            // that line and sees it edge-on, a 1-block pillar. From behind and only a little to the right it reads as
+            // a wall. The held wall (5 x 4) is filmed 3 blocks further back so it does not fill the frame.
+            if (roster.get(index).holdTicks() > ShowcaseRoster.TAP_TICKS) {
+                ShowcaseCamera.frame(new double[]{3.5, 3.4, -7.0, 0.0, 1.5, 3.5, 56.0});
+            } else {
+                ShowcaseCamera.frame(new double[]{5.0, 2.4, -0.5, -0.5, 1.2, 3.0, 56.0});
+            }
         } else if (AirTakeCameras.of(roster.get(index)).isPresent()) {
             ShowcaseCamera.defaultFraming();
             if (AirTakeCameras.fixed(roster.get(index))) ShowcaseCamera.frameFixed(AirTakeCameras.of(roster.get(index)).get());
