@@ -1,5 +1,6 @@
 package com.avatarbending.gametest.water;
 
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.water.ArmBinding;
 import com.avatarbending.core.BenderState;
@@ -93,6 +94,8 @@ public class PrisonAndSledGameTests {
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
         h.assertTrue(cast(caster, state, "ice_prison_encase", 0f), "R must be accepted");
         h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_prison_encase")) + 2, () -> {
+        // The ice climbs the body over a few ticks; let the rest of the climb land.
+        DelayedCasts.runAllPendingNow(caster);
         BlockPos[] shell = {new BlockPos(1, 1, 6), new BlockPos(3, 1, 6), new BlockPos(2, 1, 5), new BlockPos(2, 1, 7),
                 new BlockPos(1, 2, 6), new BlockPos(3, 2, 6), new BlockPos(2, 2, 5), new BlockPos(2, 2, 7), new BlockPos(2, 3, 6)};
         for (BlockPos p : shell) h.assertTrue(h.getBlockState(p).is(Blocks.ICE), "the prison must be ice at " + p);
@@ -112,6 +115,10 @@ public class PrisonAndSledGameTests {
         BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(7, 1, 7));
         h.assertTrue(cast(caster, state, "ice_prison", 1f), "hold L must be accepted");
+        // Water wraps the target, then the ice climbs the wall layer by layer: nothing is placed on the press itself.
+        h.assertTrue(countBlocks(h, Blocks.ICE, new BlockPos(5, 1, 5), new BlockPos(9, 4, 9)) == 0,
+                "the dome is not there on the press: water wraps the target first");
+        DelayedCasts.runAllPendingNow(caster);
         int walls = countBlocks(h, Blocks.ICE, new BlockPos(5, 1, 5), new BlockPos(9, 4, 9));
         h.assertTrue(walls == IcePrisonRules.dome().size(), "the dome must be whole, real ice: " + walls + " of "
                 + IcePrisonRules.dome().size());

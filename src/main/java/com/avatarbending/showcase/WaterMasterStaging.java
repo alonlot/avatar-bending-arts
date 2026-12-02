@@ -62,6 +62,8 @@ public final class WaterMasterStaging {
             case "avatarbending:ice_sled" -> iceSled(level, take, y0);
             case "avatarbending:ice_breath" -> iceBreath(level, take, y0);
             case "avatarbending:water_cloak" -> waterCloak(level, take, y0);
+            case "avatarbending:ice_claws" -> iceClaws(level, take, y0);
+            case "avatarbending:ice_prison" -> icePrison(level, take, y0);
             default -> { }
         }
         if (take.abilityId().equals("avatarbending:water_rings_suspend_rain")) suspendRain(level, y0);
@@ -175,15 +177,46 @@ public final class WaterMasterStaging {
      * the whole take.
      */
     private static void waterCloak(ServerLevel level, ShowcaseRoster.Take take, int y0) {
-        if (!"avatarbending:water_cloak_ice_spears".equals(take.abilityId())) return;
-        BlockPos at = rel(2, y0 + 1, 3);
+        String id = take.abilityId();
+        if ("avatarbending:water_cloak_ice_spears".equals(id)) {
+            stand(level, y0, "dummy 1", 2, 3, true);
+        } else if ("avatarbending:water_cloak_octopus".equals(id)) {
+            // Tendrils strike independently: three foes inside the six arms' reach, spread across the front.
+            stand(level, y0, "dummy 1", 2, 3, true);
+            stand(level, y0, "dummy 2", -2, 3, true);
+            stand(level, y0, "dummy 3", 0, 4, true);
+        } else {
+            // The cloak: two arms, each with a foe to lash and grab.
+            stand(level, y0, "dummy 1", 2, 3, true);
+            stand(level, y0, "dummy 2", -2, 3, true);
+        }
+    }
+
+    /** Ice claws rake a foe at arm's length: the first dummy steps up two blocks ahead, hardy enough to take every cut. */
+    private static void iceClaws(ServerLevel level, ShowcaseRoster.Take take, int y0) {
+        if (!"avatarbending:ice_claws".equals(take.abilityId())) return;
+        stand(level, y0, "dummy 1", 0, 2, true);
+    }
+
+    /** The dome and the encasement close on a foe five blocks ahead (near enough to read the freeze, clear of the caster). */
+    private static void icePrison(ServerLevel level, ShowcaseRoster.Take take, int y0) {
+        boolean encase = "avatarbending:ice_prison_encase".equals(take.abilityId());
+        boolean dome = "avatarbending:ice_prison".equals(take.abilityId()) && take.holdTicks() > ShowcaseRoster.TAP_TICKS;
+        if (encase || dome) stand(level, y0, "dummy 1", 0, 5, false);
+    }
+
+    /** Moves a stage dummy to {@code lateral}/{@code forward} of the caster, facing it; {@code hardy} makes it survive the whole take. */
+    private static void stand(ServerLevel level, int y0, String name, int lateral, int forward, boolean hardy) {
+        BlockPos at = rel(lateral, y0 + 1, forward);
         for (Mob mob : level.getEntitiesOfClass(Mob.class, stageBox(y0))) {
-            if (mob.getCustomName() == null || !"dummy 1".equals(mob.getCustomName().getString())) continue;
+            if (mob.getCustomName() == null || !name.equals(mob.getCustomName().getString())) continue;
             mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
             mob.setYHeadRot(180f);
             mob.setYBodyRot(180f);
-            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
-            mob.setHealth(400f);
+            if (hardy) {
+                mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+                mob.setHealth(400f);
+            }
         }
     }
 

@@ -66,6 +66,7 @@ public final class IceClaws extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
+        if (variant() == AbilityVariant.PRIMARY) talons(ctx);
         // The claws, darts and gauntlet all land on the release clip's strike beat, not the press.
         WaterStrikes.onStrike(player, id(), () -> {
             switch (variant()) {
@@ -74,6 +75,19 @@ public final class IceClaws extends WaterAbility {
                 case SHIFT -> gauntlet(ctx, power);
             }
         }, refundOnDrop(ctx));
+    }
+
+    /** The ice talons stand on both hands from the press (the chamber) through the rake. */
+    private static void talons(AbilityContext ctx) {
+        ServerPlayer player = ctx.player();
+        for (IceGauntletConstruct old : WaterConstructs.ownedBy(player, IceGauntletConstruct.class)) {
+            if (old.isClaws()) old.discard();
+        }
+        Vec3 mid = IceGauntletConstruct.leadHand(player);
+        IceGauntletConstruct claws = WaterConstruct.spawnFor(player.serverLevel(), WaterEntities.ICE_GAUNTLET.get(), player,
+                ctx.abilityId(), mid, IceGauntletConstruct.CLAWS_TICKS, WaterPhase.ICE, GAUNTLET_SIZE);
+        claws.setClaws();
+        WaterSoundCues.play(player.serverLevel(), player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.5f);
     }
 
     private static void rake(AbilityContext ctx, WaterCast.Power power) {
@@ -120,7 +134,7 @@ public final class IceClaws extends WaterAbility {
     private static void gauntlet(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        for (IceGauntletConstruct old : WaterConstructs.ownedBy(player, IceGauntletConstruct.class)) old.discard();
+        for (IceGauntletConstruct old : WaterConstructs.ownedBy(player, IceGauntletConstruct.class)) if (!old.isClaws()) old.discard();
         WaterDefenseHandler.armGauntlet(player, CondensationRules.GAUNTLET_TICKS);
         Vec3 hand = IceGauntletConstruct.leadHand(player);
         WaterConstruct.spawnFor(level, WaterEntities.ICE_GAUNTLET.get(), player, ctx.abilityId(),
