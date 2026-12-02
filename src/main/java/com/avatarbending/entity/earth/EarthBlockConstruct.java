@@ -3,6 +3,8 @@ package com.avatarbending.entity.earth;
 import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.core.earth.MetalCrumple;
+import com.avatarbending.core.earth.ShardFan;
+import net.minecraft.core.particles.ParticleTypes;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.world.earth.EarthBindings;
@@ -76,6 +78,10 @@ public class EarthBlockConstruct extends BendingConstruct {
 
     /** Drawn as a stone hand (palm, four fingers, thumb, all of the carried block) instead of one cube. */
     private static final EntityDataAccessor<Boolean> DATA_HAND =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BOOLEAN);
+
+    /** Drawn as a thin, long metal shard pointing along its flight (the ironshard cloud). */
+    private static final EntityDataAccessor<Boolean> DATA_SHARD =
             SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BOOLEAN);
 
     /** Deform progress 0..1 of pulled metal (0 = a clean cube); bent metal renders as a crumpled mass. */
@@ -220,6 +226,22 @@ public class EarthBlockConstruct extends BendingConstruct {
     private void setBend(float v) {
         float q = Math.round(MetalCrumple.clamp01(v) * 50f) / 50f;
         if (q != bend()) this.entityData.set(DATA_BEND, q);
+    }
+
+    /** Marks this construct as one shard of an ironshard cloud: drawn as a thin blade, sparks where it hits. */
+    public EarthBlockConstruct shard() {
+        this.entityData.set(DATA_SHARD, true);
+        return this;
+    }
+
+    public boolean isShard() { return this.entityData.get(DATA_SHARD); }
+
+    /** Points a shard along {@code dir} (its blade is drawn along its rotation). */
+    public EarthBlockConstruct aim(Vec3 dir) {
+        float[] r = ShardFan.yawPitch(dir.x, dir.y, dir.z);
+        setYRot(r[0]);
+        setXRot(r[1]);
+        return this;
     }
 
     public EarthBlockConstruct fly(Vec3 v) {
@@ -465,6 +487,7 @@ public class EarthBlockConstruct extends BendingConstruct {
     private void tickFlight(double gravity, boolean hits) {
         ServerLevel level = (ServerLevel) level();
         velocity = velocity.add(0, -gravity, 0);
+        if (isShard() && hits) aim(velocity);
         if (!hits) velocity = new Vec3(velocity.x * 0.9, velocity.y, velocity.z * 0.9);
         if (hits) {
             EarthConstructVfx.trail(level, centre(), velocity, carried(), modeTicks, mass());
@@ -563,6 +586,7 @@ public class EarthBlockConstruct extends BendingConstruct {
             }
         }
         ServerLevel level = (ServerLevel) level();
+        if (isShard()) sparks(level, target.position().add(0, target.getBbHeight() / 2.0, 0));
         EarthConstructVfx.hitEntity(level, target.position().add(0, target.getBbHeight() / 2.0, 0), carried(), mass());
         EarthSoundCues.play(level, target.position(), EarthSoundCues.familyOf(abilityId), "impact", 0.9f, 1.0f);
     }
@@ -610,8 +634,15 @@ public class EarthBlockConstruct extends BendingConstruct {
         discard();
     }
 
+    /** Bright metal sparks where a shard strikes. */
+    private void sparks(ServerLevel level, Vec3 at) {
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 14, 0.2, 0.2, 0.2, 0.4);
+        level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.3);
+    }
+
     private void land(BlockPos landing, Direction face, BlockPos struck) {
         ServerLevel level = (ServerLevel) level();
+        if (isShard()) sparks(level, centre());
         ServerPlayer owner = owner();
         if (owner != null && EarthPulses.deliver(level, struck, owner, EarthPulseKind.STRIKE)) {
             crumble();
@@ -760,6 +791,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         this.entityData.define(DATA_SCALE, 1f);
         this.entityData.define(DATA_HAND, false);
         this.entityData.define(DATA_BEND, 0f);
+        this.entityData.define(DATA_SHARD, false);
     }
 
     @Override
@@ -780,6 +812,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         setRenderScale(tag.contains("Scale") ? tag.getFloat("Scale") : 1f);
         this.entityData.set(DATA_HAND, tag.getBoolean("Hand"));
         crumples = tag.getBoolean("Bent");
+        this.entityData.set(DATA_SHARD, tag.getBoolean("Shard"));
     }
 
     @Override
@@ -797,5 +830,6 @@ public class EarthBlockConstruct extends BendingConstruct {
         tag.putFloat("Scale", renderScale());
         tag.putBoolean("Hand", isHand());
         tag.putBoolean("Bent", crumples);
+        tag.putBoolean("Shard", isShard());
     }
 }
