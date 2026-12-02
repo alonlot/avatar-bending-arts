@@ -31,7 +31,24 @@ Branch `lane-gear-lava-polish` from origin/dev. Two groups, two READY reports, t
   (gear_r6.jpg). Weak: thin from the side, a fine pale line at the tip.
 - Rows updated in final-review/world.md (Fire Sage robes, Monk, Nun, Young airbender garb).
 
+## Group 4: air clothing final polish (session 4, 2 rounds used)
+- Rounds: gear_r7.jpg (round 1), gear_r8.jpg (round 2). Scenes build_scripts/air/scenes/gear_r7.txt, gear_r8.txt.
+- Dark square behind the monk/nun pendant: FIXED. Cause: a dark rim ring painted around a 3x3 tan centre, plus
+  black cleared texels in the UV block bleeding through mip-maps. Cord is now a thin light-brown V.
+- Young airbender: PASS (loose trousers with shin cuff, ankle boots). Pilgrim wrap: PASS (band, rope belt, wraps).
+- Monk/nun: WEAK, the 5x5 glyph (ring + dot + tail) reads as a target/eye, not a swirl.
+- Anointing: WEAK, new hood (headStyle anointing_hood) reads as a box helm with a slot face.
+- ./gradlew test green; runGameTestServer 1569 required tests passed, no flakes seen.
+
 ## Resume point
+Group 4 done (READY sent). Open findings, in order of visibility:
+1. Air pendant glyph: make the pendant 7x7 so a real spiral fits, or a swirl decal without a closed ring.
+2. Anointing hood: lower the crown step, wider sagging cowl, shade gradient on top so it reads as cloth.
+3. Older: earth/water WEAK gear sets (other sessions now), sage headpiece side tip line, imperial helmet side
+   spikes, lava disc chips.
+No WIP branches.
+
+## Previous resume point (session 3)
 Group 3 done (READY sent). Open findings, in order of visibility:
 1. Air pendant: remove the dark square behind the disc (check the chest texture under the disc and the
    pendant cube's back/side faces in build_scripts/air/gen_air_garments.py). Scene: build_scripts/air/scenes/gear_r5.txt.
