@@ -63,7 +63,7 @@ public class EarthWaveEarthElevator extends EarthAbility {
     /** Ticks into the fold clip where the palms press down: the top step folds. */
     public static final int FOLD_TICKS = 9;
     /** Ticks between two steps folding (the collapse running down the flight). */
-    static final int FOLD_EVERY = 2;
+    public static final int FOLD_EVERY = 4;
     static final int FOLD_CAP = 16;
     static final double AIM_REACH = 6.0;
     private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
@@ -230,10 +230,17 @@ public class EarthWaveEarthElevator extends EarthAbility {
     /** Sets {@code half} in {@code cell} and, when that is not the stair's own cell, grinds the stair away. */
     private static boolean rampStep(ServerPlayer player, ServerLevel level, String id, BlockPos step, BlockPos cell,
                                     BlockState half) {
-        try (EarthEditSession s = EarthWorldEdit.begin(level, player, id, 2)) {
+        int above = Math.max(0, step.getY() - cell.getY());
+        try (EarthEditSession s = EarthWorldEdit.begin(level, player, id, 2 + above)) {
             EarthEditSession.Outcome set = s.isPlaceable(cell) ? s.place(cell, half, Direction.UP)
                     : s.convert(cell, half, Direction.UP);
             if (set != EarthEditSession.Outcome.EDITED) return false;
+            // Everything that stood above the ramp's surface in this column is ground away, so the
+            // silhouette is the slope and not the old stepped mass.
+            for (int y = cell.getY() + 1; y < step.getY(); y++) {
+                BlockPos p = new BlockPos(step.getX(), y, step.getZ());
+                if (!level.getBlockState(p).isAir()) s.remove(p, Direction.UP);
+            }
             if (!cell.equals(step)) s.remove(step, Direction.UP);
             return true;
         }

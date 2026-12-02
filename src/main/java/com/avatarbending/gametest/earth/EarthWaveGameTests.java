@@ -320,6 +320,35 @@ public class EarthWaveGameTests {
         });
     }
 
+    /** A solid built staircase (bricks under every step) folds into one slope: nothing stands above the ramp surface. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 80)
+    public static void earthWaveStairFoldingGrindsTheMassIntoASlope(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int i = 0; i < 4; i++) {
+            for (int y = 5; y < 5 + i; y++) h.setBlock(8, y, 6 + i, Blocks.STONE_BRICKS);
+            h.setBlock(8, 5 + i, 6 + i, Blocks.STONE_BRICK_STAIRS);
+        }
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 3f);
+        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "earth_wave");
+        h.assertTrue(EarthTestSupport.cast(caster, "earth_wave_earth_elevator", 0f), "the cast must be accepted");
+
+        h.runAtTickTime(EarthWaveEarthElevator.FOLD_TICKS + 4 * EarthWaveEarthElevator.FOLD_EVERY + 6, () -> {
+            int[] topY = {5, 5, 6, 6};
+            SlabType[] half = {SlabType.BOTTOM, SlabType.TOP, SlabType.BOTTOM, SlabType.TOP};
+            for (int i = 0; i < 4; i++) {
+                var top = EarthTestSupport.at(h, 8, topY[i], 6 + i);
+                h.assertTrue(top.is(Blocks.STONE_BRICK_SLAB) && top.getValue(SlabBlock.TYPE) == half[i],
+                        "column " + i + " ends in the ramp slab " + half[i] + ": " + top);
+                for (int y = topY[i] + 1; y <= 8; y++) {
+                    h.assertTrue(EarthTestSupport.at(h, 8, y, 6 + i).isAir(),
+                            "nothing stands above the ramp in column " + i + " at y=" + y);
+                }
+            }
+            finish(h, caster);
+            h.succeed();
+        });
+    }
+
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 60)
     public static void earthWaveStairFoldingFlattensTheStaircase(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);

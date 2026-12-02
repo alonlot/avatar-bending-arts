@@ -245,9 +245,9 @@ public final class EarthWaveVfx {
     /** One step of a staircase folding flat: the riser crumbles, dust pours down the flight. */
     public static void fold(ServerLevel level, BlockPos stair, BlockState was) {
         Vec3 c = Vec3.atCenterOf(stair);
-        EarthParticles.crumble(level, c.add(0, 0.3, 0), was, 14);
-        EarthParticles.dust(level, c.add(0, 0.2, 0), was, 8, 0.5);
-        throwUp(level, c.add(0, 0.5, 0), was, 3, 0.6);
+        // A short grind at the cell: dust and a few crumbs on the spot, nothing thrown.
+        EarthParticles.crumble(level, c.add(0, 0.3, 0), was, 8);
+        EarthParticles.dust(level, c.add(0, 0.2, 0), was, 14, 0.6);
     }
 
     /** The whole flight settled: a long dust fall along every folded step. */

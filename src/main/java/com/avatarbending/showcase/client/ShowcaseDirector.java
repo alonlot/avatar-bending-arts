@@ -202,10 +202,10 @@ public final class ShowcaseDirector {
             ShowcaseCamera.defaultFraming();
             ShowcaseCamera.frameFixed(new double[]{5.5, 2.6, 1.0, -0.4, 1.9, 4.2, 62.0});
         } else if ("avatarbending:earth_armor_earth_tunneling".equals(roster.get(index).abilityId())) {
-            // Tunneling: the follow camera would sink with the caster and show only cross-sections. A fixed, high
+            // Tunneling: the follow camera would sink with the caster and show only cross-sections. A fixed, low
             // surface camera looks down the line of the swim, so the ground ripple above the caster and the exit burst show.
             ShowcaseCamera.defaultFraming();
-            ShowcaseCamera.frameFixed(new double[]{9.0, 6.0, 2.0, 0.0, 0.0, 7.5, 62.0});
+            ShowcaseCamera.frameFixed(new double[]{5.5, 2.4, 3.0, -0.5, 0.0, 4.2, 62.0});
         } else if ("avatarbending:sand_spout_compaction".equals(roster.get(index).abilityId())) {
             // The squeezed ball is half a block: close, from the front right, with the lifting hands in frame.
             ShowcaseCamera.defaultFraming();
