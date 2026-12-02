@@ -22,9 +22,16 @@ import net.minecraft.world.level.Level;
 /**
  * The Lion Turtle (spec 3.3): a vast, ancient, stationary creature of the deep ocean that grants
  * energybending to an Avatar who has mastered all four elements. It cannot be harmed and does not
- * move; the blessing is permanent.
+ * move; the blessing is permanent. It is rendered with its own island-shell model (trees and grass
+ * on a domed shell, a lion's head with a great mane) at {@link #RENDER_SCALE} times model size;
+ * the hitbox covers the shell, so the creature can be clicked anywhere on its body.
  */
 public class LionTurtleEntity extends PathfinderMob {
+    /** How many times larger than the raw model the creature is drawn. */
+    public static final float RENDER_SCALE = 3.0f;
+    /** Plays the slow idle (head sway, mane, breathing) on the client. */
+    public final net.minecraft.world.entity.AnimationState idleState = new net.minecraft.world.entity.AnimationState();
+
     public LionTurtleEntity(EntityType<? extends LionTurtleEntity> type, Level level) {
         super(type, level);
         setPersistenceRequired();
@@ -43,6 +50,7 @@ public class LionTurtleEntity extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide) idleState.startIfStopped(tickCount);
         setDeltaMovement(getDeltaMovement().multiply(0, 0, 0));
         if (level() instanceof ServerLevel server && tickCount % 40 == 0) {
             server.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, getX(), getY() + 1, getZ(), 8, 2.5, 0.5, 2.5, 0.05);

@@ -2,8 +2,8 @@
 
 Run: python3 build_scripts/creatures/komodo_rhino.py
 A heavy, low, plated lizard with splayed legs, a rhino's horn on the snout (and a smaller one
-behind it), bony ridge plates along the spine and a long tail ending in a club. Dark slate-maroon
-scales, a paler belly, ivory horns, amber eyes. Fire Nation saddle: red leather with gold trim.
+behind it), bony ridge plates along the spine and a long tail ending in a club. Grey-green
+scales, a paler belly, lighter dorsal plates, ivory horns, amber eyes. Fire Nation saddle: red leather with gold trim.
 Original design in the show's style.
 """
 
@@ -14,35 +14,37 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from creature_model import Model, hexc, mix, shade, smooth_noise3, hash_noise  # noqa: E402
 from anim_util import kf, loop_channel, sin, slab_body, is_lower_ledge  # noqa: E402
 
-M = Model("komodo_rhino", "KomodoRhino", (128, 192))
+M = Model("komodo_rhino", "KomodoRhino", (128, 208))
 
-BODY_CY, BODY_HH, BODY_HW, BODY_HL = -15.0, 7.0, 9.5, 15.0
+BODY_CY, BODY_HH, BODY_HW, BODY_HL = -13.0, 8.0, 9.5, 15.0
 M.bone("base", None, pivot=(0, 24, 0))
 M.bone("body", "base", pivot=(0, BODY_CY, 0))
 slab_body(M, "body", 0, BODY_HH, BODY_HW, BODY_HL, 4, tag="scale")
-for i, z in enumerate((-9, -2, 5)):
-    M.box("body", (-2.5, -BODY_HH - 2.5, z), (5, 3, 5), tag="plate")
+for z, w in ((-11, 5), (-6, 6), (-1, 7), (4, 6), (9, 5)):
+    M.box("body", (-w / 2, -BODY_HH - 2.5, z), (w, 3, 4), tag="ridge")
 
 LEGS = []
 for pos, z in (("front", -9), ("back", 9)):
     for side, sx in (("left", 1), ("right", -1)):
         n = f"leg_{pos}_{side}"
         LEGS.append(n)
-        # the upper leg sticks out sideways (a lizard's sprawl); the lower leg comes down to the ground
-        M.bone(n, "base", pivot=(sx * 8.5, -13, z))
-        M.box(n, (0 if sx > 0 else -6, -3, -3), (6, 6, 6), tag="scale")
-        M.bone(f"{n}_lower", n, pivot=(sx * 4.5, 0, 0))
-        M.box(f"{n}_lower", (-3, 0, -3), (6, 13, 6), tag="scale")
+        # a sprawl: the upper leg goes out to the side, the elbow bends outward, the lower leg comes down
+        M.bone(n, "base", pivot=(sx * 7, -8, z))
+        M.box(n, (0 if sx > 0 else -9, -3, -3), (9, 5, 6), tag="scale")
+        M.bone(f"{n}_lower", n, pivot=(sx * 9, 0, 0), rot=(22 if pos == "front" else -22, 0, sx * -16))
+        M.box(f"{n}_lower", (-3, -2, -3), (6, 10, 6), tag="scale")
         for tx in (-2.5, -0.5, 1.5):
-            M.box(f"{n}_lower", (tx, 12, -5), (1, 1, 3), tag="claw")
+            M.box(f"{n}_lower", (tx, 8.5, -5), (1, 1, 3), tag="claw")
 
 M.bone("head", "body", pivot=(0, -1, -BODY_HL + 1))
 M.box("head", (-5, -4.5, -10), (10, 8, 10), tag="scale")
-M.box("head", (-4, -3, -15), (8, 6, 5), tag="scale")
-M.box("head", (-1.5, -6, -14), (3, 3, 3), tag="horn")
-M.box("head", (-1, -9, -13.5), (2, 3, 2), tag="horn")
-M.box("head", (-0.5, -11, -13), (1, 2, 1), tag="horn")
-M.box("head", (-1, -6, -9), (2, 2, 2), tag="horn")
+M.box("head", (-3.5, -3, -16), (7, 5, 6), tag="scale")  # a long lizard snout
+M.box("head", (-3, -2.5, -21), (6, 4, 5), tag="scale")
+M.box("head", (-2, -7, -19), (4, 4, 5), tag="horn")  # the horn, twice the size
+M.box("head", (-1.5, -12, -18.5), (3, 5, 3), tag="horn")
+M.box("head", (-1, -17, -18), (2, 5, 2), tag="horn")
+M.box("head", (-0.5, -20, -17.5), (1, 3, 1), tag="horn")
+M.box("head", (-1.5, -8, -9), (3, 3, 3), tag="horn")
 M.box("head", (-5.5, -6, -4), (11, 2, 4), tag="plate")  # a bony frill behind the eyes
 M.bone("jaw", "head", pivot=(0, 3.5, -6))
 M.box("jaw", (-4, 0, -9), (8, 2.5, 10), tag="belly")
@@ -63,10 +65,11 @@ M.bone("reins", "head", pivot=(0, -2, -10))
 M.box("reins", (-4.8, 0, 0), (0.5, 0.5, 15), tag="rein")
 M.box("reins", (4.3, 0, 0), (0.5, 0.5, 15), tag="rein")
 
-SCALE = hexc("5f4744")
-SCALE_DARK = hexc("432f2e")
-BELLY = hexc("a2826a")
-PLATE = hexc("3a2a29")
+SCALE = hexc("7f9468")
+SCALE_DARK = hexc("55693f")
+BELLY = hexc("c3c096")
+PLATE = hexc("4d5a3c")
+RIDGE = hexc("a9b78e")
 HORN = hexc("ebdec2")
 HORN_DARK = hexc("b9a682")
 EYE = hexc("f0a426")
@@ -110,6 +113,11 @@ def painter(p, n, box, face, s, t):
         c = mix(PLATE, SCALE_DARK, 0.3 * smooth_noise3(p, 1.5, seed=9))
         if face == "top":
             c = shade(c, 1.15)
+        return c + (255,)
+    if tag == "ridge":
+        c = mix(RIDGE, SCALE, 0.35 * smooth_noise3(p, 1.5, seed=5))
+        if face == "top":
+            c = shade(c, 1.12)
         return c + (255,)
     if tag == "horn":
         return mix(HORN, HORN_DARK, 0.5 * t) + (255,)

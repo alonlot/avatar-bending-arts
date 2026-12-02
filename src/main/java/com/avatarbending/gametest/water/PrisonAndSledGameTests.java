@@ -8,6 +8,8 @@ import com.avatarbending.core.water.IceMeltData;
 import com.avatarbending.core.water.IcePrisonRules;
 import com.avatarbending.entity.water.CreepingIceConstruct;
 import com.avatarbending.entity.water.IceSledConstruct;
+import com.avatarbending.ability.water.WaterStrikes;
+import com.avatarbending.core.water.WaterAbilityIds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -90,6 +92,7 @@ public class PrisonAndSledGameTests {
         BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
         h.assertTrue(cast(caster, state, "ice_prison_encase", 0f), "R must be accepted");
+        h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_prison_encase")) + 2, () -> {
         BlockPos[] shell = {new BlockPos(1, 1, 6), new BlockPos(3, 1, 6), new BlockPos(2, 1, 5), new BlockPos(2, 1, 7),
                 new BlockPos(1, 2, 6), new BlockPos(3, 2, 6), new BlockPos(2, 2, 5), new BlockPos(2, 2, 7), new BlockPos(2, 3, 6)};
         for (BlockPos p : shell) h.assertTrue(h.getBlockState(p).is(Blocks.ICE), "the prison must be ice at " + p);
@@ -97,6 +100,7 @@ public class PrisonAndSledGameTests {
                 "the prisoner's own cells stay free");
         h.assertTrue(ArmBinding.isBound(zombie), "full encasement binds the arms (spec 2.1)");
         h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
@@ -140,16 +144,20 @@ public class PrisonAndSledGameTests {
     public static void armsBoundThePrisonFailsButMistSteppingWorks(GameTestHelper h) {
         ordinaryDay(h);
         floor(h, Blocks.STONE);
-        pool(h, 6, 1, 7, 2);
-        ServerPlayer caster = caster(h, 2, 3, 2, 0f, 0f); // standing on nothing, two blocks above the floor
+        pool(h, 1, 1, 3, 4); // open water under the footfall (stone-ringed, floor below: nothing flows)
+        ServerPlayer caster = caster(h, 2, 3, 2, 0f, 0f); // airborne, two blocks above the water surface
         BenderState state = water(caster, MasteryTier.ADEPT, "ice_sled", "ice_prison");
         ArmBinding.bind(caster, 200);
         h.assertFalse(cast(caster, state, "ice_prison", 0f), "the prison needs arms: refused while bound");
         h.assertTrue(cast(caster, state, "ice_sled_mist_step", 0f), "the lower body can bend: allowed while arm-bound");
         List<IceSledConstruct> mist = inTest(h, IceSledConstruct.class);
         h.assertTrue(mist.size() == 1 && mist.get(0).kind() == IceSledConstruct.Kind.MIST_STEP, "mist-stepping");
-        h.succeedWhen(() -> h.assertTrue(h.getBlockState(new BlockPos(2, 2, 2)).is(Blocks.ICE),
-                "a pillar of ice must form under the footfall"));
+        // Mist step freezes the water SOURCE under an airborne caster, in place at the water's own level.
+        h.succeedWhen(() -> {
+            h.assertTrue(h.getBlockState(new BlockPos(2, 1, 2)).is(Blocks.ICE),
+                    "a platform of ice must form on the water under the footfall");
+            h.assertTrue(!h.getBlockState(new BlockPos(2, 2, 2)).is(Blocks.ICE), "and it never stacks upward");
+        });
     }
 
     // ------------------------------------------------------------------ #9 Ice Sled

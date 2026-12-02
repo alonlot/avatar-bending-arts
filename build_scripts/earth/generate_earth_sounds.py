@@ -32,6 +32,8 @@ SAND = (" Sandbending sound effect for a fantasy martial-arts game: dry fine des
         "hissing, no voice, no music.")
 METAL = (" Metalbending sound effect for a fantasy martial-arts game: stressed steel and iron, "
          "no voice, no music.")
+LAVA = (" Lavabending sound effect for a fantasy martial-arts game: molten rock and hot stone, hissing and "
+        "roaring heat, no magic shimmer, no voice, no music.")
 QUIET = " Very soft and subtle, no voice, no music."
 
 
@@ -121,7 +123,14 @@ CUES.update(fam("earth_armor",
     "Stone armour plates clapping onto a body, a heavy layered rock clank.",
     "A heavy body landing from height into rock, a crushing deep slam with shattering stone.",
     "Swimming through solid ground, a muffled continuous rumble of parting earth.", rs=1.2, isec=1.6))
+CUES.update(fam("lavabending",
+    "Three small stones grinding together, then softening into a bubbling molten crackle.",
+    "A fast spinning whirr flicked away with a hot hiss.",
+    "A sharp sizzle and spatter of molten rock hitting stone and wood.",
+    "A low furnace roar of molten rock churning.", style=LAVA, ws=1.2, rs=1.0, isec=1.2))
 CUES.update({
+    "earth.lavabending.cool": cue(["lavabending"], "lava cools to stone",
+        "A wet crackle and steam hiss as lava hardens into stone, ending in a dry stony crack." + LAVA, 1.6),
     "earth.metalbending.cable_zip": cue(["metalbending"], "cable zip",
         "A steel cable shooting out and zipping fast along a line, a bright metallic zip." + METAL, 0.8),
     "earth.metalbending.cable_crack": cue(["metalbending"], "cable whip crack",

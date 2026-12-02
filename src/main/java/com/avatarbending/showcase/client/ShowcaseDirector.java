@@ -209,10 +209,19 @@ public final class ShowcaseDirector {
             ShowcaseCamera.defaultFraming();
             if (AirTakeCameras.fixed(roster.get(index))) ShowcaseCamera.frameFixed(AirTakeCameras.of(roster.get(index)).get());
             else ShowcaseCamera.frame(AirTakeCameras.of(roster.get(index)).get());
+        } else if (WaterTakeCameras.of(roster.get(index)).isPresent()) {
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frame(WaterTakeCameras.of(roster.get(index)).get());
+        } else if (WaterLookCameras.of(roster.get(index)).isPresent()) { // water look takes
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frame(WaterLookCameras.of(roster.get(index)).get());
         } else if (ShowcaseRoster.PROFILE_METAL_SKATE.equals(roster.get(index).profile())) {
             // Line skating: a pure side view, from the open left, from behind the caster so the camera never overtakes the stage wall at the strip end,
             // following the slide: the caster stays in frame from the start of the strip to the end of the take.
             ShowcaseCamera.frame(new double[]{-5.5, 1.8, -2.5, 0.0, 1.0, 0.8, 50.0});
+        } else if (com.avatarbending.showcase.NpcScenes.camera(roster.get(index)) != null) {
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frame(com.avatarbending.showcase.NpcScenes.camera(roster.get(index)));
         } else ShowcaseCamera.defaultFraming();
         WaterSceneClient.renderDistance(com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index))); // water lane
         clearLeftovers();
@@ -258,6 +267,7 @@ public final class ShowcaseDirector {
             case SETTLE -> {
                 if (++counter >= Math.max(SETTLE_TICKS, com.avatarbending.showcase.WaterScenes.settleTicks(take))) { // water lane: big builds settle longer
                     if (creatureSpec != null) ShowcaseCamera.setSubject(findSubject(mc, creatureSpec));
+                    else if (com.avatarbending.showcase.NpcScenes.followsNpc(take)) ShowcaseCamera.setSubject(findNpc(mc));
                     beginCapture(take);
                 }
             }
@@ -663,6 +673,19 @@ public final class ShowcaseDirector {
     private static CreatureTakes.Spec creatureSpec;
 
     /** The staged creature: the mob of the take's species nearest the staged spot. */
+    /** The NPC an NPC scene is about: the one nearest the staged spot (the camera follows it, not the recording player). */
+    private static Entity findNpc(Minecraft mc) {
+        Entity best = null;
+        double bestD = Double.MAX_VALUE;
+        AABB box = new AABB(stagedAt, stagedAt).inflate(16, 8, 16);
+        for (Entity e : mc.level.getEntities((Entity) null, box, e -> e instanceof com.avatarbending.npc.NpcBenderEntity)) {
+            double d = e.distanceToSqr(stagedAt);
+            if (d < bestD) { bestD = d; best = e; }
+        }
+        if (best == null) log("no NPC found near the stage; the camera follows the player");
+        return best;
+    }
+
     private static Entity findSubject(Minecraft mc, CreatureTakes.Spec spec) {
         String id = "entity.avatarbending." + spec.species();
         Entity best = null;

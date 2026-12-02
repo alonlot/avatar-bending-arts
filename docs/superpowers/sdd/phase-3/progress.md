@@ -602,3 +602,36 @@ earth.md: Earth Fists dust + horse stance, Earthquake Stomp dust, Rock Gloves st
 crossed-forearm pose, Rock Shield impact dust, Etching stage clear + upright pose, Slab Shackles cuffs, Mire wet
 look / thick mud / mudbending blob, Ground Shift slide, Rock Shoes, Dust Stepping walk, Sand Compaction,
 Metalbending ironshard fan + grapple cable, Tunneling surface camera, Stair folding ramp.
+
+## Session 2026-12-02 (lane-earth, WEAK rows of final-review/earth.md)
+Group 1 (READY sent, cafdc9e5; test 2567/0, GameTest 1526/1526, no flake), all re-judged PASS with evidence frames in
+earth.md: Earth Fists (shared dust cap in EarthLookMath: max 0.45 block high, 12-tick life, half count; deep horse
+stance clips), Earthquake Stomp (same dust change), Earth Wall (old 1-wide look was the edge-on camera; new
+ShowcaseDirector cameras, staggered rise), Rock Shield (slab breaks into 4 chunks), Metalbending (8-blade ShardFan,
+grapple cable MetalCableRenderer + SMetalCablePacket), Rock Gloves (wrist stone hands layer, big grey grip),
+Earth Gauntlet (FistGeometry stone fist with grey knuckle caps; open finding closed).
+Group 2 (stopped by coordinator STOP 07:1x UTC, no READY):
+- Merged on lane-earth after cafdc9e5: le-mire (f68daa6e) + review rows (44dd7a67). le-mire was test + GameTest green
+  on its own branch (agent report); NOT re-run on lane-earth after the merge: run both gates first.
+  Verdicts: mire_mudbending PASS; mire WEAK (soft-landing caster still ends in the pool; dot-grid texture);
+  mire_thick_mud WEAK (walker does not cross the patch).
+- WIP branches pushed (not merged, not judged by the lane):
+  wip/le-cuffs (ebc0beb6): Slab Shackles cuff rings + clap clip, Etching clean stage + upright clip + sand groove,
+  Earth Smash staged incoming rock. runGameTestServer CRASHED twice (vanilla NPE in GameTestInfo.tickInternal,
+  batch firebreathing:1) on this branch; cause not found. Round-2 visual edits (andesite cuffs, dark groove line,
+  rock path in front of dummies) are uncommitted-then-WIP, unbuilt. Agent reports: cuffs brown-on-brown blocks,
+  groove invisible on pale stone, smash rock behind dummies.
+  wip/le-shoes (968efd7e, phase 1 only, never compiled): Rock Shoes boot layer, Sand Compaction squeeze ball +
+  clip, Tunneling surface trace + fixed camera, sand stage tap camera.
+  wip/le-shift (767f6325, phase 1 only, never compiled): Ground Shift sliding strip + clip, stair fold to slab
+  ramp (stair GameTest assertions rewritten: review that they are not weaker), Dust Stepping thin pillars + walk.
+
+## RESUME POINT (2026-12-02 ~07:15 UTC, after STOP)
+lane-earth tip = the commit after this ledger. Next, in order (one Gradle build at a time):
+1. ./gradlew test + runGameTestServer on lane-earth (le-mire merged, not yet gated there).
+2. wip/le-cuffs: find the GameTest NPE cause (full stack trace from the gametest server log), fix, then build,
+   record, judge slab_shackles / earth_gauntlet_earth_etching / earth_fists_earth_smash (round 2 of 3).
+3. wip/le-shoes and wip/le-shift: compile, test, record, judge (round 1).
+4. Mire round 2: soft landing must clear the pool; walker must cross the thick-mud patch.
+Open caveats: Earth Wall crossed-forearm pose not readable from either camera; Metalbending fan reads as a bundle
+from the side, cable not cancelled on spool swap; Rock Gloves grip reads as blocks, not fingers.

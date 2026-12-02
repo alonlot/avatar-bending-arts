@@ -62,7 +62,7 @@ public final class CreatureTakes {
         add(new Spec("flying_bison", "calf", 140, new double[]{11.0, 4.5, 4.0, -1.5, 1.0, 2.0, 55}, false, List.of()));
         add(new Spec("flying_bison", "move", 140, bisonWide, false, List.of()));
         add(new Spec("flying_bison", "fly", 320, bisonWide, false, List.of()));
-        add(new Spec("flying_bison", "attack", 90, bisonSide, false, List.of()));
+        add(new Spec("flying_bison", "attack", 70, new double[]{10.5, 4.0, -3.0, 0.0, 1.2, -4.0, 60}, false, List.of()));
         add(new Spec("flying_bison", "ride", 300, new double[]{12.0, 5.0, -6.0, 0.0, 2.0, 2.0, 58}, true, List.of(
                 seg(15, 60, 0f, -20f, "forward", "jump"),
                 seg(60, 190, 0.9f, -4f, "forward"),
@@ -77,15 +77,15 @@ public final class CreatureTakes {
         double[] mountWide = {9.0, 7.5, 3.0, 0.0, 0.5, 3.0, 60};
         double[] mountRide = {7.0, 3.5, -3.0, 0.0, 1.5, 2.0, 56};
         for (String m : new String[]{"ostrich_horse", "polar_bear_dog", "komodo_rhino"}) {
-            add(new Spec(m, "idle", 140, mountSide, false, List.of()));
+            add(new Spec(m, "idle", 140, m.equals("komodo_rhino") ? new double[]{-6.0, 1.4, 0.5, 0.0, 0.7, 0.8, 48} : mountSide, false, List.of()));
             add(new Spec(m, "move", 120, mountWide, false, List.of()));
             add(new Spec(m, "ride", 200, mountRide, true, List.of(
                     seg(10, 120, 0.6f, 10f, "forward"),
                     seg(120, 132, 0f, 10f, "forward", "jump"),
                     seg(132, 180, -0.6f, 10f, "forward"))));
         }
-        add(new Spec("komodo_rhino", "charge", 80, new double[]{7.0, 9.0, 13.0, 0.0, 0.0, 9.0, 62}, true, List.of(
-                seg(10, 70, 0f, 10f, "forward", "sprint"))));
+        add(new Spec("komodo_rhino", "charge", 100, new double[]{8.0, 3.0, 1.5, 0.0, 0.9, 4.5, 62}, true, List.of(
+                seg(10, 56, 0f, 10f, "forward", "sprint"))));
     }
 
     static {
@@ -105,7 +105,7 @@ public final class CreatureTakes {
         // ------------------------------------------------ pond fauna (spec 3.9, 3.10): the stage gets a pool
         add(new Spec("turtle_duck", "swim", 160, new double[]{4.0, 2.4, 3.0, 0.0, -0.6, 0.5, 50}, false, List.of()));
         add(new Spec("turtle_duck", "idle", 120, new double[]{2.6, 1.2, 2.2, 0.0, 0.3, 0.0, 48}, false, List.of()));
-        add(new Spec("koi", "swim", 160, new double[]{3.0, 3.5, 2.0, 0.0, -1.8, 0.5, 50}, false, List.of()));
+        add(new Spec("koi", "swim", 160, new double[]{0.0, 4.4, 0.95, 0.0, -0.6, 1.0, 44}, false, List.of()));
         // ------------------------------------------------ winged lemur (spec 3.2): a small animal, framed close
         add(new Spec("winged_lemur", "idle", 140, new double[]{1.0, 0.55, 1.3, 0.0, 0.3, 0.0, 38}, false, List.of()));
         add(new Spec("winged_lemur", "move", 150, new double[]{2.6, 2.4, 2.6, 0.0, 0.0, 1.0, 52}, false, List.of()));
@@ -119,11 +119,20 @@ public final class CreatureTakes {
         add(new Spec("armadillo_lion", "idle", 140, new double[]{3.6, 1.9, 4.2, 0.0, 0.7, 0.3, 50}, false, List.of()));
         add(new Spec("armadillo_lion", "roar_roll", 120, new double[]{5.0, 2.8, -7.5, 3.0, 0.7, 2.0, 52}, false, List.of()));
         add(new Spec("armadillo_lion", "move", 160, new double[]{1.0, 2.6, -6.5, 1.5, 0.6, 2.0, 55}, false, List.of()));
+        add(new Spec("hog_monkey", "idle", 140, new double[]{1.0, 1.0, 3.0, 0.0, 0.72, 0.0, 47}, false, List.of()));
+        add(new Spec("hog_monkey", "move", 120, new double[]{0.0, 1.0, 3.4, -0.5, 0.45, 0.0, 44}, false, List.of()));
         // the owl takes are staged on a post: the stage's spot is the post top
         add(new Spec("cat_owl", "perch", 160, new double[]{1.3, 0.7, 1.9, 0.0, 0.35, 0.0, 40}, false, List.of()));
         add(new Spec("cat_owl", "sleep", 120, new double[]{1.3, 0.7, 1.9, 0.0, 0.35, 0.0, 40}, false, List.of()));
         add(new Spec("cat_owl", "fly", 240, new double[]{-3.0, 1.6, -2.5, 0.0, 1.0, 1.5, 52}, false, List.of()));
         add(new Spec("cat_owl", "wings", 150, new double[]{0.5, 3.3, 1.6, 0.0, 1.45, 0.2, 50}, false, List.of()));
+        add(new Spec("lion_turtle", "idle", 200, new double[]{-23.0, 14.0, 27.0, 1.0, 4.5, -6.0, 56}, false, List.of()));
+    }
+
+    static {
+        // ------------------------------------------------ Tui and La (the water lane's spirit koi): the stage gets a pond
+        // high and close, looking down on the pond centre
+        add(new Spec("spirit_koi", "circle", 220, new double[]{0.0, 9.0, -1.2, 0.0, -0.5, 0.2, 52}, false, List.of()));
     }
 
     private CreatureTakes() {}

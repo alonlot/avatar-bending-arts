@@ -84,10 +84,19 @@ public final class FireItems {
     // (the brief adds none): worn armor is for loot, /give and later quest rewards.
     private static void registerArmor(String name, FireArmorMaterials material, ArmorItem.Type type,
                               boolean fireResistant, Rarity rarity) {
+        // sculpted 3D headgear (client.gear.SculptedGear) for these helmets only; other pieces stay vanilla-model
+        String style = switch (name) {
+            case "imperial_firebender_helmet" -> "imperial_helmet";
+            case "fire_lord_headpiece" -> "fire_lord_crown";
+            case "crown_prince_headpiece" -> "crown_prince_crown";
+            case "fire_sage_helmet" -> "fire_sage_headpiece";
+            case "fire_army_heavy_helmet" -> "fire_army_heavy_helmet";
+            default -> null;
+        };
         ITEMS.register(name, () -> {
             Item.Properties props = new Item.Properties().rarity(rarity);
             if (fireResistant) props.fireResistant();
-            return new ArmorItem(material, type, props);
+            return new com.avatarbending.item.fire.FireArmorItem(material, type, props, style);
         });
     }
 
@@ -151,6 +160,31 @@ public final class FireItems {
 
     public static final RegistryObject<Item> STILETTO = ITEMS.register("stiletto",
             () -> new com.avatarbending.item.StilettoItem(new Item.Properties().stacksTo(16)));
+
+    // Festival goods, knives and the chili (Fire spec section 5).
+    public static final RegistryObject<Item> POISON_KNIFE = ITEMS.register("poison_knife",
+            () -> new com.avatarbending.item.festival.PoisonKnifeItem(new Item.Properties()));
+
+    public static final RegistryObject<Item> PEARL_HANDLED_DAGGER = ITEMS.register("pearl_handled_dagger",
+            () -> new com.avatarbending.item.festival.PearlHandledDaggerItem(new Item.Properties()));
+
+    public static final RegistryObject<Item> KABUKI_MASK = ITEMS.register("kabuki_mask",
+            () -> new com.avatarbending.item.festival.KabukiMaskItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> PAPER_DRAGON = ITEMS.register("paper_dragon",
+            () -> new com.avatarbending.item.festival.PaperDragonItem(new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<Item> FIRE_FLAKES = ITEMS.register("fire_flakes",
+            () -> new com.avatarbending.item.festival.SpicyFoodItem(new Item.Properties().food(
+                    new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationMod(0.3f)
+                            .fast().effect(() -> new net.minecraft.world.effect.MobEffectInstance(
+                                    net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 200), 1.0f)
+                            .build()), false));
+
+    public static final RegistryObject<Item> CHILI = ITEMS.register("chili",
+            () -> new com.avatarbending.item.festival.SpicyFoodItem(new Item.Properties().food(
+                    new net.minecraft.world.food.FoodProperties.Builder().nutrition(1).saturationMod(0.2f)
+                            .alwaysEat().build()), true));
 
     private FireItems() {}
 }

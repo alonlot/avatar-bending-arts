@@ -113,4 +113,8 @@ public final class AirItems {
     // ==== Plan 4C ====
     public static final RegistryObject<Item> AIRBALL = ITEMS.register("airball",
             () -> new Item(new Item.Properties().stacksTo(16)));
+
+    // The Western temple's giant Pai Sho table, as a collectible game set.
+    public static final RegistryObject<Item> PAI_SHO_TILE_SET = ITEMS.register("pai_sho_tile_set",
+            () -> new AirLoreItem(new Item.Properties().stacksTo(1), "item.avatarbending.pai_sho_tile_set.lore"));
 }

@@ -375,13 +375,14 @@ M.anim("rest", 4.0, True, {
 })
 
 # tail slam: rear the front up, raise the tail high, slam it down (the shockwave)
-M.anim("tail_slam", 1.1, False, {
-    "base": {"rotation": [kf(0, (0, 0, 0)), kf(0.35, (-10, 0, 0)), kf(0.55, (6, 0, 0)), kf(1.1, (0, 0, 0))],
-             "position": [kf(0, (0, 0, 0)), kf(0.35, (0, 2, 0)), kf(0.55, (0, -1, 0)), kf(1.1, (0, 0, 0))]},
-    "tail": {"rotation": [kf(0, (0, 0, 0)), kf(0.35, (55, 0, 0), "catmullrom"), kf(0.5, (-35, 0, 0), "linear"), kf(0.7, (-28, 0, 0)), kf(1.1, (0, 0, 0))]},
-    "tail_fin": {"rotation": [kf(0, (0, 0, 0)), kf(0.35, (30, 0, 0)), kf(0.5, (-30, 0, 0), "linear"), kf(1.1, (0, 0, 0))]},
-    "head": {"rotation": [kf(0, (0, 0, 0)), kf(0.35, (-15, 0, 0)), kf(0.6, (5, 0, 0)), kf(1.1, (0, 0, 0))]},
-    "jaw": {"rotation": [kf(0, (0, 0, 0)), kf(0.3, (22, 0, 0)), kf(0.7, (18, 0, 0)), kf(1.1, (0, 0, 0))]},
+M.anim("tail_slam", 1.5, False, {
+    # anticipation 0..0.55s (rear up, tail swung high and held), the slam lands at 0.6s (tick 12), then a slow recovery
+    "base": {"rotation": [kf(0, (0, 0, 0)), kf(0.5, (-16, 0, 0), "catmullrom"), kf(0.6, (-16, 0, 0)), kf(0.68, (9, 0, 0), "linear"), kf(1.5, (0, 0, 0))],
+             "position": [kf(0, (0, 0, 0)), kf(0.5, (0, 3, 0), "catmullrom"), kf(0.6, (0, 3, 0)), kf(0.68, (0, -2, 0), "linear"), kf(1.5, (0, 0, 0))]},
+    "tail": {"rotation": [kf(0, (0, 0, 0)), kf(0.4, (80, 0, 0), "catmullrom"), kf(0.55, (88, 0, 0)), kf(0.6, (-45, 0, 0), "linear"), kf(0.9, (-38, 0, 0)), kf(1.5, (0, 0, 0))]},
+    "tail_fin": {"rotation": [kf(0, (0, 0, 0)), kf(0.4, (40, 0, 0)), kf(0.55, (45, 0, 0)), kf(0.6, (-40, 0, 0), "linear"), kf(0.9, (-30, 0, 0)), kf(1.5, (0, 0, 0))]},
+    "head": {"rotation": [kf(0, (0, 0, 0)), kf(0.5, (-18, 0, 0)), kf(0.7, (8, 0, 0)), kf(1.5, (0, 0, 0))]},
+    "jaw": {"rotation": [kf(0, (0, 0, 0)), kf(0.4, (24, 0, 0)), kf(0.9, (18, 0, 0)), kf(1.5, (0, 0, 0))]},
 })
 
 # graze: head down to the grass, chewing

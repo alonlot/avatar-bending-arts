@@ -4,11 +4,15 @@ Branch `lane-creatures` from `origin/dev` c747596 (2026-11-30, cloud session, Li
 Spec: `docs/superpowers/specs/2026-11-30-creatures-design.md`.
 Plan: `docs/superpowers/plans/2026-11-30-creatures.md`.
 
-## Resume point (2026-12-01 20:40 UTC, session_01RfGAoumoYXddxHS3vBVKwf)
-State: lane-creatures = origin/dev 7fee232 + lion ball / owl wings group (8e37e4a, e1a9c6f, + scale
-reset fix). JUnit green; GameTests: see the READY message. Reported READY TO MERGE; this session stops.
-Next (fresh session): re-record the other creatures after aaea13af (mount, eel, turtle duck takes need
-tighter framing); stepped slab bodies (bison, badgermole). Open findings below.
+## Resume point (2026-12-02 07:00 UTC, session_01RfGAotXKdKHDcWMo4LUi3i, STOPPED after READY 2)
+State: lane-creatures = origin/dev cfdc953f (group 1 merged) + group 2: hog monkey registered and
+modelled (WEAK: walks like a piglet), komodo rhino lizard look (PASS), spirit koi violet glow + round
+garden pond (PASS), koi take re-recorded (still WEAK). Rows updated in final-review/world.md.
+Next (fresh session): creature/NPC WEAK rows still open in world.md: hog monkey upright monkey pose
+and climb/panic takes; koi water tint; Lion Turtle shell dome/rim and pale face; energybending crisp
+beam and chest hand; bison fly/walk chase camera; bison calf; ostrich horse jump take; polar bear dog
+snow/swim takes; eel hound ride camera; Water Tribe and Air Nomad NPC fights; teaching; Becoming the
+Avatar; guard/hit/bark clips (+ recorder header that labels every NPC sheet fire_fists). Open findings below.
 
 ## How to work on a creature
 - Model/texture/animations: `python3 build_scripts/creatures/<species>.py` (uses `creature_model.py`);
@@ -181,6 +185,19 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
   most of the take: weak evidence, the wings take carries the judgement.
 
 ## Open findings
+- Hog monkey (5 rounds used): quadruped pig/dog stance, no upright pose or long arms; large ears; no climb or
+  panic take; no natural spawn (spec has no biome); vanilla pig sounds.
+- Koi: the water surface tint washes the koi out even in a 1-deep pond.
+- Komodo rhino: horn is a straight spike, side dark; seat height 1.05 judged by eye.
+- VfxRamp gained SPIRIT_DUSK (wire id 22) for the spirit koi glow (vfx toolkit file, append-only).
+- Lion Turtle (3-round cap): shell reads as a flat grass block (needs a dome rim / scutes), head one
+  tan mass (show: pale grey-white face), legs plain pillars, arena props in front, tail out of frame.
+- Spirit koi: the black koi trails a dark grey smoke cloud that reads as dirt (use a soft dark-blue
+  glow); pond is a cross-shaped square; koi render at 2x their hitbox.
+- Energybending (3-round cap): no crisp beam, blue cloud covers the target's torso t56-t114, the left
+  hand on the chest does not read, the channel is 5 s (show: shorter).
+- Bison slam: the bison does not turn to the target, the take calls the slam directly (not via the
+  defend-owner goal). Rhino charge: rhino at the frame edge, short run-up (rider client resets start).
 - Armadillo lion ball: fixed (sphere); still small/dark in the wide take, spin readable only in motion.
 - Cat owl: wings fixed; the fly take keeps the owl small and perched most of the time (needs a
   chase camera); primary fingers read as stepped tips.

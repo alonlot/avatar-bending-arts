@@ -40,10 +40,18 @@ public class IceSledConstruct extends WaterConstruct {
 
     private static final String FAMILY = "ice_sled";
     private static final double GRAVITY = 0.08;
+    /**
+     * Where the rider's seat sits above the sled's feet: a player is drawn 0.35 below its seat, so the rider's feet end
+     * on the top face of the board the client draws (about 0.22 up), standing on it rather than sunk in the floor.
+     */
+    public static final double RIDE_HEIGHT = 0.57;
 
     private Kind kind = Kind.SLED;
     private double fall;
     private int steps;
+    /** Where the last mist-step platform formed (x, z), so footfalls are spaced out. */
+    private Vec3 lastStep;
+    private static final double MIST_STEP_SPACING = 1.3;
 
     public IceSledConstruct(EntityType<? extends IceSledConstruct> type, Level level) {
         super(type, level);
@@ -60,7 +68,7 @@ public class IceSledConstruct extends WaterConstruct {
     @Override public boolean rendersAsBlock() { return kind == Kind.SLED; }
 
     @Override
-    public double getPassengersRidingOffset() { return getBbHeight(); }
+    public double getPassengersRidingOffset() { return RIDE_HEIGHT; }
 
     @Override
     protected boolean canAddPassenger(Entity passenger) { return kind == Kind.SLED && getPassengers().isEmpty(); }
@@ -105,18 +113,41 @@ public class IceSledConstruct extends WaterConstruct {
         if (tickCount % 40 == 1) WaterSoundCues.playFamily(level, position(), FAMILY, "loop", 0.4f);
     }
 
+    /**
+     * One small ice platform under a footfall, only where the caster is in the air over open water: the nearest water
+     * source straight below (ground below ends the search), frozen in place at the water's own level. Ice is a solid,
+     * so the next footfall in the same column finds ice and places nothing: the ice never stacks upward, and a new
+     * platform waits until the caster has moved on past the last one.
+     */
     private void mistStep(ServerLevel level, ServerPlayer owner) {
         setPos(owner.getX(), owner.getY(), owner.getZ());
         if (owner.onGround()) return;
-        BlockPos below = BlockPos.containing(owner.getX(), owner.getY() - 0.5, owner.getZ());
-        BlockState s = level.getBlockState(below);
-        if (!s.isAir() && !(s.is(Blocks.WATER))) return;
-        if (WaterWorldEdit.placeIce(level, owner, below, Direction.UP, WaterWorldEdit.budget(1), WaterCast.freezeOf(owner),
-                false, IceSledRules.MIST_ICE_TICKS)) {
-            steps++;
-            vfx().play(IceSledVfx.step(Vec3.atCenterOf(below).add(0, 0.5, 0)));
-            WaterSoundCues.play(level, Vec3.atCenterOf(below), WaterSoundCues.Cue.ICE_FREEZE, 0.4f);
+        if (lastStep != null && lastStep.distanceToSqr(owner.getX(), 0, owner.getZ()) < MIST_STEP_SPACING * MIST_STEP_SPACING) return;
+        Vec3 heading = Vec3.directionFromRotation(0, owner.getYRot());
+        boolean placed = false;
+        // The footfall under the caster and the one it is about to land on, a stride ahead: one small slab each.
+        for (double ahead : new double[] {0.0, 1.4}) {
+            placed |= freezeBelow(level, owner, BlockPos.containing(owner.getX() + heading.x * ahead, owner.getY(),
+                    owner.getZ() + heading.z * ahead));
         }
+        if (placed) lastStep = new Vec3(owner.getX(), 0, owner.getZ());
+    }
+
+    /** Freezes the water source below {@code top} (searching down through air); ground or ice below ends the search. */
+    private boolean freezeBelow(ServerLevel level, ServerPlayer owner, BlockPos top) {
+        for (int dy = 0; dy <= 3; dy++) {
+            BlockPos p = top.below(dy);
+            BlockState s = level.getBlockState(p);
+            if (s.isAir()) continue;
+            if (!(s.is(Blocks.WATER) && s.getFluidState().isSource())) return false;
+            if (!WaterWorldEdit.placeIce(level, owner, p, Direction.UP, WaterWorldEdit.budget(1), WaterCast.freezeOf(owner),
+                    false, IceSledRules.MIST_ICE_TICKS)) return false;
+            steps++;
+            vfx().play(IceSledVfx.step(Vec3.atCenterOf(p).add(0, 0.5, 0)));
+            WaterSoundCues.play(level, Vec3.atCenterOf(p), WaterSoundCues.Cue.ICE_FREEZE, 0.4f);
+            return true;
+        }
+        return false;
     }
 
     private void crack(ServerLevel level) {

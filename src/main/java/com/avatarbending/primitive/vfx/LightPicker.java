@@ -61,6 +61,7 @@ public final class LightPicker {
             case CONE, WALL, RING, SHELL -> 13;
             case ORB -> radius >= 0.25f ? 12 : 9;
             case CRESCENT -> 11;
+            case POOL -> 12;
             case SHOCKWAVE -> 0;
         };
         if (base == 0) return 0;
