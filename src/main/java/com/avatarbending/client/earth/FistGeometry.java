@@ -16,9 +16,9 @@ final class FistGeometry {
     /** Wrist pivot of the fist (arm px). */
     static final float WRIST_Y = 9.0f;
     /** Forward (-z) shift of the knuckle block against the forearm axis. */
-    static final float FIST_FORWARD = 3.0f;
+    static final float FIST_FORWARD = 3.6f;
     /** The fist is pitched this many degrees about the wrist (negative = knuckles forward and up). */
-    static final float FIST_PITCH_DEG = -14f;
+    static final float FIST_PITCH_DEG = -38f;
     private static final float AX = -1f; // right arm centre x
 
     /** Forearm sleeve, elbow end to wrist: stepped taper. */
