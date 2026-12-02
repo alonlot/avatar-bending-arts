@@ -655,7 +655,8 @@ from the side, cable not cancelled on spool swap; Rock Gloves grip reads as bloc
   covers the slower fold and shows the new code), earth_armor_earth_tunneling (surface trail reads; no exit in frame).
   GameTest changes reviewed: ground shift test rewritten for the flush slide (old checks tested the raised strip that
   was removed; new tick-12/tick-40 checks are specific); new stair-slope GameTest; no assertion loosened.
-  earth.md totals: 33 PASS / 4 WEAK / 0 FAIL.
+  earth.md totals: 33 PASS / 4 WEAK / 0 FAIL. Gates after the dev merge (5bb95576): test 2727/0, GameTest 1569/1569,
+  no flake. READY 2 sent; session stopped.
 
 ## RESUME POINT (2026-12-02 ~21:30 UTC, after the second READY of this session)
 lane-earth tip = the commit after this ledger (dev merged at 5bb95576). No WIP branches open (le-cuffs, le-g2 merged;
