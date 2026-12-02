@@ -82,7 +82,7 @@ final-review/world.md. Evidence: docs/superpowers/evidence/world/<place>_r<n>_*.
   insignia_mosaic, MASONRY, ROBES, AIR from 807051d5); a summit change had broken its sanctuary walk check.
 
 ## Resume point (2026-12-02, after Group 4 READY)
-- READY 4: water and air WEAK rows, commit in the READY message. Gate results below.
+- READY 4: water and air WEAK rows, after merging origin/dev cc5cfa71. `./gradlew test` green, `runGameTestServer` green (All 1568 required tests passed), no flakes.
 - Next tasks (open findings): the raided village's brown tents (make straight hide cones, the elder tent's chest bay);
   Agna Qel'a's north face; the hanging temple's shelf vault ceiling and waterfall; the badgermole mazes and murals.
 - No WIP branches.
