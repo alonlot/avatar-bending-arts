@@ -237,6 +237,7 @@ def cone_tent(v, cx, cz, radius, height, kind, salt, door='east', loot=False, pe
             return seam_block
         return base(x, y, z)
     cells = K.cone_shell(b, cx, cz, F, radius, height, mat)
+    smooth_steps(b, cells, cx, cz, F, radius, height, stair)
     apex = F + height
     for y in (apex - 1, apex, apex + 1):
         for x, z in K.disc(cx, cz, 0.6):
@@ -411,7 +412,7 @@ def elder_tent(v, cx, cz):
     with one course of bricks, mats on four sides, the stew pot hung on a chain from a cross-pole,
     headdresses, spears and skins on the walls, a sleeping tent at the far end."""
     b = v.b
-    radius, height = 5.2, 8
+    radius, height = 5.2, 7
     door = cone_tent(v, cx, cz, radius, height, 3, 301, door='east', pelts=True, band='minecraft:blue_wool')
     # clear the floor ring round the pit of pelts, then build the pit
     for x in range(cx - 3, cx + 4):
@@ -756,7 +757,7 @@ def raided():
         count[kind_name] += 1
         if kind_name == 'cone':
             kind = (4, 1, 5, 2, 0, 3, 2)[j]
-            h = int(round(r * 1.45))      # a low, broad hide tent
+            h = int(round((r - 0.4) * 1.25))      # a low, broad hide tent
             doors.append(track(v, 'tent%d' % j, cone_tent, v, x, z, r - 0.4, h, kind, 310 + j,
                                door=door, loot=(j == 3), band=('minecraft:blue_wool' if j in (1, 3) else None)))
         elif kind_name == 'aframe':

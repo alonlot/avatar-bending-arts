@@ -140,6 +140,34 @@ def cliff_height(x, z):
     return max(int(h), 9)
 
 
+TAPER_FLOOR = 4
+
+
+def taper_cap(x, z):
+    """Height cap that eases the outer cliffs (west, east, north) down to the template floor in
+    irregular packed-ice and snow steps instead of a sheer cut face. Only flank and north-rim
+    columns; the sea (south) side and the oasis cove's back (x 28..84 at the north) are left."""
+    if z > 96:
+        return None
+    d = min(x, 111 - x, z)
+    if 28 <= x <= 84 and z <= 16:
+        return None
+    if d > 7:
+        return None
+    n = W.noise(x, 3, z, 94) + 0.6 * math.sin(z / 3.1 + x * 0.7)
+    return int(round(5 + d * 5.4 + 2.6 * n + 2.0 * math.sin(z / 7.0 + d)))
+
+
+def taper_exposed(c, x, y, z):
+    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        n = (x + dx, z + dz)
+        if n in c.top and c.zone[n] == 'cliff' and c.top[n] < y:
+            return True
+        if n not in c.top:
+            return True
+    return False
+
+
 class City:
     def __init__(self):
         self.b = {}
@@ -155,7 +183,9 @@ class City:
                 zn = zone(x, z)
                 self.zone[(x, z)] = zn
                 if zn == 'cliff':
-                    self.top[(x, z)] = cliff_height(x, z)
+                    h = cliff_height(x, z)
+                    cap = taper_cap(x, z)
+                    self.top[(x, z)] = h if cap is None else max(TAPER_FLOOR + 2, min(h, cap))
                 elif zn == 'bay':
                     self.top[(x, z)] = BAY_FLOOR
                 elif zn == 'wall':
@@ -184,9 +214,14 @@ def terrain(c):
                 c.put((x, y, z), AIR)
             continue
         if zn == 'cliff':
+            top = c.top[(x, z)]
             for y in range(BASE_Y, top + 1):
                 stratum = (y + int(round(2 * math.sin(x / 5.0 + z / 7.0)))) % 8 == 0
-                c.put((x, y, z), A.BLUE if stratum and 6 < y < top - 1 else A.PACKED)
+                blk = A.BLUE if stratum and 6 < y < top - 1 else A.PACKED
+                if y > TAPER_FLOOR and taper_exposed(c, x, y, z):
+                    r = W.noise(x, y, z, 95)
+                    blk = A.SNOW if r < 0.55 else (A.BLUE if r > 0.93 else A.PACKED)
+                c.put((x, y, z), blk)
             c.put((x, top, z), A.SNOW)
             c.put((x, top - 1, z), A.SNOW)
             continue
