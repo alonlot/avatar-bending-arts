@@ -40,6 +40,11 @@ public final class ShowcaseRoster {
     /** Wall ahead, filmed from the caster's right side so the wall never hides the runner (jet propulsion wall run). */
     public static final String PROFILE_WALL_SIDE = "wall_side";
     /**
+     * An open lane for a long horizontal flight (jet propulsion, air walk): no landmark pillars or back wall
+     * along the line of travel, and the dummies stand off to the caster's left so nobody is crowded.
+     */
+    public static final String PROFILE_OPEN_LANE = "open_lane";
+    /**
      * Earth Wall's rock shield (lane-earth-a): the staging lifts the caster's shield out of the
      * ground just as the take starts recording, so the take's press shows the second input - the
      * hurl - after the lift (one take cannot press twice).
@@ -176,6 +181,8 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:water_bullet_snowball", PROFILE_SNOW),
             Map.entry("avatarbending:phase_change_tunnel", PROFILE_ICE_WALL),
             Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_SIDE),
+            Map.entry("avatarbending:jet_propulsion", PROFILE_OPEN_LANE),
+            Map.entry("avatarbending:jet_propulsion_air_walk", PROFILE_OPEN_LANE),
             Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
             Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),
             Map.entry("avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING),
