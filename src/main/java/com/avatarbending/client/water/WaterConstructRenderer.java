@@ -72,15 +72,13 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
 
     private static final Spike CLOAK_SPIKE = new Spike(WaterMeshes.crystal(21, 6, 1.5f, 0.25f, 0.16f, 0.16f), 1.5f, 0.25f);
 
-    /** A thin eight-sided disc, a hand's width across (+X is the spin axis). */
-    private static final WaterMeshes.Mesh DISC = WaterMeshes.crystal(61, 9, 0.09f, 0.09f, 1.0f, 1.0f);
+    /** A round, bevelled ice disc (+X is its face normal). */
+    private static final WaterMeshes.Mesh DISC = WaterMeshes.disc(14, 0.1f, 0.78f);
 
     /** One ice talon of the claws, +X tip. */
     private static final WaterMeshes.Mesh TALON = WaterMeshes.crystal(51, 5, 1.0f, 0.12f, 0.1f, 0.1f);
     /** The gauntlet: a faceted fist of ice, the forearm sleeve behind it, and a knuckle spike. */
     private static final WaterMeshes.Mesh FIST = WaterMeshes.chunk(7, 7);
-    private static final WaterMeshes.Mesh SLEEVE = WaterMeshes.crystal(31, 6, 0.2f, 0.9f, 0.3f, 0.3f);
-    private static final WaterMeshes.Mesh KNUCKLE = WaterMeshes.crystal(41, 4, 1.0f, 0.1f, 0.12f, 0.12f);
 
     public WaterConstructRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -183,14 +181,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             }
             return;
         }
-        Vec3 hand = feet.add(0, owner.getBbHeight() * 0.62, 0).add(f.scale(0.55)).add(r.scale(0.38));
-        float pulse = 1f + 0.04f * (float) Math.sin(time * 0.3);
-        WaterBodyRenderer.ice(pose, buffers, light, hand, FIST, 0.37f * pulse, f, 0.4f, cam);
-        WaterBodyRenderer.ice(pose, buffers, light, hand.subtract(f.scale(0.42)), SLEEVE, 0.5f, f, 0.2f, cam);
-        for (int k = -1; k <= 1; k++) {
-            Vec3 dir = f.yRot((float) (k * 0.25)).add(0, -0.1, 0).normalize();
-            WaterBodyRenderer.ice(pose, buffers, light, hand.add(dir.scale(0.36)).add(r.scale(0.04 * k)), KNUCKLE, 0.2f, dir, 0f, cam);
-        }
+        // The sheath of the gauntlet is drawn on the arm itself by IceGauntletLayer.
     }
 
     /**
@@ -305,9 +296,16 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                         WaterMeshes.rotated(WaterMeshes.crystal(seed + 2, 4, 0.6f, 0.2f, 0.16f, 0.16f), -2.5, -0.4, 0.25f)));
             };
             if (kind == Kind.ICE_DISC) {
-                // Spins flat about the vertical, like a thrown plate, each disc out of step with the others.
-                WaterBodyRenderer.ice(pose, buffers, light, c, mesh, 1.5f * size, new Vec3(0, 1, 0),
-                        time * 1.1f + seed * 0.7f, cam);
+                // A round disc about 0.85 block across, its face turned toward the camera and wobbling (a thrown
+                // plate precessing), so the round face shows most of the time and flashes thin as it tips; the
+                // facets spin. Each disc out of step with the others.
+                Vec3 toCam = cam.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : cam.normalize();
+                Vec3[] fr = WaterBodyRenderer.frame(toCam);
+                double phi = time * 0.5 + seed * 1.3;
+                double tilt = 0.75 + 0.35 * Math.sin(time * 0.31 + seed);
+                Vec3 side = fr[1].scale(Math.cos(phi)).add(fr[2].scale(Math.sin(phi)));
+                Vec3 normal = toCam.scale(Math.cos(tilt)).add(side.scale(Math.sin(tilt)));
+                WaterBodyRenderer.ice(pose, buffers, light, c, mesh, 1.25f * size, normal, time * 0.9f + seed * 0.7f, cam);
                 return;
             }
             float spin = time * 0.12f;

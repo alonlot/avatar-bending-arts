@@ -14,7 +14,7 @@ Style (earth spec #6 animation reference; pose reference EA-4 mantis guard, 3.2 
   * sink_loop (hold: earth sinking) - "a slow two-palm press downward from chest to knee in a widening
               horse stance, the whole body sinking with it"; the press trembles at the bottom.
   * release (tap: rock cuffs) - "both hands snap from open to closed fists at the same height, a short sharp
-              clap of the wrists" (the cuffs snap on the clap, 0.15 s), then the fists drive down to the knees
+              clap of the wrists" (the cast fires on the clap at 0.35 s, after 0.35 s of anticipation; the cuffs close 0.3 s later), then the fists drive down to the knees
               as the stance sinks, hold, recover.
   * shackles (R: slab shackles) - the clap done big: both arms sweep low and wide to scoop the two slabs out of
               the ground, heave them up wide, then swing in and clap at chest height (0.55 s, the tick the slabs
@@ -61,25 +61,26 @@ def sink_loop():
 
 
 def release():
-    """1.0 s: open hands at chest height, lead knee lifts (0.05) -> heel stamps and the wrists clap shut into fists (0.15, the cuff snap) ->
-    tiny rebound -> the closed fists drive down to the knees as the stance sinks (0.5) -> hold -> recover."""
+    """1.2 s: open hands wide at chest height, the lead knee lifts through 0.35 s of anticipation (0.2) -> the heel
+    stamps and the two fists clap together (0.35, the cast beat; the cuffs close 0.3 s later) -> tiny rebound ->
+    the closed fists drive down to the knees as the stance sinks (0.7) -> hold -> recover."""
     open_ = horse(roll=36, spread=0.8, torso=(4, 0), head=(8, 0), sink=1.0, **arms(-78, 42, fwd=0.6))
-    # the lead knee lifts as the hands open; the heel stamps down on the clap (the cuffs answer the stamp)
+    # the lead knee lifts as the hands spread; the heel stamps down on the clap
     lift = horse(roll=30, spread=0.6, torso=(2, 0), head=(6, 0), sink=0.4, right_leg=(-48, 8),
-                 **arms(-80, 46, fwd=0.6))
+                 **arms(-84, 52, fwd=0.4))
     clap = horse(roll=40, spread=0.9, torso=(6, 0), head=(6, 0), sink=1.5, **arms(-86, -8, inward=1.1, fwd=0.9))
     rebound = horse(roll=40, spread=0.9, torso=(5, 0), head=(7, 0), sink=1.4, **arms(-84, -4, inward=1.0, fwd=0.8))
     drive = horse(roll=46, spread=1.2, torso=(9, 0), head=(14, 0), sink=2.4, **arms(-30, -4, inward=0.9, down=0.6, fwd=0.6))
     settle = horse(roll=45, spread=1.2, torso=(8, 0), head=(12, 0), sink=2.2, **arms(-32, -3, inward=0.9, down=0.5, fwd=0.6))
-    return clip("slab_shackles_release", 1.0, [
+    return clip("slab_shackles_release", 1.2, [
         (0.0, open_, "easeOutCubic"),
-        (0.05, lift, "easeInQuart"),
-        (0.15, clap, "easeOutSine"),
-        (0.25, rebound, "easeInQuad"),
-        (0.5, drive, "easeOutBack"),
-        (0.6, settle, None),
-        (0.75, settle, "easeInOutCubic"),
-        (1.0, NEUTRAL, None),
+        (0.2, lift, "easeInQuart"),
+        (0.35, clap, "easeOutSine"),
+        (0.45, rebound, "easeInQuad"),
+        (0.7, drive, "easeOutBack"),
+        (0.8, settle, None),
+        (0.95, settle, "easeInOutCubic"),
+        (1.2, NEUTRAL, None),
     ])
 
 

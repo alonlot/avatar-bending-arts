@@ -45,6 +45,8 @@ public final class EarthSounds {
     public static final RegistryObject<SoundEvent> COIN_MASTERED = get("earth.lesson.coin_mastered");
     /** lane-earth's hero cue (metalbending); the lesson plays it when a coin answers. */
     public static final RegistryObject<SoundEvent> METAL_GROAN_PING = hero("metal_groan_ping");
+    /** The badgermole's deep rumble as it rises to lead a student along the trial route. */
+    public static final RegistryObject<SoundEvent> BADGERMOLE_RUMBLE = hero("badgermole_rumble");
     public static final RegistryObject<SoundEvent> LARGE_COIN_PLACE = get("earth.item.large_coin_place");
     public static final RegistryObject<SoundEvent> LARGE_COIN_HURL = get("earth.item.large_coin_hurl");
     public static final RegistryObject<SoundEvent> LARGE_COIN_IMPACT = get("earth.item.large_coin_impact");

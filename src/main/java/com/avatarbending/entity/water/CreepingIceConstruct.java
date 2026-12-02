@@ -117,6 +117,7 @@ public class CreepingIceConstruct extends WaterConstruct {
             }
         }
         if (tickCount % 6 == 1) WaterSoundCues.play(level, position(), WaterSoundCues.Cue.CREEPING_ICE, 0.6f);
+        if (tickCount % 40 == 1) WaterSoundCues.playFamily(level, position(), FAMILY, "loop", 0.4f);
     }
 
     @Nullable

@@ -5,6 +5,7 @@ import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.block.earth.QuicksandBlock;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.EarthRules;
+import com.avatarbending.core.earth.QuicksandMath;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.registry.EarthBlocks;
 import com.avatarbending.world.earth.EarthCastContext;
@@ -133,6 +134,7 @@ public class Mire extends EarthAbility {
         if (softLanding) {
             MireVfx.softLanding(level, centre, now);
             EarthSoundCues.play(level, at, familyPath(), "impact", 0.9f, 0.7f);
+            releaseCaster(player, level);
         }
         int radius = r;
         for (int pass = 1; pass <= CHURN_PASSES; pass++) {
@@ -141,6 +143,39 @@ public class Mire extends EarthAbility {
         }
         EarthScheduler.schedule(level, 8, () -> EarthSoundCues.play(level, at, familyPath(), "loop", 0.7f, 0.9f));
     }
+
+    /**
+     * The soft landing must not trap the caster in their own patch: for {@link QuicksandMath#FREE_TICKS}
+     * the quicksand lets them go (a synced status, so the client agrees), and once they have been
+     * seen waist deep they are thrown out of the pool along their look.
+     */
+    static void releaseCaster(ServerPlayer player, ServerLevel level) {
+        com.avatarbending.world.earth.EarthStatuses.apply(player, com.avatarbending.core.earth.EarthStatus.MIRE_FREED,
+                QuicksandMath.FREE_TICKS, 1f);
+        awaitLanding(player, level, 0);
+    }
+
+    /** The cast comes while still falling: wait (up to {@link #LANDING_WAIT}) until the bender is in the pool, then lift. */
+    private static void awaitLanding(ServerPlayer player, ServerLevel level, int waited) {
+        EarthScheduler.schedule(level, 1, () -> {
+            if (!player.isAlive() || player.hasDisconnected() || waited > LANDING_WAIT) return;
+            if (!level.getBlockState(player.blockPosition()).is(EarthBlocks.QUICKSAND.get())) {
+                awaitLanding(player, level, waited + 1);
+                return;
+            }
+            EarthScheduler.schedule(level, QuicksandMath.LIFT_DELAY_TICKS, () -> {
+                if (!player.isAlive() || player.hasDisconnected()) return;
+                Vec3 look = EarthTargets.horizontalLook(player);
+                double[] v = QuicksandMath.liftVelocity(look.x, look.z);
+                player.setDeltaMovement(v[0], v[1], v[2]);
+                player.hurtMarked = true;
+                player.fallDistance = 0f;
+            });
+        });
+    }
+
+    /** Ticks to wait for the falling bender to reach the pool they made. */
+    static final int LANDING_WAIT = 60;
 
     /** The quicksand made from {@code from}: pale and grainy from sand, a brown slurry from soil. */
     static BlockState quicksandFor(BlockState from) {

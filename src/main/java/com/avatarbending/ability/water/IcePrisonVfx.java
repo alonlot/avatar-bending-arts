@@ -59,10 +59,36 @@ public final class IcePrisonVfx {
                         .count(60).speed(-0.04f).scale(0.8f).lifetime(14).turbulence(0.05f))
                 .emitter(drop(VfxSpec.Emitter.ring(centre, new Vec3(0, 1, 0), r), VfxRamp.WATER)
                         .count(40).speed(0.02f).scale(1.40f).lifetime(12))
-                .emitter(drop(VfxSpec.Emitter.sphere(centre, r * 1.05f), VfxRamp.ICE)
-                        .count(48).speed(0.03f).scale(0.80f).lifetime(24).emissive(0.5f))
+                .emitter(drop(VfxSpec.Emitter.sphere(centre.add(0, -r * 0.4, 0), r * 1.05f), VfxRamp.ICE)
+                        .count(90).speed(0.05f).scale(1.0f).lifetime(26).emissive(0.8f))
+                .emitter(drop(VfxSpec.Emitter.ring(centre.add(0, -r * 0.6, 0), new Vec3(0, 1, 0), r), VfxRamp.ICE)
+                        .count(50).speed(0.12f).scale(1.1f).lifetime(14).emissive(0.9f))
                 .emitter(drop(VfxSpec.Emitter.sphere(centre, r * 1.1f), VfxRamp.VAPOR)
                         .count(20).speed(0.03f).scale(4.8f).lifetime(30).turbulence(0.05f))
+                .build();
+    }
+
+    /** The big frost flash when an encasement closes over the head: a crystal burst and a ring of frost around the body. */
+    public static VfxSpec frostBurst(Vec3 centre, double height) {
+        float h = (float) Math.max(0.8, Math.min(3, height));
+        return VfxSpec.builder()
+                .emitter(drop(VfxSpec.Emitter.sphere(centre, 0.5f), VfxRamp.ICE)
+                        .count(70).speed(0.2f).scale(1.2f).lifetime(14).emissive(1.0f))
+                .emitter(drop(VfxSpec.Emitter.ring(centre, new Vec3(0, 1, 0), 0.5f), VfxRamp.ICE)
+                        .count(40).speed(0.18f).scale(1.0f).lifetime(12).emissive(0.9f))
+                .emitter(drop(VfxSpec.Emitter.sphere(centre.add(0, h * 0.2, 0), 0.7f), VfxRamp.VAPOR)
+                        .count(14).speed(0.05f).scale(4.5f).lifetime(22).turbulence(0.05f))
+                .build();
+    }
+
+    /** Frost spraying off the rising edge of an encasement shell. */
+    public static VfxSpec risingEdge(Vec3 at, double radius) {
+        float r = (float) Math.max(0.3, radius);
+        return VfxSpec.builder()
+                .emitter(drop(VfxSpec.Emitter.ring(at, new Vec3(0, 1, 0), r), VfxRamp.ICE)
+                        .count(10).speed(0.07f).scale(0.8f).lifetime(10).emissive(0.8f))
+                .emitter(drop(VfxSpec.Emitter.sphere(at, r * 0.8f), VfxRamp.ICE)
+                        .count(5).speed(0.05f).scale(0.6f).lifetime(8).emissive(0.6f))
                 .build();
     }
 

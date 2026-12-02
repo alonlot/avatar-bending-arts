@@ -715,3 +715,28 @@ No second READY was sent for Group 2.
 Resume point had no WIP diff. After merging origin/dev (94fd4e91): ./gradlew test green (2642 tests, 0 failures),
 runGameTestServer "All 1559 required tests passed" (no flake this run). Group 2 (WEAK rows) READY on this commit.
 Next (this session, Group 2b): ice_prison dome + encase look, ice_spear_discs size/speed, ice_claws_gauntlet on the hand.
+
+## Group 2b: four more WEAK rows (lane-water, 2026-12-02, session_01RfGAotNv79GzrXjwetv4LU)
+Two Sonnet worktree branches, two record rounds each, merged:
+- ice_prison (b6b25a4a, 78268416): IceShellConstruct + IceShellRenderer. Dome = water-blue envelope, then a smooth
+  pale-cyan ice shell over a one-cell round ellipsoid block shell (41 cells, same footprint). Encase = fitted faceted shell
+  climbing in 8 ticks, standing for the whole bind; side/roof blocks removed (ruling in final-review/water.md); shell breaks
+  when the prisoner burns/dies or the binding ends. GameTests: icePrisonEncasesTheTargetAndBindsItsArms rewritten,
+  theEncasementShellBreaksWhenThePrisonerBurns added.
+- discs + gauntlet (ad684ccd, 3f0fd8c6): WaterMeshes.disc, discs 0.55 b/tick, 14 deg fan, short soft trail.
+  IceGauntletLayer on the player's right arm (follows the animation); water_ice_claws_gauntlet_release clip now 2.2 s with a
+  guard pose to ~1.6 s.
+Verdicts: all four PASS weak. Totals 44 PASS (12 weak) / 3 WEAK / 0 FAIL.
+Verification: ./gradlew test green (2642, 0 failures), runGameTestServer "All 1560 required tests passed" (no flake).
+
+## RESUME POINT (lane-water, 2026-12-02 ~19:20 UTC, session_01RfGAotNv79GzrXjwetv4LU, after the second READY)
+Nothing WIP. final-review/water.md: 44 PASS (12 weak) / 3 WEAK / 0 FAIL.
+EXACT NEXT STEPS:
+1. git fetch origin dev && git merge origin/dev.
+2. A charge-hold visual hook for water abilities (hand/chest build-up during the 1.8 s hold), then use it for
+   water_whip, ice_breath (inhale cue), healing, water_bullet.
+3. Remaining WEAK rows, max 3 rounds each: water_whip_ice (thicker, readable ice end), ice_sled_mist_step (pillars, not
+   thin slabs).
+4. Optional polish from the PASS-weak notes: dome surface detail, encase shell size, disc rim, gauntlet at the hip.
+Process notes: Sonnet agents in worktrees, all Gradle runs under `flock /tmp/avatar-gradle.lock`, recorder with
+SHOWCASE_GRADLE_LOCK and a separate SHOWCASE_DISPLAY per agent; this worked for two agents in parallel.

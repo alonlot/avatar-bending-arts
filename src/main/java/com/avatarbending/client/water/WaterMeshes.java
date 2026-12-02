@@ -88,6 +88,37 @@ final class WaterMeshes {
     }
 
     /**
+     * A round, flat ice disc of unit radius whose face normal is +X: a bevelled rim ring, a raised face ring
+     * on each side ({@code face} of the radius) and a slightly domed centre. Regular, not jittered, so it reads
+     * as a cut disc; {@code thickness} is the half-thickness at the rim.
+     */
+    static Mesh disc(int sides, float thickness, float face) {
+        int n = Math.max(6, sides);
+        float[] v = new float[(3 * n + 2) * 3];
+        for (int i = 0; i < n; i++) {
+            double a = i * (Math.PI * 2 / n);
+            float c = (float) Math.cos(a), s = (float) Math.sin(a);
+            put(v, i, 0f, c, s);                                          // rim
+            put(v, n + i, thickness, c * face, s * face);                 // front face ring
+            put(v, 2 * n + i, -thickness, c * face, s * face);            // back face ring
+        }
+        put(v, 3 * n, thickness * 1.5f, 0f, 0f);
+        put(v, 3 * n + 1, -thickness * 1.5f, 0f, 0f);
+        int[] tri = new int[(6 * n) * 3];
+        int t = 0;
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            t = tri(tri, t, 3 * n, n + i, n + j);
+            t = tri(tri, t, i, j, n + j);
+            t = tri(tri, t, i, n + j, n + i);
+            t = tri(tri, t, i, 2 * n + j, j);
+            t = tri(tri, t, i, 2 * n + i, 2 * n + j);
+            t = tri(tri, t, 3 * n + 1, 2 * n + j, 2 * n + i);
+        }
+        return orientOutward(new Mesh(v, tri), new float[] {0, 0, 0});
+    }
+
+    /**
      * One ice crystal along +X: a pointed, jittered prism (front tip, two rings of {@code sides}
      * vertices, back tip). {@code front}/{@code back} are the tip distances, {@code width}/{@code
      * height} the ring half-widths (Y, Z). Seeded, so the same entity keeps the same crystal.
