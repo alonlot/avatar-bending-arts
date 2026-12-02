@@ -82,8 +82,8 @@ public final class WaterMasterStaging {
         for (int x = -4; x <= 4; x++) {
             for (int z = 3; z <= 8; z++) {
                 set(level, rel(x, y0 - 2, z), Blocks.STONE.defaultBlockState());
-                set(level, rel(x, y0 - 1, z), Blocks.WATER.defaultBlockState());
-                set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
+                set(level, rel(x, y0 - 1, z), Blocks.WATER.defaultBlockState());   // surface flush with the floor
+                set(level, rel(x, y0, z), Blocks.AIR.defaultBlockState());
             }
         }
     }
