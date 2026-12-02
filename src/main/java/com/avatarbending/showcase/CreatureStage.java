@@ -130,7 +130,35 @@ public final class CreatureStage {
         }
         var t = spawn(level, com.avatarbending.registry.AvatarItems.LION_TURTLE.get(), x, y - com.avatarbending.avatar.LionTurtleEntity.SUBMERGED, z - 4, 0f);
         t.setSilent(true);
+        scaleReferences(level, y0, x, y, z);
         return t;
+    }
+
+    /**
+     * Things of a known size near the head, in front of the camera: a pier with a villager on it and a
+     * rowing boat with another, so the head can be read against a person (1.9 blocks tall).
+     */
+    private static void scaleReferences(ServerLevel level, int y0, double x, double y, double z) {
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        int px = (int) Math.floor(x) - 62, pz = (int) Math.floor(z) + 66;
+        for (int dx = 0; dx < 3; dx++) for (int dz = 0; dz < 8; dz++) {
+            level.setBlock(p.set(px + dx, y0 + 1, pz + dz), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2 | 16);
+        }
+        for (int dz : new int[]{0, 7}) for (int dx : new int[]{0, 2}) {
+            level.setBlock(p.set(px + dx, y0 + 2, pz + dz), Blocks.SPRUCE_FENCE.defaultBlockState(), 2 | 16);
+            level.setBlock(p.set(px + dx, y0, pz + dz), Blocks.SPRUCE_LOG.defaultBlockState(), 2 | 16);
+        }
+        var onPier = spawn(level, net.minecraft.world.entity.EntityType.VILLAGER, px + 1.5, y0 + 2, pz + 3.5, 150f);
+        onPier.setNoAi(true);
+        onPier.setSilent(true);
+        var boat = new net.minecraft.world.entity.vehicle.Boat(level, px + 5.5, y, pz + 4.5);
+        boat.setVariant(net.minecraft.world.entity.vehicle.Boat.Type.OAK);
+        boat.setYRot(70f);
+        level.addFreshEntity(boat);
+        var rower = spawn(level, net.minecraft.world.entity.EntityType.VILLAGER, px + 5.5, y, pz + 4.5, 70f);
+        rower.setNoAi(true);
+        rower.setSilent(true);
+        rower.startRiding(boat, true);
     }
 
     /** Puts the grass and dirt back where a Lion Turtle take made sea (the arena reset only restores the arena). */

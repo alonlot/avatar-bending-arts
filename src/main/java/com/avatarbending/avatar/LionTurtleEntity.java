@@ -31,8 +31,11 @@ import net.minecraft.world.level.Level;
 public class LionTurtleEntity extends PathfinderMob {
     /** How many times larger than the raw model the creature is drawn. */
     public static final float RENDER_SCALE = 12.0f;
-    /** How many blocks of leg stand in the water when the turtle is placed at the surface. */
-    public static final double SUBMERGED = 3.0;
+    /**
+     * How many blocks of the creature stand below the sea surface when it is placed there: the legs and
+     * the underside of the shell, so the water line is at the lower shell rim (the rim is 14 blocks up).
+     */
+    public static final double SUBMERGED = 14.0;
     /** Half the width of the culling box: the head, tail and legs lie within this of the entity's position. */
     private static final double CULL_RADIUS = 90.0;
     /** The creature is drawn from this far (the box and the tracking range allow it). */
@@ -55,7 +58,7 @@ public class LionTurtleEntity extends PathfinderMob {
     @Override
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
         return new net.minecraft.world.phys.AABB(getX() - CULL_RADIUS, getY() - 6, getZ() - CULL_RADIUS,
-                getX() + CULL_RADIUS, getY() + 70, getZ() + CULL_RADIUS);
+                getX() + CULL_RADIUS, getY() + 95, getZ() + CULL_RADIUS);
     }
 
     @Override

@@ -37,7 +37,7 @@ public final class AvatarItems {
     public static final RegistryObject<net.minecraft.world.entity.EntityType<LionTurtleEntity>> LION_TURTLE =
             ENTITIES.register("lion_turtle", () -> net.minecraft.world.entity.EntityType.Builder
                     .<LionTurtleEntity>of(LionTurtleEntity::new, net.minecraft.world.entity.MobCategory.WATER_CREATURE)
-                    .sized(32f, 14f).clientTrackingRange(32).build("lion_turtle"));
+                    .sized(32f, 36f).clientTrackingRange(32).build("lion_turtle"));
 
     public static final RegistryObject<Item> LION_TURTLE_SPAWN_EGG = ITEMS.register("lion_turtle_spawn_egg", () ->
             new net.minecraftforge.common.ForgeSpawnEggItem(LION_TURTLE, 0x5d6b4a, 0xd9c48a, new Item.Properties()));

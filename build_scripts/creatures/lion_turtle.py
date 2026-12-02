@@ -22,12 +22,12 @@ HW, HL = 40.0, 46.0
 M.bone("base", None, pivot=(0, 24, 0))
 M.bone("body", "base", pivot=(0, BODY_Y, 0))
 BODY_ABS_Y = 24 + BODY_Y  # entity-space y of the body pivot
-ISLAND_LY = -8.0           # body-local y above which the shell is the island's earth
+ISLAND_LY = -3.5           # body-local y below which the shell is the island's earth (a broad, flat dome)
 
 # ---- the domed shell: stacked octagonal slabs (a cross of two boxes plus a chamfered core) --
 # (y0, height, fraction of the full planform); the top four are the island's earth and grass,
 # the lower ones the scuted carapace down to the belly.
-SLABS = [(-20, 4, 0.50), (-16, 4, 0.64), (-12, 4, 0.77), (-8, 4, 0.88), (-4, 4, 0.95),
+SLABS = [(-20, 4, 0.64), (-16, 4, 0.76), (-12, 4, 0.85), (-8, 4, 0.92), (-4, 4, 0.96),
          (0, 5, 1.0), (5, 4, 0.97), (9, 4, 0.88), (13, 3, 0.70), (16, 2, 0.46)]
 for (y0, h, f) in SLABS:
     w, d = 2 * HW * f, 2 * HL * f
@@ -43,52 +43,72 @@ for k in range(RIM_N):
     # plate width follows the perimeter, so neighbours touch
     M.box("body", (cx - 5.5, 1, cz - 5.5), (11, 8, 11), tag="rim")
 
-# island furniture: rock outcrops, moss and a few terrace lips on the earth
-M.box("body", (-26, -19, 10), (14, 3, 12), tag="rock")
-M.box("body", (-24, -22, 12), (8, 3, 8), tag="rock")
-M.box("body", (18, -18, -26), (12, 3, 12), tag="rock")
-M.box("body", (20, -21, -24), (7, 3, 7), tag="moss")
-M.box("body", (12, -18, 18), (11, 3, 13), tag="rock")
-M.box("body", (-22, -18, -24), (9, 2, 9), tag="moss")
-M.box("body", (-8, -26, -10), (16, 6, 20), tag="island")   # a knoll of earth
-M.box("body", (-4, -30, -6), (8, 4, 12), tag="island")
+def surface(x, z, margin=0.0):
+    """Body-local y of the island's top at (x, z): the highest terrace whose planform still holds the point."""
+    f = max(abs(x) / HW, abs(z) / HL, 0.78 * (abs(x) / HW + abs(z) / HL)) + margin
+    top = None
+    for (y0, h, frac) in SLABS[:5]:
+        if f <= frac:
+            top = y0 if top is None else min(top, y0)
+    return top if top is not None else -4
 
-# trees: trunk + stacked leaf clusters. (x, z, base y, trunk height, crown half-width)
+
+# island furniture: rock outcrops, bare earth and a low knoll, spread over the dome
+for (rx, rz, rw, rd, rh) in ((-26, 10, 14, 12, 3), (18, -26, 12, 12, 3), (12, 20, 11, 13, 3), (-30, -22, 12, 9, 2),
+                             (26, 4, 9, 10, 2), (-6, 34, 12, 8, 2), (30, -30, 9, 9, 2)):
+    M.box("body", (rx - rw / 2, surface(rx, rz, 0.1) - rh, rz - rd / 2), (rw, rh + 1, rd), tag="rock")
+M.box("body", (-23, surface(-23, 12) - 6, 12), (6, 6, 6), tag="rock")
+M.box("body", (20, surface(20, -24) - 5, -24), (6, 5, 6), tag="rock")
+M.box("body", (-20, surface(-20, -8, 0.05) - 2, -8), (10, 3, 10), tag="moss")
+M.box("body", (4, surface(4, 6, 0.05) - 2, 6), (12, 3, 9), tag="moss")
+M.box("body", (-10, -24, -12), (20, 5, 24), tag="island")   # a low knoll of earth
+M.box("body", (-6, -27, -8), (12, 4, 16), tag="island")
+M.box("body", (-3, -30, -3), (6, 4, 6), tag="rock")         # a bare crag on top
+
+# trees: many small ones spread over the whole dome (they are shrubs beside the shell, not a clump)
 M.bone("trees_a", "body", pivot=(0, 0, 0))
 M.bone("trees_b", "body", pivot=(0, 0, 0))
 
 
 def tree(bone, x, z, y0, h, r, pine=False):
-    tw = max(4, int(r * 0.6))
-    M.box(bone, (x - tw / 2, y0 - h, z - tw / 2), (tw, h + 1, tw), tag="trunk")
+    tw = 3
+    M.box(bone, (x - 1.5, y0 - h, z - 1.5), (tw, h + 1, tw), tag="trunk")
     top = y0 - h
     if pine:
-        for k in range(5):
-            w = int(r * 2 - k * r * 0.35)
-            M.box(bone, (x - w / 2, top - 6 - k * 6 + 5, z - w / 2), (w, 6, w), tag="leaf")
+        for k in range(3):
+            w = int(r * 2 - k * r * 0.6)
+            M.box(bone, (x - w / 2, top - 3 - k * 4 + 3, z - w / 2), (w, 4, w), tag="leaf")
     else:
-        M.box(bone, (x - r, top - 8, z - r), (2 * r, 9, 2 * r), tag="leaf")
-        M.box(bone, (x - r * 0.7, top - 15, z - r * 0.7), (round(1.4 * r), 8, round(1.4 * r)), tag="leaf")
-        M.box(bone, (x + r - 3, top - 4, z - 4), (9, 6, 8), tag="leaf")
-        M.box(bone, (x - r - 6, top - 3, z - 3), (9, 6, 7), tag="leaf")
-        M.box(bone, (x - 4, top - 4, z + r - 3), (8, 6, 9), tag="leaf")
+        M.box(bone, (x - r, top - 4, z - r), (2 * r, 5, 2 * r), tag="leaf")
+        M.box(bone, (x - r * 0.65, top - 8, z - r * 0.65), (round(1.3 * r), 5, round(1.3 * r)), tag="leaf")
 
 
-# the great tree on the knoll, then ring after ring of smaller ones on the terraces
-tree("trees_a", 0, 0, -30, 26, 13)
-tree("trees_a", -16, 12, -20, 20, 10)
-tree("trees_a", 15, -16, -20, 18, 9, pine=True)
-tree("trees_a", -18, -20, -16, 16, 9)
-tree("trees_a", 22, 14, -16, 15, 8, pine=True)
-tree("trees_a", -26, -4, -12, 14, 8, pine=True)
-tree("trees_b", 16, 8, -20, 18, 10)
-tree("trees_b", -4, 24, -16, 15, 9)
-tree("trees_b", 2, -26, -16, 16, 9, pine=True)
-tree("trees_b", 28, -6, -12, 12, 7)
-tree("trees_b", -12, -8, -20, 16, 8)
-tree("trees_b", 8, 20, -20, 11, 7, pine=True)
-for (bx, bz, by) in ((-18, 24, -16), (10, -22, -20), (24, 22, -16), (-30, -12, -12), (16, 0, -20), (-8, 16, -20)):
-    M.box("trees_b", (bx - 4, by - 5, bz - 4), (8, 5, 8), tag="leaf")  # bushes
+n_tree = 0
+for gx in range(-34, 35, 10):
+    for gz in range(-40, 41, 10):
+        jx = (hash_noise(gx, gz, seed=31) - 0.5) * 7
+        jz = (hash_noise(gx, gz, seed=32) - 0.5) * 7
+        x, z = gx + jx, gz + jz
+        r = 3 + int(hash_noise(gx, gz, seed=33) * 3)
+        base = surface(x, z, (r + 2) / 40.0)
+        if base is None or max(abs(x) / HW, abs(z) / HL) > 0.84 or (abs(x) < 10 and abs(z) < 14):
+            continue
+        if abs(z - 34) < 7 and abs(x + 6) < 10:
+            continue  # the rock patch
+        h = 5 + int(hash_noise(gx, gz, seed=34) * 7)
+        n_tree += 1
+        tree("trees_a" if n_tree % 2 else "trees_b", x, z, base, h, r, pine=hash_noise(gx, gz, seed=35) > 0.6)
+# a few on the knoll itself
+tree("trees_a", -5, -4, -27, 8, 4)
+tree("trees_b", 5, 6, -24, 7, 4, pine=True)
+tree("trees_a", 0, 8, -24, 6, 3)
+for k in range(22):  # bushes
+    bx = (hash_noise(k, seed=41) - 0.5) * 66
+    bz = (hash_noise(k, seed=42) - 0.5) * 78
+    if max(abs(bx) / HW, abs(bz) / HL) > 0.8:
+        continue
+    by = surface(bx, bz, 0.08)
+    M.box("trees_b", (bx - 2.5, by - 3, bz - 2.5), (5, 3.5, 5), tag="leaf")
 
 # ---- legs: broad thigh, shin, flat flipper foot with claws -------------------------------
 LEGS = []
@@ -113,34 +133,37 @@ for pos, z, hip_x in (("front", -28, 35), ("back", 29, 33)):
                 M.box(f"{n}_foot", (cx - 2, 0, -19), (4, 4, 5), tag="claw")
 
 # ---- neck, head, mane --------------------------------------------------------------------
-M.bone("neck", "body", pivot=(0, -6, -44))
-M.box("neck", (-12, -9, -19), (24, 22, 24), tag="hide")
-M.bone("head", "neck", pivot=(0, -1, -19))
-M.box("head", (-14, -13, -22), (28, 26, 22), tag="face")            # skull
-M.box("head", (-9, -2, -33), (18, 12, 12), tag="face")              # broad muzzle
-M.box("head", (-5, -3, -35), (10, 6, 3), tag="nose")
-M.box("head", (-14, -15, -23), (28, 4, 5), tag="brow")              # heavy brow
-M.box("head", (-6, -6, -23.5), (12, 3, 2), tag="brow")
-M.box("head", (-18, -14, -8), (5, 8, 6), tag="face")                # ears
-M.box("head", (13, -14, -8), (5, 8, 6), tag="face")
-M.box("head", (-8, 9, -32), (3, 3, 2), tag="tooth")                 # fangs
-M.box("head", (5, 9, -32), (3, 3, 2), tag="tooth")
-M.bone("jaw", "head", pivot=(0, 9, -8))
-M.box("jaw", (-8, 0, -24), (16, 4, 23), tag="face")
+# the neck rises out of the sea ahead of the shell, so the great pale face looks down over the water
+M.bone("neck", "body", pivot=(0, -2, -40))
+M.box("neck", (-13, -6, -16), (26, 20, 22), tag="hide")
+M.box("neck", (-11, -34, -18), (22, 34, 20), tag="hide")
+M.bone("head", "neck", pivot=(0, -30, -14))
+M.box("head", (-18, -16, -26), (36, 32, 26), tag="face")            # skull
+M.box("head", (-11, -3, -40), (22, 15, 15), tag="face")             # broad muzzle
+M.box("head", (-6, -4, -42), (12, 7, 3), tag="nose")
+M.box("head", (-18, -19, -27), (36, 4, 5), tag="brow")              # heavy brow
+M.box("head", (-8, -8, -27.5), (16, 3, 2), tag="brow")
+M.box("head", (-23, -17, -8), (5, 10, 7), tag="face")               # ears
+M.box("head", (18, -17, -8), (5, 10, 7), tag="face")
+M.box("head", (-10, 11, -39), (3, 4, 2), tag="tooth")               # fangs
+M.box("head", (7, 11, -39), (3, 4, 2), tag="tooth")
+M.bone("jaw", "head", pivot=(0, 12, -8))
+M.box("jaw", (-10, 0, -30), (20, 5, 29), tag="face")
+# the mane: a smaller ring set behind and round the face, so the face stays the dominant read
 M.bone("mane", "head", pivot=(0, 0, 0))
 M.bone("mane_out", "mane", pivot=(0, 0, 0))
 for k in range(16):
     a = 2 * math.pi * k / 16
-    cx, cy = 22 * math.cos(a), 21 * math.sin(a)
-    M.box("mane", (cx - 6.5, cy - 6.5, -17), (13, 13, 13), tag="mane")
+    cx, cy = 25 * math.cos(a), 23 * math.sin(a)
+    M.box("mane", (cx - 5.5, cy - 5.5, -3), (11, 11, 11), tag="mane")
 for k in range(16):
     a = 2 * math.pi * (k + 0.5) / 16
-    cx, cy = 32 * math.cos(a), 31 * math.sin(a)
-    sz = 11 + (k % 3)
-    M.box("mane_out", (cx - sz / 2, cy - sz / 2, -13 + (k % 2) * 4), (sz, sz, 11), tag="mane_out")
-M.box("mane", (-13, 12, -22), (26, 9, 14), tag="mane")              # beard
-M.box("mane", (-9, 19, -18), (18, 7, 9), tag="mane_out")
-M.box("mane", (-25, -25, -4), (50, 50, 8), tag="mane_back")          # fills the ring behind the head
+    cx, cy = 31 * math.cos(a), 29 * math.sin(a)
+    sz = 9 + (k % 3)
+    M.box("mane_out", (cx - sz / 2, cy - sz / 2, 1 + (k % 2) * 3), (sz, sz, 9), tag="mane_out")
+M.box("mane", (-13, 16, -14), (26, 8, 13), tag="mane")              # beard under the chin
+M.box("mane", (-9, 22, -8), (18, 6, 8), tag="mane_out")
+M.box("mane", (-28, -26, 4), (56, 52, 6), tag="mane_back")           # fills the ring behind the head
 
 # ---- tail: a heavy scaled tail hanging low behind the shell ------------------------------
 M.bone("tail", "body", pivot=(0, 10, 42))
@@ -171,7 +194,7 @@ TRUNK = hexc("5a3d24")
 ROCK = hexc("8a8a84")
 ROCK_DARK = hexc("5e5e5a")
 MOSS = hexc("4f8a35")
-MANE = hexc("8a5a2b")        # a dark ring of mane round the pale face
+MANE = hexc("a0702f")        # a dark ring of mane round the pale face
 MANE_DARK = hexc("4a2e14")
 MANE_LIGHT = hexc("c0904a")
 CLAW = hexc("efe6c8")
@@ -288,14 +311,14 @@ def painter(p, n, box, face, s, t):
             c = shade(c, 0.78)
         if box.bone.name.startswith("leg") and n[1] > 0.5 and tag == "hide":
             c = shade(c, 0.8)
-        if box.bone.name == "head" and face == "north" and box.size == (28, 26, 22):
+        if box.bone.name == "head" and face == "north" and box.size == (36, 32, 26):
             # big amber slit-pupil eyes beside the muzzle
-            for ex in (-10.5, 10.5):
-                if abs(p[0] - ex) < 2.6 and 4.0 < t * 26 < 9.0:
-                    c = hexc("1a1208") if abs(p[0] - ex) < 0.8 else EYE
-            if t * 26 < 3.0:
+            for ex in (-13.0, 13.0):
+                if abs(p[0] - ex) < 3.2 and 5.0 < t * 32 < 11.0:
+                    c = hexc("1a1208") if abs(p[0] - ex) < 1.0 else EYE
+            if t * 32 < 3.5:
                 c = mix(c, hexc("6a5a40"), 0.7)  # a darker forehead
-        if box.bone.name == "head" and box.size == (18, 12, 12) and face == "north" and t > 0.55:
+        if box.bone.name == "head" and box.size == (22, 15, 15) and face == "north" and t > 0.55:
             c = mix(c, hexc("f0e8d0"), 0.6)
         return c + (255,)
     if tag == "brow":
@@ -314,7 +337,7 @@ def painter(p, n, box, face, s, t):
     if tag in ("mane", "mane_out", "mane_back"):
         c = mix(MANE, MANE_DARK, 0.7 * smooth_noise3(p, 3.0, seed=19))
         # strands: bands running outward from the face
-        ang = math.atan2(p[1] - (24 - 27 - 4.5), p[0])
+        ang = math.atan2(p[1] - (24 - 36), p[0])
         if hash_noise(math.floor(ang * 14), seed=20) > 0.6:
             c = mix(c, MANE_LIGHT, 0.5)
         if tag == "mane_out":
