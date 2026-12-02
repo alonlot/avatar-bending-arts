@@ -67,10 +67,12 @@ public final class SlabShacklesVfx {
         EarthParticles.dust(level, feet.add(0, 0.2, 0), rock, 8, 0.5);
     }
 
-    /** The cuffs snap shut round the ankles: a tight crunch of chips. */
+    /** The cuffs snap shut round the ankles: a crunch of chips and a ring of crumbs thrown out from the closing rings. */
     static void cuffsSnap(ServerLevel level, Vec3 feet, BlockState rock) {
-        EarthParticles.chips(level, feet.add(0, 0.35, 0), rock, 16, 0.22);
-        EarthParticles.crumble(level, feet.add(0, 0.3, 0), rock, 10);
+        EarthParticles.chips(level, feet.add(0, 0.35, 0), rock, 22, 0.26);
+        EarthParticles.crumble(level, feet.add(0, 0.3, 0), rock, 14);
+        EarthParticles.ring(level, feet.add(0, 0.2, 0), rock, 0.6, 14);
+        EarthParticles.ring(level, feet.add(0, 0.12, 0), rock, 0.95, 12);
     }
 
     // ------------------------------------------------------------------ earth sinking
