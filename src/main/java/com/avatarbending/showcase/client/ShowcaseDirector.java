@@ -188,6 +188,9 @@ public final class ShowcaseDirector {
             ShowcaseCamera.defaultFraming();
             if (AirTakeCameras.fixed(roster.get(index))) ShowcaseCamera.frameFixed(AirTakeCameras.of(roster.get(index)).get());
             else ShowcaseCamera.frame(AirTakeCameras.of(roster.get(index)).get());
+        } else if (WaterLookCameras.of(roster.get(index)).isPresent()) { // water look takes
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frame(WaterLookCameras.of(roster.get(index)).get());
         } else if (ShowcaseRoster.PROFILE_METAL_SKATE.equals(roster.get(index).profile())) {
             // Line skating: a pure side view, from the open left, from behind the caster so the camera never overtakes the stage wall at the strip end,
             // following the slide: the caster stays in frame from the start of the strip to the end of the take.

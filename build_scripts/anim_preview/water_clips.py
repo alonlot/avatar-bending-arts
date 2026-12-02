@@ -373,12 +373,18 @@ clip("water_ice_sled_windup", 1.3, [
     (1.3, SQUAT, None)])
 RIDE = NEUTRAL.but(lf=("g", -1.8, 4.2), rf=("g", 2.4, -4.2), hip=(0, 0), lean=6, tyaw=-30, ra=(-40, 60, 20),
                    la=(-48, 50, 14), head=(0, -24, 0), body_yaw=0, sink=1.2)
-clip("water_ice_sled_release", 1.7, [
+# The ride itself is the Squatting Whip held low on the board: a deep crouch along the rear leg, the lead hand skimming
+# forward, the rear arm out for balance (the sled lasts far longer than the whip, so the crouch is held, swaying).
+RIDE_LOW = SQUAT.but(lf=("g", -2.4, 7.0), rf=("g", 8.0, -3.8), sink=0.6, lean=30, tyaw=14, ra=(20, 40, 55),
+                     la=(-62, 12, 18), head=(8, -12, 0))
+clip("water_ice_sled_release", 3.4, [
     (0.0, SQUAT, "easeInOutSine"),
     (0.45, SQUAT.but(la=(-78, -4, 0), hip=(1.2, 0.2), head=(8, -6, 0)), "easeInOutCubic"),
-    (1.0, RIDE, "easeInOutSine"),
-    (1.3, RIDE.but(lean=8, ra=(-36, 64, 22), la=(-52, 46, 12), sink=1.4), "easeInOutSine"),
-    (1.7, NEUTRAL, None)], strike=0.45)
+    (0.9, RIDE_LOW, "easeInOutSine"),
+    (1.6, RIDE_LOW.but(lean=34, sink=0.8, la=(-70, 8, 14), ra=(30, 44, 60), hip=(0.4, 0.2)), "easeInOutSine"),
+    (2.3, RIDE_LOW.but(lean=28, sink=0.6, ra=(14, 36, 50), la=(-58, 16, 22), hip=(-0.4, 0.0)), "easeInOutSine"),
+    (2.9, RIDE_LOW, "easeInOutSine"),
+    (3.4, NEUTRAL, None)], strike=0.45)
 clip("water_ice_sled_ramp_release", 1.5, [
     (0.0, SQUAT, "easeInOutSine"),
     (0.3, SQUAT.but(la=(-20, -10, 0), ra=(-20, -10, 0), lean=26, head=(14, 0, 0)), "easeInOutCubic"),

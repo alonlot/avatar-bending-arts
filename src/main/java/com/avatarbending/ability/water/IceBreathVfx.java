@@ -76,6 +76,7 @@ public final class IceBreathVfx {
      * {@code age} turns the churn so the fog visibly rolls.
      */
     public static VfxSpec cloud(Vec3 centre, double radius, boolean steam, int age) {
+        if (steam) return steamRising(centre, radius);
         float r = (float) Math.max(1, Math.min(6, radius));
         Vec3 c = centre.add(0, steam ? 0.2 * r : 0, 0);
         double spin = age * 0.15;
@@ -112,8 +113,35 @@ public final class IceBreathVfx {
         return b.build();
     }
 
+    /**
+     * The steam screen's body: soft puffs welling up off the boiled water's surface (the cloud's centre sits a block
+     * above it) and drifting up and out, two to three seconds each, so the steam stays at its source and above it
+     * instead of filling the view. Small puffs only: no ribbons, no streak sprites, nothing big enough to cover a
+     * viewer's camera.
+     */
+    static VfxSpec steamRising(Vec3 centre, double radius) {
+        float r = (float) Math.max(1, Math.min(6, radius));
+        Vec3 surface = centre.add(0, -0.95, 0);
+        Vec3 up = new Vec3(0, 1, 0);
+        float spread = Math.min(1.4f, 0.35f * r);
+        return VfxSpec.builder()
+                .emitter(drop(VfxSpec.Emitter.ring(surface, up, spread), VfxRamp.VAPOR)
+                        .count(4).speed(0.045f).scale(2.6f).lifetime(52).turbulence(0.03f))
+                .emitter(drop(VfxSpec.Emitter.cone(surface, up, 22f), VfxRamp.VAPOR)
+                        .count(3).speed(0.07f).scale(2.2f).lifetime(44).turbulence(0.035f))
+                .emitter(drop(VfxSpec.Emitter.sphere(surface.add(0, 0.9, 0), spread * 0.8f), VfxRamp.VAPOR)
+                        .count(1).speed(0.02f).scale(2.8f).lifetime(40).turbulence(0.04f))
+                .build();
+    }
+
     public static VfxSpec disperse(Vec3 centre, double radius, boolean steam) {
         float r = (float) Math.max(1, Math.min(6, radius));
+        if (steam) {
+            return VfxSpec.builder()
+                    .emitter(drop(VfxSpec.Emitter.sphere(centre.add(0, -0.4, 0), Math.min(1.5f, 0.4f * r)), VfxRamp.VAPOR)
+                            .count(8).speed(0.04f).scale(2.6f).lifetime(36).turbulence(0.05f))
+                    .build();
+        }
         return VfxSpec.builder()
                 .emitter(drop(VfxSpec.Emitter.sphere(centre, r), VfxRamp.VAPOR)
                         .count(n(16 + 6 * r)).speed(0.06f).scale(6f).lifetime(34).turbulence(0.08f))
@@ -123,8 +151,8 @@ public final class IceBreathVfx {
     /** A real source boiling into steam: a column of vapour and a ring of bubbles on its surface. */
     public static VfxSpec boil(Vec3 surface) {
         return VfxSpec.builder()
-                .emitter(drop(VfxSpec.Emitter.cone(surface, new Vec3(0, 1, 0), 25f), VfxRamp.VAPOR)
-                        .count(48).speed(0.2f).scale(6f).lifetime(36).turbulence(0.06f))
+                .emitter(drop(VfxSpec.Emitter.cone(surface, new Vec3(0, 1, 0), 30f), VfxRamp.VAPOR)
+                        .count(14).speed(0.08f).scale(2.6f).lifetime(44).turbulence(0.05f))
                 .emitter(drop(VfxSpec.Emitter.ring(surface, new Vec3(0, 1, 0), 0.45f), VfxRamp.WATER)
                         .count(16).speed(0.09f).scale(0.80f).lifetime(10))
                 .build();

@@ -40,6 +40,11 @@ public class IceSledConstruct extends WaterConstruct {
 
     private static final String FAMILY = "ice_sled";
     private static final double GRAVITY = 0.08;
+    /**
+     * Where the rider's seat sits above the sled's feet: a player is drawn 0.35 below its seat, so the rider's feet end
+     * on the top face of the board the client draws (about 0.22 up), standing on it rather than sunk in the floor.
+     */
+    public static final double RIDE_HEIGHT = 0.57;
 
     private Kind kind = Kind.SLED;
     private double fall;
@@ -60,7 +65,7 @@ public class IceSledConstruct extends WaterConstruct {
     @Override public boolean rendersAsBlock() { return kind == Kind.SLED; }
 
     @Override
-    public double getPassengersRidingOffset() { return getBbHeight(); }
+    public double getPassengersRidingOffset() { return RIDE_HEIGHT; }
 
     @Override
     protected boolean canAddPassenger(Entity passenger) { return kind == Kind.SLED && getPassengers().isEmpty(); }
