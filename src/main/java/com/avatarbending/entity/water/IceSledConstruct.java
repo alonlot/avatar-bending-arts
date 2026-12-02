@@ -7,9 +7,14 @@ import com.avatarbending.ability.water.WaterSoundCues;
 import com.avatarbending.ability.water.WaterWorldEdit;
 import com.avatarbending.core.water.IceSledRules;
 import com.avatarbending.core.water.PhaseChangeRules;
+import com.avatarbending.registry.WaterEntities;
+import com.avatarbending.core.water.WaterPhase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -36,7 +41,10 @@ import org.jetbrains.annotations.Nullable;
  * </ul>
  */
 public class IceSledConstruct extends WaterConstruct {
-    public enum Kind { SLED, MIST_STEP }
+    public enum Kind { SLED, MIST_STEP, PILLAR }
+
+    private static final EntityDataAccessor<Integer> DATA_KIND =
+            SynchedEntityData.defineId(IceSledConstruct.class, EntityDataSerializers.INT);
 
     private static final String FAMILY = "ice_sled";
     private static final double GRAVITY = 0.08;
@@ -46,7 +54,6 @@ public class IceSledConstruct extends WaterConstruct {
      */
     public static final double RIDE_HEIGHT = 0.57;
 
-    private Kind kind = Kind.SLED;
     private double fall;
     private int steps;
     /** Where the last mist-step platform formed (x, z), so footfalls are spaced out. */
@@ -57,21 +64,31 @@ public class IceSledConstruct extends WaterConstruct {
         super(type, level);
     }
 
-    public void setup(Kind kind) { this.kind = kind == null ? Kind.SLED : kind; }
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_KIND, Kind.SLED.ordinal());
+    }
 
-    public Kind kind() { return kind; }
+    public void setup(Kind kind) { this.entityData.set(DATA_KIND, (kind == null ? Kind.SLED : kind).ordinal()); }
+
+    /** The kind, synced so the client draws a mist-step pillar as ice and the sled as a board. */
+    public Kind kind() { return Kind.values()[Math.max(0, Math.min(Kind.values().length - 1, this.entityData.get(DATA_KIND)))]; }
 
     /** Ice pillars placed by mist-stepping so far. */
     public int steps() { return steps; }
 
     /** The sled is a flat ice board (drawn as ice); mist-stepping is only cold vapour. */
-    @Override public boolean rendersAsBlock() { return kind == Kind.SLED; }
+    @Override public boolean rendersAsBlock() { return kind() == Kind.SLED; }
+
+    /** A pillar is drawn by the client only; it carries no cold vapour of its own. */
+    @Override protected boolean usesConstructVfx() { return kind() != Kind.PILLAR; }
 
     @Override
     public double getPassengersRidingOffset() { return RIDE_HEIGHT; }
 
     @Override
-    protected boolean canAddPassenger(Entity passenger) { return kind == Kind.SLED && getPassengers().isEmpty(); }
+    protected boolean canAddPassenger(Entity passenger) { return kind() == Kind.SLED && getPassengers().isEmpty(); }
 
     @Override
     protected void waterTick(@Nullable ServerPlayer owner) {
@@ -79,7 +96,8 @@ public class IceSledConstruct extends WaterConstruct {
             collapse();
             return;
         }
-        if (kind == Kind.MIST_STEP) mistStep((ServerLevel) level(), owner);
+        if (kind() == Kind.PILLAR) return; // stands for its life, then melts with the ice under it
+        if (kind() == Kind.MIST_STEP) mistStep((ServerLevel) level(), owner);
         else sled((ServerLevel) level(), owner);
     }
 
@@ -143,6 +161,9 @@ public class IceSledConstruct extends WaterConstruct {
             if (!WaterWorldEdit.placeIce(level, owner, p, Direction.UP, WaterWorldEdit.budget(1), WaterCast.freezeOf(owner),
                     false, IceSledRules.MIST_ICE_TICKS)) return false;
             steps++;
+            IceSledConstruct pillar = WaterConstruct.spawnFor(level, WaterEntities.ICE_SLED.get(), owner, abilityId(),
+                    new Vec3(p.getX() + 0.5, p.getY() + 1.0, p.getZ() + 0.5), IceSledRules.MIST_ICE_TICKS, WaterPhase.ICE, 0.5f);
+            pillar.setup(Kind.PILLAR);
             vfx().play(IceSledVfx.step(Vec3.atCenterOf(p).add(0, 0.5, 0)));
             WaterSoundCues.play(level, Vec3.atCenterOf(p), WaterSoundCues.Cue.ICE_FREEZE, 0.4f);
             return true;
@@ -159,7 +180,7 @@ public class IceSledConstruct extends WaterConstruct {
 
     @Override
     protected void onExpire() {
-        if (kind == Kind.SLED && level() instanceof ServerLevel server) {
+        if (kind() == Kind.SLED && level() instanceof ServerLevel server) {
             vfx().play(IceSledVfx.crash(position().add(0, 0.2, 0)));
             WaterSoundCues.play(server, position(), WaterSoundCues.Cue.ICE_SHATTER, 0.6f);
             ejectPassengers();
@@ -174,19 +195,19 @@ public class IceSledConstruct extends WaterConstruct {
     @Override
     public void tick() {
         ServerPlayer owner = level().isClientSide ? null : waterOwner();
-        if (owner != null && kind == Kind.SLED) setYRot(owner.getYRot());
+        if (owner != null && kind() == Kind.SLED) setYRot(owner.getYRot());
         super.tick();
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        kind = tag.getInt("Kind") == 1 ? Kind.MIST_STEP : Kind.SLED;
+        setup(Kind.values()[Math.max(0, Math.min(Kind.values().length - 1, tag.getInt("Kind")))]);
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("Kind", kind.ordinal());
+        tag.putInt("Kind", kind().ordinal());
     }
 }

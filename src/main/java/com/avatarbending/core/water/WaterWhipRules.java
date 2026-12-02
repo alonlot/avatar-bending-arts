@@ -99,4 +99,20 @@ public final class WaterWhipRules {
     private static double clamp01(double v) { return Double.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0; }
 
     private static float clamp01(float v) { return Float.isFinite(v) ? Math.max(0f, Math.min(1f, v)) : 0f; }
+
+    /** The frozen end's cuff and thick rope grow in over this many ticks, with a frost flash at the start. */
+    public static final int FREEZE_GROW_TICKS = 3;
+    public static final int FROST_FLASH_TICKS = 5;
+    /** Length of the thick frozen rope behind the cuff, in blocks. */
+    public static final double FROZEN_ROPE_LENGTH = 1.5;
+
+    /** 0..1 growth of the cuff {@code age} ticks after the freeze. */
+    public static double freezeGrow(double age) {
+        return clamp01(age / FREEZE_GROW_TICKS);
+    }
+
+    /** 0..1 brightness of the frost flash {@code age} ticks after the freeze: full at once, gone after the flash. */
+    public static double frostFlash(double age) {
+        return clamp01(1.0 - age / FROST_FLASH_TICKS);
+    }
 }
