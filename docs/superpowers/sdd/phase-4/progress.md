@@ -542,6 +542,7 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   same code passed 1525/1525. Reported as a flake, not investigated.
 
 ## RESUME POINT (session 9, after second READY)
+- Verified by me on d14c5cf4 (lane-air + origin/dev 1cb56558): JUnit 2529/0, runGameTestServer 1525/1525 (fire smokescreen test passed this run).
 - Air final review: 0 FAIL left. Next if reopened: the 14 WEAK rows in docs/superpowers/sdd/final-review/air.md (each has a
   "Next:" step; most used 3 rounds). Cheapest wins: air_blades + air_blades_staff (one thicker crescent mesh fixes both),
   spiritual_projection_seek (seek target: bond before nearest mob), air_scooter_passenger (side camera), air_spout_cloud (opacity).
