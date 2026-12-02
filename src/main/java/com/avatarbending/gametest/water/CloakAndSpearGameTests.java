@@ -208,15 +208,26 @@ public class CloakAndSpearGameTests {
         BenderState state = water(caster, MasteryTier.ADEPT, "ice_spear");
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
         float before = zombie.getHealth();
+        double startY = zombie.getY();
+        // The throw is a one-tick impulse on the strike beat and gravity bleeds it every tick after, so the
+        // test samples the zombie across the beat and keeps the strongest throw and the highest point.
+        double[] peak = new double[2]; // [0] best upward velocity, [1] best height gained
+        int strike = WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_spear"));
+        for (int t = Math.max(1, strike - 1); t <= strike + 4; t++) {
+            h.runAfterDelay(t, () -> {
+                peak[0] = Math.max(peak[0], zombie.getDeltaMovement().y);
+                peak[1] = Math.max(peak[1], zombie.getY() - startY);
+            });
+        }
         h.assertTrue(cast(caster, state, "ice_spear", 1f), "hold L must be accepted");
-        h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_spear")) + 2, () -> {
+        h.runAfterDelay(strike + 5, () -> {
         for (BlockPos p : new BlockPos[] {new BlockPos(1, 1, 8), new BlockPos(3, 1, 8), new BlockPos(2, 1, 7), new BlockPos(2, 1, 9)}) {
             h.assertTrue(h.getBlockState(p).is(Blocks.PACKED_ICE), "an iceberg spike must rise from the water at " + p);
             h.assertTrue(h.getBlockState(p.above(2)).is(Blocks.PACKED_ICE), "a full hold raises three-block spikes at " + p);
         }
         h.assertTrue(h.getBlockState(new BlockPos(2, 1, 8)).is(Blocks.WATER), "never inside the target itself");
-        h.assertTrue(zombie.getHealth() < before && zombie.getDeltaMovement().y > 0.3,
-                "the target is struck and thrown up, vy " + zombie.getDeltaMovement().y);
+        h.assertTrue(zombie.getHealth() < before && peak[0] > 0.3 && peak[1] > 1.0,
+                "the target is struck and thrown up, peak vy " + peak[0] + ", rose " + peak[1]);
         h.succeed();
         });
     }
