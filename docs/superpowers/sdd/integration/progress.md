@@ -396,3 +396,4 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (hog monkey flake + look, Lion Turtle scale, energybending, koi), gear-lava-polish session_01RfGAowhtxLjpxq4MEPn6dE
   (Imperial helmet, air robes, lava burn-through + three rocks), sound-audit session_01RfGAowU9i1LyNKUWTaHhAU.
   No stop at the reset: they finish their groups in the new week; the 22:05 UTC restart does not duplicate them.
+- 18:32 UTC lane-water 4ec5206f merged (tree = lane-tested 1559/1559 + docs only): water WEAK group 2.
