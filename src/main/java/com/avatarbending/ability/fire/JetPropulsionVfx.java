@@ -72,6 +72,11 @@ public final class JetPropulsionVfx {
      * jets from the fists too on a full hold ({@code fists}), and a short streak of heat and embers behind.
      */
     public static VfxSpec exhaust(Vec3 at, Vec3 travel, VfxRamp ramp, boolean fists) {
+        return exhaust(at, travel, ramp, fists, 1f);
+    }
+
+    /** As above, with every jet's length and width scaled by {@code scale} (0..1: the coast fades the jets out). */
+    public static VfxSpec exhaust(Vec3 at, Vec3 travel, VfxRamp ramp, boolean fists, float scale) {
         double len = travel.length();
         Vec3 axis = (Double.isFinite(len) && len > 1e-6) ? travel.scale(-1.0 / len) : DOWN;
         Vec3 fwd = axis.scale(-1);
@@ -82,12 +87,12 @@ public final class JetPropulsionVfx {
         // The emitter comes first: it carries the exhaust direction.
         b.emitter(VfxSpec.Emitter.cone(sole, axis, 18f).count(6).speed(0.22f).scale(1.1f).lifetime(12).ramp(ramp));
         for (int sign = -1; sign <= 1; sign += 2) {
-            addJet(b, sole.add(side.scale(sign)), axis, FLIGHT_JET_LENGTH, 0.4f, ramp);
+            addJet(b, sole.add(side.scale(sign)), axis, FLIGHT_JET_LENGTH * scale, 0.4f * scale, ramp);
         }
         if (fists) {
             Vec3 hands = at.add(0, 0.5, 0).add(fwd.scale(1.1));
             for (int sign = -1; sign <= 1; sign += 2) {
-                addJet(b, hands.add(side.scale(2.2 * sign)), axis, FLIGHT_FIST_JET_LENGTH, 0.26f, ramp);
+                addJet(b, hands.add(side.scale(2.6 * sign)), axis, FLIGHT_FIST_JET_LENGTH * scale, 0.32f * scale, ramp);
             }
         }
         return b.emitter(VfxSpec.Emitter.line(sole, sole.add(axis.scale(3.2))).count(6).speed(0.03f).scale(0.8f)
@@ -107,7 +112,7 @@ public final class JetPropulsionVfx {
     /** Length of each flight foot jet, in blocks. */
     public static final float FLIGHT_JET_LENGTH = 1.9f;
     /** Length of each fist jet on a full-hold flight. */
-    public static final float FLIGHT_FIST_JET_LENGTH = 1.2f;
+    public static final float FLIGHT_FIST_JET_LENGTH = 1.5f;
     /** Length of the downward flame cone of an Air Walk step. */
     public static final float STEP_JET_LENGTH = 1.3f;
 

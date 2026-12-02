@@ -145,7 +145,11 @@ public final class ShowcaseDirector {
         creatureSpec = CreatureTakes.spec(roster.get(index)).orElse(null);
         gearSpec = GearTakes.spec(roster.get(index)).orElse(null);
         if (creatureSpec != null) ShowcaseCamera.frame(creatureSpec.camera());
-        else if (com.avatarbending.showcase.WaterScenes.owns(roster.get(index).profile())) { // water lane
+        else if ("avatarbending:jet_propulsion".equals(roster.get(index).abilityId())) {
+            // Jet flight: from the caster's right, aimed a little behind them so they sit at about 60 % of the
+            // frame width and the jets and trail fill the space on their left.
+            ShowcaseCamera.frame(new double[]{6.0, 2.2, -0.2, 0.0, 0.9, -1.5, 58.0});
+        } else if (com.avatarbending.showcase.WaterScenes.owns(roster.get(index).profile())) { // water lane
             ShowcaseCamera.frame(com.avatarbending.showcase.WaterScenes.camera(roster.get(index)));
         } else if (gearSpec != null) ShowcaseCamera.frame(gearSpec.camera());
         else if (ShowcaseRoster.PROFILE_WALL_TOUCH.equals(roster.get(index).profile())) {
