@@ -27,9 +27,6 @@ Branch `lane-structures` (from origin/dev cfdc953f). Source of the work: FAIL ro
   58,82,32; adept chests 13/33,81,26 and 33,81,42; 4 bison paintings), checks() walkability and
   invisible-from-above.
 
-## Resume point
-- Next: finish Group 1 (render, judge, tests, READY), then Group 2.
-
 ## Group 2: Fire Nation prison rebuild (`build_scripts/water/fire_nation_prison.py`)
 - Status: rebuilt in 3 render-judge rounds. Evidence: `docs/superpowers/evidence/world/fire_nation_prison_r3_*.jpg`,
   `fire_nation_prison_r2_opposite_side.jpg` (opposite side, before the round-3 roof-edge fix).
@@ -53,3 +50,15 @@ Branch `lane-structures` (from origin/dev cfdc953f). Source of the work: FAIL ro
   and the maze grid, so a first pass should change only materials (a smooth dome of packed mud/tuff/dripstone),
   the Oma-and-Shu murals (two figures plus a badgermole) and wall-corner rounding that does not change
   walkable cells.
+
+## Resume point (2026-12-02, session stopped after its two READY reports)
+- READY 1: 83c0a180 Hanging Air Temple. READY 2: 375ca0a5 Fire Nation prison. Both had `./gradlew test`
+  and `runGameTestServer` green (All 1534 required tests passed), run in a clean worktree at that
+  commit. No flakes seen.
+- Next task: the badgermole cavern (the final-review FAIL row): see the note under Group 2. Keep
+  BadgermoleCavernGeometry, its JUnit and BadgermoleTrialGameTests green, and keep the cavern lightless
+  (theDarkStripsNightVisionAndPutsOutPlacedLight): any "glowing crystal" must be a non-emitting block
+  (amethyst_block, not amethyst clusters, which give light), or the coordinator must rule on light.
+- Optional polish, from the open findings above: the hanging temple's tier-B gallery and back face; the prison's
+  guard-roof west end.
+- No WIP branches. Render helper scripts (gameplay-block verify for the temple) were scratch only.
