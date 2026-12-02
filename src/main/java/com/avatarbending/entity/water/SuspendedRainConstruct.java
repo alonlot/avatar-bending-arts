@@ -38,7 +38,7 @@ public class SuspendedRainConstruct extends WaterConstruct {
     public static final double RADIUS = 8.0;
     public static final int LIFE_TICKS = 100;
     /** The drops finish stopping this many ticks after the cast (the client render's settle time). */
-    public static final int SETTLE_TICKS = 8;
+    public static final int SETTLE_TICKS = 10;
     /** At most this many projectiles hang in one field (and are saved with it). */
     public static final int MAX_HELD = 64;
 
@@ -129,6 +129,6 @@ public class SuspendedRainConstruct extends WaterConstruct {
     /** A faint glitter on top of the mesh drops: the field's cold. */
     @Override
     protected VfxSpec vfxSpec() {
-        return WaterSpoutVfx.frozenRain(position(), RADIUS * 0.8);
+        return WaterSpoutVfx.frozenRain(position(), RADIUS * 0.8, tickCount, SETTLE_TICKS);
     }
 }

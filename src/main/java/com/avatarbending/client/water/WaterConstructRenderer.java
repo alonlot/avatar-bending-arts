@@ -64,6 +64,10 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
     /** A long slender spike, +X tip: {@code front}/{@code back} are the tip distances the crystal was built with. */
     private record Spike(WaterMeshes.Mesh mesh, float front, float back) {}
 
+    /** The links of the ice whip's frozen end: slender pointed crystals, front and back tips one unit out. */
+    private static final WaterMeshes.Mesh[] WHIP_LINKS = {
+            WaterMeshes.crystal(31, 6, 1.0f, 1.0f, 0.24f, 0.24f), WaterMeshes.crystal(32, 5, 1.0f, 1.0f, 0.2f, 0.2f)};
+
     private static final Spike CLOAK_SPIKE = new Spike(WaterMeshes.crystal(21, 6, 1.5f, 0.25f, 0.16f, 0.16f), 1.5f, 0.25f);
 
     public WaterConstructRenderer(EntityRendererProvider.Context ctx) {
@@ -77,6 +81,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         // Also the big ones: a tall spout, a wide maelstrom and the rain field reach far outside their small box.
         return entity instanceof WaterMassConstruct || entity instanceof WaterSpoutConstruct
                 || entity instanceof SuspendedRainConstruct || entity instanceof WaterCloakConstruct
+                || entity instanceof com.avatarbending.entity.water.IceWhipConstruct
                 || super.shouldRender(entity, frustum, x, y, z);
     }
 
@@ -105,8 +110,10 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 }
             } else if (entity instanceof WaterWardConstruct ward) {
                 if (ward.kind() == WaterWardConstruct.Kind.RINGS) renderRings(ward, time, cam, pose, buffers, light);
+            } else if (entity instanceof com.avatarbending.entity.water.IceWhipConstruct whip) {
+                renderIceWhip(whip, cam, pose, buffers, light);
             } else if (entity instanceof SuspendedRainConstruct) {
-                WaterBodyRenderer.droplets(pose, buffers, light, (float) SuspendedRainConstruct.RADIUS, -2.2f, 5.5f, 360,
+                WaterBodyRenderer.droplets(pose, buffers, light, (float) SuspendedRainConstruct.RADIUS, -2.2f, 5.5f, 300,
                         entity.tickCount + partialTicks, SuspendedRainConstruct.SETTLE_TICKS, time, cam, entity.getId());
             } else if (entity instanceof IceSledConstruct sled) {
                 if (sled.kind() == IceSledConstruct.Kind.SLED) renderSled(sled, partialTicks, cam, pose, buffers, light);
@@ -133,6 +140,25 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         WaterBodyRenderer.ice(pose, buffers, light, centre, SLED_BOARD, 1.0f, heading, 0f, cam);
         WaterBodyRenderer.ice(pose, buffers, light, centre.add(heading.scale(1.2)).add(0, 0.2, 0), SLED_CREST, 0.55f,
                 heading, 0f, cam);
+    }
+
+    /**
+     * The ice whip's frozen end: a chain of overlapping faceted crystals along the segment the server syncs, each
+     * turned a little from the last, so it reads as a solid icicle rope gripping the target.
+     */
+    private void renderIceWhip(com.avatarbending.entity.water.IceWhipConstruct whip, Vec3 cam, PoseStack pose,
+                               MultiBufferSource buffers, int light) {
+        Vec3 seg = whip.segment();
+        double len = seg.length();
+        if (len < 0.2) return;
+        Vec3 dir = seg.scale(1.0 / len);
+        int links = Math.max(2, (int) Math.ceil(len / 0.75));
+        double step = len / links;
+        float scale = (float) (step * 1.5 / 2.0);
+        for (int k = 0; k < links; k++) {
+            Vec3 centre = dir.scale(step * (k + 0.5));
+            WaterBodyRenderer.ice(pose, buffers, light, centre, WHIP_LINKS[k % 2], scale, dir, 0.9f * k, cam);
+        }
     }
 
     /**

@@ -140,6 +140,17 @@ public final class IceBreath extends WaterAbility {
                 if (!player.isRemoved()) ctx.vfx().play(IceBreathVfx.exhale(player.getEyePosition(), toCloud, reach));
             });
         }
+        // Frost settles on whoever stands in the mist, once it has built and again as it lingers.
+        double frostR = radius + 1;
+        for (int delay : new int[]{12, 36, 64}) {
+            StrikeTimer.schedule(level, delay, () -> {
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class,
+                        new net.minecraft.world.phys.AABB(cloudAt, cloudAt).inflate(frostR, 2.5, frostR),
+                        t -> t != player && t.isAlive())) {
+                    ctx.vfx().play(IceBreathVfx.frostOn(e.position(), e.getBbHeight(), e.getBbWidth()));
+                }
+            });
+        }
         List<BlockPos> frozen = freezeSurfacesNear(level, player, centre, (int) Math.ceil(radius), power.freeze());
         for (BlockPos p : frozen) ctx.vfx().play(IceBreathVfx.frostAt(Vec3.atCenterOf(p).add(0, 0.5, 0)));
     }

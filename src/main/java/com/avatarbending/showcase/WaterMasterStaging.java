@@ -64,7 +64,7 @@ public final class WaterMasterStaging {
             case "avatarbending:water_cloak" -> waterCloak(level, take, y0);
             default -> { }
         }
-        if (take.abilityId().equals("avatarbending:water_rings_suspend_rain")) suspendRain(level, y0);
+        if (take.abilityId().equals("avatarbending:water_rings_suspend_rain")) suspendRain(level, player, y0);
     }
 
     /**
@@ -227,24 +227,40 @@ public final class WaterMasterStaging {
      * arrows keep crossing the caster's front from the left, one every eight ticks around the cast, so one of them is
      * mid-flight when the field closes and hangs where it stood. They are aimed to pass beside the caster.
      */
-    private static void suspendRain(ServerLevel level, int y0) {
+    private static void suspendRain(ServerLevel level, ServerPlayer player, int y0) {
         level.setWeatherParameters(0, 1_000_000, true, false);
         level.setRainLevel(1f);
-        Vec3 from = new Vec3(ShowcaseStage.CASTER_X + 0.5 + 6.0, y0 + 2.4, ShowcaseStage.CASTER_Z + 0.5 + 9.0);
-        Vec3 to = new Vec3(ShowcaseStage.CASTER_X + 0.5 + 3.0, y0 + 2.0, ShowcaseStage.CASTER_Z + 0.5 + 2.0);
-        // Rain drops fall in sight from the start (the client's own rain takes seconds to build up) until the field
-        // closes; the field then holds the drops where they are.
-        for (int t = 1; t <= 26; t++) {
-            com.avatarbending.world.earth.EarthScheduler.schedule(level, 2 * t, () -> level.sendParticles(
-                    net.minecraft.core.particles.ParticleTypes.FALLING_WATER, ShowcaseStage.CASTER_X + 0.5, y0 + 6.5,
-                    ShowcaseStage.CASTER_Z + 0.5 + 3, 28, 6.0, 0.6, 6.0, 0.0));
+        // Rain falls in sight from the start (the client's own rain takes seconds to build up): thin blue-white
+        // streaks (the wind-streak sprite along a downward velocity) until the field closes and holds the drops.
+        var vfx = new com.avatarbending.network.ServerVfxEmitter(player,
+                new ResourceLocation("avatarbending:water_rings_suspend_rain"));
+        for (int t = 1; t <= 11; t++) {
+            com.avatarbending.world.earth.EarthScheduler.schedule(level, 2 * t, () -> {
+                if (player.isRemoved()) return;
+                Vec3 top = new Vec3(ShowcaseStage.CASTER_X + 0.5 + 2.0, y0 + 7.0, ShowcaseStage.CASTER_Z + 0.5 + 5.0);
+                Vec3 down = new Vec3(0, -7.0, 0);
+                vfx.play(com.avatarbending.ability.VfxSpec.builder()
+                        .emitter(com.avatarbending.ability.VfxSpec.Emitter.line(top, top.add(down)).radius(4.5f)
+                                .sprite(com.avatarbending.vfx.VfxSprite.WIND.id())
+                                .ramp(com.avatarbending.primitive.VfxRamp.WATER).count(40).speed(0.6f).scale(0.9f)
+                                .lifetime(12).emissive(0f).turbulence(0f))
+                        .emitter(com.avatarbending.ability.VfxSpec.Emitter.line(top, top.add(down)).radius(4.5f)
+                                .sprite(com.avatarbending.vfx.VfxSprite.WIND.id())
+                                .ramp(com.avatarbending.primitive.VfxRamp.VAPOR).count(24).speed(0.6f).scale(0.8f)
+                                .lifetime(12).emissive(0f).turbulence(0f))
+                        .build());
+            });
         }
+        // Arrows start just outside the field's radius (8) and fly in level from the caster's left, so each is seen
+        // flying for a moment and then hangs where it crosses the rim, in front of the quartz pillar.
         for (int i = 0; i < 6; i++) {
+            final int k = i;
             com.avatarbending.world.earth.EarthScheduler.schedule(level, 22 + 8 * i, () -> {
-                Vec3 d = to.subtract(from);
+                Vec3 from = new Vec3(ShowcaseStage.CASTER_X + 0.5 + 9.6, y0 + 1.8 + 0.35 * (k % 3),
+                        ShowcaseStage.CASTER_Z + 0.5 + 0.9 * k);
                 var arrow = new net.minecraft.world.entity.projectile.Arrow(level, from.x, from.y, from.z);
                 arrow.setNoGravity(true);
-                arrow.setDeltaMovement(d.normalize().scale(0.9));
+                arrow.shoot(-1, 0, 0, 0.9f, 0f);
                 arrow.setBaseDamage(0);
                 arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
                 level.addFreshEntity(arrow);
