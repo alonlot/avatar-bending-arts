@@ -1,6 +1,7 @@
 package com.avatarbending.client.earth;
 
 import com.avatarbending.block.earth.QuicksandBlock;
+import com.avatarbending.core.earth.CompactBallShape;
 import com.avatarbending.core.earth.MetalCrumple;
 import com.avatarbending.core.earth.MudBlobShape;
 import com.avatarbending.registry.EarthBlocks;
@@ -76,6 +77,8 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
             float bend = entity.bend();
             if (wetBlob) {
                 renderMudBlob(entity, state, s, partialTick, pose, buffers, light);
+            } else if (entity.isBall()) {
+                renderBall(state, s, pose, buffers, light);
             } else if (bend >= MetalCrumple.CLEAN_BELOW) {
                 renderCrumpled(entity, state, bend, s, pose, buffers, light);
             } else {
@@ -147,6 +150,17 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
             blobBox(pose, buffers, 0xF000F0, gloss, s, b);
         }
         pose.popPose();
+    }
+
+    /** Sand Spout's compacted sand: a small round ball of stacked boxes in a darker sandstone than the sand it was. */
+    private void renderBall(BlockState state, float s, PoseStack pose, MultiBufferSource buffers, int light) {
+        ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        net.minecraft.world.level.block.Block dark = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .get(new ResourceLocation("minecraft", CompactBallShape.darkPath(id.getPath())));
+        BlockState shown = dark == Blocks.AIR ? state : dark.defaultBlockState();
+        for (double[] b : CompactBallShape.body()) {
+            blobBox(pose, buffers, light, shown, s, b);
+        }
     }
 
     private void blobBox(PoseStack pose, MultiBufferSource buffers, int light, BlockState state, float s, double[] b) {

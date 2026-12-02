@@ -1,5 +1,6 @@
 package com.avatarbending.world.earth;
 
+import com.avatarbending.core.earth.TunnelTrace;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -93,6 +94,20 @@ public final class EarthArmorVfx {
         }
     }
 
+    /**
+     * The ground ripple above a tunnelling bender, seen from the surface: low dust along the track and small
+     * chunks popping over the bender (the head of {@code ripple}, newest first), fading out toward the tail.
+     */
+    public static void surfaceTrace(ServerLevel level, java.util.List<double[]> ripple, BlockState surface) {
+        for (int i = 0; i < ripple.size(); i++) {
+            double[] p = ripple.get(i);
+            Vec3 at = new Vec3(p[0], p[1] + 0.05, p[2]);
+            EarthParticles.dust(level, at, surface, TunnelTrace.dustAt(i), 0.25);
+            int chunks = TunnelTrace.chunksAt(i);
+            if (chunks > 0) EarthParticles.chips(level, at.add(0, 0.1, 0), surface, chunks, 0.12);
+        }
+    }
+
     /** The bender climbs out: a burst of earth where they break the surface. */
     public static void emerge(ServerLevel level, Vec3 at, BlockState ground) {
         EarthParticles.crumble(level, at, ground, 40);
@@ -100,6 +115,8 @@ public final class EarthArmorVfx {
         EarthParticles.ring(level, at.add(0, 0.05, 0), ground, 1.4, 16);
         EarthLook.tearOut(level, at, ground, true, 0.9f);
         EarthLook.impact(level, at, new Vec3(0, 1, 0), ground, 0.3f);
+        EarthLook.stomp(level, at, ground, 0.8f);
+        EarthLook.cloud(level, at.add(0, 0.5, 0), ground, 1.0f, 6);
     }
 
     // ------------------------------------------------------------------------- meteor fall
