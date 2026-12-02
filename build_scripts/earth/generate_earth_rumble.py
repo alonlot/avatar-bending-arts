@@ -1711,6 +1711,7 @@ def cavern_npcs(b):
     npc('rumble_fighter', C - 6, FLOOR + 2, C, 'in the ring, west mark')
     npc('rumble_fighter', C + 6, FLOOR + 2, C, 'in the ring, east mark')
     npc('rumble_fighter', C + PASS_W + 2, FLOOR + 1, C + 32, "the fighters' alcove off the passage")
+    npc('lava_master', C + PASS_W + 3, FLOOR + 1, C + 33, "the lavabending master, in the fighters' alcove")
     npc('guard', 17 + SHAFT_OFF, CONC + 1, 11 + SHAFT_OFF, 'at the foot of the stair shaft')
     # spectators on seats round the bowl (rows 3-9, clear of the broken front rows)
     for i, (a, t) in enumerate(((0.35, 4), (1.0, 6), (1.9, 3), (2.6, 8), (3.4, 5), (4.0, 7),
