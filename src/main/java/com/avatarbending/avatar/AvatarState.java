@@ -56,6 +56,18 @@ public final class AvatarState {
         return t;
     }
 
+    /** Clears any Avatar State without the exhaustion (recorder scenes: no state or VFX leaks in from an earlier take). */
+    public static void clearForShowcase(ServerPlayer player, BenderState s) {
+        AvatarStateVfx.stop(player);
+        s.avatar().setStateTicks(0);
+        s.avatar().setStateReadyAt(0);
+        player.removeEffect(MobEffects.WEAKNESS);
+        player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+        broadcast(player, s);
+        if (player.connection != null) BenderCapability.sync(player);
+    }
+
     private static void exit(ServerPlayer player, BenderState s) {
         AvatarStateVfx.stop(player);
         s.avatar().setStateTicks(0);

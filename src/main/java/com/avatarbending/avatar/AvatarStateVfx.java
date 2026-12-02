@@ -39,12 +39,13 @@ public final class AvatarStateVfx {
                 .shake(chest, 0.45f, 24f)
                 .build());
         stop(player);
-        AURAS.put(player.getUUID(), emitter.startAnchored(VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, new Vec3(0, 1.0, 0)).axis(UP).radius(1.15f).arc(180f)
-                        .spin(0.35f).lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.LIGHTNING).intensity(1.2f))
+        // A faint wind vortex rim round the body (no hard shell: it veiled the body and is not from the show);
+        // the glowing eyes and arrow tattoos stay the brightest elements. A spinning ring of wind at the feet.
+        VfxSpec.Builder aura = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 0.08, 0)).axis(UP).radius(1.4f).spin(-0.6f)
-                        .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.LIGHTNING).intensity(2f))
-                .build()));
+                        .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.AIR).intensity(0.7f));
+        com.avatarbending.ability.air.AirVfx.vortexShell(aura, new Vec3(0, 0.2, 0), 1.0f, 2.0f, 1.15f, 1);
+        AURAS.put(player.getUUID(), emitter.startAnchored(aura.build()));
     }
 
     static void stop(ServerPlayer player) {

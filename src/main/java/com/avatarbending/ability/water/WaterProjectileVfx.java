@@ -65,7 +65,7 @@ public final class WaterProjectileVfx {
         }
         if (phase == WaterPhase.VAPOR) return b.build();
         // A thick tail of water behind the body, foam-edged and scrolling.
-        return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.2f + 0.13f * s), 8,
+        return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.36f + 0.2f * s), 8,
                 VfxRamp.WATER, 1f)).build();
     }
 
