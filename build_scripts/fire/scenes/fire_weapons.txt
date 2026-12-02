@@ -1,0 +1,121 @@
+# The eight Fire Nation weapons: held by NoAI husks (front row, then profile row), first person, a flaming arrow and a stiletto in flight.
+# The photo client runs at a narrow field of view, so shots are taken from 5-9 blocks.
+/difficulty easy
+/time set 6000
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/gamemode creative
+hud off
+view first
+/tp @s 34 -60 38.3 180 0
+wait 60
+/kill @e[type=!player]
+/fill 20 -61 28 50 -61 48 minecraft:snow_block
+/summon minecraft:husk 27 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:fire_dao",Count:1b},{}]}
+/summon minecraft:husk 29 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:dadao",Count:1b},{}]}
+/summon minecraft:husk 31 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:spear",Count:1b},{}]}
+/summon minecraft:husk 33 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:jii",Count:1b},{}]}
+/summon minecraft:husk 35 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:kanabo",Count:1b},{}]}
+/summon minecraft:husk 37 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:composite_bow",Count:1b},{}]}
+/summon minecraft:husk 39 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:flaming_arrow",Count:1b},{}]}
+/summon minecraft:husk 41 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:stiletto",Count:1b},{}]}
+/tp @s 70 -60 38.3 180 0
+wait 60
+/fill 56 -61 28 90 -61 48 minecraft:snow_block
+/summon minecraft:husk 60 -60 35 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:fire_dao",Count:1b},{}]}
+/summon minecraft:husk 63 -60 35 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:dadao",Count:1b},{}]}
+/summon minecraft:husk 66 -60 35 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:spear",Count:1b},{}]}
+/summon minecraft:husk 69 -60 35 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:jii",Count:1b},{}]}
+/summon minecraft:husk 72 -60 35 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:kanabo",Count:1b},{}]}
+/summon minecraft:husk 75 -60 35 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:composite_bow",Count:1b},{}]}
+/summon minecraft:husk 78 -60 35 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:flaming_arrow",Count:1b},{}]}
+/summon minecraft:husk 81 -60 35 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:stiletto",Count:1b},{}]}
+/tp @s 30 -60 44 180 2
+wait 50
+/kill @e[type=item]
+shot w_front_a
+/tp @s 38 -60 44 180 2
+wait 40
+shot w_front_b
+/tp @s 60 -60 40.5 180 2
+wait 30
+shot p_fire_dao
+/tp @s 63 -60 40.5 180 2
+wait 30
+shot p_dadao
+/tp @s 66 -60 40.5 180 2
+wait 30
+shot p_spear
+/tp @s 69 -60 40.5 180 2
+wait 30
+shot p_jii
+/tp @s 72 -60 40.5 180 2
+wait 30
+shot p_kanabo
+/tp @s 75 -60 40.5 180 2
+wait 30
+shot p_composite_bow
+/tp @s 78 -60 40.5 180 2
+wait 30
+shot p_flaming_arrow
+/tp @s 81 -60 40.5 180 2
+wait 30
+shot p_stiletto
+/tp @s 133.5 -60 38.5 0 0
+wait 60
+/fill 118 -61 30 148 -61 70 minecraft:snow_block
+/fill 129 -60 57 138 -56 57 minecraft:smooth_stone
+/kill @e[type=!player]
+/clear @s
+hud on
+/item replace entity @s weapon.mainhand with avatarbending:fire_dao
+wait 25
+shot fp_fire_dao
+/item replace entity @s weapon.mainhand with avatarbending:spear
+wait 25
+shot fp_spear
+/item replace entity @s weapon.mainhand with avatarbending:kanabo
+wait 25
+shot fp_kanabo
+/item replace entity @s weapon.mainhand with avatarbending:dadao
+wait 25
+shot fp_dadao
+/item replace entity @s weapon.mainhand with avatarbending:jii
+wait 25
+shot fp_jii
+/item replace entity @s weapon.offhand with avatarbending:flaming_arrow 16
+/item replace entity @s weapon.mainhand with avatarbending:composite_bow
+wait 25
+shot fp_composite_bow
+use on
+wait 30
+shot fp_bow_drawn
+hud off
+view third
+wait 4
+use off
+wait 40
+/tp @s 135.5 -60 54.3 36.5 0
+view first
+wait 20
+shot arrow_stuck
+/item replace entity @s weapon.offhand with air
+/item replace entity @s weapon.mainhand with avatarbending:flaming_arrow 16
+hud on
+/tp @s 133.5 -60 38.5 0 0
+wait 25
+shot fp_flaming_arrow
+/item replace entity @s weapon.mainhand with avatarbending:stiletto 16
+wait 25
+shot fp_stiletto
+/clear @s
+hud off
+/summon avatarbending:stiletto 133.5 -58.7 41.5 {NoGravity:1b,Motion:[0.0d,0.0d,0.0d],Item:{id:"avatarbending:stiletto",Count:1b}}
+/summon minecraft:arrow 133.5 -59.2 43.5 {NoGravity:1b,Fire:200s,pickup:0b,Rotation:[0f,0f],Motion:[0.0d,0.0d,0.0d]}
+/tp @s 131.3 -60 41.6 -90 0
+wait 6
+shot stiletto_hover
+/tp @s 135.5 -60 43.0 90 0
+wait 6
+shot arrow_hover
+quit

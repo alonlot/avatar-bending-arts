@@ -1,0 +1,62 @@
+# Fire Army light, Yuyan Archer and (for comparison) Fire Army heavy on NoAI husks: front, side, back, helmet close-ups.
+# Three rows 40 blocks apart (front, profile, back) so no row stands behind another in the photos.
+/difficulty easy
+/time set 6000
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+hud off
+view first
+/kill @e[type=!player]
+/tp @s 33 -60 38.5 180 0
+wait 60
+/fill 25 -61 28 41 -61 44 minecraft:snow_block
+/summon minecraft:husk 31 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_light_boots",Count:1b},{id:"avatarbending:fire_army_light_leggings",Count:1b},{id:"avatarbending:fire_army_light_chestplate",Count:1b},{id:"avatarbending:fire_army_light_helmet",Count:1b}]}
+/summon minecraft:husk 33 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:yuyan_archer_boots",Count:1b},{id:"avatarbending:yuyan_archer_leggings",Count:1b},{id:"avatarbending:yuyan_archer_chestplate",Count:1b},{id:"avatarbending:yuyan_archer_helmet",Count:1b}]}
+/summon minecraft:husk 35 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_heavy_boots",Count:1b},{id:"avatarbending:fire_army_heavy_leggings",Count:1b},{id:"avatarbending:fire_army_heavy_chestplate",Count:1b},{id:"avatarbending:fire_army_heavy_helmet",Count:1b}]}
+/tp @s 73 -60 38.5 180 0
+wait 60
+/fill 65 -61 28 81 -61 44 minecraft:snow_block
+/summon minecraft:husk 71 -60 35 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_light_boots",Count:1b},{id:"avatarbending:fire_army_light_leggings",Count:1b},{id:"avatarbending:fire_army_light_chestplate",Count:1b},{id:"avatarbending:fire_army_light_helmet",Count:1b}]}
+/summon minecraft:husk 73 -60 35 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:yuyan_archer_boots",Count:1b},{id:"avatarbending:yuyan_archer_leggings",Count:1b},{id:"avatarbending:yuyan_archer_chestplate",Count:1b},{id:"avatarbending:yuyan_archer_helmet",Count:1b}]}
+/summon minecraft:husk 75 -60 35 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_heavy_boots",Count:1b},{id:"avatarbending:fire_army_heavy_leggings",Count:1b},{id:"avatarbending:fire_army_heavy_chestplate",Count:1b},{id:"avatarbending:fire_army_heavy_helmet",Count:1b}]}
+/tp @s 113 -60 38.5 180 0
+wait 60
+/fill 105 -61 28 121 -61 44 minecraft:snow_block
+/summon minecraft:husk 111 -60 35 {Rotation:[180f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_light_boots",Count:1b},{id:"avatarbending:fire_army_light_leggings",Count:1b},{id:"avatarbending:fire_army_light_chestplate",Count:1b},{id:"avatarbending:fire_army_light_helmet",Count:1b}]}
+/summon minecraft:husk 113 -60 35 {Rotation:[180f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:yuyan_archer_boots",Count:1b},{id:"avatarbending:yuyan_archer_leggings",Count:1b},{id:"avatarbending:yuyan_archer_chestplate",Count:1b},{id:"avatarbending:yuyan_archer_helmet",Count:1b}]}
+/summon minecraft:husk 115 -60 35 {Rotation:[180f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_heavy_boots",Count:1b},{id:"avatarbending:fire_army_heavy_leggings",Count:1b},{id:"avatarbending:fire_army_heavy_chestplate",Count:1b},{id:"avatarbending:fire_army_heavy_helmet",Count:1b}]}
+/tp @s 33 -60 38.5 180 3
+wait 50
+/kill @e[type=item]
+shot light_yuyan_front
+/tp @s 73 -60 38.5 180 3
+wait 50
+/kill @e[type=item]
+shot light_yuyan_side
+/tp @s 113 -60 38.5 180 3
+wait 50
+/kill @e[type=item]
+shot light_yuyan_back
+/tp @s 31 -60 36.9 180 -2
+wait 40
+shot head_light_front
+/tp @s 33 -60 36.9 180 -2
+wait 40
+shot head_yuyan_front
+/tp @s 75 -60 36.9 180 -2
+wait 40
+shot head_heavy_side
+/tp @s 71 -60 36.9 180 -2
+wait 40
+shot head_light_side
+/tp @s 73 -60 36.9 180 -2
+wait 40
+shot head_yuyan_side
+/tp @s 111 -60 36.9 180 -2
+wait 40
+shot head_light_back
+/tp @s 113 -60 36.9 180 -2
+wait 40
+shot head_yuyan_back
+quit
+

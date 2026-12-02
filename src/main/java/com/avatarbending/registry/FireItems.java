@@ -91,6 +91,8 @@ public final class FireItems {
             case "crown_prince_headpiece" -> "crown_prince_crown";
             case "fire_sage_helmet" -> "fire_sage_headpiece";
             case "fire_army_heavy_helmet" -> "fire_army_heavy_helmet";
+            case "fire_army_light_helmet" -> "fire_army_light_helmet";
+            case "yuyan_archer_helmet" -> "yuyan_headband";
             default -> null;
         };
         ITEMS.register(name, () -> {

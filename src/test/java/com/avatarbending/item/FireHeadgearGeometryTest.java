@@ -25,7 +25,9 @@ class FireHeadgearGeometryTest {
             "fire_lord_crown", "fire_lord_headpiece",
             "crown_prince_crown", "crown_prince_headpiece",
             "fire_sage_headpiece", "fire_sage",
-            "fire_army_heavy_helmet", "fire_army_heavy");
+            "fire_army_heavy_helmet", "fire_army_heavy",
+            "fire_army_light_helmet", "fire_army_light",
+            "yuyan_headband", "yuyan_archer");
 
     @Test
     void everyFireStyleHasBoxesAndAFittingTexture() throws Exception {
@@ -188,6 +190,61 @@ class FireHeadgearGeometryTest {
         }
         assertTrue(goldInside >= 20, "gold flame emblem plus rim in the middle rows");
         assertTrue(isRed(img.getRGB(fx + mid + 2, fy + 6)), "red fill beside the emblem");
+    }
+
+    private static java.util.Map<String, JsonObject> boxes(String style) throws Exception {
+        try (InputStream in = FireHeadgearGeometryTest.class.getResourceAsStream("/assets/avatarbending/headgear/fire_headgear.json")) {
+            JsonObject st = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject()
+                    .getAsJsonObject("styles").getAsJsonObject(style);
+            java.util.Map<String, JsonObject> out = new java.util.LinkedHashMap<>();
+            for (JsonElement el : st.getAsJsonArray("boxes")) out.put(el.getAsJsonObject().get("name").getAsString(), el.getAsJsonObject());
+            return out;
+        }
+    }
+
+    private static float f(JsonObject b, String key, int i) {
+        return b.getAsJsonArray(key).get(i).getAsFloat();
+    }
+
+    @Test
+    void fireArmyLightHelmetIsOpenFacedWithRidgeAndFlaredGuards() throws Exception {
+        var boxes = boxes("fire_army_light_helmet");
+        assertTrue(boxes.containsKey("ridge"), "low central ridge crest");
+        assertTrue(f(boxes.get("ridge"), "size", 1) <= 1f && f(boxes.get("ridge"), "origin", 1) < -9f, "ridge is low, on top");
+        assertTrue(!boxes.containsKey("face") && !boxes.containsKey("mask"), "no faceplate (open face)");
+        for (var e : boxes.entrySet()) {
+            JsonObject b = e.getValue();
+            float frontZ = f(b, "origin", 2) - b.get("inflate").getAsFloat();
+            float bottom = f(b, "origin", 1) + f(b, "size", 1) + b.get("inflate").getAsFloat();
+            if (frontZ < -4f) assertTrue(bottom <= -3.5f, e.getKey() + " must not cover the eyes and mouth");
+        }
+        assertTrue(f(boxes.get("gr2"), "origin", 0) < f(boxes.get("gr1"), "origin", 0), "right guard flares outward");
+        assertTrue(f(boxes.get("gl2"), "origin", 0) > f(boxes.get("gl1"), "origin", 0), "left guard flares outward");
+        assertTrue(f(boxes.get("neck2"), "size", 0) > f(boxes.get("neck1"), "size", 0), "neck guard flares");
+        assertTrue(!boxes("fire_army_heavy_helmet").containsKey("ridge"), "differs from the heavy helmet");
+    }
+
+    @Test
+    void yuyanHeadbandIsAThinBandWithAForeheadTriangleAndTopKnot() throws Exception {
+        var boxes = boxes("yuyan_headband");
+        JsonObject band = boxes.get("band"), tri = boxes.get("tri"), knot = boxes.get("knot");
+        assertTrue(band != null && tri != null && knot != null, "band, triangle, knot");
+        assertTrue(f(band, "size", 1) <= 2f, "thin band");
+        for (var e : boxes.entrySet()) {
+            if (f(e.getValue(), "origin", 2) < 0 && !e.getKey().equals("knot")) assertTrue(f(e.getValue(), "origin", 1) + f(e.getValue(), "size", 1) < -3f, e.getKey() + " stays on the forehead");
+        }
+        assertTrue(f(tri, "origin", 2) < f(band, "origin", 2) - band.get("inflate").getAsFloat() + 0.01f, "triangle sits proud of the band");
+        assertTrue(f(tri, "size", 2) <= 1f && f(tri, "size", 0) <= 5f, "small plate");
+        assertTrue(f(knot, "origin", 1) < -8f, "top-knot rises above the head");
+        BufferedImage img;
+        try (InputStream in = getClass().getResourceAsStream(
+                "/assets/avatarbending/textures/models/armor/headgear/yuyan_headband_yuyan_archer.png")) {
+            img = ImageIO.read(in);
+        }
+        int fx = tri.getAsJsonArray("uv").get(0).getAsInt() + 1, fy = tri.getAsJsonArray("uv").get(1).getAsInt() + 1;
+        assertEquals(255, img.getRGB(fx + 2, fy) >>> 24, "apex pixel");
+        assertEquals(0, img.getRGB(fx, fy) >>> 24, "triangle outline cut out at the corner");
+        assertEquals(255, img.getRGB(fx, fy + 2) >>> 24, "full base row");
     }
 
     private static boolean isGold(int argb) {
