@@ -405,7 +405,8 @@ public class JetPropulsionGameTests {
             for (int x = 1; x <= 3; x++) for (int y = 1; y <= 4; y++) helper.setBlock(x, y, 3, Blocks.AIR);
         });
         helper.runAfterDelay(7, () -> {
-            helper.assertTrue(run.isRemoved(), "the run ends when the wall does");
+            helper.assertTrue(run.descending() && !run.isRemoved(),
+                    "the climb ends when the wall does and the runner comes down on braking pulses");
             Vec3 hop = caster.getDeltaMovement();
             helper.assertTrue(near(hop.y, JetPropulsionMath.VAULT_UP) && near(hop.z, JetPropulsionMath.VAULT_FORWARD),
                     "with a hop over the top (up and onto the ledge), got " + hop);

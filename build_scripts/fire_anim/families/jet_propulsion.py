@@ -14,7 +14,7 @@ twisted), a charge loop that breathes on that stance, then each release explodes
     key lands 2 ticks after its burst, legs trading which one drives back; body leaning into
     travel, arms angled back. The steps last AIR_WALK_TICKS (2 s), then the recovery.
   * wall run (shift): FA-6, arms straight overhead, body vertical, legs pumping up the wall; the
-    climb lasts WALL_RUN_TICKS (0.8 s), then the vault over the top tucks and lands.
+    climb lasts WALL_RUN_TICKS (1.2 s), then the vault over the top tucks and lands.
 strikeSeconds is 0 for all three (JetPropulsion.register): the jets start at cast time.
 """
 from rig import Clip, Pose, NEUTRAL
@@ -142,19 +142,21 @@ def stride(right_up):
                 torso=(-4, 25 if right_up else -25, 0), head=(-30, -12 if right_up else 12, 0), body_y=0.0)
 
 
-CLIMB = 0.8  # JetPropulsionMath.WALL_RUN_TICKS / 20
-WALL_RUN = Clip("jet_propulsion_wall_run_release", 1.4, [
+CLIMB = 1.2  # JetPropulsionMath.WALL_RUN_TICKS / 20 (a 5-block wall ends the run at about 1.0 s)
+WALL_RUN = Clip("jet_propulsion_wall_run_release", 1.8, [
     (0.0, STANCE, {"*": "easeOutExpo", "head": "easeOutCirc"}),
     (0.1, stride(True), "easeInOutSine"),
     (0.3, stride(False), "easeInOutSine"),
     (0.5, stride(True), "easeInOutSine"),
-    (0.7, stride(False), "easeOutCirc"),
+    (0.7, stride(False), "easeInOutSine"),
+    (0.9, stride(True), "easeInOutSine"),
+    (1.05, stride(False), "easeOutCirc"),
     # the climb ends: the vault over the top, knees tucked forward, arms sweeping forward
     (CLIMB, Pose(ra=(-130, 0, 10), la=(-130, 0, -10), rl=(-55, 0, 5), ll=(-48, 0, -5), torso=(16, 20, 0),
                  head=(-15, 0, 0), body_rot=(20, 0, 0), body_y=1.0), "easeInOutCubic"),
-    (1.1, Pose(ra=(-40, 0, 14), la=(-40, 0, -14), rl=(-12, 0, 6), ll=(10, 0, -6), torso=(10, 3, 0),
+    (1.5, Pose(ra=(-40, 0, 14), la=(-40, 0, -14), rl=(-12, 0, 6), ll=(10, 0, -6), torso=(10, 3, 0),
                head=(4, 0, 0), body_rot=(6, 0, 0), body_y=0.0), "easeInOutSine"),
-    (1.4, NEUTRAL, None),
+    (1.8, NEUTRAL, None),
 ])
 
 CHAINS = [{

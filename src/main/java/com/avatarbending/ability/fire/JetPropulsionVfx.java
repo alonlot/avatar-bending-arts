@@ -18,6 +18,8 @@ import net.minecraft.world.phys.Vec3;
  *       direction (construct emitter).</li>
  *   <li>{@link #step}: a jet step of the Air Walk, a quick flame burst under the foot.</li>
  *   <li>{@link #wallBurst}: the Wall Run's jets, fired down and back off the wall from the feet.</li>
+ *   <li>{@link #vaultBurst}, {@link #brakePulse}, {@link #landingBurst}: the wall run's exit - a heavy jet off the
+ *       top, foot-jet braking pulses on the way down, and a flare at touchdown.</li>
  *   <li>{@link #fizzle}: a puff of smoke for a cast that had nothing to do (no wall, no fuel).</li>
  * </ul>
  * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller reads
@@ -121,6 +123,59 @@ public final class JetPropulsionVfx {
                 .emitter(VfxSpec.Emitter.line(sole, sole.add(0, 1.8, 0)).count(5).speed(0.02f).scale(0.8f)
                         .lifetime(14).ramp(ramp)) // the heat trail along the wall below the runner
                 .heat(sole.add(0, 0.1, 0), 0.5f)
+                .build();
+    }
+
+    /**
+     * The jet burst from the feet as the runner vaults off the top of the wall: both feet fire a long, fat
+     * jet down and back off the wall, with a flash and a heavy flame cone.
+     */
+    public static VfxSpec vaultBurst(Vec3 feet, double wallDx, double wallDz, VfxRamp ramp) {
+        Vec3 axis = new Vec3(-0.5 * wallDx, -1.0, -0.5 * wallDz);
+        Vec3 side = new Vec3(-wallDz, 0, wallDx).scale(0.16);
+        Vec3 sole = feet.add(0, 0.2, 0);
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int sign = -1; sign <= 1; sign += 2) {
+            Vec3 foot = sole.add(side.scale(sign));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(axis).length(2.6f).radius(0.6f)
+                    .lifetime(7).ramp(ramp).intensity(1.5f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(axis).length(1.9f).radius(0.24f)
+                    .lifetime(7).ramp(ramp).intensity(2.6f));
+        }
+        return b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, sole).radius(1.1f).lifetime(4).ramp(ramp))
+                .emitter(VfxSpec.Emitter.cone(sole, axis, 28f).count(22).speed(0.3f).scale(1.3f)
+                        .lifetime(16).ramp(ramp))
+                .heat(sole, 0.7f)
+                .build();
+    }
+
+    /** One braking pulse of the descent: both feet fire a short jet straight down. */
+    public static VfxSpec brakePulse(Vec3 feet, VfxRamp ramp) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int sign = -1; sign <= 1; sign += 2) {
+            Vec3 foot = feet.add(0.16 * sign, 0.2, 0);
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(DOWN).length(1.4f).radius(0.34f)
+                    .lifetime(4).ramp(ramp).intensity(1.4f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(DOWN).length(1.0f).radius(0.14f)
+                    .lifetime(4).ramp(ramp).intensity(2.4f));
+        }
+        return b.emitter(VfxSpec.Emitter.cone(feet.add(0, 0.2, 0), DOWN, 24f).count(7).speed(0.2f).scale(1.0f)
+                        .lifetime(10).ramp(ramp))
+                .heat(feet, 0.3f)
+                .build();
+    }
+
+    /** The landing burst at the feet at {@code feet}: a flare ring along the ground and flame thrown up and out. */
+    public static VfxSpec landingBurst(Vec3 feet, VfxRamp ramp) {
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet.add(0, 0.05, 0)).axis(UP).radius(2.2f).length(0.6f)
+                        .lifetime(8).ramp(ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, feet.add(0, 0.2, 0)).radius(1.2f).lifetime(4).ramp(ramp))
+                .emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), UP, 1.0f).count(18).speed(0.2f).scale(1.2f)
+                        .lifetime(14).ramp(ramp))
+                .emitter(VfxSpec.Emitter.cone(feet.add(0, 0.1, 0), UP, 55f).count(16).speed(0.22f).scale(1.2f)
+                        .lifetime(14).ramp(ramp))
+                .heat(feet.add(0, 0.2, 0), 0.6f)
                 .build();
     }
 
