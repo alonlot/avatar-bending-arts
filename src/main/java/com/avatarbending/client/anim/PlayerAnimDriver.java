@@ -215,8 +215,10 @@ public final class PlayerAnimDriver {
             KeyframeAnimation expectedClip = PlayerAnimationRegistry.getAnimation(new ResourceLocation(expected));
             int clipTick = current != null && current.isActive() && expectedClip != null
                     && current.getData() == expectedClip ? Math.max(0, current.getCurrentTick()) : -1;
-            boolean airborne = !player.onGround() && !player.isInWater() && !player.isInLava() && !player.isPassenger();
             var hold = AIRBORNE.holdOf(id);
+            boolean airborne = hold != null && hold.ridden()
+                    ? player.isPassenger()
+                    : !player.onGround() && !player.isInWater() && !player.isInLava() && !player.isPassenger();
             switch (AIRBORNE.tick(id, clipTick, airborne)) {
                 case START_HOLD -> play(player, new ResourceLocation(hold.holdClip()), true);
                 case LAND -> play(player, new ResourceLocation(hold.landClip()), true);
