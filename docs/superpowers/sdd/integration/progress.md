@@ -317,3 +317,19 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   told to fix the smokescreen root cause, report and STOP. Water review FAILs (9) wait for after the reset.
 - 00:11 UTC lane-air 09ee5abf FAST-FORWARDED onto dev (contains 1cb56558; lane-tested JUnit 2529/0, GameTests
   1525/1525): air WEAK rows round (5 more PASS; air 29 PASS / 14 WEAK / 0 FAIL), wind_run water fix. Air-fix stopped.
+- 01:22 UTC Batch 15 MERGED, FULLY GREEN (unit + 1526/1526): lane-fire 5defac82 (fire review FAILs: smoke + fire bomb
+  PASS, jet wall run + lightning redirect WEAK at cap; flame_charge + flame_shield_sphere PASS; fire_breathing_wall
+  WEAK; smokescreen flake root cause fixed: target veto). All lanes stopped; safety-stop trigger deleted.
+
+## WEEK STOP 2026-12-02 01:25 UTC (owner budget ~80%) - RESUME POINT
+- dev fully green. Final-review status (rows PASS / WEAK / FAIL): fire ~16/14/0, earth ~20/15/0 (gauntlet fist WEAK),
+  air 29/14/0, water 20/18/9 (water FAILs untouched: stream freeze/return staging, ice breath steam on camera, cloak
+  ice spears no tips, ice spear early release, spear anchor + sled ramp hidden by pillar, ice sled no board, mist step).
+- Resume after the weekly reset (Wed 22:00 UTC = Thu 00:00 Israel time), token-efficient mode, fresh sessions only:
+  1. water-fix session: the 9 water FAIL rows (final-review/water.md).
+  2. One WEAK-polish session per element (max 3 rounds per row; the WEAK rows in final-review/<element>.md).
+  3. Non-ability review: NPCs per nation, settlements, creatures, gear (one read-only reviewer, then fixes).
+  4. Lavabending: the scroll item exists but no ability is registered -> owner decision (build it or drop the scroll).
+  5. Sound audit: every ability/variant has its cue (manifests), then the final full run and the owner's approval
+     before anything goes to master.
+- Owner works in Israel time (UTC+2); owner allows going a little over 80% (ceiling ~81%).
