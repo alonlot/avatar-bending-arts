@@ -116,6 +116,7 @@ public class FireballVolleyConstruct extends BendingConstruct {
             throwJab(owner, abilityId(), shape, blueFire, ramp, nextJab);
             Vec3 look = owner.getLookAngle();
             Vec3 at = owner.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET));
+            if (shape.dartsPerJab() > 1) at = at.add(0, FireballBarrageVfx.FIST_DROP, 0);
             vfx().play(shape.dartsPerJab() > 1 ? FireballBarrageVfx.fanMuzzle(at, look, ramp)
                     : FireballBarrageVfx.muzzle(at, look, ramp, (float) Math.max(8.0, shape.fanHalfDegrees())));
             nextJab++;

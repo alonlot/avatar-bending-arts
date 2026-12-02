@@ -30,6 +30,9 @@ public final class FireballBarrageVfx {
     private static final int TRAIL_TICKS = 4;
     private static final int RIBBON_LIFE_TICKS = 8;
 
+    /** The scatter's muzzle sits this far below the eye line (the fists), clear of the caster's face. */
+    public static final double FIST_DROP = -0.5;
+
     private FireballBarrageVfx() {}
 
     /** Sparks leaving the hand: a cone of {@code coneDegrees} half-angle about {@code forward}. */
@@ -54,7 +57,7 @@ public final class FireballBarrageVfx {
      */
     public static VfxSpec fanMuzzle(Vec3 at, Vec3 forward, VfxRamp ramp) {
         return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.2f).lifetime(3).ramp(ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.16f).lifetime(3).ramp(ramp))
                 .emitter(VfxSpec.Emitter.cone(at, forward, 25f).count(3).speed(0.12f).scale(0.45f)
                         .lifetime(6).ramp(ramp))
                 .build();

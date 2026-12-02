@@ -6,6 +6,7 @@ import com.avatarbending.ability.fire.FireballBarrageCurve;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
+import com.avatarbending.entity.fire.BlazingRingFlamesConstruct;
 import com.avatarbending.entity.fire.FireDartConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.entity.fire.FireballVolleyConstruct;
@@ -227,16 +228,14 @@ public class FireballBarrageGameTests {
     }
 
     // ------------------------------------------------------------------
-    // R: "scattering darts that start fires". Nine darts at an oak wall 5 blocks ahead light the
-    // block in front of the hit face in at least three separate columns (the three fan slots are
-    // 1.3 blocks apart; each dart lights one block, and the seed is the face-relative position, not
-    // BlockPos.containing).
-    // Red if SCATTER.blockBudget() is 0, FireDartConstruct.ignitesBlocks() is false, the fan is flat
-    // (fewer than three distinct columns), or the impact seed ignores the hit face (no fire in the
-    // layer in front of the wall).
+    // R: "scattering darts that start fires" - with NO vanilla fire block (lane ruling): darts at an
+    // oak wall 5 blocks ahead leave construct-owned ground flames at the wall's foot, in more than
+    // one spot (the fan), each a small fraction of a dart's damage and going out after
+    // FLAME_LIFE_TICKS; no fire block and the wall untouched.
+    // Red if a dart places Blocks.FIRE, leaves no flame construct, or the flame hits as hard as a dart.
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "fireballbarrage")
-    public static void theScatterLightsAFlammableWallInSeveralColumns(GameTestHelper helper) {
+    public static void theScatterLeavesConstructFlamesAndNoFireBlocks(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         for (int x = 0; x < WIDTH; x++) {
             for (int y = 1; y <= 4; y++) helper.setBlock(x, y, 7, Blocks.OAK_PLANKS);
@@ -246,13 +245,54 @@ public class FireballBarrageGameTests {
         helper.assertTrue(cast(caster, barrageState(), SCATTER, 0f), "the scatter must be accepted");
 
         helper.runAfterDelay(volleyDone(FireballBarrageCurve.SCATTER), () -> {
-            int columns = 0;
-            for (int x = 0; x < WIDTH; x++) {
-                if (fireInLayer(helper, 6, x, x) > 0) columns++;
+            helper.assertTrue(fireInLayer(helper, 6, 0, WIDTH - 1) == 0 && fireInLayer(helper, 7, 0, WIDTH - 1) == 0,
+                    "no vanilla fire block may be placed");
+            helper.assertTrue(helper.getBlockState(new BlockPos(8, 2, 7)).is(Blocks.OAK_PLANKS), "the wall is untouched");
+            List<BlazingRingFlamesConstruct> flames = helper.getLevel().getEntitiesOfClass(
+                    BlazingRingFlamesConstruct.class, new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(64.0),
+                    f -> caster.getUUID().equals(f.ownerId()));
+            helper.assertTrue(flames.size() >= 2, "the fan must leave flames in several spots, found " + flames.size());
+            float dart = FireDamage.scale(caster, false, FireballBarrageCurve.SCATTER.damage());
+            for (BlazingRingFlamesConstruct f : flames) {
+                helper.assertTrue(f.damage() > 0f && f.damage() <= dart * 0.3f,
+                        "a flame hurts a small fraction of a dart (" + dart + "), it hurts " + f.damage());
+                helper.assertTrue(f.lifeTicks() <= FireballBarrageCurve.FLAME_LIFE_TICKS, "and it burns for a short while");
             }
-            helper.assertTrue(columns >= 3,
-                    "the darts must light the wall in at least three columns, lit " + columns);
+            flames.forEach(BlazingRingFlamesConstruct::discard);
             helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // The scatter leaves on the strike beat, not at the cast: cast through AbilityCaster itself (the
+    // shared cast() helper runs the delayed part at once). Chi and cooldown are spent in the cast tick,
+    // no dart exists then, and the first darts appear SCATTER_STRIKE_TICKS later.
+    // Red if the scatter spawns its volley in the cast tick or the delay is dropped.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "fireballbarrage")
+    public static void theScatterLeavesOnTheStrikeBeatNotAtTheCast(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        backstopZ(helper);
+        ServerPlayer caster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+        BenderState state = barrageState();
+        Abilities.bootstrap();
+        float chiBefore = state.chi().get();
+        helper.assertTrue(com.avatarbending.server.AbilityCaster.tryCast(caster, state, SCATTER, 0f),
+                "the scatter must be accepted");
+        helper.assertTrue(state.chi().get() < chiBefore, "chi is spent in the cast tick");
+        helper.assertTrue(projectilesOf(helper, caster).isEmpty(), "no dart in the cast tick: the cock-back comes first");
+        long castTick = caster.server.getTickCount();
+        long[] firstSeen = {-1};
+        helper.onEachTick(() -> {
+            if (firstSeen[0] < 0 && !projectilesOf(helper, caster).isEmpty()) {
+                firstSeen[0] = caster.server.getTickCount() - castTick;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(firstSeen[0] >= 0, "the darts must leave on the strike beat");
+            int beat = FireballBarrageCurve.SCATTER_STRIKE_TICKS;
+            helper.assertTrue(firstSeen[0] >= beat && firstSeen[0] <= beat + 1,
+                    "first darts " + beat + " ticks after the cast, saw " + firstSeen[0]);
         });
     }
 

@@ -160,7 +160,7 @@ class FireballBarrageCurveTest {
         assertEquals(50.0, 2 * s.fanHalfDegrees(), EPS, "the fan spans about 50 degrees");
         assertEquals(6, FireballBarrageCurve.strikeTicks(s), "0.3 s cock-back before the first jab");
         assertEquals(0, FireballBarrageCurve.strikeTicks(FireballBarrageCurve.PRIMARY), "the primary throws at once");
-        Shape clean = new Shape(3, 3, 4, 25.0, 58.0, 0.0, 1.5, 14, 1f, 0.3f, 0, 0, 0, 0f);
+        Shape clean = new Shape(3, 3, 4, 25.0, 45.0, -3.0, 0.0, 1.5, 14, 1f, 0.3f, 0, 0, 0, 0f);
         double[] a = FireballBarrageCurve.dartDirection(clean, SOUTH, 0, 0, 0, 0);
         double[] c = FireballBarrageCurve.dartDirection(clean, SOUTH, 0, 2, 0, 0);
         // The outer darts of one jab are 50 degrees apart, and part vertically (seen from the side) too.
@@ -169,7 +169,23 @@ class FireballBarrageCurveTest {
         assertTrue(Math.abs(a[0] - c[0]) > 0.3, "and sideways: " + a[0] + " vs " + c[0]);
         // The next jab is tilted the other way: the same slot is on the same side but at the mirrored height.
         double[] b = FireballBarrageCurve.dartDirection(clean, SOUTH, 1, 0, 0, 0);
-        assertEquals(a[0], b[0], 1e-9);
-        assertEquals(-a[1], b[1], 1e-9, "the odd jab's fan leans the other way");
+        assertEquals(a[0], b[0], 0.05);
+        assertTrue(a[1] < 0 && b[1] > 0, "the odd jab's fan leans the other way: " + a[1] + " vs " + b[1]);
+    }
+
+    @Test
+    void theScatterFanSpreadsAroundTheAimLineNotOverIt() {
+        Shape s = FireballBarrageCurve.SCATTER;
+        for (int jab = 0; jab < s.jabs(); jab++) {
+            for (int k = 0; k < s.dartsPerJab(); k++) {
+                double[] d = FireballBarrageCurve.dartDirection(
+                        new Shape(s.jabs(), s.dartsPerJab(), s.jabIntervalTicks(), s.fanHalfDegrees(), s.fanRollDegrees(),
+                                s.fanPitchBiasDegrees(), 0.0, s.speed(), s.range(), s.damage(), s.hitRadius(),
+                                s.igniteSeconds(), s.blockIgniteRadius(), s.blockBudget(), s.power()),
+                        SOUTH, jab, k, 0, 0);
+                double pitchUp = Math.toDegrees(Math.asin(d[1]));
+                assertTrue(pitchUp <= 15.0 + 1e-6, "no dart rises more than 15 degrees: jab " + jab + " dart " + k + " " + pitchUp);
+            }
+        }
     }
 }
