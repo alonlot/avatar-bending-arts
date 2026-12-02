@@ -377,14 +377,23 @@ RIDE = NEUTRAL.but(lf=("g", -1.8, 4.2), rf=("g", 2.4, -4.2), hip=(0, 0), lean=6,
 # forward, the rear arm out for balance (the sled lasts far longer than the whip, so the crouch is held, swaying).
 RIDE_LOW = SQUAT.but(lf=("g", -2.4, 7.0), rf=("g", 8.0, -3.8), sink=0.6, lean=30, tyaw=14, ra=(20, 40, 55),
                      la=(-62, 12, 18), head=(8, -12, 0))
-clip("water_ice_sled_release", 3.4, [
+clip("water_ice_sled_release", 2.0, [
     (0.0, SQUAT, "easeInOutSine"),
     (0.45, SQUAT.but(la=(-78, -4, 0), hip=(1.2, 0.2), head=(8, -6, 0)), "easeInOutCubic"),
     (0.9, RIDE_LOW, "easeInOutSine"),
-    (1.6, RIDE_LOW.but(lean=34, sink=0.8, la=(-70, 8, 14), ra=(30, 44, 60), hip=(0.4, 0.2)), "easeInOutSine"),
-    (2.3, RIDE_LOW.but(lean=28, sink=0.6, ra=(14, 36, 50), la=(-58, 16, 22), hip=(-0.4, 0.0)), "easeInOutSine"),
-    (2.9, RIDE_LOW, "easeInOutSine"),
-    (3.4, NEUTRAL, None)], strike=0.45)
+    (2.0, NEUTRAL, None)], strike=0.45, offsets=RIGID)
+# While the sled carries the caster the client chains this loop after the release (AirborneHold, ridden mode): the same
+# low crouch, swaying with the lane, and the land clip stands up when the sled ends. Not catalog clips (no water_ prefix).
+RIDE_SWAY_A = RIDE_LOW.but(lean=34, sink=0.8, la=(-70, 8, 14), ra=(30, 44, 60), hip=(0.4, 0.2))
+RIDE_SWAY_B = RIDE_LOW.but(lean=28, sink=0.6, ra=(14, 36, 50), la=(-58, 16, 22), hip=(-0.4, 0.0))
+clip("ice_sled_ride_hold", 1.6, [
+    (0.0, RIDE_LOW, "easeInOutSine"),
+    (0.4, RIDE_SWAY_A, "easeInOutSine"),
+    (1.0, RIDE_SWAY_B, "easeInOutSine"),
+    (1.6, RIDE_LOW, None)], loop=True, offsets=RIGID)
+clip("ice_sled_ride_land", 0.6, [
+    (0.0, RIDE_LOW, "easeInOutSine"),
+    (0.6, NEUTRAL, None)], offsets=RIGID)
 clip("water_ice_sled_ramp_release", 1.5, [
     (0.0, SQUAT, "easeInOutSine"),
     (0.3, SQUAT.but(la=(-20, -10, 0), ra=(-20, -10, 0), lean=26, head=(14, 0, 0)), "easeInOutCubic"),
@@ -708,9 +717,10 @@ FAMILIES = [
 ]
 FAMILY_OF, TITLES = {}, {}
 for _n in CLIPS:
-    _root, _title = max(((r, t) for r, t in FAMILIES if base(r) in _n), key=lambda rt: len(rt[0]))
+    _key = _n if _n.startswith("water_") else "water_" + _n   # the ride clips carry no water_ prefix (not catalog clips)
+    _root, _title = max(((r, t) for r, t in FAMILIES if base(r) in _key), key=lambda rt: len(rt[0]))
     FAMILY_OF[_n] = "%02d_%s" % ([r for r, _ in FAMILIES].index(_root) + 1, _root)
-    _phase = _n[len(base(_root)) + 1:].replace("_", " ")
+    _phase = _key[len(base(_root)) + 1:].replace("_", " ")
     TITLES[_n] = "%s  -  %s" % (_title, _phase)
 
 

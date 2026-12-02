@@ -1,6 +1,8 @@
 package com.avatarbending.ability.water;
 
 import com.avatarbending.core.water.WaterAbilityIds;
+import com.avatarbending.core.water.IceSledRules;
+import com.avatarbending.primitive.AirborneHold;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 
@@ -159,10 +161,17 @@ public final class WaterAnimations {
 
     public static float strikeSeconds(String idOrName) { return entry(idOrName).strikeSeconds(); }
 
+    /** Tick of {@code water_ice_sled_release} where its pose equals the first frame of the ride hold. */
+    public static final int SLED_HOLD_HANDOFF_TICKS = 18;
+
     /** Registers all 47 water bindings (ids namespaced, e.g. {@code avatarbending:water_whip}). */
     public static void registerAll(AnimationBinding animations) {
         for (Entry e : ENTRIES.values()) {
             animations.register(e.abilityId(), e.clips(), e.strikeSeconds());
         }
+        // The sled ride: the release's low crouch is held (swaying) for as long as the caster rides, then stands up.
+        animations.registerAirborneHold(new AirborneHold(clipId("ice_sled", "release"), SLED_HOLD_HANDOFF_TICKS,
+                CLIP_NAMESPACE + "ice_sled_ride_hold", CLIP_NAMESPACE + "ice_sled_ride_land",
+                IceSledRules.SLED_TICKS + 20, true));
     }
 }
