@@ -23,7 +23,8 @@ TIMEOUT="${GEAR_SHOWCASE_TIMEOUT:-900}"
 rm -f "$OUT"/*.png "$OUT/contact.jpg"
 
 if ! pgrep -f "Xvfb :99" >/dev/null; then
-    Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
+    # close every inherited fd (flock's lock fd) so the long-lived server cannot hold a caller's lock
+    setsid Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 3<&- 4<&- 5<&- 6<&- 7<&- 8<&- 9<&- &
     sleep 2
 fi
 

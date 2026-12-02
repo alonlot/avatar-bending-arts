@@ -125,11 +125,13 @@ public class EarthArmorGameTests {
             ResourceLocation loc = new ResourceLocation(tex);
             helper.assertTrue(resource("/assets/" + loc.getNamespace() + "/" + loc.getPath()), "missing sculpted texture " + tex);
         }
-        // six conical army helmets, the Dai Li hat, the Kyoshi headdress, the straw hat, the sandbender hood
-        helper.assertTrue(sculpted == 10, "expected 10 sculpted helmets, found " + sculpted);
+        // five conical army helmets, the Royal Guard crested helm, the Dai Li hat, the Kyoshi headdress, the
+        // straw hat, the sandbender hood, the Metal Clan open-faced cap
+        helper.assertTrue(sculpted == 11, "expected 11 sculpted helmets, found " + sculpted);
         // garments (M6b): the sandbender robe, ten chest garments (lamellar cuirasses, Dai Li robe, Kyoshi
-        // armour, farmer tunic, Metal Clan plate), seven sculpted leggings and three sculpted boots
-        helper.assertTrue(garments == 21, "expected 21 sculpted garments, found " + garments);
+        // armour, farmer tunic, Metal Clan plate), eight sculpted leggings (Metal Clan greaves with the cable
+        // spool) and three sculpted boots
+        helper.assertTrue(garments == 22, "expected 22 sculpted garments, found " + garments);
         for (Item chest : new Item[] {EarthItems.EARTH_ARMY_BENDER_CHESTPLATE.get(), EarthItems.DAI_LI_CHESTPLATE.get(),
                 EarthItems.KYOSHI_WARRIOR_CHESTPLATE.get(), EarthItems.EARTH_FARMER_CHESTPLATE.get(),
                 EarthItems.METAL_CLAN_CHESTPLATE.get(), EarthItems.ROYAL_EARTHBENDER_GUARD_CHESTPLATE.get()}) {

@@ -85,15 +85,15 @@ public final class EarthItems {
     public static final RegistryObject<Item> EARTH_OFFICER_BOOTS = registerArmor("earth_officer_boots", EarthArmorMaterials.EARTH_OFFICER, ArmorItem.Type.BOOTS, Rarity.UNCOMMON, "army_boots");
 
     public static final RegistryObject<Item> OMASHU_LEAF_GREEN_HELMET = registerArmor("omashu_leaf_green_helmet", EarthArmorMaterials.OMASHU_LEAF_GREEN, ArmorItem.Type.HELMET, Rarity.COMMON, CONICAL);
-    public static final RegistryObject<Item> OMASHU_LEAF_GREEN_CHESTPLATE = registerArmor("omashu_leaf_green_chestplate", EarthArmorMaterials.OMASHU_LEAF_GREEN, ArmorItem.Type.CHESTPLATE, Rarity.COMMON, "army_cuirass");
+    public static final RegistryObject<Item> OMASHU_LEAF_GREEN_CHESTPLATE = registerArmor("omashu_leaf_green_chestplate", EarthArmorMaterials.OMASHU_LEAF_GREEN, ArmorItem.Type.CHESTPLATE, Rarity.COMMON, "army_cuirass_omashu");
     public static final RegistryObject<Item> OMASHU_LEAF_GREEN_LEGGINGS = registerArmor("omashu_leaf_green_leggings", EarthArmorMaterials.OMASHU_LEAF_GREEN, ArmorItem.Type.LEGGINGS, Rarity.COMMON, "army_tassets");
 
     public static final RegistryObject<Item> BA_SING_SE_MIXED_HELMET = registerArmor("ba_sing_se_mixed_helmet", EarthArmorMaterials.BA_SING_SE_MIXED, ArmorItem.Type.HELMET, Rarity.COMMON, CONICAL);
     public static final RegistryObject<Item> BA_SING_SE_MIXED_CHESTPLATE = registerArmor("ba_sing_se_mixed_chestplate", EarthArmorMaterials.BA_SING_SE_MIXED, ArmorItem.Type.CHESTPLATE, Rarity.COMMON, "army_cuirass");
     public static final RegistryObject<Item> BA_SING_SE_MIXED_LEGGINGS = registerArmor("ba_sing_se_mixed_leggings", EarthArmorMaterials.BA_SING_SE_MIXED, ArmorItem.Type.LEGGINGS, Rarity.COMMON, "army_tassets");
 
-    public static final RegistryObject<Item> ROYAL_EARTHBENDER_GUARD_HELMET = registerArmor("royal_earthbender_guard_helmet", EarthArmorMaterials.ROYAL_EARTHBENDER_GUARD, ArmorItem.Type.HELMET, Rarity.RARE, CONICAL);
-    public static final RegistryObject<Item> ROYAL_EARTHBENDER_GUARD_CHESTPLATE = registerArmor("royal_earthbender_guard_chestplate", EarthArmorMaterials.ROYAL_EARTHBENDER_GUARD, ArmorItem.Type.CHESTPLATE, Rarity.RARE, "army_cuirass_heavy");
+    public static final RegistryObject<Item> ROYAL_EARTHBENDER_GUARD_HELMET = registerArmor("royal_earthbender_guard_helmet", EarthArmorMaterials.ROYAL_EARTHBENDER_GUARD, ArmorItem.Type.HELMET, Rarity.RARE, "royal_guard_helm");
+    public static final RegistryObject<Item> ROYAL_EARTHBENDER_GUARD_CHESTPLATE = registerArmor("royal_earthbender_guard_chestplate", EarthArmorMaterials.ROYAL_EARTHBENDER_GUARD, ArmorItem.Type.CHESTPLATE, Rarity.RARE, "army_cuirass_royal");
     public static final RegistryObject<Item> ROYAL_EARTHBENDER_GUARD_LEGGINGS = registerArmor("royal_earthbender_guard_leggings", EarthArmorMaterials.ROYAL_EARTHBENDER_GUARD, ArmorItem.Type.LEGGINGS, Rarity.RARE, "army_tassets");
 
     /** Dai Li: the black official's summer hat over a court robe with the emblem rank badge. */
@@ -114,9 +114,9 @@ public final class EarthItems {
     public static final RegistryObject<Item> EARTH_FARMER_BOOTS = registerArmor("earth_farmer_boots", EarthArmorMaterials.EARTH_FARMER, ArmorItem.Type.BOOTS, Rarity.COMMON, "straw_sandals");
 
     /** Metal Clan (Zaofu). Deviation: post-war era, flagged anachronistic (spec 5). */
-    public static final RegistryObject<Item> METAL_CLAN_HELMET = registerArmor("metal_clan_helmet", EarthArmorMaterials.METAL_CLAN, ArmorItem.Type.HELMET, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> METAL_CLAN_HELMET = registerArmor("metal_clan_helmet", EarthArmorMaterials.METAL_CLAN, ArmorItem.Type.HELMET, Rarity.UNCOMMON, "metal_clan_cap");
     public static final RegistryObject<Item> METAL_CLAN_CHESTPLATE = registerArmor("metal_clan_chestplate", EarthArmorMaterials.METAL_CLAN, ArmorItem.Type.CHESTPLATE, Rarity.UNCOMMON, "metal_clan_plate");
-    public static final RegistryObject<Item> METAL_CLAN_LEGGINGS = registerArmor("metal_clan_leggings", EarthArmorMaterials.METAL_CLAN, ArmorItem.Type.LEGGINGS, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> METAL_CLAN_LEGGINGS = registerArmor("metal_clan_leggings", EarthArmorMaterials.METAL_CLAN, ArmorItem.Type.LEGGINGS, Rarity.UNCOMMON, "metal_clan_greaves");
     public static final RegistryObject<Item> METAL_CLAN_BOOTS = registerArmor("metal_clan_boots", EarthArmorMaterials.METAL_CLAN, ArmorItem.Type.BOOTS, Rarity.UNCOMMON);
 
     /** Si Wong sandbenders' head wrap with goggles: immune to sandstorm blindness
