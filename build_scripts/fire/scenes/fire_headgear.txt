@@ -1,0 +1,21 @@
+# Fire Nation sculpted headgear: five husk mannequins (armor stand heads are sticks) in a row, shots from the south.
+/time set 6000
+/fill 26 -61 28 46 -61 46 minecraft:snow_block
+/kill @e[type=!player]
+/summon minecraft:husk 31 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:imperial_firebender_boots",Count:1b},{id:"avatarbending:imperial_firebender_leggings",Count:1b},{id:"avatarbending:imperial_firebender_chestplate",Count:1b},{id:"avatarbending:imperial_firebender_helmet",Count:1b}]}
+/summon minecraft:husk 33 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_heavy_boots",Count:1b},{id:"avatarbending:fire_army_heavy_leggings",Count:1b},{id:"avatarbending:fire_army_heavy_chestplate",Count:1b},{id:"avatarbending:fire_army_heavy_helmet",Count:1b}]}
+/summon minecraft:husk 35 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_sage_boots",Count:1b},{id:"avatarbending:fire_sage_leggings",Count:1b},{id:"avatarbending:fire_sage_chestplate",Count:1b},{id:"avatarbending:fire_sage_helmet",Count:1b}]}
+/summon minecraft:husk 37 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:imperial_firebender_boots",Count:1b},{id:"avatarbending:imperial_firebender_leggings",Count:1b},{id:"avatarbending:imperial_firebender_chestplate",Count:1b},{id:"avatarbending:fire_lord_headpiece",Count:1b}]}
+/summon minecraft:husk 39 -60 35 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_light_boots",Count:1b},{id:"avatarbending:fire_army_light_leggings",Count:1b},{id:"avatarbending:fire_army_light_chestplate",Count:1b},{id:"avatarbending:crown_prince_headpiece",Count:1b}]}
+hud off
+view first
+/tp @s 35 -60 42 180 0
+wait 120
+shot fire_row_front
+/tp @s 44 -60 41 124 5
+wait 40
+shot fire_row_34
+/tp @s 32 -60 38.5 180 -4
+wait 40
+shot fire_closeup_imperial_heavy
+quit

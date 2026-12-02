@@ -84,10 +84,19 @@ public final class FireItems {
     // (the brief adds none): worn armor is for loot, /give and later quest rewards.
     private static void registerArmor(String name, FireArmorMaterials material, ArmorItem.Type type,
                               boolean fireResistant, Rarity rarity) {
+        // sculpted 3D headgear (client.gear.SculptedGear) for these helmets only; other pieces stay vanilla-model
+        String style = switch (name) {
+            case "imperial_firebender_helmet" -> "imperial_helmet";
+            case "fire_lord_headpiece" -> "fire_lord_crown";
+            case "crown_prince_headpiece" -> "crown_prince_crown";
+            case "fire_sage_helmet" -> "fire_sage_headpiece";
+            case "fire_army_heavy_helmet" -> "fire_army_heavy_helmet";
+            default -> null;
+        };
         ITEMS.register(name, () -> {
             Item.Properties props = new Item.Properties().rarity(rarity);
             if (fireResistant) props.fireResistant();
-            return new ArmorItem(material, type, props);
+            return new com.avatarbending.item.fire.FireArmorItem(material, type, props, style);
         });
     }
 
