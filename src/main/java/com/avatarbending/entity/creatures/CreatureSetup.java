@@ -21,6 +21,7 @@ public final class CreatureSetup {
         event.put(CreatureEntities.WINGED_LEMUR.get(), WingedLemurEntity.createAttributes().build());
         event.put(CreatureEntities.ARMADILLO_LION.get(), ArmadilloLionEntity.createAttributes().build());
         event.put(CreatureEntities.CAT_OWL.get(), CatOwlEntity.createAttributes().build());
+        event.put(CreatureEntities.HOG_MONKEY.get(), HogMonkeyEntity.createAttributes().build());
     }
 
     public static void spawnPlacements(SpawnPlacementRegisterEvent event) {
@@ -51,6 +52,9 @@ public final class CreatureSetup {
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(CreatureEntities.ARMADILLO_LION.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ArmadilloLionEntity::checkSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(CreatureEntities.HOG_MONKEY.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, HogMonkeyEntity::checkSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
         // on the tree tops: MOTION_BLOCKING counts leaves
         event.register(CreatureEntities.CAT_OWL.get(), SpawnPlacements.Type.ON_GROUND,

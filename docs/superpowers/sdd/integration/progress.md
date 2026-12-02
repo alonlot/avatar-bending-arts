@@ -348,3 +348,9 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   kabuki masks, paper dragons, fire flakes, chili; air: Pai Sho set). Scope grows: plan a world-fix wave after the reset.
 - 04:57 UTC creatures+NPC fix session_01RfGAotXKdKHDcWMo4LUi3i (world review creature/NPC FAILs). ACTIVE for the 09:45 STOP: lava, water-fix, earth-weak, fire-weak, creatures-npc-fix.
 - 06:04 UTC lane-creatures 8513e2b9 FAST-FORWARDED (contains 88a1a88a; lane-tested 1529/1529): bison tail slam, rhino charge (+charge-drop fix), fire NPC close-up PASS; Tui and La, Lion Turtle own model, energybending scene WEAK; GameTest helper crash fix.
+- 07:03 UTC Batch 16 MERGED, FULLY GREEN (unit + 1534/1534): lane-earth cafdc9e5 (earth WEAK group 1: 7 rows PASS;
+  Net.java conflict: kept both appended packets, energy pose then metal cable), lane-water ef0f5f39 (water review 9 FAIL
+  rows fixed: evidence under docs/superpowers/evidence/water/final/; ice_sled spot check PASS), lane-creatures 4d073ba9
+  (hog monkey registered + modelled WEAK, komodo rhino PASS, spirit koi glow PASS). All four elements: 0 FAIL rows.
+  New: structures session_01RfGAow8ayfpyAbNHNZvKTZ (Hanging Air Temple rebuild first).
+- 07:23 UTC lane-structures 83c0a180 FAST-FORWARDED (lane-tested 1534/1534): Hanging Air Temple rebuilt (tiered inverted teal pagodas with downward spires on a cliff, walkways); spot check PASS (buildings still boxy). Structures session continues with group 2 (badgermole cavern or Fire Nation prison).

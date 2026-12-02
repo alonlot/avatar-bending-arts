@@ -121,47 +121,55 @@ def clip(name, length, keys, loop=False):
 
 
 # --- shared poses ---
-# The rock is held at chest height in front of the bender (EarthFistsHold): palms on its sides,
-# elbows wide (arms rolled slightly OUT so the hands sit on a rock wider than the shoulders).
-def press(squeeze=0.0, sink=0.0, head=10.0):
-    """Both palms on the held rock. squeeze 0 = open (inhale), 1 = pressed in hard (exhale)."""
-    roll = 9.0 - 13.0 * squeeze          # outward -> inward as the palms press
-    pitch = -58.0 - 4.0 * squeeze
-    return horse(roll=38 + 3 * squeeze, knee=-16 - 3 * squeeze, spread=0.7, sink=1.2 + sink + 0.8 * squeeze,
-                 torso=(4 + 4 * squeeze, 0), head=(head + 6 * squeeze, 0),
-                 right_arm=(pitch, roll), left_arm=(pitch, -roll),
-                 right_arm_px=(-0.6 + 1.2 * squeeze, 0, -0.6), left_arm_px=(0.6 - 1.2 * squeeze, 0, -0.6))
+# Earth Fists stands in a DEEP Hung Gar horse stance for the whole charge and punch: feet wide, knees
+# pushed out and bent, hips low; the striking (right) fist is chambered at the hip, the left bridge
+# hand reaches toward the rock held in front of the chest (EarthFistsHold). The legs never move between
+# the charge and the punch: only the torso and the arms do.
+def deep(roll=54, knee=-25, spread=1.6, back=1.6, **kw):
+    """Sei ping ma, deep (same numbers as the Earth Gauntlet's stance)."""
+    return horse(roll=roll, knee=knee, spread=spread, back=back, **kw)
 
 
-HIP_CHAMBER_R = (18, 12)
-HIP_CHAMBER_L = (18, -12)
+HIP_CHAMBER_R = (16, 14)
+HIP_CHAMBER_L = (16, -14)
+CHAMBER_PX = (0, 0, 1.4)
+
+
+def press(squeeze=0.0, sink=0.0, head=8.0):
+    """Deep horse, right fist chambered at the hip, left bridge hand held out toward the rock (open
+    palm). squeeze 0 = open (inhale), 1 = pressed in hard (exhale): the stance sinks and the hand draws in."""
+    return deep(roll=54 + 3 * squeeze, knee=-25 - 1.5 * squeeze, spread=1.6 + 0.1 * squeeze,
+                back=1.6 + 0.1 * squeeze, sink=2.0 + sink + 0.8 * squeeze,
+                torso=(4 + 3 * squeeze, 0), head=(head + 4 * squeeze, 0),
+                right_arm=HIP_CHAMBER_R, left_arm=(-70 - 6 * squeeze, -8 + 6 * squeeze),
+                right_arm_px=CHAMBER_PX, left_arm_px=(0.6 - 0.6 * squeeze, 0.4, -0.8))
 
 
 def windup():
-    """0.75 s: drop into the horse stance and reach low (palms down over the ground in front, eyes
-    on it, a slight crouch), then the upward scooping bridge-hand lift brings both palms to chest
-    height as the earth comes up - ending on the charge loop's open pose."""
-    settle = horse(roll=18, knee=-8, spread=0.3, back=0.4, torso=(6, 0), head=(16, 0),
-                   right_arm=(-12, 8), left_arm=(-12, -8))
-    reach = horse(roll=36, knee=-18, spread=0.6, back=1.0, sink=1.2, torso=(16, 0), head=(30, 0),
-                  right_arm=(-30, 4), left_arm=(-30, -4), right_arm_px=(0, 0, -1.2), left_arm_px=(0, 0, -1.2))
-    scoop = horse(roll=38, knee=-16, spread=0.7, torso=(2, 0), head=(4, 0),
-                  right_arm=(-74, 6), left_arm=(-74, -6), right_arm_px=(0, 0.6, -0.8), left_arm_px=(0, 0.6, -0.8))
+    """0.75 s: sink from standing into the deep horse stance with the bridge hand reaching low over the
+    ground in front (eyes on it), the right fist drawn to the hip, then the left hand scoops up to the rock
+    at chest height - ending on the charge loop's open pose."""
+    settle = deep(roll=30, knee=-14, spread=0.8, back=0.8, sink=0.6, torso=(6, 0), head=(16, 0),
+                  right_arm=(6, 10), left_arm=(-24, -8), right_arm_px=(0, 0, 0.8))
+    reach = deep(sink=2.6, torso=(14, 0), head=(26, 0),
+                 right_arm=HIP_CHAMBER_R, left_arm=(-34, -6), right_arm_px=CHAMBER_PX, left_arm_px=(0, 0, -1.2))
+    scoop = deep(sink=2.0, torso=(3, 0), head=(6, 0),
+                 right_arm=HIP_CHAMBER_R, left_arm=(-74, -6), right_arm_px=CHAMBER_PX, left_arm_px=(0, 0.6, -0.8))
     return clip("earth_fists_windup", 0.75, [
         (0.0, NEUTRAL, "easeInOutSine"),
-        (0.15, settle, "easeOutQuad"),
-        (0.35, reach, "easeInCubic"),
+        (0.2, settle, "easeOutQuad"),
+        (0.4, reach, "easeInCubic"),
         (0.6, scoop, "easeOutBack"),
         (0.75, press(0.0), None),
     ])
 
 
 def charge_loop():
-    """1.0 s loop, a breathing squeeze: inhale open (0), exhale and press in, the stance sinking
-    with it (0.45), a trembling peak (0.5-0.6), then the palms ease off as the weight rises again."""
+    """1.0 s loop, a breathing squeeze: inhale open (0), exhale and press in, the deep stance sinking
+    with it (0.45), a trembling peak (0.5-0.6), then the hand eases off as the weight rises again."""
     open_ = press(0.0)
     hard = press(1.0, sink=0.4)
-    shake = press(1.15, sink=0.6, head=12)
+    shake = press(1.15, sink=0.6, head=10)
     return clip("earth_fists_charge_loop", 1.0, [
         (0.0, open_, "easeInOutCubic"),
         (0.45, hard, None),
@@ -173,25 +181,20 @@ def charge_loop():
 
 
 def release():
-    """1.0 s, strike at 0.4 s (EarthFists.LIFT_TICKS): from the palms-on-the-rock pose the left
-    bridge hand keeps lifting the rock while the right fist is drawn to the hip and the right knee
-    comes up (0.2, coil, torso wound back, eyes on the target) -> the foot STAMPS down into the
-    horse stance and the straight fist drives out from the hip, shoulders square, the left fist
-    snapped back to its hip, the head dropping a little with the blow (0.4) -> the weight keeps
-    sinking through the follow-through (0.55) -> hold -> recover."""
+    """1.0 s, strike at 0.4 s (EarthFists.LIFT_TICKS): from the deep horse (right fist at the hip, the
+    left bridge hand lifting the rock) the torso winds back and the left hand lifts high (0.2, coil) -> the
+    straight right fist drives out from the hip, the torso turning into it, the left fist snapped back to its
+    hip (0.4) -> follow-through (0.55) -> hold -> recover. The legs never move: the stance is the same
+    deep horse in every key, only the body's dip changes."""
     start = press(0.3)
-    coil = pose(right_leg=(-42, 10), left_leg=(-12, -34), spread=0.5, back=0.8, torso=(-4, 10), head=(-2, -6),
-                right_arm=HIP_CHAMBER_R, left_arm=(-84, -4),
-                right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0.8, -1.0))
-    strike = horse(roll=40, knee=-18, spread=0.8, sink=2.4, torso=(9, -4), head=(8, 0),
-                   right_arm=(-90, 0), left_arm=HIP_CHAMBER_L,
-                   right_arm_px=(0.6, 0, -2.0), left_arm_px=(0, 0, 1.2))
-    follow = horse(roll=41, knee=-19, spread=0.8, sink=3.0, torso=(8, -2), head=(6, 0),
-                   right_arm=(-86, 2), left_arm=HIP_CHAMBER_L,
-                   right_arm_px=(0.5, 0, -1.5), left_arm_px=(0, 0, 1.2))
-    hold = horse(roll=38, knee=-16, spread=0.7, sink=1.4, torso=(6, 0), head=(4, 0),
-                 right_arm=(-80, 4), left_arm=(26, -8),
-                 right_arm_px=(0.4, 0, -1.0), left_arm_px=(0, 0, 1.0))
+    coil = deep(sink=2.2, torso=(0, 12), head=(2, -8),
+                right_arm=HIP_CHAMBER_R, left_arm=(-84, -4), right_arm_px=CHAMBER_PX, left_arm_px=(0, 0.8, -1.0))
+    strike = deep(sink=2.6, torso=(8, -8), head=(6, 0),
+                  right_arm=(-90, 0), left_arm=HIP_CHAMBER_L, right_arm_px=(0.6, 0, -2.0), left_arm_px=CHAMBER_PX)
+    follow = deep(sink=2.8, torso=(8, -5), head=(6, 0),
+                  right_arm=(-86, 2), left_arm=HIP_CHAMBER_L, right_arm_px=(0.5, 0, -1.5), left_arm_px=CHAMBER_PX)
+    hold = deep(sink=2.0, torso=(6, 0), head=(4, 0),
+                right_arm=(-80, 4), left_arm=HIP_CHAMBER_L, right_arm_px=(0.4, 0, -1.0), left_arm_px=CHAMBER_PX)
     return clip("earth_fists_release", 1.0, [
         (0.0, start, "easeOutCubic"),
         (0.2, coil, "easeInExpo"),
@@ -212,10 +215,10 @@ def smash():
                 right_arm=(-174, 4), left_arm=(-60, -10),
                 right_arm_px=(0, 0.8, 0.8), left_arm_px=(0, 0, -0.8))
     chop = horse(roll=40, knee=-18, spread=0.8, sink=2.0, torso=(18, -4), head=(28, 0),
-                 right_arm=(-40, -4), left_arm=HIP_CHAMBER_L,
+                 right_arm=(-40, -4), left_arm=(18, -12),
                  right_arm_px=(0.4, -0.6, -1.6), left_arm_px=(0, 0, 1.2))
     sunk = horse(roll=41, knee=-19, spread=0.8, sink=2.6, torso=(16, -2), head=(24, 0),
-                 right_arm=(-36, -2), left_arm=HIP_CHAMBER_L,
+                 right_arm=(-36, -2), left_arm=(18, -12),
                  right_arm_px=(0.4, -0.6, -1.4), left_arm_px=(0, 0, 1.2))
     hold = horse(roll=38, knee=-16, spread=0.7, sink=1.2, torso=(8, 0), head=(10, 0),
                  right_arm=(-50, 2), left_arm=(26, -8),

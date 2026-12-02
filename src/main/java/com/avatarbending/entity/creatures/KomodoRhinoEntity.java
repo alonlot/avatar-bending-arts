@@ -146,7 +146,7 @@ public class KomodoRhinoEntity extends CreatureMount {
 
     @Override
     protected double seatHeight() {
-        return 1.12;
+        return 1.05;
     }
 
     public static boolean checkSpawnRules(EntityType<KomodoRhinoEntity> type, LevelAccessor level, MobSpawnType reason,

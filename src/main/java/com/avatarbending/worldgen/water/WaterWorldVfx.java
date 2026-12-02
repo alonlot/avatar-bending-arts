@@ -327,14 +327,14 @@ public final class WaterWorldVfx {
     private static final ParticleOptions TUI_MIST =
             new VfxParticleOptions(VfxSprite.MIST, VfxRamp.HEALING, 1.3f, 30, 0.01f, 0.9f);
     private static final ParticleOptions LA_MOTE =
-            new VfxParticleOptions(VfxSprite.SMOKE, VfxRamp.SMOKE, 1.0f, 30, 0.01f, 0.35f);
+            new VfxParticleOptions(VfxSprite.EMBER, VfxRamp.SPIRIT_DUSK, 1.1f, 30, 0.01f, 0.9f);
     private static final ParticleOptions LA_MIST =
-            new VfxParticleOptions(VfxSprite.MIST, VfxRamp.BLOOD, 1.2f, 26, 0.01f, 0.3f);
+            new VfxParticleOptions(VfxSprite.MIST, VfxRamp.SPIRIT_DUSK, 1.3f, 30, 0.01f, 0.5f);
 
     /** How often (ticks) a koi leaves a puff of its glow on the water. */
     public static final int KOI_TRAIL_PERIOD = 3;
 
-    /** A faint trail behind a circling koi: white and glowing for Tui, dark and quiet for La. */
+    /** A faint trail behind a circling koi: white and glowing for Tui, a soft dark-blue violet glow for La. */
     public static void koiTrail(ServerLevel level, SpiritKoi koi) {
         Vec3 at = koi.position().add(0, 0.25, 0);
         boolean tui = koi.getVariant() == SpiritKoi.TUI;

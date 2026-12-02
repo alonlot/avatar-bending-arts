@@ -1429,6 +1429,8 @@
   "subtitles.avatarbending.creature.winged_lemur.hurt": "Winged lemur screeches",
   "subtitles.avatarbending.creature.winged_lemur.death": "Winged lemur dies",
   "subtitles.avatarbending.creature.winged_lemur.flap": "Winged lemur flaps",
+  "entity.avatarbending.hog_monkey": "Hog Monkey",
+  "item.avatarbending.hog_monkey_spawn_egg": "Hog Monkey Spawn Egg",
   "entity.avatarbending.armadillo_lion": "Armadillo Lion",
   "item.avatarbending.armadillo_lion_spawn_egg": "Armadillo Lion Spawn Egg",
   "item.avatarbending.armadillo_lion_plate": "Armadillo Lion Plate",

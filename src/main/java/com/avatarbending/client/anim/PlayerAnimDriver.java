@@ -167,6 +167,20 @@ public final class PlayerAnimDriver {
         return current.getData() == PlayerAnimationRegistry.getAnimation(clipId);
     }
 
+    /** Ticks {@code clipId} has run on this player's layer, or -1 when it is not the clip playing now. */
+    public static int clipTick(AbstractClientPlayer player, ResourceLocation clipId) {
+        KeyframeAnimationPlayer current = currentClip(player);
+        if (current == null || !current.isActive()) return -1;
+        if (current.getData() != PlayerAnimationRegistry.getAnimation(clipId)) return -1;
+        return Math.max(0, current.getCurrentTick());
+    }
+
+    /** Ticks this player has been charging {@code abilityId}, or -1 when they are not. */
+    public static int chargeTicks(AbstractClientPlayer player, String abilityId) {
+        ChargeTracker.State state = CHARGING.get(player.getId());
+        return state != null && state.abilityId().equals(abilityId) ? state.heldTicks() : -1;
+    }
+
     /**
      * Called once per client tick for every currently loaded player ({@link PlayerAnimChainTicker}).
      * For each charging player whose windup has run to its hand-off tick, plays the ability's LOOP
