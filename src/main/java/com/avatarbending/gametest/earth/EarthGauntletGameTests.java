@@ -120,7 +120,7 @@ public class EarthGauntletGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet", timeoutTicks = 40)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet", timeoutTicks = 60)
     public static void earthEtchingCarvesASigilThenArmsAGlyph(GameTestHelper h) {
         arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 22f);
@@ -137,6 +137,8 @@ public class EarthGauntletGameTests {
         h.runAtTickTime(22, () -> {
             EarthTestSupport.state(caster).cooldowns().clear(); // a detached test player never ticks its cooldowns down
             h.assertTrue(EarthTestSupport.cast(caster, "earth_gauntlet_earth_etching", 0f), "the second etch is cast");
+        });
+        h.runAtTickTime(22 + EarthGauntletEarthEtching.CARVE_TICKS + 2, () -> {
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 8).is(EarthBlocks.EARTH_GLYPH.get()),
                     "etching a carved stone arms a trap glyph");
             h.assertTrue(caster.getUUID().equals(EarthGlyphs.get(h.getLevel()).owner(h.absolutePos(rel))),
