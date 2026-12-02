@@ -29,7 +29,14 @@ every item a survival source (final-review/world.md "(c) No survival source": 80
   excluded by design.
 - Textures checked on one contact image: all 8 read clearly as their item.
 
+- 5723b2b1, a5c881e1: FireScrollResourcesTest and FireScrollGameTests check only the scroll entries of
+  caldera_town_novice / sun_warrior_adept (the chests now also hold the equipment pool); the scroll sets
+  are still checked exactly.
+- Tests: ./gradlew test green (2583); ./gradlew runGameTestServer green (1539/1539).
+
 ## Open findings
+- HogMonkeyGameTests "ahog monkey spawns and wanders off its spot" failed once (15:12 UTC run), passed in
+  the next run and in the implementer's run: a flake, not caused by this lane.
 - kabuki_mask has no worn head model (icon only; it equips like a carved pumpkin, with no overlay).
 - Chili regen bonus has no GameTest (instant chi and the active flag are tested; the maths is JUnit).
 - Survival source of the airbender staff is loot in hanging_temple_adept, not a temple rite (review
