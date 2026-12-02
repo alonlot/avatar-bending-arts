@@ -52,10 +52,17 @@ public final class FlameShieldVfx {
         return VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, centre).axis(n).radius((float) sphereR).arc(DEFLECT_CAP)
                         .spin(0.35f).lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(0.3f))
-                // The rim of the disc.
+                // A continuous closed band of fire round the rim (the ring mesh: an even curtain on the
+                // circle, centred on the disc's plane), bright and even in width.
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, n.scale(-0.15)).axis(n).radius(r).length(0.3f)
+                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(1.2f))
+                // Many small flames licking outward off the rim.
                 .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, normal, r)
-                        .count(6).speed(0f).scale(1.0f).lifetime(SUSTAINED_LIFE_TICKS)
-                        .turbulence(0.03f).ramp(ramp))
+                        .count(8).speed(0.03f).scale(0.8f).lifetime(SUSTAINED_LIFE_TICKS)
+                        .turbulence(0.04f).ramp(ramp))
+                .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, normal, r * 0.98f)
+                        .count(8).speed(0.02f).scale(0.7f).lifetime(SUSTAINED_LIFE_TICKS)
+                        .turbulence(0.04f).ramp(ramp))
                 .heat(Vec3.ZERO, 0.15f)
                 .build();
     }

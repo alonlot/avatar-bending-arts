@@ -458,7 +458,10 @@ public class FlameShieldGameTests {
     public static void wallRisesOnTheStrikeBeatNotAtTheCast(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        helper.assertTrue(cast(caster, adept(), WALL, 0f), "setup: an Adept must be able to cast the wall");
+        // The raw caster path: the shared cast() helper runs the delayed beats at once, which is what this test must not do.
+        com.avatarbending.ability.Abilities.bootstrap();
+        helper.assertTrue(com.avatarbending.server.AbilityCaster.tryCast(caster, adept(), WALL, 0f),
+                "setup: an Adept must be able to cast the wall");
         helper.assertTrue(shieldsOf(helper, caster).isEmpty(),
                 "the wall must not exist during the placing gesture (it rises on the strike beat)");
         helper.runAfterDelay(FlameShieldWall.STRIKE_TICKS + 2, () -> {
