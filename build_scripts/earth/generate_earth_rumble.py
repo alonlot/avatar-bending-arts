@@ -144,7 +144,7 @@ def lichen(b, pos, faces):
 
 def amethyst(b, pos, facing, size='amethyst_cluster'):
     # the show's crystals glow green: keep only about half of the purple points
-    if noise(pos[0], pos[1], pos[2], 97) < 0.5:
+    if noise(pos[0], pos[1], pos[2], 97) < 0.8:
         return
     put(b, pos, 'minecraft:' + size, {'facing': facing, 'waterlogged': 'false'})
 
@@ -153,9 +153,9 @@ def crystal_block(b, pos, salt=98):
     """A solid crystal block: about half the old amethyst, the rest green / lime stained glass
     (the froglights stay the light source), so the clusters read green rather than purple."""
     r = noise(pos[0], pos[1], pos[2], salt)
-    if r < 0.5:
+    if r < 0.1:
         put(b, pos, 'minecraft:amethyst_block')
-    elif r < 0.75:
+    elif r < 0.55:
         put(b, pos, 'minecraft:green_stained_glass')
     else:
         put(b, pos, 'minecraft:lime_stained_glass')
@@ -541,26 +541,36 @@ def chandelier(b, void, x, z, drop, salt, big=False):
     chain(b, x, fy + 1, top, z)
     froglight = ('minecraft:verdant_froglight', {'axis': 'y'})
     arms = ((1, 0, 'east'), (-1, 0, 'west'), (0, 1, 'south'), (0, -1, 'north'))
+    glass = ('minecraft:lime_stained_glass', None)
+    gdark = ('minecraft:green_stained_glass', None)
     if big:
-        # a hanging crystal: a froglight core three high, a cross of froglights round its
-        # middle, amethyst points below
-        chain(b, x, fy + 3, top, z)
-        for y in (fy, fy + 1, fy + 2):
-            put(b, (x, y, z), *froglight)
-        for (ox, oz, face) in arms:
-            put(b, (x + ox, fy, z + oz), *froglight)
-            amethyst(b, (x + ox, fy - 1, z + oz), 'down')
-            amethyst(b, (x + 2 * ox, fy, z + 2 * oz), face)
-        amethyst(b, (x, fy - 1, z), 'down')
-    else:
-        # a smaller crystal: two froglights, amethyst points out of the upper one and below
-        put(b, (x, fy, z), *froglight)
+        # a hanging crystal: a verdant froglight core, wrapped in a green / lime glass mass (a
+        # cross of arms, diagonal fill and points below); amethyst only as one or two accents
+        chain(b, x, fy + 2, top, z)      # the chain runs down into the core, so it is never sealed
         put(b, (x, fy + 1, z), *froglight)
-        chain(b, x, fy + 2, top, z)
+        put(b, (x, fy, z), *gdark)
         for (ox, oz, face) in arms:
-            if noise(x + ox, fy, z + oz, salt + 1) < 0.75:
-                amethyst(b, (x + ox, fy + 1, z + oz), face)
-        amethyst(b, (x, fy - 1, z), 'down')
+            put(b, (x + ox, fy + 1, z + oz), *froglight)
+            put(b, (x + ox, fy, z + oz), *glass)
+            put(b, (x + ox, fy + 2, z + oz), *glass)
+            put(b, (x + ox, fy - 1, z + oz), *gdark)
+            put(b, (x + 2 * ox, fy + 1, z + 2 * oz), *glass)
+        for (ox, oz) in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            put(b, (x + ox, fy + 1, z + oz), *gdark)
+            put(b, (x + ox, fy, z + oz), *glass)
+        put(b, (x, fy - 1, z), *glass)
+        put(b, (x, fy - 2, z), *gdark)
+        amethyst(b, (x, fy - 3, z), 'down')
+    else:
+        # a smaller crystal: a froglight core in a green glass sheath with glass points
+        put(b, (x, fy, z), *froglight)
+        chain(b, x, fy + 1, top, z)      # chain into the core keeps it open
+        for (ox, oz, face) in arms:
+            put(b, (x + ox, fy, z + oz), *glass)
+            put(b, (x + ox, fy + 1, z + oz), *gdark)
+        put(b, (x, fy - 1, z), *glass)
+        put(b, (x, fy - 2, z), *gdark)
+        amethyst(b, (x, fy - 3, z), 'down')
     # the anchor: amethyst set into the dome, lichen and clusters round it
     for ox in range(-3, 4):
         for oz in range(-3, 4):

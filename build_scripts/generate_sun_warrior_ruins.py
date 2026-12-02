@@ -390,18 +390,18 @@ STATUE_BASE = 'minecraft:polished_andesite'
 # offsets are (tangent, inward, y); +tangent = the statue's left
 LEGS = [
     [],                                                     # feet together
-    [(1, 0, 1), (-1, 0, 1), (1, 0, 2), (-1, 0, 2)],         # wide stance
-    [(1, 0, 1), (1, 0, 2), (0, 1, 2)],                      # kick forward
+    [(1, 0, 2), (1, 0, 1)],                                 # step out to the left
+    [(0, 1, 2)],                                            # knee raised toward the pedestal
     [(0, 1, 1), (0, 1, 2), (0, -1, 1)],                     # lunge
 ]
 ARMS = [
-    [(1, 0, 3), (-1, 0, 3)],                                # arms low
-    [(1, 0, 4), (1, 0, 5), (-1, 0, 4)],                     # left up, right out
-    [(-1, 0, 4), (-1, 0, 5), (1, 0, 4)],                    # right up, left out
-    [(1, 0, 4), (-1, 0, 4)],                                # both out
-    [(1, 0, 4), (1, 0, 5), (-1, 0, 4), (-1, 0, 5)],         # both up
+    [(0, 1, 3)],                                            # hands low, forward
+    [(1, 0, 4), (1, 0, 5)],                                 # left arm up
+    [(-1, 0, 4), (-1, 0, 5)],                               # right arm up
     [(0, 1, 4), (0, 2, 4)],                                 # reaching toward the pedestal
-    [(1, 0, 4), (1, 0, 5), (0, 1, 4)],                      # one up, one forward
+    [(0, 1, 4), (0, 1, 5)],                                 # both hands high
+    [(1, 0, 4)],                                            # left arm out
+    [(-1, 0, 4), (0, 1, 3)],                                # right arm out, left low
 ]
 
 
