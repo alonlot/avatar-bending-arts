@@ -635,3 +635,15 @@ lane-earth tip = the commit after this ledger. Next, in order (one Gradle build 
 4. Mire round 2: soft landing must clear the pool; walker must cross the thick-mud patch.
 Open caveats: Earth Wall crossed-forearm pose not readable from either camera; Metalbending fan reads as a bundle
 from the side, cable not cancelled on spool swap; Rock Gloves grip reads as blocks, not fingers.
+
+## Session 2026-12-02 b (lane-earth, resumed group 2)
+- Merged origin/dev (Lavabending) into lane-earth: cf9f5f01, test 2649/0, GameTest 1561/1561 (le-mire now gated on
+  lane-earth). The earth_journal "poison entry" NPE in the log is an intended test, not a fault.
+- wip/le-cuffs -> le-cuffs (e3c92014, e4a77bce), fast-forwarded into lane-earth. GameTest NPE from the STOP ledger
+  NOT reproduced in three full runs; the one real fault was earthEtchingCarvesASigilThenArmsAGlyph asserting the glyph
+  before the delayed carve (assertions moved to 22 + CARVE_TICKS + 2, timeout 60; nothing loosened). If the NPE in
+  GameTestInfo.tickInternal comes back, take the full stack trace first.
+- Verdicts (earth.md rows updated): earth_fists_earth_smash PASS (staged rock met in front of the dummies; low dust
+  ~1.5 s), earth_gauntlet_earth_etching PASS (clean stage, groove builds, sigil clear; groove is grey dust, no glow),
+  slab_shackles PASS after round 3 (dark blackstone 0.6-block leg bands; open finding: clap not readable).
+- Gates on e4a77bce: test 2667/0, GameTest 1561/1561.
