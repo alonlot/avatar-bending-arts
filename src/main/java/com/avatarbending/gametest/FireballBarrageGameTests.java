@@ -124,7 +124,8 @@ public class FireballBarrageGameTests {
 
     /** The ticks the whole volley and its darts need, with a margin (jabs + a dart's flight). */
     private static int volleyDone(FireballBarrageCurve.Shape shape) {
-        return FireballBarrageCurve.lastJabTick(shape) + FireballBarrageCurve.dartLifeTicks(shape) + 4;
+        return FireballBarrageCurve.strikeTicks(shape) + FireballBarrageCurve.lastJabTick(shape)
+                + FireballBarrageCurve.dartLifeTicks(shape) + 4;
     }
 
     // ------------------------------------------------------------------
