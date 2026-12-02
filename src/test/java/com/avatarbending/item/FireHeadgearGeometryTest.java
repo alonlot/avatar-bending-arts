@@ -63,4 +63,68 @@ class FireHeadgearGeometryTest {
             }
         }
     }
+
+    private static JsonObject imperial() throws Exception {
+        try (InputStream in = FireHeadgearGeometryTest.class.getResourceAsStream("/assets/avatarbending/headgear/fire_headgear.json")) {
+            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject()
+                    .getAsJsonObject("styles").getAsJsonObject("imperial_helmet");
+        }
+    }
+
+    @Test
+    void imperialHelmetHasExactlyThreeSpikes() throws Exception {
+        int spikes = 0;
+        for (JsonElement el : imperial().getAsJsonArray("boxes")) {
+            JsonObject b = el.getAsJsonObject();
+            float top = b.getAsJsonArray("origin").get(1).getAsFloat() - b.get("inflate").getAsFloat();
+            if (b.get("name").getAsString().startsWith("spike")) {
+                spikes++;
+                assertTrue(top < -13f, "spike rises above the dome: " + b.get("name"));
+            } else {
+                assertTrue(top > -9f, "only spikes may rise above the dome, got " + b.get("name") + " at " + top);
+            }
+        }
+        assertEquals(3, spikes, "three spike elements");
+    }
+
+    @Test
+    void imperialFaceplateHasThreeSeeThroughEyeHoles() throws Exception {
+        JsonObject mask = null;
+        for (JsonElement el : imperial().getAsJsonArray("boxes")) {
+            if (el.getAsJsonObject().get("name").getAsString().equals("mask")) mask = el.getAsJsonObject();
+        }
+        assertNotNull(mask, "mask box");
+        int u = mask.getAsJsonArray("uv").get(0).getAsInt();
+        int v = mask.getAsJsonArray("uv").get(1).getAsInt();
+        int w = (int) mask.getAsJsonArray("size").get(0).getAsFloat();
+        int h = (int) mask.getAsJsonArray("size").get(1).getAsFloat();
+        int d = (int) mask.getAsJsonArray("size").get(2).getAsFloat();
+        BufferedImage img;
+        try (InputStream in = getClass().getResourceAsStream(
+                "/assets/avatarbending/textures/models/armor/headgear/imperial_helmet_imperial_firebender.png")) {
+            img = ImageIO.read(in);
+        }
+        int fx = u + d, fy = v + d;
+        int holes = 0;
+        for (int y = 0; y < h; y++) {
+            int run = 0;
+            for (int x = 0; x <= w; x++) {
+                boolean clear = x < w && (img.getRGB(fx + x, fy + y) >>> 24) == 0;
+                if (clear) {
+                    run++;
+                } else {
+                    if (run > 0) {
+                        assertTrue(run >= 2, "eye hole at least 2 px wide");
+                        if (y == 2) holes++;
+                    }
+                    run = 0;
+                }
+            }
+        }
+        assertEquals(3, holes, "three eye holes in a row");
+        assertEquals(255, img.getRGB(fx + 3, fy + 2) >>> 24, "metal between the holes");
+        assertEquals(255, img.getRGB(fx + 6, fy + 3) >>> 24, "metal between the holes");
+        assertEquals(0, img.getRGB(fx + 4, fy + 2) >>> 24, "2x2 centre hole");
+        assertEquals(0, img.getRGB(fx + 5, fy + 3) >>> 24, "2x2 centre hole");
+    }
 }
