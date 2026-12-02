@@ -66,6 +66,9 @@ public class SpiritProjectionConstruct extends BendingConstruct {
                 });
     }
 
+    /** Server side: true when this spirit was sent toward a bonded creature. */
+    public boolean isSeeking() { return seek != null; }
+
     /** Works on both sides (synced): whose spirit this is. */
     public boolean isProjectionOf(UUID player) { return entityData.get(OWNER).map(player::equals).orElse(false); }
 

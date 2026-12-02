@@ -270,19 +270,19 @@ public final class AirMobilityVfx {
         Vec3 side = f.cross(UP).lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : f.cross(UP).normalize();
         // The trail: a long band along the path, lingering behind the board.
         VfxSpec.Builder b = AirVfx.streakTrail(VfxSpec.builder(), 0.9f, 0.2f, 0.5f, 14, 20, 1.0f);
-        // The board: a flat slab of cloud 1.5 blocks long and 0.6 wide under the soles - a bright outline round it and a
-        // row of low cloud domes filling it (the heading is where the nose points; the stance is side-on).
+        // The board: a solid slab 1.2 blocks long and 0.6 wide under the soles with a swirl outline round it (the heading is where the nose points; the stance is side-on).
         List<Vec3> outline = new ArrayList<>(18);
         for (int i = 0; i <= 16; i++) {
             double a = i / 16.0 * Math.PI * 2;
-            outline.add(f.scale(Math.cos(a) * 0.75).add(side.scale(Math.sin(a) * 0.3)).add(0, -0.06, 0));
+            outline.add(f.scale(Math.cos(a) * 0.66).add(side.scale(Math.sin(a) * 0.36)).add(0, -0.06, 0));
         }
         b.ribbon(new VfxSpec.Ribbon(outline, 0.24f, 5, VfxRamp.AIR, 3.6f));
-        for (float t : new float[] {-0.5f, -0.25f, 0f, 0.25f, 0.5f}) {
-            b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, f.scale(t * 1.3).add(0, -0.12, 0)).axis(UP).radius(0.34f).arc(90f)
-                    .spin(0.2f).lifetime(8).ramp(VfxRamp.AIR).intensity(2.6f));
-            b.emitter(VfxSpec.Emitter.point(f.scale(t * 1.3).add(0, -0.08, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR).radius(0.2f)
-                    .count(4).speed(0.004f).scale(2.6f).lifetime(12));
+        // The solid board: an opaque pale-blue slab 1.2 x 0.6 blocks, thin, under the soles (painted by the wind painter).
+        b.mesh(VfxSpec.Mesh.of(MeshKind.POOL, new Vec3(0, -0.1, 0)).axis(f).radius(0.6f).length(0.3f)
+                .ramp(VfxRamp.AIR).intensity(1.0f));
+        for (float t : new float[] {-0.4f, 0f, 0.4f}) {
+            b.emitter(VfxSpec.Emitter.point(f.scale(t * 1.3).add(0, -0.12, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR).radius(0.2f)
+                    .count(2).speed(0.004f).scale(1.6f).lifetime(10));
         }
         b.emitter(VfxSpec.Emitter.cone(back.scale(0.8).add(0, -0.1, 0), back, 18f).sprite(AirVfx.WISP)
                 .ramp(VfxRamp.AIR).radius(0.25f).count(2).speed(0.15f).scale(1.0f).lifetime(12));
@@ -309,17 +309,19 @@ public final class AirMobilityVfx {
         VfxSpec.Builder b = VfxSpec.builder();
         // The body: soft overlapping spheres of cloud, a lumpy slab (puffs low and wide, one high).
         float[][] puffs = {{0f, 0.25f, 0f, 0.75f}, {0.85f, 0.2f, 0.25f, 0.6f}, {-0.85f, 0.2f, -0.2f, 0.62f},
-                {0.3f, 0.2f, 0.85f, 0.55f}, {-0.35f, 0.2f, -0.85f, 0.55f}, {0.2f, 0.45f, -0.2f, 0.5f}};
+                {0.3f, 0.2f, 0.85f, 0.55f}, {-0.35f, 0.2f, -0.85f, 0.55f}, {0.2f, 0.45f, -0.2f, 0.5f},
+                {-0.5f, 0.3f, 0.5f, 0.6f}, {0.55f, 0.3f, -0.6f, 0.6f}, {-0.9f, 0.25f, 0.6f, 0.5f}, {0.9f, 0.25f, -0.6f, 0.5f},
+                {0f, 0.15f, 0.4f, 0.7f}, {0f, 0.15f, -0.4f, 0.7f}};
         for (float[] q : puffs) {
             b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, new Vec3(q[0] * r / 1.5f, q[1], q[2] * r / 1.5f)).axis(UP)
-                    .radius(q[3] * r / 1.5f).arc(180f).spin(0.15f).lifetime(10).ramp(VfxRamp.AIR).intensity(1.7f));
+                    .radius(q[3] * r / 1.5f).arc(180f).spin(0.15f).lifetime(10).ramp(VfxRamp.AIR).intensity(2.6f));
         }
         for (float f : new float[] {0.3f, 0.65f, 0.95f}) {
             b.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.3, 0), UP, r * f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                    .count(f > 0.9f ? 4 : 3).speed(0.004f).scale(2.8f).lifetime(30));
+                    .count(f > 0.9f ? 8 : 6).speed(0.004f).scale(3.4f).lifetime(30));
         }
         b.emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.25, 0), r * 0.6f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                .count(3).speed(0.01f).scale(2.4f).lifetime(30));
+                .count(7).speed(0.01f).scale(3.0f).lifetime(30));
         return AirVfx.swirlRing(b, new Vec3(0, 0.2, 0), r, 1, 16).build();
     }
 
