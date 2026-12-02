@@ -145,13 +145,13 @@ public class MountGameTests {
             // no movement on ticks 5 and 6: two missed packets
             helper.runAfterDelay(i, () -> rhino.setPos(rhino.getX(), rhino.getY(), z0 + 0.25 * Math.min(step, 4) + (step > 6 ? 0.25 * (step - 6) : 0)));
         }
-        helper.runAfterDelay(14, () -> {
-            helper.assertTrue(rhino.chargeTicks() >= 8, "two missed packets keep the charge (" + rhino.chargeTicks() + ")");
-            helper.runAfterDelay(12, () -> {
-                helper.assertTrue(rhino.chargeTicks() == 0, "standing still for good drops it (" + rhino.chargeTicks() + ")");
-                rhino.ejectPassengers();
-                helper.succeed();
-            });
+        // scheduled up front: scheduling from inside a callback mutates the map GameTestInfo is iterating
+        helper.runAfterDelay(14, () ->
+            helper.assertTrue(rhino.chargeTicks() >= 8, "two missed packets keep the charge (" + rhino.chargeTicks() + ")"));
+        helper.runAfterDelay(26, () -> {
+            helper.assertTrue(rhino.chargeTicks() == 0, "standing still for good drops it (" + rhino.chargeTicks() + ")");
+            rhino.ejectPassengers();
+            helper.succeed();
         });
     }
 

@@ -229,12 +229,10 @@ public class SpiritOasisGameTests {
         la.setVariant(SpiritKoi.LA);
         tui.setCircle(2.0f, 0f);
         la.setCircle(2.0f, (float) Math.PI);
-        helper.runAfterDelay(30, () -> {
+        helper.runAfterDelay(30, () -> checkOpposite(helper, tui, la));
+        helper.runAfterDelay(55, () -> {
             checkOpposite(helper, tui, la);
-            helper.runAfterDelay(25, () -> {
-                checkOpposite(helper, tui, la);
-                helper.succeed();
-            });
+            helper.succeed();
         });
     }
 
