@@ -72,17 +72,15 @@ public class FireBlade implements ServerAbility {
      */
     public static final float STRIKE_SECONDS = 0.15f;
     /**
-     * The disc's registered strike beat: 0, i.e. its cast-time flourish is NOT held back. The disc
-     * is a server-side entity that is already flying and visible in the tick of the throw (never
-     * delay a server-authoritative effect, parallel-rules "Animation"), so a delayed flourish would
-     * show the disc leaving before the arm throws it.
+     * The disc's registered strike beat: 0.35 s (7 ticks). The release clip opens with a 0.25 s
+     * coil (the arm cocks back and the body winds), then the arm whips through at the beat; the
+     * server spawns the disc on that tick ({@code DelayedCasts}, as Fire Whip's lash) and the
+     * client holds the muzzle flourish to it.
      */
-    public static final float DISC_STRIKE_SECONDS = 0f;
-    /**
-     * The beat inside {@code fire_blade_disc_release} where the arm is fully extended (the throw):
-     * a clip keyframe (2 ticks), not a delay - see {@link #DISC_STRIKE_SECONDS}.
-     */
-    public static final float DISC_THROW_BEAT_SECONDS = 0.1f;
+    public static final float DISC_STRIKE_SECONDS = 0.35f;
+    /** The beat inside {@code fire_blade_disc_release} where the arm is fully extended (the throw):
+     *  the strike keyframe. */
+    public static final float DISC_THROW_BEAT_SECONDS = DISC_STRIKE_SECONDS;
 
     @Override public String id() { return ID; }
     @Override public Element element() { return Element.FIRE; }

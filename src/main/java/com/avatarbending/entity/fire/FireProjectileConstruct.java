@@ -481,10 +481,14 @@ public class FireProjectileConstruct extends BendingConstruct {
             if (damageOnce(target, pass.candidate(), params.damage(), FireDamage.source(level, this, owner))) {
                 if (params.igniteSeconds() > 0) target.setSecondsOnFire(params.igniteSeconds());
                 // A small spark where the blade cuts through, sent while the entity still has viewers.
-                vfx().play(FireProjectileVfx.impact(target.getBoundingBox().getCenter(), params.ramp(),
-                        params.power() * 0.5f));
+                vfx().play(pierceSpec(target.getBoundingBox().getCenter()));
             }
         }
+    }
+
+    /** Extension point: the effect where a piercing projectile cuts through a creature. */
+    protected VfxSpec pierceSpec(Vec3 at) {
+        return FireProjectileVfx.impact(at, params.ramp(), params.power() * 0.5f);
     }
 
     private void hitBlock(ServerLevel level, BlockHitResult hit) {
