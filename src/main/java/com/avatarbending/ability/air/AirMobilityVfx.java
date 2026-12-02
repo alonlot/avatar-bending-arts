@@ -270,15 +270,15 @@ public final class AirMobilityVfx {
         Vec3 side = f.cross(UP).lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : f.cross(UP).normalize();
         // The trail: a long band along the path, lingering behind the board.
         VfxSpec.Builder b = AirVfx.streakTrail(VfxSpec.builder(), 0.9f, 0.2f, 0.5f, 14, 20, 1.0f);
-        // The board: a solid slab 1.2 blocks long and 0.6 wide under the soles with a swirl outline round it (the heading is where the nose points; the stance is side-on).
+        // The board: a solid slab 1.5 blocks long and 0.6 wide under the soles with a swirl outline round it (the heading is where the nose points; the stance is side-on).
         List<Vec3> outline = new ArrayList<>(18);
         for (int i = 0; i <= 16; i++) {
             double a = i / 16.0 * Math.PI * 2;
-            outline.add(f.scale(Math.cos(a) * 0.66).add(side.scale(Math.sin(a) * 0.36)).add(0, -0.06, 0));
+            outline.add(f.scale(Math.cos(a) * 0.75).add(side.scale(Math.sin(a) * 0.3)).add(0, -0.06, 0));
         }
         b.ribbon(new VfxSpec.Ribbon(outline, 0.24f, 5, VfxRamp.AIR, 3.6f));
-        // The solid board: an opaque pale-blue slab 1.2 x 0.6 blocks, thin, under the soles (painted by the wind painter).
-        b.mesh(VfxSpec.Mesh.of(MeshKind.POOL, new Vec3(0, -0.1, 0)).axis(f).radius(0.6f).length(0.3f)
+        // The solid board: an opaque pale-blue slab 1.5 x 0.6 blocks, thin, under the soles (painted by the wind painter).
+        b.mesh(VfxSpec.Mesh.of(MeshKind.POOL, new Vec3(0, -0.1, 0)).axis(f).radius(0.75f).length(0.3f)
                 .ramp(VfxRamp.AIR).intensity(1.0f));
         for (float t : new float[] {-0.4f, 0f, 0.4f}) {
             b.emitter(VfxSpec.Emitter.point(f.scale(t * 1.3).add(0, -0.12, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR).radius(0.2f)
