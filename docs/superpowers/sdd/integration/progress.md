@@ -363,3 +363,4 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   at ~0.5%/session-hour next week.
 - Owner ruling (repeated): BUILD Lavabending; continue it after the reset from progress-lava.md.
 - Automatic restart: Thu 00:05 Israel time (trig_0156zBpSbBVXJsc1TQWsLuh3).
+- 07:37 UTC lane-structures 7162d98b merged (tree = lane-tested 1534/1534 + docs): Fire Nation prison rebuilt (FN hip roofs, flame insignia, 8 hanging cages). Not spot-checked (budget). Structures session stopped; next: badgermole cavern.
