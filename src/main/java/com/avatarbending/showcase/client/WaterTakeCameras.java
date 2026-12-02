@@ -18,6 +18,9 @@ final class WaterTakeCameras {
             case "avatarbending:ice_sled_ramp" -> Optional.of(new double[]{3.5, 2.6, -3.5, -0.3, 1.8, 2.5, 56.0});
             // The anchor is a small planted shaft: a closer side view, the planted spear in the middle of the frame.
             case "avatarbending:ice_spear_anchor" -> Optional.of(new double[]{3.6, 2.0, 0.8, 0.3, 1.7, 2.6, 55.0});
+            // Over the caster's right shoulder, looking down the bore: the jet, the struck face and the hole share the frame.
+            case "avatarbending:water_spout_drill" -> Optional.of(new double[]{1.5, 2.4, -2.6, -0.2, 1.8, 4.5, 60.0});
+            case "avatarbending:phase_change_tunnel" -> Optional.of(new double[]{-1.3, 2.3, -2.8, 0.2, 1.0, 4.5, 62.0});
             default -> Optional.empty();
         };
     }

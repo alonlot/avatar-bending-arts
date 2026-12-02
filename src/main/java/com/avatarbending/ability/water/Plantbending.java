@@ -132,7 +132,11 @@ public final class Plantbending extends WaterAbility {
                 target.position(), bindTicks, WaterPhase.LIQUID, 1f);
         bind.setup(target, vines, amplifier);
         bind.setDormant(StrikeTimer.strikeTicks(SEIZE.name()));
-        target.hurt(WaterDamage.source(player), power.damage(2f));
+        // The squeeze lands when the vines arrive (the strike beat), not on the cast.
+        float squeeze = power.damage(2f);
+        StrikeTimer.schedule(level, StrikeTimer.strikeTicks(SEIZE.name()), () -> {
+            if (target.isAlive() && !bind.isRemoved()) target.hurt(WaterDamage.source(player), squeeze);
+        });
         for (BlockPos p : vines) PlantbendingVfx.debrisAt(level, p, 8);
         BlockEditBudget budget = WaterWorldEdit.budget(3);
         List<Vec3> grown = new ArrayList<>();
@@ -228,8 +232,10 @@ public final class Plantbending extends WaterAbility {
         ItemStack held = player.getMainHandItem();
         ItemStack empty = WaterSources.emptiedContainer(held);
         if (empty.isEmpty()) return;
+        int tint = WaterSources.liquidTint(held);
         player.setItemInHand(InteractionHand.MAIN_HAND, empty);
         WaterMassConstruct mass = gatherMass(ctx, level, player, 1, 0.6f);
+        mass.setTint(tint);
         Vec3 hand = MasterBody.hands(player)[1];
         ctx.vfx().play(PlantbendingVfx.liquid(hand, mass.position().add(0, mass.size() * 0.5, 0)));
         WaterSoundCues.playFamily(level, player.position(), "plantbending", "release", 0.7f);

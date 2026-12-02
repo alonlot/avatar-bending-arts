@@ -53,6 +53,25 @@ public final class IceBreathVfx {
         return b.build();
     }
 
+    /** A lighter pulse of the long exhale: white breath and a few crystals running out along the held direction. */
+    public static VfxSpec exhale(Vec3 mouth, Vec3 look, double range) {
+        Vec3 d = unit(look);
+        float k = (float) Math.max(0.2, Math.min(2, range / 6.0));
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (float sp : new float[]{0.12f, 0.24f, 0.38f}) {
+            b.emitter(drop(VfxSpec.Emitter.cone(mouth, d, 14f), VfxRamp.VAPOR)
+                    .count(30).speed(sp * k).scale(4.4f).lifetime(22).turbulence(0.04f));
+        }
+        b.emitter(drop(VfxSpec.Emitter.cone(mouth, d, 12f), VfxRamp.ICE)
+                .count(24).speed(0.32f * k).scale(0.9f).lifetime(20).emissive(0.6f));
+        return b.build();
+    }
+
+    /** How much of its body the cloud shows {@code age} ticks after it was blown: nothing until the breath arrives. */
+    static float buildUp(int age) {
+        return Math.max(0f, Math.min(1f, (age - 4) / 10f));
+    }
+
     /** Hoar frost off one freshly frozen surface. */
     public static VfxSpec frostAt(Vec3 top) {
         return VfxSpec.builder()
@@ -78,21 +97,24 @@ public final class IceBreathVfx {
     public static VfxSpec cloud(Vec3 centre, double radius, boolean steam, int age) {
         if (steam) return steamRising(centre, radius);
         float r = (float) Math.max(1, Math.min(6, radius));
+        // A thin fog, and none of it until the exhale has reached it.
+        float f = buildUp(age) * 0.55f;
+        if (f <= 0f) return VfxSpec.builder().build();
         Vec3 c = centre.add(0, steam ? 0.2 * r : 0, 0);
         double spin = age * 0.15;
         Vec3 swirl = new Vec3(Math.cos(spin) * r * 0.5, 0.3, Math.sin(spin) * r * 0.5);
         VfxSpec.Builder b = VfxSpec.builder()
                 .emitter(drop(VfxSpec.Emitter.sphere(c, r * 0.9f), VfxRamp.VAPOR)
-                        .count(n(6 + 3f * r)).speed(steam ? 0.03f : 0.012f).scale(6f + 0.8f * r)
+                        .count(n((6 + 3f * r) * f)).speed(steam ? 0.03f : 0.012f).scale(6f + 0.8f * r)
                         .lifetime(40).turbulence(0.06f))
                 .emitter(drop(VfxSpec.Emitter.ring(c.add(0, -0.4 * r, 0), new Vec3(0, 1, 0), r * 0.8f), VfxRamp.VAPOR)
-                        .count(n(3 + 2 * r)).speed(0.02f).scale(6.5f).lifetime(36).turbulence(0.05f))
+                        .count(n((3 + 2 * r) * f)).speed(0.02f).scale(6.5f).lifetime(36).turbulence(0.05f))
                 .emitter(drop(VfxSpec.Emitter.sphere(c, r * 0.6f), steam ? VfxRamp.VAPOR : VfxRamp.ICE)
-                        .count(n(2 + r)).speed(0.01f).scale(steam ? 7f : 4f).lifetime(30).turbulence(0.04f))
+                        .count(n((2 + r) * f)).speed(0.01f).scale(steam ? 7f : 4f).lifetime(30).turbulence(0.04f))
                 .emitter(drop(VfxSpec.Emitter.sphere(c.add(swirl), r * 0.35f), VfxRamp.VAPOR)
                         .count(3).speed(0.03f).scale(5.5f).lifetime(30).turbulence(0.08f));
         // Slow swirls of fog rolling round the cloud: held ribbons, reshaped every update.
-        for (int k = 0; k < 3; k++) {
+        for (int k = 0; k < (f > 0.3f ? 3 : 0); k++) {
             double a0 = spin * 0.6 + k * 2.094;
             java.util.List<Vec3> pts = new java.util.ArrayList<>();
             for (int j = 0; j < 7; j++) {
@@ -105,7 +127,7 @@ public final class IceBreathVfx {
         }
         if (!steam) {
             b.emitter(drop(VfxSpec.Emitter.sphere(c, r * 0.85f), VfxRamp.ICE)
-                    .count(n(3 + 1.2f * r)).speed(0.01f).scale(0.8f).lifetime(20).emissive(0.6f));
+                    .count(n((3 + 1.2f * r) * f)).speed(0.01f).scale(0.8f).lifetime(20).emissive(0.6f));
         } else {
             b.emitter(drop(VfxSpec.Emitter.cone(c.add(0, -0.5 * r, 0), new Vec3(0, 1, 0), 35f), VfxRamp.VAPOR)
                     .count(n(2 + r)).speed(0.07f).scale(6f).lifetime(34).turbulence(0.04f));

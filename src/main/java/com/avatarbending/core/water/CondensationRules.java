@@ -63,7 +63,7 @@ public final class CondensationRules {
      */
     public static final int MIST_CHILL_PER_TICK = 6;
     public static final double MIST_RADIUS = 3;
-    public static final int MIST_TICKS = 100;
+    public static final int MIST_TICKS = 60;
     public static final int STEAM_TICKS = 160;
     /** Sources the steam screen may boil. */
     public static final int STEAM_MAX_BOIL = 3;
