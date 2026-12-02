@@ -2,7 +2,9 @@ package com.avatarbending.client.water;
 
 import com.avatarbending.core.water.HeldMassOrbit;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.entity.water.IceSledConstruct;
 import com.avatarbending.entity.water.SuspendedRainConstruct;
+import com.avatarbending.entity.water.WaterCloakConstruct;
 import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterMassConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct;
@@ -53,6 +55,17 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
     private static final WaterBodyRenderer.Shape BLAST =
             new WaterBodyRenderer.Shape(0.95f, 1.7f, 1.6f, 0.9f, 0.35f, 0.16f, 0.4f, 0.07f);
 
+    private static final WaterMeshes.Mesh SLED_BOARD = WaterMeshes.board();
+    private static final WaterMeshes.Mesh SLED_CREST = WaterMeshes.merge(java.util.List.of(
+            WaterMeshes.crystal(11, 5, 1.0f, 0.2f, 0.22f, 0.22f),
+            WaterMeshes.rotated(WaterMeshes.crystal(12, 4, 0.7f, 0.1f, 0.16f, 0.16f), 0.55, 0.35, 0.1f),
+            WaterMeshes.rotated(WaterMeshes.crystal(13, 4, 0.7f, 0.1f, 0.16f, 0.16f), -0.55, 0.35, 0.1f)));
+
+    /** A long slender spike, +X tip: {@code front}/{@code back} are the tip distances the crystal was built with. */
+    private record Spike(WaterMeshes.Mesh mesh, float front, float back) {}
+
+    private static final Spike CLOAK_SPIKE = new Spike(WaterMeshes.crystal(21, 6, 1.5f, 0.25f, 0.16f, 0.16f), 1.5f, 0.25f);
+
     public WaterConstructRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         this.shadowRadius = 0f;
@@ -63,7 +76,8 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         // The held mass is drawn at the holder's hand, which can sit just outside its own box.
         // Also the big ones: a tall spout, a wide maelstrom and the rain field reach far outside their small box.
         return entity instanceof WaterMassConstruct || entity instanceof WaterSpoutConstruct
-                || entity instanceof SuspendedRainConstruct || super.shouldRender(entity, frustum, x, y, z);
+                || entity instanceof SuspendedRainConstruct || entity instanceof WaterCloakConstruct
+                || super.shouldRender(entity, frustum, x, y, z);
     }
 
     @Override
@@ -94,6 +108,10 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             } else if (entity instanceof SuspendedRainConstruct) {
                 WaterBodyRenderer.droplets(pose, buffers, light, (float) SuspendedRainConstruct.RADIUS, -2.2f, 5.5f, 360,
                         entity.tickCount + partialTicks, SuspendedRainConstruct.SETTLE_TICKS, time, cam, entity.getId());
+            } else if (entity instanceof IceSledConstruct sled) {
+                if (sled.kind() == IceSledConstruct.Kind.SLED) renderSled(sled, partialTicks, cam, pose, buffers, light);
+            } else if (entity instanceof WaterCloakConstruct cloak) {
+                renderCloakSpikes(cloak, partialTicks, cam, pose, buffers, light);
             } else if (phase == WaterPhase.ICE && entity.rendersAsBlock()) {
                 float r = (float) HeldMassOrbit.bodyRadius(entity.size());
                 WaterBodyRenderer.ice(pose, buffers, light, new Vec3(0, entity.size() * 0.5, 0),
@@ -101,6 +119,39 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             }
         }
         super.render(entity, yaw, partialTicks, pose, buffers, light);
+    }
+
+    /**
+     * The ice sled: a pale-blue translucent board lying flat under the rider's feet, along the sled's heading,
+     * with a bow crest of three crystals at the nose.
+     */
+    private void renderSled(IceSledConstruct sled, float partial, Vec3 cam, PoseStack pose, MultiBufferSource buffers,
+                            int light) {
+        Vec3 heading = Vec3.directionFromRotation(0, sled.getViewYRot(partial));
+        float rock = (float) Math.sin((sled.tickCount + partial) * 0.5) * 0.012f;
+        Vec3 centre = new Vec3(0, 0.12 + rock, 0);
+        WaterBodyRenderer.ice(pose, buffers, light, centre, SLED_BOARD, 1.0f, heading, 0f, cam);
+        WaterBodyRenderer.ice(pose, buffers, light, centre.add(heading.scale(1.2)).add(0, 0.2, 0), SLED_CREST, 0.55f,
+                heading, 0f, cam);
+    }
+
+    /**
+     * The frozen tendril tips of a water cloak: one long pointed ice spike at each tip (the server syncs where the
+     * tips are and which way they point), so a tendril frozen mid-swing reads as an ice spear.
+     */
+    private void renderCloakSpikes(WaterCloakConstruct cloak, float partial, Vec3 cam, PoseStack pose,
+                                   MultiBufferSource buffers, int light) {
+        float[] s = cloak.spikes();
+        if (s.length == 0 || cloak.phase() != WaterPhase.ICE) return;
+        for (int i = 0; i + 7 <= s.length; i += 7) {
+            Vec3 base = new Vec3(s[i], s[i + 1], s[i + 2]);
+            Vec3 dir = new Vec3(s[i + 3], s[i + 4], s[i + 5]);
+            float length = s[i + 6];
+            if (dir.lengthSqr() < 1e-6) continue;
+            float scale = length / (CLOAK_SPIKE.front() + CLOAK_SPIKE.back());
+            Vec3 centre = base.add(dir.normalize().scale(CLOAK_SPIKE.back() * scale));
+            WaterBodyRenderer.ice(pose, buffers, light, centre, CLOAK_SPIKE.mesh(), scale, dir, 0.3f * i, cam);
+        }
     }
 
     /** One to three rings at waist, chest and overhead (heights relative to the ward, which rides the bender's hips + 1.1). */

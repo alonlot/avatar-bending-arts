@@ -184,14 +184,33 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(roster.get(index).profile())) {
             // Cavity probe: higher and looking down, so the hollow cubes under the floor stay in frame.
             ShowcaseCamera.frame(new double[]{6.0, 4.6, 0.0, -0.5, 0.0, 3.0, 56.0});
+        } else if ("avatarbending:earth_wall".equals(roster.get(index).abilityId())
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.PRIMARY) {
+            // The wall spans the caster's left-right axis: the default camera (6.5 blocks to the right) looks along
+            // that line and sees it edge-on, a 1-block pillar. From behind and only a little to the right it reads as
+            // a wall. The held wall (5 x 4) is filmed 3 blocks further back so it does not fill the frame.
+            if (roster.get(index).holdTicks() > ShowcaseRoster.TAP_TICKS) {
+                ShowcaseCamera.frame(new double[]{3.5, 3.4, -7.0, 0.0, 1.5, 3.5, 56.0});
+            } else {
+                ShowcaseCamera.frame(new double[]{5.0, 2.4, -0.5, -0.5, 1.2, 3.0, 56.0});
+            }
         } else if (AirTakeCameras.of(roster.get(index)).isPresent()) {
             ShowcaseCamera.defaultFraming();
             if (AirTakeCameras.fixed(roster.get(index))) ShowcaseCamera.frameFixed(AirTakeCameras.of(roster.get(index)).get());
             else ShowcaseCamera.frame(AirTakeCameras.of(roster.get(index)).get());
+        } else if (WaterTakeCameras.of(roster.get(index)).isPresent()) {
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frame(WaterTakeCameras.of(roster.get(index)).get());
+        } else if (WaterLookCameras.of(roster.get(index)).isPresent()) { // water look takes
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frame(WaterLookCameras.of(roster.get(index)).get());
         } else if (ShowcaseRoster.PROFILE_METAL_SKATE.equals(roster.get(index).profile())) {
             // Line skating: a pure side view, from the open left, from behind the caster so the camera never overtakes the stage wall at the strip end,
             // following the slide: the caster stays in frame from the start of the strip to the end of the take.
             ShowcaseCamera.frame(new double[]{-5.5, 1.8, -2.5, 0.0, 1.0, 0.8, 50.0});
+        } else if (com.avatarbending.showcase.NpcScenes.camera(roster.get(index)) != null) {
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frame(com.avatarbending.showcase.NpcScenes.camera(roster.get(index)));
         } else ShowcaseCamera.defaultFraming();
         WaterSceneClient.renderDistance(com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index))); // water lane
         clearLeftovers();
@@ -237,6 +256,7 @@ public final class ShowcaseDirector {
             case SETTLE -> {
                 if (++counter >= Math.max(SETTLE_TICKS, com.avatarbending.showcase.WaterScenes.settleTicks(take))) { // water lane: big builds settle longer
                     if (creatureSpec != null) ShowcaseCamera.setSubject(findSubject(mc, creatureSpec));
+                    else if (com.avatarbending.showcase.NpcScenes.followsNpc(take)) ShowcaseCamera.setSubject(findNpc(mc));
                     beginCapture(take);
                 }
             }
@@ -640,6 +660,19 @@ public final class ShowcaseDirector {
     private static CreatureTakes.Spec creatureSpec;
 
     /** The staged creature: the mob of the take's species nearest the staged spot. */
+    /** The NPC an NPC scene is about: the one nearest the staged spot (the camera follows it, not the recording player). */
+    private static Entity findNpc(Minecraft mc) {
+        Entity best = null;
+        double bestD = Double.MAX_VALUE;
+        AABB box = new AABB(stagedAt, stagedAt).inflate(16, 8, 16);
+        for (Entity e : mc.level.getEntities((Entity) null, box, e -> e instanceof com.avatarbending.npc.NpcBenderEntity)) {
+            double d = e.distanceToSqr(stagedAt);
+            if (d < bestD) { bestD = d; best = e; }
+        }
+        if (best == null) log("no NPC found near the stage; the camera follows the player");
+        return best;
+    }
+
     private static Entity findSubject(Minecraft mc, CreatureTakes.Spec spec) {
         String id = "entity.avatarbending." + spec.species();
         Entity best = null;

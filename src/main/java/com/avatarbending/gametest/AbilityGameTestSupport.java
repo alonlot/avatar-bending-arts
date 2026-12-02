@@ -184,9 +184,10 @@ public final class AbilityGameTestSupport {
      */
     public static void whenPlotHeld(GameTestHelper helper, Runnable body) {
         holdPlotChunksLoaded(helper);
-        // A sequence step runs before the framework iterates its delay map, so the delays the body registers
-        // cannot modify that map mid-iteration (an onEachTick callback runs INSIDE the iteration: the body's
-        // runAfterDelay calls then crashed the server whenever the identity hashes happened to line up).
+        // Run the body from a sequence, not from onEachTick/runAfterDelay: those live in GameTestInfo's fastutil
+        // schedule map, which is being iterated while a callback runs; a body that schedules its own callbacks
+        // can rehash that map mid-iteration and crash the server tick loop (NPE in MapIterator.nextEntry).
+        // Sequences tick before that iteration, so scheduling from here is safe.
         helper.startSequence().thenIdle(PLOT_HELD_SETTLE_TICKS).thenExecute(body);
     }
 

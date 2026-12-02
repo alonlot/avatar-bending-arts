@@ -75,6 +75,9 @@ public enum VfxRamp {
     // Plan 2D water (Task 15): plantbending swamp ramp.
     SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),
 
+    /** La's glow: a soft dark blue-violet, one hue end to end (additive, so it reads as light, not smoke). */
+    SPIRIT_DUSK(22, solid(0.30f, 0.22f, 0.90f)),
+
     // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
     // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.
     WHIP_BODY(24, solid(1.00f, 0.416f, 0.10f)),

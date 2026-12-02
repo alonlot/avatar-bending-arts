@@ -1,5 +1,6 @@
 package com.avatarbending.world.earth;
 
+import com.avatarbending.network.Net;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.network.ServerVfxEmitter;
@@ -175,6 +176,13 @@ public final class MetalbendingVfx {
     /** Nothing metal answers: a few dull flakes at the hands. */
     public static void fizzle(ServerPlayer p) {
         play(p, VfxSpec.builder().emitter(flakes(hands(p), 0.3f, 4, 0.03f)).build());
+    }
+
+    /** Draws the grapple cable from {@code p}'s hand to {@code anchor} for {@code ticks} (to the bender and everyone tracking). */
+    public static void cable(ServerPlayer p, Vec3 anchor, int ticks) {
+        if (p.connection == null) return;
+        Net.CHANNEL.send(net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p),
+                new com.avatarbending.network.earth.SMetalCablePacket(p.getId(), anchor.x, anchor.y, anchor.z, ticks));
     }
 
     /** The anchor of a grapple takes the cable: a burst of glints where it bites. */

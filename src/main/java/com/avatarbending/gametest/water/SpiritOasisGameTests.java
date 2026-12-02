@@ -219,6 +219,31 @@ public class SpiritOasisGameTests {
         });
     }
 
+    @GameTest(template = WaterWorldTestSupport.ARENA, timeoutTicks = 120, batch = BATCH)
+    public static void tuiAndLaKeepToOppositeSidesOfOneCircle(GameTestHelper helper) {
+        WaterWorldTestSupport.sealedArena(helper);
+        WaterWorldTestSupport.floor(helper, 16, 16, Blocks.STONE);
+        SpiritKoi tui = helper.spawn(WaterWorldEntities.SPIRIT_KOI.get(), new BlockPos(8, 1, 8));
+        SpiritKoi la = helper.spawn(WaterWorldEntities.SPIRIT_KOI.get(), new BlockPos(8, 1, 8));
+        tui.setVariant(SpiritKoi.TUI);
+        la.setVariant(SpiritKoi.LA);
+        tui.setCircle(2.0f, 0f);
+        la.setCircle(2.0f, (float) Math.PI);
+        helper.runAfterDelay(30, () -> checkOpposite(helper, tui, la));
+        helper.runAfterDelay(55, () -> {
+            checkOpposite(helper, tui, la);
+            helper.succeed();
+        });
+    }
+
+    private static void checkOpposite(GameTestHelper helper, SpiritKoi tui, SpiritKoi la) {
+        double dist = Math.hypot(tui.getX() - la.getX(), tui.getZ() - la.getZ());
+        helper.assertTrue(Math.abs(dist - 4.0) < 0.3, "the pair stays on opposite sides of the circle, apart by " + dist);
+        double midX = (tui.getX() + la.getX()) / 2, midZ = (tui.getZ() + la.getZ()) / 2;
+        helper.assertTrue(Math.hypot(midX - tui.center().x, midZ - tui.center().z) < 0.3,
+                "the circle's centre lies between them");
+    }
+
     @GameTest(template = WaterWorldTestSupport.ARENA, batch = BATCH)
     public static void theRiteIsInstalledInPlanDsSeam(GameTestHelper helper) {
         helper.assertTrue(WaterWorldEntityEvents.riteInstalledAtSetup(),

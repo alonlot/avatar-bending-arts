@@ -653,3 +653,22 @@ EXACT NEXT STEPS:
    vanilla block, rimShell additive, rings loose spring, suspend-rain not shown freezing).
 4. Open: counter rite completion fires on a whiff; a seized MASS is not carried round; pinwheel and the
    projectile orbit only GameTested; a held mass that turns to vapor under L stays a vapor mass (ruling above).
+
+## Final-review Group 1: the 9 FAIL rows (lane-water, 2026-12-02, session_01RfGAotCSaTtypSeYy5iiRh)
+Merged origin/dev b369f3d1. Coding by sub-agents (owner rule); lane judged every sheet.
+- 5b888208 (g1a): Ice Spear spear/spike/discs and Ice Prison encase fire on the strike beat (WaterStrikes.onStrike,
+  refund on drop); staging (WaterMasterStaging): owned held mass for stream freeze/return, water ring under dummy 1
+  for the held spear, wall moved 4 ahead for anchor/ramp; new client/WaterTakeCameras (side cameras, one appended
+  Director branch).
+- g1b (merged ee8e7cc5): ice board mesh under the sled rider (WaterMeshes.board), ride crouch held while a passenger
+  (AirborneHold `ridden`, clips ice_sled_ride_hold/_land; release clip back to 2.0 s), open lane; mist step freezes
+  only water below an airborne caster, one platform under and one a stride ahead, 2 s life (was: a block every
+  airborne tick, stacked into floating ice); IceBreathVfx.steamRising (soft cloud from the pool, no ribbons) with the
+  take's own pool 5 ahead (WaterMasterStaging.ownsPool); cloak ice spear tips rendered (spike data synced);
+  client/WaterLookCameras.
+- 051f7437 (g1c): anchor is a new block `ice_spear_anchor` (WaterWorldBlocks, tapered shaft, facing the caster,
+  melts like packed ice) placed on the 0.5 s strike beat; stream return fires on its 0.75 s beat with a higher arc.
+Verdicts (rows in final-review/water.md): PASS freeze, return, steam, cloak spears, ice_spear, ice_sled; PASS weak
+anchor (one block, small) and ramp (appears whole at 0.18 s); WEAK mist step (thin slabs, round 2 of 3).
+Open: ramp has no growth and appears before the arm move; ice spear hold spike is a block mass, not pointed;
+sled pose is a lean, not a deep squat; Group 2 (18 WEAK rows) not started.

@@ -151,6 +151,34 @@ final class WaterMeshes {
         return merge(parts);
     }
 
+    /**
+     * A sled board of ice along +X (y side, z up): a flat slab, pointed and upturned at the nose, squared
+     * at the tail, about 2.7 long and 1.1 wide at scale 1, its top face at z = +0.1.
+     */
+    static Mesh board() {
+        float[][] outline = {{1.45f, 0f}, {0.85f, 0.52f}, {-0.9f, 0.56f}, {-1.25f, 0.34f},
+                {-1.25f, -0.34f}, {-0.9f, -0.56f}, {0.85f, -0.52f}};
+        float[] topZ = {0.30f, 0.17f, 0.10f, 0.10f, 0.10f, 0.10f, 0.17f};
+        int n = outline.length;
+        float[] v = new float[(2 * n + 2) * 3];
+        for (int i = 0; i < n; i++) {
+            put(v, i, outline[i][0], outline[i][1], topZ[i]);
+            put(v, n + i, outline[i][0] * 0.96f, outline[i][1] * 0.94f, -0.10f);
+        }
+        put(v, 2 * n, 0f, 0f, 0.12f);
+        put(v, 2 * n + 1, 0f, 0f, -0.10f);
+        int[] tri = new int[(4 * n) * 3];
+        int t = 0;
+        for (int i = 0; i < n; i++) {
+            int j = (i + 1) % n;
+            t = tri(tri, t, 2 * n, i, j);
+            t = tri(tri, t, 2 * n + 1, n + j, n + i);
+            t = tri(tri, t, i, n + i, n + j);
+            t = tri(tri, t, i, n + j, j);
+        }
+        return orientOutward(new Mesh(v, tri), new float[] {0f, 0f, 0f});
+    }
+
     /** {@code m} rotated so its +X points along (yaw, pitch), then pushed {@code out} along it. */
     static Mesh rotated(Mesh m, double yaw, double pitch, float out) {
         double cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);

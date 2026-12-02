@@ -136,14 +136,29 @@ final class BisonGoals {
                 if (e == attacker) e.hurt(bison.damageSources().mobAttack(bison), 4.0f);
                 hit++;
             }
-            if (bison.level() instanceof ServerLevel server) {
-                for (int i = 0; i < 40; i++) {
-                    double a = i * Math.PI * 2 / 40;
-                    server.sendParticles(ParticleTypes.CLOUD, bison.getX() + Math.cos(a) * 2.5, bison.getY() + 0.3,
-                            bison.getZ() + Math.sin(a) * 2.5, 0, Math.cos(a), 0.05, Math.sin(a), 0.6);
+            if (bison.level() instanceof ServerLevel server) shockwave(server, bison);
+            return hit;
+        }
+
+        /** The ground shockwave: three expanding dust rings and a dust burst at the tail tip. */
+        private static void shockwave(ServerLevel server, FlyingBisonEntity bison) {
+            double yawRad = Math.toRadians(bison.yBodyRot);
+            // the tail trails the body: behind is opposite the facing (-sin yaw, cos yaw)
+            double tx = bison.getX() + Math.sin(yawRad) * 4.0, tz = bison.getZ() - Math.cos(yawRad) * 4.0;
+            double gy = bison.getY() + 0.15;
+            net.minecraft.core.particles.BlockParticleOption dirt = new net.minecraft.core.particles.BlockParticleOption(
+                    ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+            for (int ring = 0; ring < 3; ring++) {
+                double r = 1.5 + ring * 1.2, speed = 0.5 + ring * 0.25;
+                for (int i = 0; i < 48; i++) {
+                    double a = i * Math.PI * 2 / 48;
+                    server.sendParticles(ring == 1 ? dirt : ParticleTypes.CLOUD, tx + Math.cos(a) * r, gy,
+                            tz + Math.sin(a) * r, 0, Math.cos(a), 0.08, Math.sin(a), speed);
                 }
             }
-            return hit;
+            server.sendParticles(dirt, tx, gy + 0.3, tz, 70, 0.8, 0.3, 0.8, 0.25);
+            server.sendParticles(ParticleTypes.POOF, tx, gy + 0.2, tz, 40, 0.9, 0.3, 0.9, 0.12);
+            server.sendParticles(ParticleTypes.EXPLOSION, tx, gy + 0.3, tz, 2, 0.4, 0.1, 0.4, 0.0);
         }
     }
 
