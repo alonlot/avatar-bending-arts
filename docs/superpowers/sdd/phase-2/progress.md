@@ -740,3 +740,30 @@ EXACT NEXT STEPS:
 4. Optional polish from the PASS-weak notes: dome surface detail, encase shell size, disc rim, gauntlet at the hip.
 Process notes: Sonnet agents in worktrees, all Gradle runs under `flock /tmp/avatar-gradle.lock`, recorder with
 SHOWCASE_GRADLE_LOCK and a separate SHOWCASE_DISPLAY per agent; this worked for two agents in parallel.
+
+## Group 3a: water_whip charge-hold visual (branch lane-water-g3a)
+WaterChargeVisual (pure sizing, opt-in by ability id) + WaterChargeTicker (server tick, same pattern as the earth
+charge ticker) + WaterChargeVfx (orb 0.3 -> 0.9 at the lead palm, two crossed spinning ribbons, drips, glints). Only
+water_whip opted in; ice_breath, healing and water_bullet add their id to WaterChargeVisual.OPT_IN. Whip: thinner tapered
+rope, snap curl + bright flash at the tip. Judgement of water_whip_primary_full.jpg: orb and spinning rings appear at
+tick ~15 and grow to a bright glowing ball by the release (clearly readable at recorder distance and in the caster
+close-up, the caster stays visible); the lash is a thin tapered rope with a bright flash at the end. Still weak: the rope
+is thin at recorder distance and the tip snap is a short flash rather than a visible curl.
+
+## Group 3: the last 3 WEAK rows (lane-water, 2026-12-02, session_01RfGAow2GUfpg58zoDpXkoc)
+Two Sonnet worktree branches, merged: g3a (e7efcb70, above) and g3b (6eb19b5a): ice whip end = chunky faceted ice grip
+(WaterWhipRules.freezeGrow/frostFlash, last FROZEN_ROPE_LENGTH of rope thicker); mist step = IceSledConstruct kind PILLAR,
+one rising crystal pillar per footfall (client-drawn, no extra blocks; IceSledRules.pillarRise). The sled sheet took 3
+record rounds (one over the brief's 2) because of a stray sled board in rounds 1-2 (fixed).
+Verdicts (lane): water_whip, water_whip_ice, ice_sled_mist_step all PASS weak. Totals 47 PASS (15 weak) / 0 WEAK / 0 FAIL.
+Verification: ./gradlew test green (2672, 0 failures); runGameTestServer "All 1565 required tests passed" (no flake; the first run was cut by a 10 min shell limit, rerun).
+After merging origin/dev (cc5cfa71): ./gradlew test green (2717, 0 failures), runGameTestServer "All 1568 required tests passed" (no flake).
+
+## RESUME POINT (lane-water, 2026-12-02 ~20:10 UTC, session_01RfGAow2GUfpg58zoDpXkoc, after READY)
+Nothing WIP. final-review/water.md: 47 PASS (15 weak) / 0 WEAK / 0 FAIL.
+EXACT NEXT STEPS (optional polish, the review has no WEAK rows left):
+1. git fetch origin dev && git merge origin/dev.
+2. Opt ice_breath (inhale cue), healing and water_bullet into WaterChargeVisual.OPT_IN; record each hold-full take.
+3. PASS-weak polish: whip tip flick (visible curl), ice whip grip as a clean cuff not covering the target, mist step as
+   separate stepping pillars without the flat slab under them, shorter mist-step take; dome surface detail, encase shell
+   size, disc rim, gauntlet at the hip.
