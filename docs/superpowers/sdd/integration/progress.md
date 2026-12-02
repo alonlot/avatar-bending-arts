@@ -403,3 +403,4 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   water-weak-3 session_01RfGAow2GUfpg58zoDpXkoc, gear-weak session_01RfGAosNntPNyARYQU4dMT6, settlements-a (water+air)
   session_01RfGAouwQFbtnX52KgteLK7 (lane-structures), settlements-b (earth+fire) session_01RfGAouYpSd1jECNjkK3Xjg
   (lane-settlements-b), npc-weak session_01RfGAovuVvzvKgQSNBGutTz. Still running: earth-weak-2, creatures-3.
+- 19:49 UTC Batch 22 MERGED, FULLY GREEN (unit + 1566/1566): lane-gear-lava-polish 4ff1260e + af5ee598 (lava disc burns a visible slot, three rock chips: spot check PASS; Imperial helmet dark 3-spike bell PASS; monk/nun robes WEAK), lane-sound-audit 3a38a26b (audit script + SoundCatalogAuditTest; 3 missing cues generated, 14 uncalled cues wired), lane-water 0c3031c1 (4 more WEAK rows PASS-weak).
