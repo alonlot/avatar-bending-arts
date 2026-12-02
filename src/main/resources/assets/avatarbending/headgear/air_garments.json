@@ -463,63 +463,23 @@
           "mirror": false
         },
         {
-          "name": "rim_top",
+          "name": "crown",
           "part": "head",
           "uv": [
-            0,
+            32,
             16
           ],
           "origin": [
-            -4.5,
-            -8,
-            -4.5
+            -3,
+            -8.8,
+            -3.5
           ],
           "size": [
-            9,
+            6,
             1,
-            1
+            7
           ],
-          "inflate": 0.4,
-          "mirror": false
-        },
-        {
-          "name": "rim_r",
-          "part": "head",
-          "uv": [
-            0,
-            20
-          ],
-          "origin": [
-            -4.5,
-            -7,
-            -4.5
-          ],
-          "size": [
-            1,
-            7,
-            1
-          ],
-          "inflate": 0.4,
-          "mirror": false
-        },
-        {
-          "name": "rim_l",
-          "part": "head",
-          "uv": [
-            8,
-            20
-          ],
-          "origin": [
-            3.5,
-            -7,
-            -4.5
-          ],
-          "size": [
-            1,
-            7,
-            1
-          ],
-          "inflate": 0.4,
+          "inflate": 0.5,
           "mirror": false
         },
         {
@@ -531,15 +491,15 @@
           ],
           "origin": [
             -5,
-            7.5,
+            7,
             -3
           ],
           "size": [
             10,
-            2,
+            3,
             6
           ],
-          "inflate": 0.3,
+          "inflate": 0.4,
           "mirror": false
         }
       ]

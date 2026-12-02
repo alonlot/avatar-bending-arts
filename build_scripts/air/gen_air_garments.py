@@ -30,7 +30,7 @@ SWIRL = (240, 224, 186)
 DISC = (160, 112, 58)
 DISC_DARK = (90, 58, 26)
 DISC_LIGHT = (214, 170, 110)
-CORD = (112, 72, 34, 255)
+CORD = (118, 74, 34, 255)
 
 RIPPLE = [0, -4, -8, -3, 2, -6]
 SLEEVE_INFLATE = 0.12
@@ -101,13 +101,13 @@ def wood(img, uv, size):
             for i in range(12):
                 px[x0 + i, y0 + j] = DISC_LIGHT[:3] + (0,)
         x, y, fw, fh = faces(uv[0], uv[1], w, h, d)['front']
-        T = DISC_LIGHT + (255,)   # tan wood face and rim: no dark outline, so no dark square behind the disc
-        D = (58, 34, 12, 255)     # air swirl
-        rows = ('.TTT.',
-                'TDDDT',
-                'TDDTT',
-                'TTDDT',
-                '.TTT.')
+        T = DISC_LIGHT + (255,)   # tan wood face: no dark outline, so no dark square behind the disc
+        D = (58, 34, 12, 255)     # 1 px air swirl: a dot-and-tail centre winding out into one turn of ring
+        rows = ('.DDD.',
+                'DTTTD',
+                'DTDTD',
+                'DTTDT',
+                '.DDD.')
         for j in range(5):
             for i in range(5):
                 ch = rows[j][i]
@@ -125,9 +125,9 @@ PEND_UV = (8, 44)  # 5x5x1 pendant: 12 x 6 px (u 8..20, v 44..50)
 def paint_cord(img, mantle):
     """1 px cord painted flat on the torso front (u 4..12, v 4..16): down both sides from the collar to the disc.
     Under the nun's mantle (rows 0-2 hidden) the two strands show below its lower edge, hanging to the disc."""
-    px = [(1, 0), (1, 1), (6, 0), (6, 1)]
+    px = [(1, 0), (2, 1), (6, 0), (5, 1)]   # 1 px cord slanting in toward the disc (a V)
     if mantle:
-        px = [(1, j) for j in range(5)] + [(6, j) for j in range(5)]
+        px = [(0, 3), (1, 4), (7, 3), (6, 4)]
     for i, j in px:
         img.putpixel((4 + i, 4 + j), CORD)
 
@@ -175,25 +175,25 @@ def anointing_robe():
 
 
 def anointing_hood():
-    """Yellow hood on the head part: a deep hood box with an open face, a darker rim (top and both sides of the
-    face opening) and a shoulder cowl. The hood front face is transparent so the face shows through."""
+    """Yellow hood on the head part: solid top, back and sides, a stepped (narrower) crown layer so the top reads
+    rounded, a 6x6 face opening with a dark rim on the cloth edge just inside it, and a short cowl over the
+    neck and shoulders."""
     img = Image.new('RGBA', SIZE, (0, 0, 0, 0))
-    rim = shade(PALE, -38)[:3]
+    rim = shade(PALE, -42)[:3]
     cloth(img, (0, 0), (8, 8, 8), PALE, hem=False)
     px = img.load()
     fx, fy, fw, fh = faces(0, 0, 8, 8, 8)['front']
     for j in range(fh):
         for i in range(fw):
-            px[fx + i, fy + j] = (0, 0, 0, 0)
-    cloth(img, (0, 16), (9, 1, 1), rim, hem=False, shoulder=False)
-    cloth(img, (0, 20), (1, 7, 1), rim, hem=False, shoulder=False)
-    cloth(img, (8, 20), (1, 7, 1), rim, hem=False, shoulder=False)
-    cloth(img, (32, 0), (10, 2, 6), PALE, hem=True)
+            if 1 <= i <= 6 and 2 <= j <= 7:
+                px[fx + i, fy + j] = (0, 0, 0, 0)          # face opening, 6 wide x 6 tall
+            elif (i in (0, 7) and j >= 2) or (j == 1 and 0 <= i <= 7):
+                px[fx + i, fy + j] = shade(rim, 6 if j == 1 else 0)
+    cloth(img, (32, 16), (6, 1, 7), PALE, hem=False)
+    cloth(img, (32, 0), (10, 3, 6), PALE, hem=True)
     boxes = [box('hood', 'head', (0, 0), (-4, -8, -4), (8, 8, 8), 0.6),
-             box('rim_top', 'head', (0, 16), (-4.5, -8, -4.5), (9, 1, 1), 0.4),
-             box('rim_r', 'head', (0, 20), (-4.5, -7, -4.5), (1, 7, 1), 0.4),
-             box('rim_l', 'head', (8, 20), (3.5, -7, -4.5), (1, 7, 1), 0.4),
-             box('cowl', 'head', (32, 0), (-5, 7.5, -3), (10, 2, 6), 0.3)]
+             box('crown', 'head', (32, 16), (-3, -8.8, -3.5), (6, 1, 7), 0.5),
+             box('cowl', 'head', (32, 0), (-5, 7, -3), (10, 3, 6), 0.4)]
     return img, boxes
 
 

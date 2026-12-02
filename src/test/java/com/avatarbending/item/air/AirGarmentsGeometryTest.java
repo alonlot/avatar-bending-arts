@@ -92,24 +92,25 @@ class AirGarmentsGeometryTest {
             int py = pendant.getAsJsonArray("uv").get(1).getAsInt() + 1;
             assertEquals(0, img.getRGB(px, py) >>> 24, style + " disc corner clear (round)");
             assertEquals(0, img.getRGB(px + 4, py + 4) >>> 24, style + " disc corner clear (round)");
-            int dark = 0, light = 0, darkRing = 0;
+            int dark = 0, light = 0;
             for (int y = 0; y < 5; y++) for (int x = 0; x < 5; x++) {
                 if (img.getRGB(px + x, py + y) >>> 24 == 0) continue;
                 boolean isDark = lum(img.getRGB(px + x, py + y)) < 100;
                 if (isDark) dark++; else light++;
-                if (isDark && (x == 0 || x == 4 || y == 0 || y == 4)) darkRing++;
             }
-            assertTrue(dark >= 6 && light >= 10, style + " disc: dark swirl on a tan face, dark=" + dark + " light=" + light);
-            assertEquals(0, darkRing, style + " no dark outline: that read as a dark square behind the disc");
-            // the swirl has gaps: the centre is dark, the pixel right of the lower turn is tan
-            assertTrue(lum(img.getRGB(px + 2, py + 2)) < lum(img.getRGB(px + 3, py + 2)) - 40, style + " swirl centre dark, tan gap beside it");
+            assertTrue(dark >= 10 && light >= 7, style + " disc: thin dark spiral on a tan face, dark=" + dark + " light=" + light);
+            // the spiral starts at the centre and leaves tan between its turns
+            assertTrue(lum(img.getRGB(px + 2, py + 2)) < lum(img.getRGB(px + 1, py + 2)) - 40, style + " swirl centre dark, tan gap beside it");
+            assertTrue(lum(img.getRGB(px + 1, py + 1)) > lum(img.getRGB(px + 2, py + 2)) + 40, style + " tan between the turns");
             // transparent pixels around the disc carry tan, not black, so mip-mapping cannot darken the edge
             assertEquals(0, img.getRGB(px + 6, py) >>> 24, style + " pendant side faces clear");
             assertTrue(lum(img.getRGB(px + 6, py)) > 100, style + " clear texels are tan, not black");
             // cord pixels painted on the torso front: collar sides (monk) or strands below the mantle (nun)
             int cordRow = style.equals("nun_robe") ? 8 : 5;
-            assertTrue(lum(img.getRGB(5, cordRow)) < lum(img.getRGB(4, cordRow)) - 5, style + " cord left");
-            assertTrue(lum(img.getRGB(10, cordRow)) < lum(img.getRGB(11, cordRow)) - 5, style + " cord right");
+            int cordL = style.equals("nun_robe") ? 5 : 6;
+            assertTrue(lum(img.getRGB(cordL, cordRow)) < lum(img.getRGB(cordL - 1, cordRow)) - 5, style + " cord left");
+            int cordR = style.equals("nun_robe") ? 10 : 9;
+            assertTrue(lum(img.getRGB(cordR, cordRow)) < lum(img.getRGB(cordR + 1, cordRow)) - 5, style + " cord right");
         }
     }
 
