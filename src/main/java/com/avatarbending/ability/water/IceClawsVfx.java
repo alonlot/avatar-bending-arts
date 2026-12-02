@@ -57,10 +57,10 @@ public final class IceClawsVfx {
         Vec3 fwd = unit(toward, new Vec3(0, 0, 1));
         VfxSpec.Builder b = VfxSpec.builder();
         for (int i = -1; i <= 1; i++) {
-            Vec3 offset = new Vec3(0, 0.22 * i, 0);
-            Vec3 from = at.add(offset).add(side.scale(-1.0)).add(0, 0.55, 0).subtract(fwd.scale(0.3));
-            Vec3 to = at.add(offset).add(side.scale(1.0)).add(0, -0.45, 0).subtract(fwd.scale(0.3));
-            b.ribbon(new VfxSpec.Ribbon(arc(from, to, fwd.scale(-0.35), 8), 0.14f, 12, VfxRamp.ICE, 3.0f));
+            Vec3 offset = new Vec3(0, 0.3 * i, 0);
+            Vec3 from = at.add(offset).add(side.scale(-1.5)).add(0, 0.9, 0).subtract(fwd.scale(0.5));
+            Vec3 to = at.add(offset).add(side.scale(1.5)).add(0, -0.8, 0).subtract(fwd.scale(0.5));
+            b.ribbon(new VfxSpec.Ribbon(arc(from, to, fwd.scale(-0.4), 10), 0.2f, 16, VfxRamp.ICE, 3.4f));
         }
         b.emitter(drop(VfxSpec.Emitter.cone(at, fwd, 50f), VfxRamp.ICE)
                 .count(30).speed(0.28f).scale(0.8f).lifetime(14).emissive(0.5f));
@@ -75,10 +75,10 @@ public final class IceClawsVfx {
         Vec3 fwd = unit(toward, new Vec3(0, 0, 1));
         VfxSpec.Builder b = VfxSpec.builder();
         for (int i = -1; i <= 1; i++) {
-            Vec3 offset = new Vec3(0, 0.2 * i, 0);
-            Vec3 from = at.add(offset).add(side.scale(-0.9)).add(0, 0.5, 0);
-            Vec3 to = at.add(offset).add(side.scale(0.9)).add(0, -0.4, 0);
-            b.ribbon(new VfxSpec.Ribbon(arc(from, to, fwd.scale(0.3), 8), 0.12f, 10, VfxRamp.ICE, 2.6f));
+            Vec3 offset = new Vec3(0, 0.28 * i, 0);
+            Vec3 from = at.add(offset).add(side.scale(-1.4)).add(0, 0.8, 0);
+            Vec3 to = at.add(offset).add(side.scale(1.4)).add(0, -0.7, 0);
+            b.ribbon(new VfxSpec.Ribbon(arc(from, to, fwd.scale(0.3), 10), 0.18f, 14, VfxRamp.ICE, 3.2f));
         }
         b.emitter(drop(VfxSpec.Emitter.sphere(at, 0.6f), VfxRamp.ICE).count(16).speed(0.05f).scale(1.40f)
                 .lifetime(12).emissive(0.5f));

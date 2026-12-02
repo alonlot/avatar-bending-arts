@@ -1,5 +1,6 @@
 package com.avatarbending.ability.water;
 
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.water.IcePrisonRules;
@@ -117,13 +118,12 @@ public final class IcePrison extends WaterAbility {
             feet = hit.getBlockPos().relative(hit.getDirection()); // CONTROLLER_RULES 7
         }
         if (feet.closerThan(player.blockPosition(), IcePrisonRules.DOME_RADIUS + 1)) return; // never dome yourself in
-        int placed = build(level, player, feet, IcePrisonRules.dome(), power);
         Vec3 c = Vec3.atBottomCenterOf(feet).add(0, 1.5, 0);
-        ctx.vfx().play(IcePrisonVfx.envelop(c, IcePrisonRules.DOME_RADIUS + 0.5));
-        if (placed > 0) {
-            WaterSoundCues.play(level, c, WaterSoundCues.Cue.ICE_FREEZE, 1f);
-            WaterSoundCues.playFamily(level, c, FAMILY, "impact", 1f);
-        }
+        // Water wraps the target first, then freezes from the bottom up into the dome.
+        ctx.vfx().play(IcePrisonVfx.waterWrap(c, IcePrisonRules.DOME_RADIUS + 0.4));
+        WaterSoundCues.play(level, c, WaterSoundCues.Cue.WHIP, 0.6f);
+        freezeUp(ctx, player, feet, IcePrisonRules.dome(), power, IcePrisonRules.DOME_WATER_TICKS,
+                IcePrisonRules.DOME_LAYER_TICKS, c, IcePrison.DOME_FROST_RADIUS);
         if (target != null) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
     }
 
@@ -135,15 +135,41 @@ public final class IcePrison extends WaterAbility {
         if (target == null) return;
         BlockPos feet = target.blockPosition();
         int height = Math.max(1, (int) Math.ceil(target.getBbHeight() - 0.01));
-        int placed = build(level, player, feet, IcePrisonRules.encase(height), power);
         Vec3 c = target.getBoundingBox().getCenter();
-        ctx.vfx().play(IcePrisonVfx.envelop(c, Math.max(0.9, target.getBbHeight() * 0.6)));
+        // Frost flash at the feet, then ice climbs the body over about 0.3 s.
+        ctx.vfx().play(IcePrisonVfx.encaseFlash(Vec3.atBottomCenterOf(feet), target.getBbHeight()));
+        freezeUp(ctx, player, feet, IcePrisonRules.encase(height), power, 0, IcePrisonRules.ENCASE_LAYER_TICKS, c,
+                (float) Math.max(0.9, target.getBbHeight() * 0.6));
         ArmBinding.bind(target, IcePrisonRules.ENCASE_BIND_TICKS);
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, IcePrisonRules.ENCASE_BIND_TICKS, 6));
         target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze()));
         target.setDeltaMovement(Vec3.ZERO);
         target.hurtMarked = true;
-        if (placed > 0) WaterSoundCues.playFamily(level, c, FAMILY, "impact", 1f);
+    }
+
+    /** Frost flash radius of the dome's first layer. */
+    static final float DOME_FROST_RADIUS = 2.4f;
+
+    /**
+     * Places {@code shape} bottom-up: layer {@code i} of it {@code startTicks + i * ticksPerLayer} ticks from now, a
+     * frost flash with the first, the impact cue with the last. A layer whose cells are taken is skipped.
+     */
+    private static void freezeUp(AbilityContext ctx, ServerPlayer player, BlockPos feet, List<IcePrisonRules.Offset> shape,
+                                 WaterCast.Power power, int startTicks, int ticksPerLayer, Vec3 c, float frostRadius) {
+        ServerLevel level = player.serverLevel();
+        List<List<IcePrisonRules.Offset>> layers = IcePrisonRules.layers(shape);
+        for (int i = 0; i < layers.size(); i++) {
+            List<IcePrisonRules.Offset> layer = layers.get(i);
+            boolean first = i == 0, last = i == layers.size() - 1;
+            DelayedCasts.schedule(level.getServer(), IcePrisonRules.layerDelay(startTicks, i, ticksPerLayer), player, () -> {
+                int placed = build(level, player, feet, layer, power);
+                if (first) {
+                    ctx.vfx().play(IcePrisonVfx.envelop(c, frostRadius));
+                    WaterSoundCues.play(level, c, WaterSoundCues.Cue.ICE_FREEZE, 1f);
+                }
+                if (last && placed > 0) WaterSoundCues.playFamily(level, c, FAMILY, "impact", 1f);
+            });
+        }
     }
 
     /** Places real ice at each offset from {@code feet} that is air or water and holds no creature. */

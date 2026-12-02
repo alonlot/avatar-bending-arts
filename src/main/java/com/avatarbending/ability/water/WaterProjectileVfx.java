@@ -42,6 +42,11 @@ public final class WaterProjectileVfx {
                 VfxRamp.WATER, 1f)).build();
     }
 
+    /** An ice disc in flight: only a hair-thin cold line behind the spinning body (the body is the mesh). */
+    public static VfxSpec discFlight() {
+        return VfxSpec.builder().ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.05f, 6, VfxRamp.ICE, 0.8f)).build();
+    }
+
     /**
      * One-shot impact at {@code at}. {@code away} points back out of the struck surface (the hit
      * face's normal, or the reverse of the flight for a creature); it shapes the spray, the crown

@@ -66,6 +66,37 @@ public final class IcePrisonVfx {
                 .build();
     }
 
+    /** Water wraps the target before it freezes: three helix streams winding round it, droplets streaming along them. */
+    public static VfxSpec waterWrap(Vec3 centre, double radius) {
+        float r = (float) Math.max(1.0, Math.min(4, radius));
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int k = 0; k < 3; k++) {
+            java.util.List<Vec3> pts = new java.util.ArrayList<>();
+            for (int i = 0; i < 14; i++) {
+                double t = i / 13.0, a = k * 2.094 + t * 7.5;
+                pts.add(centre.add(Math.cos(a) * r * 0.85, -1.4 + t * 3.2, Math.sin(a) * r * 0.85));
+            }
+            b.ribbon(new VfxSpec.Ribbon(pts, 0.34f, 12, VfxRamp.WATER, 0.9f));
+        }
+        b.emitter(drop(VfxSpec.Emitter.sphere(centre, r), VfxRamp.WATER)
+                .count(50).speed(-0.03f).scale(1.0f).lifetime(12).turbulence(0.06f));
+        return b.build();
+    }
+
+    /** The encasement's frost flash: a bright crystal burst at the feet and rings of frost rising up the body. */
+    public static VfxSpec encaseFlash(Vec3 feet, double height) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        b.emitter(drop(VfxSpec.Emitter.sphere(feet.add(0, 0.3, 0), 0.5f), VfxRamp.ICE)
+                .count(30).speed(0.12f).scale(1.0f).lifetime(10).emissive(0.9f));
+        for (int k = 0; k < 4; k++) {
+            b.emitter(drop(VfxSpec.Emitter.ring(feet.add(0, 0.2 + k * height / 4.0, 0), new Vec3(0, 1, 0), 0.7f), VfxRamp.ICE)
+                    .count(18).speed(-0.04f).scale(0.9f).lifetime(6 + 2 * k).emissive(0.6f));
+        }
+        b.emitter(drop(VfxSpec.Emitter.sphere(feet.add(0, height * 0.5, 0), 0.8f), VfxRamp.VAPOR)
+                .count(8).speed(0.03f).scale(3.5f).lifetime(18));
+        return b.build();
+    }
+
     public static VfxSpec column(Vec3 base, int height, int index) {
         Vec3 top = base.add(0, height, 0);
         double turn = index * 1.3;
