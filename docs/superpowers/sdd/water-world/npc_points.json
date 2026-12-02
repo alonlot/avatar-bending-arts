@@ -388,9 +388,9 @@
     {
       "facing": "west",
       "role": "child",
-      "x": 26,
+      "x": 25,
       "y": 4,
-      "z": 33
+      "z": 32
     },
     {
       "facing": "east",
@@ -437,7 +437,7 @@
     {
       "facing": "north",
       "role": "southern_elder",
-      "x": 24,
+      "x": 23,
       "y": 4,
       "z": 36
     },

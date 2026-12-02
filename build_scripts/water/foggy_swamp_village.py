@@ -206,7 +206,7 @@ def stair_roof(s, cx, cz, r, top, squash, label, salt, hole):
     R0 = r + 2.1
     shape = int(W.noise(cx, 3, cz, salt) * 3) if label not in ('h3', 'h7', 'h10', 'h11') else 0
     shape = (shape + sum(map(ord, label))) % 3
-    pal = [('minecraft:dark_oak_stairs', 5), ('minecraft:spruce_stairs', 1)]
+    pal = [('minecraft:dark_oak_stairs', 1)]
     radii = []
     k = 0
     while True:

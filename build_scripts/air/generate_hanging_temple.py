@@ -444,7 +444,7 @@ def apply_roofs(b):
                 if floor >= TA - 2:           # under the shelf: open a slot the roof can be seen through
                     top = TOP - max(0, z - (shelf_edge(x) - 3))
                     ceil = min(peak + 1 - (noise(x, 3, z, 260) < 0.35), top - 3)   # a ragged vault
-                    lo = TA + 3
+                    lo = TA + 1
                 elif z > z1 + 3 or not (x0 - 3 <= x <= x1 + 3):
                     continue
                 else:                          # on a ledge: cut the roof's own seat

@@ -449,8 +449,18 @@ def elder_tent(v, cx, cz):
             W.put(b, (sx, F + 2, z), 'minecraft:white_wool')
         W.put(b, (sx + 1, F + 2, z), 'minecraft:white_wool')
         W.put(b, (sx + 2, F + 1, z), 'minecraft:white_wool' if z in (cz - 1, cz + 1) else K.AIR)
-    W.chest(b, (cx - 3, F, cz - 2), 'south', LOOT)
     W.put(b, (cx + 2, F, cz - 3), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
+    # the store niche: the chest keeps its old cell, a bay pushed out of the smaller tent wall
+    skin_at = skin(3, 301)
+    for x in range(cx - 4, cx - 1):
+        for z in range(cz + 3, cz + 6):
+            for y in (F, F + 1, F + 2):
+                if (x, z) == (cx - 3, cz + 4) or (x, z) == (cx - 3, cz + 3):
+                    W.put(b, (x, y, z), K.AIR)
+                elif z >= cz + 4 and b.get((x, y, z), (K.AIR,))[0] in (K.AIR, 'minecraft:snow'):
+                    W.put(b, (x, y, z), skin_at(x, y, z))
+    W.put(b, (cx - 3, F + 3, cz + 4), skin_at(cx - 3, F + 3, cz + 4))
+    W.chest(b, (cx - 3, F, cz + 4), 'north', LOOT)
     # headdresses, spears and skins on the walls
     frame_on_wall(v, cx, cz - 1, F + 2, 'north', 'minecraft:leather_helmet', ('compound', HEADDRESS))
     frame_on_wall(v, cx + 1, cz - 1, F + 2, 'north', SPEAR)
@@ -465,8 +475,8 @@ def elder_tent(v, cx, cz):
         while b.get((x, F + 1, z), (K.AIR,))[0] != K.AIR:
             z += 1 if face == 'south' else -1
         W.put(b, (x, F + 1, z), 'minecraft:brown_wall_banner', {'facing': face}, {'id': 'minecraft:banner'})
-    W.npc_point(v.npcs, cx + 2, F, cz + 3, 'southern_elder', 'north')
-    W.npc_point(v.npcs, cx + 4, F, cz, 'child', 'west')
+    W.npc_point(v.npcs, cx + 1, F, cz + 3, 'southern_elder', 'north')
+    W.npc_point(v.npcs, cx + 3, F, cz - 1, 'child', 'west')
     return door
 
 
@@ -923,7 +933,7 @@ def round_tower(v, cx, cz, r, height, salt, cap='spire', lantern=True, band=True
         tip = max(y for (x, y, z) in b if (x, z) == (int(cx), int(cz)) and b[(x, y, z)][0] == SNOW)
         W.put(b, (int(cx), tip + 1, int(cz)), 'minecraft:packed_ice')
         W.put(b, (int(cx), tip + 2, int(cz)), 'minecraft:blue_ice')
-    W.npc_point(v.npcs, cx + 1, floor_y + 1, cz + 1, 'warrior', 'east')
+    W.npc_point(v.npcs, cx + (1 if r > 2.4 else 0), floor_y + 1, cz + (1 if r > 2.4 else 0), 'warrior', 'east')
 
 
 def arched_door(b, ex, ez, door, base_y=F, carved=True):
@@ -1298,7 +1308,7 @@ def rebuilt():
                 W.fill(b, x, 0, z, x, G - 1, z, 'minecraft:spruce_log', {'axis': 'y'})
                 W.put(b, (x, F, z), K.AIR)
     for i, d in enumerate(doors):
-        if i % 2 == 0:
+        if i % 2 == 0 and b.get(d, (K.AIR,))[0] == K.AIR:
             W.npc_point(v.npcs, d[0], d[1], d[2], 'villager', 'north')
     W.npc_point(v.npcs, v.dock_x, F, v.start_z - 4 if (v.start_z - 4) % 4 != 1 else v.start_z - 5, 'warrior', 'south')
     return v, doors

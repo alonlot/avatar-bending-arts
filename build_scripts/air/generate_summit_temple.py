@@ -116,7 +116,8 @@ LEVEL = {name: lv for name, _, lv, _ in PLATEAUS}
 CRAGS = [(8, 106, 48, 6.5), (112, 108, 46, 6.5), (4, -12, 52, 6.5), (114, -14, 50, 6.5),
          (-3, 30, 50, 6.0), (124, 30, 54, 6.5), (60, -16, 44, 6.5),
          (-3, 78, 54, 6.0), (125, 76, 50, 6.0), (100, 124, 42, 6.5), (22, 124, 44, 6.5),
-         (-4, 104, 40, 6.0), (127, 104, 44, 6.5), (28, -8, 40, 7.0), (92, -8, 40, 7.0)]
+         (-4, 104, 40, 6.0), (127, 104, 44, 6.5),
+         (16, 121, 56, 6.0), (104, 121, 56, 6.0), (27, 122, 48, 6.0), (93, 122, 48, 6.0), (28, -8, 40, 7.0), (92, -8, 40, 7.0)]
 SKIRT = 1.9              # plateau cliff faces fall this much faster below the temple
 ENVELOPE = 4.2           # max rock rise per block in from the padded template edge
 
@@ -273,18 +274,19 @@ def spire(b, cx, cz, base, height, r0):
     rb = 0.58 * r0 + 0.5                                 # narrow base
     hh = int(round(height * 1.8))                        # much taller
     disc(b, cx, base + 1, cz, rb + 0.9, SPIRE)           # a low shoulder under the needle
-    bands = (int(hh * 0.30), int(hh * 0.55))             # at most two dark bands
-    last = 0
-    for i in range(hh):
-        t = i / float(hh)
-        r = rb * (1.0 - t) ** 1.7                        # steep concave needle
-        y = base + 2 + i
-        if r < 1.0:                                      # thin tip: a single column
-            put(b, (cx, y, cz), SPIRE)
-            last = i
-            continue
-        disc(b, cx, y, cz, r, SPIRE_BAND if i in bands else SPIRE, salt=31)
-        last = i
+    prof = []
+    for i in range(hh):                                  # continuous taper down to radius 1
+        r = rb * (1.0 - i / float(hh)) ** 1.3
+        if r < 1.0:
+            break
+        prof.append(r)
+    bands = (int(len(prof) * 0.32), int(len(prof) * 0.6))   # at most two dark bands
+    for i, r in enumerate(prof):
+        disc(b, cx, base + 2 + i, cz, r, SPIRE_BAND if i in bands else SPIRE, salt=31)
+    last = len(prof)
+    for k in range(3):                                   # a 1-wide tip of at most 3 blocks
+        put(b, (cx, base + 2 + last + k, cz), SPIRE)
+    last += 2
     y = base + 3 + last
     put(b, (cx, y, cz), TRIM)
     for k in range(1, 4):
@@ -672,7 +674,7 @@ def sanctuary(b, h):
                     'minecraft:light_blue_concrete', ground='minecraft:polished_deepslate')
     put(b, (cx, S, cz), 'avatarbending:air_insignia')
     disc(b, cx, top, cz, R - 0.5, 'minecraft:dark_oak_planks')                     # sealed ceiling
-    for y in range(S + 8, top - 2, 8):                   # lapis rings inside and out
+    for y in range(S + 12, top - 4, 16):                  # two lapis rings inside and out
         cylinder_shell(b, cx, cz, y, y, R, SPIRE_BAND)
     for k in range(6):                                   # group meditation ring
         a = k * math.pi / 3
