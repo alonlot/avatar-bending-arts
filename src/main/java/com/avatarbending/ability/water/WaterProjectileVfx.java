@@ -44,7 +44,7 @@ public final class WaterProjectileVfx {
 
     /** An ice disc in flight: only a hair-thin cold line behind the spinning body (the body is the mesh). */
     public static VfxSpec discFlight() {
-        return VfxSpec.builder().ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.05f, 6, VfxRamp.ICE, 0.8f)).build();
+        return VfxSpec.builder().ribbon(VfxSpec.Ribbon.anchorTrail(2, 0.04f, 6, VfxRamp.ICE, 0.6f)).build();
     }
 
     /**

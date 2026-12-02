@@ -75,7 +75,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
     private static final WaterMeshes.Mesh TALON = WaterMeshes.crystal(51, 5, 1.0f, 0.12f, 0.1f, 0.1f);
     /** The gauntlet: a faceted fist of ice, the forearm sleeve behind it, and a knuckle spike. */
     private static final WaterMeshes.Mesh FIST = WaterMeshes.chunk(7, 7);
-    private static final WaterMeshes.Mesh SLEEVE = WaterMeshes.crystal(31, 6, 0.3f, 1.0f, 0.22f, 0.22f);
+    private static final WaterMeshes.Mesh SLEEVE = WaterMeshes.crystal(31, 6, 0.2f, 0.9f, 0.3f, 0.3f);
     private static final WaterMeshes.Mesh KNUCKLE = WaterMeshes.crystal(41, 4, 1.0f, 0.1f, 0.12f, 0.12f);
 
     public WaterConstructRenderer(EntityRendererProvider.Context ctx) {
@@ -157,9 +157,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
      */
     private void renderIceHands(IceGauntletConstruct g, float partial, Vec3 origin, Vec3 cam, PoseStack pose,
                                 MultiBufferSource buffers, int light) {
-        if (g.ownerId() == null) return;
-        Player owner = g.level().getPlayerByUUID(g.ownerId());
-        if (owner == null) return;
+        if (!(g.level().getEntity(g.ownerEntityId()) instanceof Player owner)) return;
         Vec3 feet = owner.getPosition(partial).subtract(origin);
         Vec3 f = Vec3.directionFromRotation(0, owner.getViewYRot(partial));
         Vec3 r = new Vec3(-f.z, 0, f.x);
@@ -180,11 +178,11 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         }
         Vec3 hand = feet.add(0, owner.getBbHeight() * 0.62, 0).add(f.scale(0.55)).add(r.scale(0.38));
         float pulse = 1f + 0.04f * (float) Math.sin(time * 0.3);
-        WaterBodyRenderer.ice(pose, buffers, light, hand, FIST, 0.3f * pulse, f, 0.4f, cam);
-        WaterBodyRenderer.ice(pose, buffers, light, hand.subtract(f.scale(0.42)), SLEEVE, 0.62f, f, 0.2f, cam);
+        WaterBodyRenderer.ice(pose, buffers, light, hand, FIST, 0.37f * pulse, f, 0.4f, cam);
+        WaterBodyRenderer.ice(pose, buffers, light, hand.subtract(f.scale(0.42)), SLEEVE, 0.5f, f, 0.2f, cam);
         for (int k = -1; k <= 1; k++) {
             Vec3 dir = f.yRot((float) (k * 0.25)).add(0, -0.1, 0).normalize();
-            WaterBodyRenderer.ice(pose, buffers, light, hand.add(dir.scale(0.36)).add(r.scale(0.04 * k)), KNUCKLE, 0.3f, dir, 0f, cam);
+            WaterBodyRenderer.ice(pose, buffers, light, hand.add(dir.scale(0.36)).add(r.scale(0.04 * k)), KNUCKLE, 0.2f, dir, 0f, cam);
         }
     }
 
@@ -274,7 +272,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             };
             if (kind == Kind.ICE_DISC) {
                 // Spins flat about the vertical, like a thrown plate, each disc out of step with the others.
-                WaterBodyRenderer.ice(pose, buffers, light, c, mesh, 1.3f * size, new Vec3(0, 1, 0),
+                WaterBodyRenderer.ice(pose, buffers, light, c, mesh, 1.5f * size, new Vec3(0, 1, 0),
                         time * 1.1f + seed * 0.7f, cam);
                 return;
             }

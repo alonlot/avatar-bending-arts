@@ -76,10 +76,10 @@ public final class IcePrisonVfx {
                 double t = i / 13.0, a = k * 2.094 + t * 7.5;
                 pts.add(centre.add(Math.cos(a) * r * 0.85, -1.4 + t * 3.2, Math.sin(a) * r * 0.85));
             }
-            b.ribbon(new VfxSpec.Ribbon(pts, 0.34f, 12, VfxRamp.WATER, 0.9f));
+            b.ribbon(new VfxSpec.Ribbon(pts, 0.55f, 12, VfxRamp.WATER, 1.1f));
         }
         b.emitter(drop(VfxSpec.Emitter.sphere(centre, r), VfxRamp.WATER)
-                .count(50).speed(-0.03f).scale(1.0f).lifetime(12).turbulence(0.06f));
+                .count(110).speed(-0.03f).scale(1.4f).lifetime(12).turbulence(0.06f));
         return b.build();
     }
 

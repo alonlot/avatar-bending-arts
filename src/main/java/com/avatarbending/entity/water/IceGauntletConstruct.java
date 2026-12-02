@@ -27,6 +27,9 @@ public class IceGauntletConstruct extends WaterConstruct {
     /** What this construct draws: the gauntlet's fist shell, or the talons of ice claws on both hands. */
     private static final EntityDataAccessor<Integer> DATA_CLAWS =
             SynchedEntityData.defineId(IceGauntletConstruct.class, EntityDataSerializers.INT);
+    /** The owner's entity id, so the client can draw the ice on the owner's (interpolated) hands. */
+    private static final EntityDataAccessor<Integer> DATA_OWNER_ID =
+            SynchedEntityData.defineId(IceGauntletConstruct.class, EntityDataSerializers.INT);
     /** How long the talons stay on the hands after the press: through the chamber, the rake and the follow-through. */
     public static final int CLAWS_TICKS = 34;
 
@@ -38,10 +41,13 @@ public class IceGauntletConstruct extends WaterConstruct {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_CLAWS, 0);
+        this.entityData.define(DATA_OWNER_ID, -1);
     }
 
     /** Marks this construct as the talons of ice claws (both hands) rather than the gauntlet's fist shell. */
     public void setClaws() { this.entityData.set(DATA_CLAWS, 1); }
+
+    public int ownerEntityId() { return this.entityData.get(DATA_OWNER_ID); }
 
     public boolean isClaws() { return this.entityData.get(DATA_CLAWS) == 1; }
 
@@ -63,6 +69,7 @@ public class IceGauntletConstruct extends WaterConstruct {
         }
         Vec3 hand = leadHand(owner);
         setPos(hand.x, hand.y - size() * 0.5, hand.z);
+        if (ownerEntityId() != owner.getId()) this.entityData.set(DATA_OWNER_ID, owner.getId());
         if (isClaws()) return; // the talons are drawn by the renderer; no frost cloud
         if (frost == null) frost = vfx().startAnchored(IceClawsVfx.gauntletFrost(size()));
         else if (tickCount % FROST_RENEW_TICKS == 0) frost.update(IceClawsVfx.gauntletFrost(size()));
