@@ -21,7 +21,7 @@ The mobility rows (wind_run, air_scooter, air_spout, spiritual_projection, fligh
   it is absorbed (was discarded at once) - cost if wrong: the merge takes a moment longer to clean up.
 
 ## RESUME POINT
-- Status: see the last line below (tests, READY).
+- Status: READY. Verified by me on this branch (origin/dev merged in c93cc7c4): JUnit 2709/0, runGameTestServer 1568/1568, no flakes.
 - Next task: none in this group. Remaining air WEAK rows are mobility only (lane-air).
 - Open findings: the residual notes above; possible fire flake from session 9 (aSmokescreenKeepsMobsFromHoldingTheCaster).
 - WIP branches: none.
