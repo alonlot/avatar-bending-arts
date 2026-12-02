@@ -581,12 +581,14 @@ public class EarthBlockConstruct extends BendingConstruct {
             }
             case GRAB -> EarthBindings.bind(target, EarthBindings.Kind.GLOVE_GRAB, grabTicks, owner());
             case MUD_BLIND -> {
-                target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0));
+                // ambient + no particles marks it as mud for the client's screen splatter (see MudBlindOverlay)
+                target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0, true, false, false));
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
             }
         }
         ServerLevel level = (ServerLevel) level();
         if (isShard()) sparks(level, target.position().add(0, target.getBbHeight() / 2.0, 0));
+        if (impact == Impact.MUD_BLIND) com.avatarbending.ability.earth.MireVfx.splatOn(level, target);
         EarthConstructVfx.hitEntity(level, target.position().add(0, target.getBbHeight() / 2.0, 0), carried(), mass());
         EarthSoundCues.play(level, target.position(), EarthSoundCues.familyOf(abilityId), "impact", 0.9f, 1.0f);
     }
