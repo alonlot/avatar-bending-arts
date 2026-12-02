@@ -255,9 +255,9 @@ public class RockColumnGameTests {
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 6).isAir(), "the ground under the target has lifted off its cell");
             h.assertTrue(EarthTestSupport.at(h, 7, 5, 6).isAir() && EarthTestSupport.at(h, 7, 4, 6).is(Blocks.STONE),
                     "it glides at ground level: no block is set down raised beside the line");
-            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).stream().anyMatch(c -> c.getX() < 8.4),
+            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).stream().anyMatch(c -> h.relativeVec(c.position()).x < 8.4),
                     "a loose block is visibly sliding to the right (-X)");
-            h.assertTrue(husk.getX() < x0 - 0.3 && husk.getY() < 5.3,
+            h.assertTrue(husk.getX() < x0 - 0.3 && h.relativeVec(husk.position()).y < 5.3,
                     "the target is carried sideways on it, not launched up: " + husk.position());
         });
         h.runAtTickTime(40, () -> {
