@@ -10,6 +10,7 @@ import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.HomingMath;
 import com.avatarbending.primitive.Targeting;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.core.sound.Beat;
 import com.avatarbending.sound.FireCues;
@@ -65,6 +66,14 @@ public class FireStreamTrack implements ServerAbility {
     @Override
     public void execute(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
+        // The missile leaves the extended fist on the root's strike beat (same release clip).
+        DelayedCasts.schedule(player.server, FireStream.STRIKE_TICKS, player, () -> {
+            if (player.isRemoved() || !player.isAlive()) return;
+            launch(ctx, player);
+        });
+    }
+
+    private void launch(AbilityContext ctx, ServerPlayer player) {
         VfxRamp ramp = FirePassives.rampFor(ctx.state());
         LivingEntity target = lockTarget(player);
 

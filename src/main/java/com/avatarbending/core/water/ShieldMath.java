@@ -18,7 +18,9 @@ public final class ShieldMath {
     /** Phase Change's water pinwheel throws deflections back harder than they came. */
     public static final double PINWHEEL_RETURN = 1.3;
     /** The disc floats this far in front of the eye, along the look (it tracks the crosshair). */
-    public static final double DISC_DISTANCE = 1.8;
+    public static final double DISC_DISTANCE = 1.4;
+    /** ...and this far below the eye: the disc is held at the hands (chest height), not at the face. */
+    public static final double DISC_DROP = 0.4;
     /** Half the disc's thickness: a projectile this close to its plane counts as touching it. */
     public static final double DISC_HALF_THICKNESS = 0.35;
     /** The water sphere enclosing the bender (shift). */

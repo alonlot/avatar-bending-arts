@@ -11,6 +11,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The ostrich horse (creatures spec 3.4): the Earth Kingdom's mount, a tall flightless bird with a
@@ -50,5 +51,12 @@ public class OstrichHorseEntity extends CreatureMount {
     public static boolean checkSpawnRules(EntityType<OstrichHorseEntity> type, LevelAccessor level, MobSpawnType reason,
                                           BlockPos pos, RandomSource random) {
         return level.getBlockState(pos.below()).is(Blocks.GRASS_BLOCK) && level.getRawBrightness(pos, 0) > 8;
+    }
+
+    /** The species' own trot cue replaces the vanilla horse hooves (spec 3.4). */
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        if (state.liquid()) return;
+        playSound(cue("footfalls"), 0.5F, 0.95F + random.nextFloat() * 0.1F);
     }
 }

@@ -54,6 +54,13 @@ public final class WaterEntities {
                             com.avatarbending.entity.water.CreepingIceConstruct::new, MobCategory.MISC)
                     .sized(0.5f, 0.2f).clientTrackingRange(4).updateInterval(1).build("creeping_ice"));
 
+    /** {@code avatarbending:ice_shell}: #8's rendered dome / encasement shell over the real ice blocks. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.IceShellConstruct>> ICE_SHELL =
+            ENTITIES.register("ice_shell", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.IceShellConstruct>of(
+                            com.avatarbending.entity.water.IceShellConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.2f).clientTrackingRange(8).updateInterval(20).build("ice_shell"));
+
     /** {@code avatarbending:ice_sled}: #9's ridden sled and the mist-stepping follower. Updated every tick. */
     public static final RegistryObject<EntityType<com.avatarbending.entity.water.IceSledConstruct>> ICE_SLED =
             ENTITIES.register("ice_sled", () -> EntityType.Builder
@@ -135,6 +142,13 @@ public final class WaterEntities {
                     .<com.avatarbending.entity.water.SuspendedRainConstruct>of(
                             com.avatarbending.entity.water.SuspendedRainConstruct::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f).clientTrackingRange(4).updateInterval(2).build("suspended_rain"));
+
+    /** {@code avatarbending:ice_whip}: #3's frozen whip end, drawn as ice crystals. Updated every tick (it follows the haul). */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.IceWhipConstruct>> ICE_WHIP =
+            ENTITIES.register("ice_whip", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.IceWhipConstruct>of(
+                            com.avatarbending.entity.water.IceWhipConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(4).updateInterval(1).build("ice_whip"));
 
     // ---- Plan B Task 8: the Foggy Swamp skiff (vanilla boat size and tracking range) ----
     public static final RegistryObject<EntityType<SwampSkiffEntity>> SWAMP_SKIFF = ENTITIES.register("swamp_skiff",

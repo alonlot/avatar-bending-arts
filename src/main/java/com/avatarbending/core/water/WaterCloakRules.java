@@ -68,33 +68,38 @@ public final class WaterCloakRules {
     /** Pair row of tendril {@code i}: 0 shoulders, 1 shoulder blades, 2 lower back (Ming-Hua's torso arms). */
     public static int row(int i) { return Math.max(0, i) / 2; }
 
-    /** Where tendril {@code i} roots on the back. */
+    /** Where tendril {@code i} roots on the back: at the shoulder blades, level with the shoulders, clear of the head. */
     public static Point root(int i) {
         int row = row(i);
-        return new Point(side(i) * (0.22 + 0.04 * row), 1.42 - 0.22 * row, -0.22);
+        return new Point(side(i) * (0.3 + 0.04 * row), 1.36 - 0.22 * row, -0.22);
     }
 
     /**
-     * The resting tip of tendril {@code i} at {@code age} ticks: arched up and out over the shoulder,
-     * each tendril weaving on its own phase so the arms never move in step (octopus spreads wider).
+     * The resting tip of tendril {@code i} at {@code age} ticks: held out wide and low of the head, so the arm
+     * reads as a water arm reaching out from the shoulder (the head stays clear); the octopus fans its six
+     * tendrils 2.5 to 3.5 blocks out at three heights, each weaving on its own phase and rate so the arms never
+     * move in step.
      */
     public static Point idleTip(int i, int age, boolean octopus) {
         int row = row(i);
-        double phase = i * 1.7 + age * 0.12;
-        double spread = octopus ? 1.5 + 0.3 * row : 1.4;
-        double right = side(i) * (spread + 0.2 * Math.sin(phase));
-        double up = (octopus ? 2.1 - 0.55 * row : 2.0) + 0.25 * Math.sin(phase * 1.3 + 0.5);
-        double forward = 0.7 + (octopus ? 0.25 * row : 0) + 0.25 * Math.cos(phase);
+        double phase = i * 1.7 + age * (0.11 + 0.025 * i);
+        if (!octopus) {
+            return new Point(side(i) * (1.7 + 0.3 * Math.sin(phase)), 1.45 + 0.3 * Math.sin(phase * 1.3 + 0.5),
+                    1.0 + 0.35 * Math.cos(phase));
+        }
+        double right = side(i) * (2.6 + 0.4 * row + 0.4 * Math.sin(phase));
+        double up = 2.0 - 0.55 * row + 0.4 * Math.sin(phase * 1.3 + 0.5);
+        double forward = 2.1 - 0.75 * row + 0.45 * Math.cos(phase * 0.9);
         return new Point(right, up, forward);
     }
 
     /**
-     * The control point that bends tendril {@code i} into its arch: above and behind the line from
-     * root to tip, so a tendril curls over the shoulder like a raised arm rather than poking straight.
+     * The control point that bends tendril {@code i} into a gentle arch: a little above the line from root to tip
+     * and pushed outward, so the arm swings out of the shoulder like a raised arm and never loops over the head.
      */
     public static Point control(Point root, Point tip) {
         Point mid = root.lerp(tip, 0.5);
-        return new Point(mid.right * 1.2, Math.max(root.up, tip.up) + 0.7, mid.forward - 0.35);
+        return new Point(mid.right * 1.1, Math.max(root.up, tip.up) + 0.3, mid.forward - 0.1);
     }
 
     /**

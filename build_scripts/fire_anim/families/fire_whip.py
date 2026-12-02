@@ -3,8 +3,8 @@ follow-through; FA-2 (deep lunge, rear fist at the head, lead arm in a crescent 
 Northern Shaolin read: the windup circles the lash arm down and across, then back up and out
 into the deep lunge with the torso wound; the hold breathes. The release first cocks back for 0.4 s (the anticipation), then drives the arm through
 low-forward and up across the body three ticks after the strike beat (the lash's EXTEND_TICKS),
-and the torso keeps whipping on past the strike before a long recovery. The barrage throws both
-arms out in a wide V, sweeps them in across and throws a second, wider V.
+and the torso keeps whipping on past the strike before a long recovery. The barrage cocks both
+arms back for 0.3 s, then throws five lashes alternately with the right and left hand, 0.1 s apart.
 
 Amplitudes follow the in-game recording ruling (poses read MILD in game): bow stances with leg
 pitch (lead about -40, rear about +35) plus roll, torso yaw 35-50 and pitch 10-20 on strikes,
@@ -61,20 +61,28 @@ RELEASE = Clip("fire_whip_release", 1.6, [
     (1.6, NEUTRAL, None),
 ])
 
-V1 = Pose(ra=(-90, 45, 0), la=(-90, -45, 0), torso=(12, -20, 0), head=(16, -6, 0), **bow(40, 35, 18))
+# The barrage: a 0.3 s cock-back (both arms loaded behind the shoulders, weight sunk), then five
+# lashes thrown alternately by the right and the left hand, one every 0.1 s (FireWhipBarrage's
+# STRIKE_SECONDS and BARRAGE_STAGGER_TICKS). Each arm is cocked at its strike beat and sweeps out over
+# the next 0.1 s, then re-chambers for its next throw; the torso rocks against the hand that throws.
+BCOCK = Pose(ra=(112, 52, 36), la=(112, -52, -36), torso=(10, 6, 0), head=(8, 0, 0), **bow(36, 38, 15))
+BCHAMBER = Pose(ra=(58, 44, 28), la=(58, -44, -28), torso=(10, 0, 0), head=(10, 0, 0), **bow(38, 36, 15))
+ROUT = Pose(ra=(-92, 48, 0), la=BCHAMBER.la, torso=(12, -22, 0), head=(14, -12, 0), **bow(40, 36, 16))
+LOUT = Pose(ra=BCHAMBER.ra, la=(-92, -48, 0), torso=(12, 22, 0), head=(14, 12, 0), **bow(36, 40, 16))
+SNAP = {"*": "easeOutCubic", "right_arm": "easeOutBack", "left_arm": "easeOutBack", "torso": "easeOutExpo"}
+LOAD = {"*": "easeInOutSine", "torso": "easeOutCubic"}
 
-BARRAGE = Clip("fire_whip_barrage_release", 1.1, [
-    (0.0, WOUND, {"*": "easeOutExpo", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
-    (0.15, V1, "easeInOutSine"),
-    # the arms sweep in across each other...
-    (0.3, V1.but(ra=(-80, -24, 0), la=(-80, 24, 0), torso=(10, 18, 0), head=(18, 10, 0), **bow(36, 32, 15)),
-     {"*": "easeOutExpo", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
-    # ...and lash out in a second, wider V
-    (0.45, V1.but(ra=(-96, 62, 0), la=(-96, -62, 0), torso=(14, -14, 0), head=(-6, 0, 0), **bow(42, 37, 20)),
-     {"*": "easeInOutSine", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
-    (0.7, V1.but(ra=(-60, 32, 0), la=(-60, -32, 0), torso=(6, -6, 0), head=(4, -2, 0), **bow(24, 22, 10)),
+BARRAGE = Clip("fire_whip_barrage_release", 1.5, [
+    (0.0, WOUND, LOAD),
+    (0.3, BCOCK, {"*": "easeInQuad", "torso": "easeOutExpo"}),   # strike beat: lash 1, right hand
+    (0.4, ROUT.but(la=BCOCK.la), SNAP),                           # lash 2 leaves the left hand now
+    (0.5, LOUT.but(ra=BCHAMBER.ra), SNAP),                        # lash 3, right hand
+    (0.6, ROUT, SNAP),                                            # lash 4, left hand
+    (0.7, LOUT.but(ra=BCHAMBER.ra), SNAP),                        # lash 5, right hand
+    (0.8, ROUT.but(la=(-60, -30, 0)), "easeInOutSine"),
+    (1.0, ROUT.but(ra=(-60, 30, 0), la=(-60, -30, 0), torso=(8, -6, 0), head=(4, -2, 0), **bow(24, 22, 10)),
      "easeInOutCubic"),
-    (1.1, NEUTRAL, None),
+    (1.5, NEUTRAL, None),
 ])
 
 CHAINS = [{"windup": WINDUP, "loop": LOOP, "releases": [RELEASE, BARRAGE]}]

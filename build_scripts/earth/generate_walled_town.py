@@ -45,6 +45,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from earth_nbt import (REVIEW, ROOT, air, bed, chest, door, emblem, fill, fill_tex, is_solid,
                        jigsaw, lantern, mirror_x, noise, put, rotate_cw, section, slab, stair,
                        tex, write_structure)
+import ek_parts
 from ek_parts import ek_building, hip_roof, stone_lantern
 
 SIZE = 112
@@ -52,7 +53,7 @@ S = SIZE - 1
 WALL_H = 16           # earth spec 4 deviation: 16 blocks
 GATE_X0, GATE_X1 = 53, 57   # 5 wide
 GATE_Y1 = 7                 # 7 tall (y 1..7)
-GATE_Z0, GATE_Z1 = 6, 7     # 2 thick -> 70 gate blocks (<= FLOOD_CAP 96)
+GATE_Z0, GATE_Z1 = 0, 1     # 2 thick, flush with the outer face -> 70 gate blocks (<= FLOOD_CAP 96)
 GH_TOP = 24                 # gatehouse body top (the pavilion platform)
 LOOT = 'avatarbending:chests/earth_town_novice'
 GATE = 'avatarbending:earthbent_gate'
@@ -140,14 +141,32 @@ def lantern_post(b, x, y, z, h=3, post='minecraft:dark_oak_fence'):
 
 
 def crenel_ring(b, x0, z0, x1, z1, y, mat=WALL):
+    """A smooth-topped parapet ring (Earth Kingdom walls have no merlons): the ring course at y
+    and one continuous low stone-brick wall course on it."""
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
             if x in (x0, x1) or z in (z0, z1):
                 put(b, (x, y, z), tex(mat, x, y, z, 3))
-                k = (x - x0) if z in (z0, z1) else (z - z0)
-                if k % 3 != 2 or (x in (x0, x1) and z in (z0, z1)):
-                    put(b, (x, y + 1, z), tex(mat, x, y + 1, z, 4))
-                    put(b, (x, y + 2, z), tex(mat, x, y + 2, z, 5))
+                put(b, (x, y + 1, z), 'minecraft:stone_brick_wall')
+
+
+def guard_pavilion(b, x0, z0, y):
+    """A small open guard pavilion on a corner tower: four dark-oak posts, a beam course and a
+    little green hipped roof with upturned corners. x0, z0 is the NW post; 5 x 5 between posts
+    is too wide for a tower top, so the posts stand 4 apart (x0..x0+4). y is the floor level."""
+    x1, z1 = x0 + 4, z0 + 4
+    top = y + 4
+    for x in (x0, x1):
+        for z in (z0, z1):
+            fill(b, x, y + 1, z, x, top - 1, z, 'minecraft:dark_oak_log', {'axis': 'y'})
+    fill(b, x0, top, z0, x1, top, z0, 'minecraft:stripped_dark_oak_log', {'axis': 'x'})
+    fill(b, x0, top, z1, x1, top, z1, 'minecraft:stripped_dark_oak_log', {'axis': 'x'})
+    fill(b, x0, top, z0, x0, top, z1, 'minecraft:stripped_dark_oak_log', {'axis': 'z'})
+    fill(b, x1, top, z0, x1, top, z1, 'minecraft:stripped_dark_oak_log', {'axis': 'z'})
+    for x in (x0, x1):
+        for z in (z0, z1):
+            put(b, (x, top, z), 'minecraft:dark_oak_log', {'axis': 'y'})
+    hip_roof(b, x0, z0, x1, z1, top + 1, 'green', overhang=1)
 
 
 # ============================================================================ the outer wall ==
@@ -201,10 +220,7 @@ def wall_side(kind):
             put(w, (t, WALL_H, o), 'minecraft:polished_andesite' if t % 6 else
                 'minecraft:stone_bricks')
         air(w, t, WALL_H + 1, 5, t, WALL_H + 4, 9)
-        put(w, (t, WALL_H + 1, 4), tex(WALL, t, 17, 4, 6))
-        if t % 3 != 2:
-            put(w, (t, WALL_H + 2, 4), tex(WALL, t, 18, 4, 7))
-            put(w, (t, WALL_H + 3, 4), tex(WALL, t, 19, 4, 8))
+        put(w, (t, WALL_H + 1, 4), 'minecraft:stone_brick_wall')   # smooth low parapet
         put(w, (t, WALL_H + 1, 10), 'minecraft:stone_brick_wall')
         if t % 12 == 0:
             lantern(w, (t, WALL_H + 2, 10))
@@ -349,9 +365,7 @@ def corner_tower():
     stair(w, (10, 17, 10), 'minecraft:spruce_stairs', 'south')
     crenel_ring(w, 1, 1, 12, 12, 22)
     air(w, 2, 22, 2, 11, 26, 11)
-    ek_building(w, 4, 4, 7, 7, 'civic', 'green', y0=21, podium=0, wall_h=3, tiers=2,
-                overhang=1, door_side='south', door_kind='open', furnish=False, salt=15,
-                post_step=2, upper_h=2)
+    guard_pavilion(w, 4, 4, 21)
     return w
 
 
@@ -392,10 +406,11 @@ def gatehouse(b):
     for x in range(x0, x1 + 1):          # a cornice band under the parapet
         stair(b, (x, GH_TOP, 0), 'minecraft:stone_brick_stairs', 'south', half='top')
         put(b, (x, GH_TOP - 1, 1), 'minecraft:polished_andesite')
-    # the passage and its arches (a 7-wide recess on both faces)
+    # the passage: the earthbent slab is flush with the OUTER face (no arch, no recess); only the
+    # inner face keeps a dressed opening
     air(b, GATE_X0, 1, 0, GATE_X1, GATE_Y1, 16)
     fill(b, GATE_X0, 0, 0, GATE_X1, 0, 16, 'minecraft:polished_andesite')
-    for zz in (0, 1, 15, 16):
+    for zz in (15, 16):
         air(b, GATE_X0 - 1, 1, zz, GATE_X1 + 1, GATE_Y1 + 1, zz)
         air(b, GATE_X0, GATE_Y1 + 1, zz, GATE_X1, GATE_Y1 + 2, zz)
         stair(b, (GATE_X0 - 1, GATE_Y1 + 1, zz), 'minecraft:stone_brick_stairs', 'west', 'top')
@@ -451,7 +466,7 @@ def gatehouse(b):
                 upper_h=3, ridge='minecraft:gold_block')
     for x in (x0, x1):
         for z in (1, 16):
-            lantern(b, (x, GH_TOP + 4, z))
+            lantern(b, (x, GH_TOP + 3, z))
     npc('gate_earthbender', (55, 1, 19), 'inside the main gate; opens it with Earth Wall')
     npc('guard', (51, 1, 19), 'main gate, inner side')
     npc('guard', (59, 1, 19), 'main gate, inner side')
@@ -1277,6 +1292,7 @@ def check_spawns(b):
 
 
 def main():
+    ek_parts.FLICK = True      # upturned eave corners with a visible flick
     b = {}
     ground(b)
     market(b)

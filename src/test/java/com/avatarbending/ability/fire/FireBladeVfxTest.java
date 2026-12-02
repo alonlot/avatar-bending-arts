@@ -81,7 +81,8 @@ class FireBladeVfxTest {
             assertEquals(VfxSpec.FLAME_EMBER, e.sprite());
             if (e.shape() == EmitterShape.RING) {
                 ring = true;
-                assertEquals(new Vec3(0, 1, 0), e.axis(), "a flat disc: the ring lies in the horizontal plane");
+                assertEquals(1.0, e.axis().length(), 1e-6, "the ring lies in the disc's plane (a unit normal)");
+                assertTrue(e.axis().y > 0.4, "the disc is tilted toward the camera, not stood on edge");
                 assertTrue(e.radius() >= 0.4f, "the ring is the disc's visible rim");
             }
         }
@@ -97,5 +98,38 @@ class FireBladeVfxTest {
         VfxSpec weak = FireBladeVfx.discFlight(VfxRamp.FIRE, 0f);
         VfxSpec strong = FireBladeVfx.discFlight(VfxRamp.FIRE, 1f);
         assertTrue(strong.ribbons().get(0).width() > weak.ribbons().get(0).width());
+    }
+
+    @Test
+    void theFlyingDiscIsAFilledSpinningWheelAboutOneBlockWide() {
+        VfxSpec spec = FireBladeVfx.discFlight(VfxRamp.FIRE, 0.5f);
+        long spinning = spec.meshes().stream()
+                .filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CRESCENT && Math.abs(m.spin()) > 0.5f)
+                .count();
+        assertTrue(spinning >= 3, "three or more flame spokes turn on the disc, got " + spinning);
+        float widest = 0f;
+        for (VfxSpec.Mesh m : spec.meshes()) {
+            if (m.kind() == com.avatarbending.primitive.MeshKind.CRESCENT) widest = Math.max(widest, m.radius());
+        }
+        assertTrue(widest >= 0.45f && widest <= 0.75f, "about one block across (radius ~0.6), got " + widest);
+        assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.CRESCENT
+                        && m.arcDegrees() >= 350f),
+                "a full rim ring");
+        assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.ORB),
+                "a hotter core");
+    }
+
+    @Test
+    void theDiscTrailIsShortNotAStreak() {
+        VfxSpec spec = FireBladeVfx.discFlight(VfxRamp.FIRE, 1f);
+        assertTrue(spec.ribbons().get(0).anchorTrailTicks() <= 4, "a short tail only");
+    }
+
+    @Test
+    void theDiscImpactIsAFlashAndACrackRing() {
+        VfxSpec hit = FireBladeVfx.discImpact(new Vec3(1, 2, 3), VfxRamp.FIRE, 1f);
+        assertTrue(hit.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.FLASH));
+        assertTrue(hit.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.SHOCKWAVE));
+        assertFalse(hit.emitters().isEmpty(), "sparks fly");
     }
 }

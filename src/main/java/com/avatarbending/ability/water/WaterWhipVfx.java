@@ -50,41 +50,85 @@ public final class WaterWhipVfx {
     }
 
     /**
-     * The lash along {@code path}. {@code frozenTip}: the partial ice whip (the far
-     * {@link WaterWhipRules#FROZEN_SHARE} is ice). {@code heft} is the whip's weight (hold, held
-     * mass, moon); {@code struck} adds the impact splash at the tip.
+     * The lash along {@code path}: a thin rope that thins toward the tip. {@code frozenTip}: the
+     * partial ice whip (the far {@link WaterWhipRules#FROZEN_SHARE} is a white-blue ice segment
+     * that grips the target). {@code heft} is the whip's weight (hold, held mass, moon): a heavy
+     * whip is thicker, has a second strand twisting round it and a bigger crack; {@code struck}
+     * adds the impact splash at the tip.
      */
     public static VfxSpec lash(List<Vec3> path, boolean frozenTip, float heft, boolean struck) {
+        return lash(path, frozenTip, heft, struck, false);
+    }
+
+    /**
+     * {@link #lash(List, boolean, float, boolean)}; {@code follow} draws only the rope (no crack, no
+     * burst): the ice whip's end hauling the target back on the line, redrawn as it comes.
+     */
+    public static VfxSpec lash(List<Vec3> path, boolean frozenTip, float heft, boolean struck, boolean follow) {
         float h = clampHeft(heft);
         VfxSpec.Builder b = VfxSpec.builder();
         int segments = path.size() - 1;
         for (int i = 0; i < segments; i++) {
             double f = (i + 0.5) / segments;
             boolean ice = frozenTip && WaterWhipRules.frozenAt(f);
-            float taper = (float) (1.0 - 0.45 * f); // thick at the palm, thinner at the tip
+            float taper = (float) (1.0 - 0.55 * f); // thick at the palm, thin at the tip
             if (ice) {
-                b.emitter(WaterLook.glints(VfxSpec.Emitter.line(path.get(i), path.get(i + 1)).radius(0.1f * h * taper),
-                        1.4f).count(n(2 + h)).speed(0.03f).lifetime(12));
+                b.emitter(WaterLook.glints(VfxSpec.Emitter.line(path.get(i), path.get(i + 1)).radius(0.08f * h),
+                        1.3f).count(n(2 + h)).speed(0.03f).lifetime(12));
             } else {
-                b.emitter(WaterLook.spray(VfxSpec.Emitter.line(path.get(i), path.get(i + 1)).radius(0.12f * h * taper),
-                        VfxRamp.WATER, WaterLook.SPRAY_SCALE * 0.8f * taper)
-                        .count(n(3 + 2 * h)).speed(0.03f).lifetime(10));
+                b.emitter(WaterLook.spray(VfxSpec.Emitter.line(path.get(i), path.get(i + 1)).radius(0.07f * h * taper),
+                        VfxRamp.WATER, WaterLook.SPRAY_SCALE * 0.7f * taper)
+                        .count(n(2 + h)).speed(0.03f).lifetime(10));
             }
         }
-        // The body as one continuous textured ribbon (liquid part), and the frozen end as a bright crisp one.
+        // The rope: three ribbons, each thinner than the last, so it tapers from the palm to the tip.
         int split = frozenTip ? firstFrozenPoint(path.size()) : path.size();
-        if (split >= 2) {
-            b.ribbon(WaterLook.ribbon(path.subList(0, split), 0.3f + 0.14f * h, 14, WaterPhase.LIQUID, 1.2f));
+        int last = path.size() - 1;
+        int third = Math.max(2, split / 3);
+        float w = 0.13f + 0.06f * h;
+        b.ribbon(WaterLook.ribbon(path.subList(0, Math.min(split, third + 1)), w, 10, WaterPhase.LIQUID, 1.3f));
+        if (split > third) {
+            b.ribbon(WaterLook.ribbon(path.subList(third, Math.min(split, 2 * third + 1)), w * 0.72f, 10,
+                    WaterPhase.LIQUID, 1.3f));
         }
-        if (frozenTip && path.size() - (split - 1) >= 2) {
-            b.ribbon(WaterLook.ribbon(path.subList(Math.max(0, split - 1), path.size()), 0.22f + 0.1f * h, 22,
-                    WaterPhase.ICE, 1.4f));
+        if (split > 2 * third) {
+            b.ribbon(WaterLook.ribbon(path.subList(2 * third, split), w * 0.5f, 10, WaterPhase.LIQUID, 1.3f));
         }
-        Vec3 tip = path.get(path.size() - 1);
+        if (frozenTip && last - (split - 1) >= 1) {
+            // The ice segment itself is a solid body: the client draws it as a chain of faceted ice crystals
+            // ({@link com.avatarbending.entity.water.IceWhipConstruct}). Here only a thin cold core line (the
+            // crystals' spine, so the rope is continuous) and a few glints.
+            b.ribbon(WaterLook.ribbon(path.subList(Math.max(0, split - 1), path.size()), w * 0.3f, 10,
+                    WaterPhase.ICE, 1.0f));
+            b.emitter(WaterLook.glints(VfxSpec.Emitter.line(path.get(Math.max(0, split - 1)), path.get(last)).radius(0.12f),
+                    1.0f).count(n(4)).speed(0.01f).lifetime(8));
+        }
+        if (h > 1.35f) {
+            // A heavy whip: a second strand twisting round the first.
+            List<Vec3> twist = new ArrayList<>(path.size());
+            for (int i = 0; i < path.size(); i++) {
+                Vec3 along = path.get(Math.min(last, i + 1)).subtract(path.get(Math.max(0, i - 1)));
+                Vec3 side = unit(along.cross(new Vec3(0, 1, 0)), new Vec3(1, 0, 0));
+                Vec3 up = unit(side.cross(along), new Vec3(0, 1, 0));
+                double a = i * 1.1;
+                double r = 0.16 * (1.0 - 0.6 * i / (double) last);
+                twist.add(path.get(i).add(side.scale(Math.cos(a) * r)).add(up.scale(Math.sin(a) * r)));
+            }
+            int cut = frozenTip ? split : path.size();
+            b.ribbon(WaterLook.ribbon(twist.subList(0, cut), w * 0.55f, 10, WaterPhase.LIQUID, 1.5f));
+        }
+        if (follow) return b.build();
+        Vec3 tip = path.get(last);
         Vec3 heading = unit(tip.subtract(path.get(path.size() - 2)), new Vec3(0, 0, 1));
         WaterPhase tipPhase = frozenTip ? WaterPhase.ICE : WaterPhase.LIQUID;
-        // The crack: a ring thrown across the line, spray and a burst on forward.
-        WaterLook.crack(b, tip, heading, tipPhase, (h - 0.5f) / 2f);
+        // The crack at the end of the rope: a ring thrown across the line, spray and a burst forward.
+        if (!frozenTip) WaterLook.crack(b, tip, heading, tipPhase, (h - 0.5f) / 2f);
+        if (h > 1.35f) {
+            // The water gathered in the hold lets go at the palm.
+            Vec3 palm = path.get(0);
+            b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(palm, 0.35f), VfxRamp.WATER, WaterLook.SPRAY_SCALE)
+                    .count(n(14)).speed(0.12f).lifetime(14));
+        }
         if (struck && !frozenTip) {
             b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(tip, 0.25f + 0.15f * h), VfxRamp.WATER,
                     WaterLook.SPRAY_SCALE * 1.2f).count(n(16 + 10 * h)).speed(0.2f).lifetime(20))
@@ -92,13 +136,14 @@ public final class WaterWhipVfx {
                             .count(5).speed(0.03f).lifetime(24));
         }
         if (frozenTip) {
-            // Frost locking round the target, and the cold breath of it.
+            // Frost locking round the target: a quick flash and a ring of glints closing in. No mist or spray is
+            // left hanging at the grip: the target is hauled away and the spot must not keep a cloud.
+            b.mesh(VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.FLASH, tip).radius(0.5f).lifetime(4)
+                    .ramp(VfxRamp.ICE));
             b.emitter(WaterLook.glints(VfxSpec.Emitter.ring(tip, new Vec3(0, 1, 0), 0.7f), 1.5f)
-                    .count(n(16)).speed(-0.03f).lifetime(18));
+                    .count(n(12)).speed(-0.03f).lifetime(10));
             b.emitter(WaterLook.chips(VfxSpec.Emitter.sphere(tip, 0.3f), WaterLook.CHIP_SCALE * 0.8f)
-                    .count(n(10 + 4 * h)).speed(0.18f).lifetime(20));
-            b.emitter(WaterLook.mist(VfxSpec.Emitter.sphere(tip, 0.5f), WaterLook.MIST_SCALE * 1.2f)
-                    .count(n(8)).speed(0.03f).lifetime(28));
+                    .count(n(8)).speed(0.18f).lifetime(14));
         }
         return b.build();
     }

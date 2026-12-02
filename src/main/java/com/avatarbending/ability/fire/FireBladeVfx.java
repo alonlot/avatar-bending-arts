@@ -34,8 +34,12 @@ public final class FireBladeVfx {
     private static final int SLASH_LIFE_TICKS = 8;
     private static final int EMBER_LIFE_TICKS = 12;
     private static final int RING_LIFE_TICKS = 5;
-    private static final int TRAIL_TICKS = 8;
-    private static final int TRAIL_LIFE_TICKS = 10;
+    private static final int DISC_TRAIL_TICKS = 2;
+    private static final int DISC_TRAIL_LIFE_TICKS = 4;
+    private static final int DISC_SPOKES = 3;
+    /** Radius of the flying disc: about one block across. */
+    public static final float DISC_RADIUS = 0.62f;
+    private static final float DISC_SPIN_TURNS_PER_SECOND = 2.5f;
 
     /** How far the flying disc's spin axis leans from vertical. */
     public static final double DISC_TILT_DEGREES = 55.0;
@@ -112,21 +116,41 @@ public final class FireBladeVfx {
         Vec3 side = t.lengthSqr() < 1e-9 ? new Vec3(1, 0, 0) : new Vec3(-t.z, 0, t.x).normalize();
         double tilt = Math.toRadians(DISC_TILT_DEGREES);
         Vec3 spinAxis = new Vec3(0, Math.cos(tilt), 0).add(side.scale(Math.sin(tilt)));
-        return VfxSpec.builder()
-                // The pinwheel (VFX engine): a near-full spinning crescent with motion ghosts, flat
-                // (normal = up), and a small hot hub, drawn by the disc's renderer.
+        // Two in-plane directions, to place the spokes.
+        Vec3 u = spinAxis.cross(new Vec3(travel.x, travel.y, travel.z));
+        if (u.lengthSqr() < 1e-9) u = spinAxis.cross(new Vec3(1, 0, 0));
+        u = u.normalize();
+        Vec3 v = spinAxis.cross(u).normalize();
+        float r = DISC_RADIUS + p * 0.06f;
+
+        VfxSpec.Builder b = VfxSpec.builder()
+                // The faint filled body of the disc.
                 .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, Vec3.ZERO).axis(spinAxis)
-                        .radius(0.75f + p * 0.2f).length(0.45f + p * 0.1f).arc(300f).spin(3.2f)
-                        .lifetime(4).ramp(ramp).intensity(1.3f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).radius(0.13f + p * 0.05f).lifetime(4).ramp(ramp))
+                        .radius(r).length(r * 0.9f).arc(359f).spin(0f)
+                        .lifetime(4).ramp(ramp).intensity(1.0f))
+                // The bright rim: a thin full ring.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, Vec3.ZERO).axis(spinAxis)
+                        .radius(r * 1.05f).length(r * 0.16f).arc(359f).spin(0f)
+                        .lifetime(4).ramp(ramp).intensity(1.6f));
+        // Flame spokes: three swept blades that turn on the disc, so it reads as spinning.
+        for (int k = 0; k < DISC_SPOKES; k++) {
+            double a = Math.PI * 2 * k / DISC_SPOKES;
+            Vec3 dir = u.scale(Math.cos(a)).add(v.scale(Math.sin(a)));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, Vec3.ZERO).axis(spinAxis).side(dir)
+                    .radius(r * 0.96f).length(r * 0.7f).arc(110f).spin(DISC_SPIN_TURNS_PER_SECOND)
+                    .lifetime(4).ramp(ramp).intensity(1.4f));
+        }
+        return b
+                // The hot core.
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).radius(0.16f + p * 0.05f).lifetime(4).ramp(ramp)
+                        .intensity(1.5f))
                 // Sparks thrown off the rim.
-                .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, new Vec3(0, 1, 0), 0.5f + p * 0.15f)
+                .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, spinAxis, r)
                         .count(2 + Math.round(p * 2f))
-                        .speed(0.03f)
+                        .speed(0.05f)
                         .scale(0.7f + p * 0.3f)
                         .lifetime(RING_LIFE_TICKS)
                         .ramp(ramp))
-                // The hot core.
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
                         .radius(0.05f)
                         .count(2)
@@ -134,10 +158,30 @@ public final class FireBladeVfx {
                         .scale(1.0f + p * 0.4f)
                         .lifetime(RING_LIFE_TICKS)
                         .ramp(ramp))
-                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.2f + p * 0.2f, TRAIL_LIFE_TICKS, ramp,
-                        0.9f + p * 0.3f))
+                // A SHORT tail only: the disc is the picture, not a streak behind it.
+                .ribbon(VfxSpec.Ribbon.anchorTrail(DISC_TRAIL_TICKS, 0.16f + p * 0.1f, DISC_TRAIL_LIFE_TICKS, ramp,
+                        0.9f + p * 0.2f))
                 .heat(Vec3.ZERO, 0.3f + p * 0.3f)
                 .build();
+    }
+
+    /**
+     * Where the disc bites (a creature or a wall): a white crack flash, a shock ring in the plane of
+     * the disc, sparks flung wide and a small ball of flame. Pierced creatures each get one.
+     */
+    public static VfxSpec discImpact(Vec3 at, VfxRamp ramp, float power) {
+        float p = clamp(power);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(1.1f + 0.6f * p).lifetime(5).ramp(ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, at).axis(new Vec3(0, 1, 0)).radius(1.6f + 0.5f * p)
+                        .length(0.35f).lifetime(7).ramp(ramp).intensity(1.3f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, at).radius(0.35f + 0.2f * p).lifetime(7).ramp(ramp))
+                .emitter(VfxSpec.Emitter.sphere(at, 0.1f).sprite(VfxSprite.SPARK.id())
+                        .count(14 + Math.round(8 * p)).speed(0.42f).scale(1f).lifetime(10).ramp(ramp))
+                .emitter(VfxSpec.Emitter.sphere(at, 0.15f).count(6).speed(0.08f).scale(1.2f)
+                        .lifetime(12).ramp(ramp))
+                .heat(at, 0.7f);
+        return b.build();
     }
 
     private static double[] unit(Vec3 v) {

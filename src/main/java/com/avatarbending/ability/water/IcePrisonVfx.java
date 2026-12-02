@@ -59,11 +59,68 @@ public final class IcePrisonVfx {
                         .count(60).speed(-0.04f).scale(0.8f).lifetime(14).turbulence(0.05f))
                 .emitter(drop(VfxSpec.Emitter.ring(centre, new Vec3(0, 1, 0), r), VfxRamp.WATER)
                         .count(40).speed(0.02f).scale(1.40f).lifetime(12))
-                .emitter(drop(VfxSpec.Emitter.sphere(centre, r * 1.05f), VfxRamp.ICE)
-                        .count(48).speed(0.03f).scale(0.80f).lifetime(24).emissive(0.5f))
+                .emitter(drop(VfxSpec.Emitter.sphere(centre.add(0, -r * 0.4, 0), r * 1.05f), VfxRamp.ICE)
+                        .count(90).speed(0.05f).scale(1.0f).lifetime(26).emissive(0.8f))
+                .emitter(drop(VfxSpec.Emitter.ring(centre.add(0, -r * 0.6, 0), new Vec3(0, 1, 0), r), VfxRamp.ICE)
+                        .count(50).speed(0.12f).scale(1.1f).lifetime(14).emissive(0.9f))
                 .emitter(drop(VfxSpec.Emitter.sphere(centre, r * 1.1f), VfxRamp.VAPOR)
                         .count(20).speed(0.03f).scale(4.8f).lifetime(30).turbulence(0.05f))
                 .build();
+    }
+
+    /** The big frost flash when an encasement closes over the head: a crystal burst and a ring of frost around the body. */
+    public static VfxSpec frostBurst(Vec3 centre, double height) {
+        float h = (float) Math.max(0.8, Math.min(3, height));
+        return VfxSpec.builder()
+                .emitter(drop(VfxSpec.Emitter.sphere(centre, 0.5f), VfxRamp.ICE)
+                        .count(70).speed(0.2f).scale(1.2f).lifetime(14).emissive(1.0f))
+                .emitter(drop(VfxSpec.Emitter.ring(centre, new Vec3(0, 1, 0), 0.5f), VfxRamp.ICE)
+                        .count(40).speed(0.18f).scale(1.0f).lifetime(12).emissive(0.9f))
+                .emitter(drop(VfxSpec.Emitter.sphere(centre.add(0, h * 0.2, 0), 0.7f), VfxRamp.VAPOR)
+                        .count(14).speed(0.05f).scale(4.5f).lifetime(22).turbulence(0.05f))
+                .build();
+    }
+
+    /** Frost spraying off the rising edge of an encasement shell. */
+    public static VfxSpec risingEdge(Vec3 at, double radius) {
+        float r = (float) Math.max(0.3, radius);
+        return VfxSpec.builder()
+                .emitter(drop(VfxSpec.Emitter.ring(at, new Vec3(0, 1, 0), r), VfxRamp.ICE)
+                        .count(10).speed(0.07f).scale(0.8f).lifetime(10).emissive(0.8f))
+                .emitter(drop(VfxSpec.Emitter.sphere(at, r * 0.8f), VfxRamp.ICE)
+                        .count(5).speed(0.05f).scale(0.6f).lifetime(8).emissive(0.6f))
+                .build();
+    }
+
+    /** Water wraps the target before it freezes: three helix streams winding round it, droplets streaming along them. */
+    public static VfxSpec waterWrap(Vec3 centre, double radius) {
+        float r = (float) Math.max(1.0, Math.min(4, radius));
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int k = 0; k < 3; k++) {
+            java.util.List<Vec3> pts = new java.util.ArrayList<>();
+            for (int i = 0; i < 14; i++) {
+                double t = i / 13.0, a = k * 2.094 + t * 7.5;
+                pts.add(centre.add(Math.cos(a) * r * 0.85, -1.4 + t * 3.2, Math.sin(a) * r * 0.85));
+            }
+            b.ribbon(new VfxSpec.Ribbon(pts, 0.55f, 12, VfxRamp.WATER, 1.1f));
+        }
+        b.emitter(drop(VfxSpec.Emitter.sphere(centre, r), VfxRamp.WATER)
+                .count(110).speed(-0.03f).scale(1.4f).lifetime(12).turbulence(0.06f));
+        return b.build();
+    }
+
+    /** The encasement's frost flash: a bright crystal burst at the feet and rings of frost rising up the body. */
+    public static VfxSpec encaseFlash(Vec3 feet, double height) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        b.emitter(drop(VfxSpec.Emitter.sphere(feet.add(0, 0.3, 0), 0.5f), VfxRamp.ICE)
+                .count(30).speed(0.12f).scale(1.0f).lifetime(10).emissive(0.9f));
+        for (int k = 0; k < 4; k++) {
+            b.emitter(drop(VfxSpec.Emitter.ring(feet.add(0, 0.2 + k * height / 4.0, 0), new Vec3(0, 1, 0), 0.7f), VfxRamp.ICE)
+                    .count(18).speed(-0.04f).scale(0.9f).lifetime(6 + 2 * k).emissive(0.6f));
+        }
+        b.emitter(drop(VfxSpec.Emitter.sphere(feet.add(0, height * 0.5, 0), 0.8f), VfxRamp.VAPOR)
+                .count(8).speed(0.03f).scale(3.5f).lifetime(18));
+        return b.build();
     }
 
     public static VfxSpec column(Vec3 base, int height, int index) {

@@ -242,12 +242,14 @@ clip("water_ice_claws_darts_release", 1.3, [
     (0.55, READY5.but(ra=(-94, -2, 0), la=(-94, -2, 0), hip=(0, 1.8), lean=6, tyaw=0, head=(-2, 0, 0)), "easeOutBack"),
     (0.8, READY5.but(ra=(-86, 0, 0), la=(-86, 0, 0), hip=(0, 1.2), lean=4, tyaw=0), "easeInOutSine"),
     (1.3, NEUTRAL, None)], strike=0.55)
-clip("water_ice_claws_gauntlet_release", 1.2, [
+clip("water_ice_claws_gauntlet_release", 2.2, [
     (0.0, READY5, "easeInOutSine"),
     (0.3, READY5.but(ra=(16, 0, 12), la=(-80, -20, 0), tyaw=14, head=(12, 6, 0), sink=1.0), "easeInOutCubic"),
-    (0.6, READY5.but(ra=(-132, -40, 0), la=(-40, -10, 0), tyaw=-12, hip=(0, 0.8), head=(-4, -6, 0)), "easeOutBack"),
-    (0.85, READY5.but(ra=(-120, -34, 0), la=(-30, -6, 0), tyaw=-8, hip=(0, 0.6), head=(-2, -4, 0)), "easeInOutSine"),
-    (1.2, NEUTRAL, None)], strike=0.6)
+    # the sheath forms: the fist rises into the guard, forward at chest height
+    (0.6, READY5.but(ra=(-100, -34, 0), la=(-50, -10, 0), tyaw=-12, hip=(0, 0.8), head=(-4, -6, 0)), "easeOutBack"),
+    (0.95, READY5.but(ra=(-82, -28, 0), la=(-58, -8, 0), tyaw=-8, hip=(0, 0.6), head=(-2, -4, 0)), "easeInOutSine"),
+    (1.6, READY5.but(ra=(-84, -30, 0), la=(-56, -8, 0), tyaw=-8, hip=(0, 0.7), head=(-2, -4, 0)), "easeInOutSine"),
+    (2.2, NEUTRAL, None)], strike=0.6)
 
 # ==========================================================================================================
 # 6  Water Cloak - both arms circle overhead and down (WA-3, WA-7/8)

@@ -9,7 +9,7 @@ jigsaw start piece, 100 x 75 x 100) and docs/superpowers/sdd/earth-world/npc_spa
 With --review [dir] it also writes cut-away review sections (default build/earth_review/).
 
 Canon carried into blocks (wiki *Earth Rumble*, *Gaoling*, *Beifong estate*):
-  * an enormous cavern hollowed out of deepslate and tuff -- a rounded-square bowl under a high
+  * an enormous cavern hollowed out of stone, andesite and tuff -- a rounded-square bowl under a high
     rock dome, rough walls, dripstone hanging from the roof -- reached by a stair shaft that
     winds down from a pavilion in a Gaoling marketplace above (ornately decorated shopfronts:
     upturned-eave roofs, awnings, banners, stalls) with an expansive walled estate on the
@@ -59,9 +59,11 @@ TIERS = 10             # seat rows, each 2 deep and 1 high
 CONC = FLOOR + TIERS   # concourse floor block y (walk level CONC+1) behind the top row
 LOOT = 'avatarbending:chests/earth_rumble_adept'
 
-CAVE = [('minecraft:deepslate', 5), ('minecraft:tuff', 4), ('minecraft:cobbled_deepslate', 1)]
-FLOOR_MIX = [('minecraft:tuff', 4), ('minecraft:deepslate', 2), ('minecraft:gravel', 1)]
-PIT_MIX = [('minecraft:gravel', 3), ('minecraft:tuff', 2), ('minecraft:cobbled_deepslate', 1)]
+# One rock mass: stone and andesite with a little tuff, all within ~40 luma (no deepslate,
+# no brown dripstone seams).
+CAVE = [('minecraft:stone', 5), ('minecraft:andesite', 4), ('minecraft:tuff', 1)]
+FLOOR_MIX = [('minecraft:stone', 4), ('minecraft:andesite', 3), ('minecraft:tuff', 1)]
+PIT_MIX = [('minecraft:gravel', 3), ('minecraft:andesite', 2), ('minecraft:stone', 1)]
 SEAT = 'minecraft:stone_brick_stairs'
 SEAT_SLAB = 'minecraft:stone_brick_slab'
 BRICKS = [('minecraft:stone_bricks', 6), ('minecraft:cracked_stone_bricks', 1)]
@@ -141,7 +143,22 @@ def lichen(b, pos, faces):
 
 
 def amethyst(b, pos, facing, size='amethyst_cluster'):
+    # the show's crystals glow green: keep only about half of the purple points
+    if noise(pos[0], pos[1], pos[2], 97) < 0.8:
+        return
     put(b, pos, 'minecraft:' + size, {'facing': facing, 'waterlogged': 'false'})
+
+
+def crystal_block(b, pos, salt=98):
+    """A solid crystal block: about half the old amethyst, the rest green / lime stained glass
+    (the froglights stay the light source), so the clusters read green rather than purple."""
+    r = noise(pos[0], pos[1], pos[2], salt)
+    if r < 0.1:
+        put(b, pos, 'minecraft:amethyst_block')
+    elif r < 0.55:
+        put(b, pos, 'minecraft:green_stained_glass')
+    else:
+        put(b, pos, 'minecraft:lime_stained_glass')
 
 
 def dripstone(b, x, ytop, z, length):
@@ -342,9 +359,7 @@ def is_void(x, y, z):
 
 
 def cave_block(x, y, z):
-    """Deepslate and tuff, with brown dripstone-block seams so the rock reads as earth."""
-    if smooth(x, y, z, 5, 43) > 0.76:
-        return 'minecraft:dripstone_block'
+    """Stone, andesite and a little tuff: one grey rock mass."""
     return tex(CAVE, x, y, z, 44)
 
 
@@ -389,11 +404,19 @@ def ground_surface(b, x, z, g, kind):
     dx, dz = x - C, z - C
     cheb = max(abs(dx), abs(dz))
     if kind == 'ring':
-        # polished andesite border and inner square, smooth stone field; brick sides
-        if cheb >= RING - 1 or cheb == 5:
+        # a darker border (stone bricks, then polished andesite), a polished andesite inner
+        # square, and a smooth stone field worn with cracked bricks and loose cobblestone
+        if cheb == RING:
+            top = 'minecraft:stone_bricks'
+        elif cheb == RING - 1 or cheb == 5:
             top = 'minecraft:polished_andesite'
         else:
             top = 'minecraft:smooth_stone'
+            wear = smooth(x, 0, z, 3, 99)
+            if wear > 0.8:
+                top = 'minecraft:cobblestone'
+            elif wear > 0.68:
+                top = 'minecraft:cracked_stone_bricks'
         put(b, (x, g, z), top)
         for y in range(FLOOR - 1, g):
             put(b, (x, y, z), 'minecraft:polished_andesite' if cheb == RING else 'minecraft:stone')
@@ -518,26 +541,36 @@ def chandelier(b, void, x, z, drop, salt, big=False):
     chain(b, x, fy + 1, top, z)
     froglight = ('minecraft:verdant_froglight', {'axis': 'y'})
     arms = ((1, 0, 'east'), (-1, 0, 'west'), (0, 1, 'south'), (0, -1, 'north'))
+    glass = ('minecraft:lime_stained_glass', None)
+    gdark = ('minecraft:green_stained_glass', None)
     if big:
-        # a hanging crystal: a froglight core three high, a cross of froglights round its
-        # middle, amethyst points below
-        chain(b, x, fy + 3, top, z)
-        for y in (fy, fy + 1, fy + 2):
-            put(b, (x, y, z), *froglight)
-        for (ox, oz, face) in arms:
-            put(b, (x + ox, fy, z + oz), *froglight)
-            amethyst(b, (x + ox, fy - 1, z + oz), 'down')
-            amethyst(b, (x + 2 * ox, fy, z + 2 * oz), face)
-        amethyst(b, (x, fy - 1, z), 'down')
-    else:
-        # a smaller crystal: two froglights, amethyst points out of the upper one and below
-        put(b, (x, fy, z), *froglight)
+        # a hanging crystal: a verdant froglight core, wrapped in a green / lime glass mass (a
+        # cross of arms, diagonal fill and points below); amethyst only as one or two accents
+        chain(b, x, fy + 2, top, z)      # the chain runs down into the core, so it is never sealed
         put(b, (x, fy + 1, z), *froglight)
-        chain(b, x, fy + 2, top, z)
+        put(b, (x, fy, z), *gdark)
         for (ox, oz, face) in arms:
-            if noise(x + ox, fy, z + oz, salt + 1) < 0.75:
-                amethyst(b, (x + ox, fy + 1, z + oz), face)
-        amethyst(b, (x, fy - 1, z), 'down')
+            put(b, (x + ox, fy + 1, z + oz), *gdark)
+            put(b, (x + ox, fy, z + oz), *glass)
+            put(b, (x + ox, fy + 2, z + oz), *glass)
+            put(b, (x + ox, fy - 1, z + oz), *gdark)
+            put(b, (x + 2 * ox, fy + 1, z + 2 * oz), *glass)
+        for (ox, oz) in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            put(b, (x + ox, fy + 1, z + oz), *gdark)
+            put(b, (x + ox, fy, z + oz), *glass)
+        put(b, (x, fy - 1, z), *glass)
+        put(b, (x, fy - 2, z), *gdark)
+        amethyst(b, (x, fy - 3, z), 'down')
+    else:
+        # a smaller crystal: a froglight core in a green glass sheath with glass points
+        put(b, (x, fy, z), *froglight)
+        chain(b, x, fy + 1, top, z)      # chain into the core keeps it open
+        for (ox, oz, face) in arms:
+            put(b, (x + ox, fy, z + oz), *glass)
+            put(b, (x + ox, fy + 1, z + oz), *gdark)
+        put(b, (x, fy - 1, z), *glass)
+        put(b, (x, fy - 2, z), *gdark)
+        amethyst(b, (x, fy - 3, z), 'down')
     # the anchor: amethyst set into the dome, lichen and clusters round it
     for ox in range(-3, 4):
         for oz in range(-3, 4):
@@ -550,7 +583,7 @@ def chandelier(b, void, x, z, drop, salt, big=False):
                 continue
             r = noise(cx, t, cz, salt)
             if d <= 1.0:
-                put(b, (cx, t + 1, cz), 'minecraft:amethyst_block')
+                crystal_block(b, (cx, t + 1, cz))
                 if (ox, oz) != (0, 0) and r < 0.6:
                     amethyst(b, (cx, t, cz), 'down')
             elif r < 0.4:
@@ -631,7 +664,7 @@ def low_lights(b):
             if abs(x - C) == abs(z - C) or u % 6 != 0:
                 continue
             put(b, (x, FLOOR - 1, z), 'minecraft:verdant_froglight', {'axis': 'y'})
-            put(b, (x, FLOOR, z), 'minecraft:amethyst_block')
+            crystal_block(b, (x, FLOOR, z))
             ix = x - (1 if x - C > 0 else -1) * (abs(x - C) == PIT + 1)
             iz = z - (1 if z - C > 0 else -1) * (abs(z - C) == PIT + 1)
             put(b, (ix, FLOOR - 1, iz), 'minecraft:air')
@@ -688,7 +721,7 @@ def wall_crystals(b, void):
                     if b.get(p, ('',))[0] == 'minecraft:verdant_froglight':
                         continue
                     if noise(*p, salt=72) < 0.5:
-                        put(b, p, 'minecraft:amethyst_block')
+                        crystal_block(b, p)
                         # a cluster on any open face
                         for (fx, fy, fz, face) in ((1, 0, 0, 'east'), (-1, 0, 0, 'west'),
                                                    (0, 0, 1, 'south'), (0, 0, -1, 'north'),
@@ -715,7 +748,7 @@ def stalactites(b, void):
                    ('minecraft:chain', 'minecraft:amethyst_block', 'minecraft:budding_amethyst')
                    for ox in (-2, 0, 2) for oz in (-2, 0, 2) for oy in (0, 1)):
                 continue
-            put(b, (x, t + 1, z), 'minecraft:dripstone_block')
+            put(b, (x, t + 1, z), 'minecraft:stone')
             dripstone(b, x, t, z, 1 + int(noise(x, 5, z, 76) * 4.5))
 
 

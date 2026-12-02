@@ -8,6 +8,7 @@ import com.avatarbending.core.MasteryTier;
 import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.core.sound.Beat;
 import com.avatarbending.sound.FireCues;
 import com.avatarbending.sound.LoopingSounds;
@@ -41,8 +42,8 @@ import java.util.List;
  */
 public class FlameKnivesBlowtorch implements ServerAbility {
     public static final String ID = "avatarbending:flame_knives_blowtorch";
-    /** How long the beam is on screen (FlameKnivesVfx: ribbon 8 ticks, tip 10), so how long its hiss loops. */
-    private static final int HISS_TICKS = 10;
+    /** How long the beam is on screen (FlameKnivesVfx.TORCH_LIFE_TICKS), so how long its hiss loops. */
+    private static final int HISS_TICKS = FlameKnivesVfx.TORCH_LIFE_TICKS;
 
     @Override public String id() { return ID; }
     @Override public Element element() { return Element.FIRE; }
@@ -64,6 +65,7 @@ public class FlameKnivesBlowtorch implements ServerAbility {
                 new FlameKnivesMath.BeamMarch(FlameKnivesMath.BEAM_RANGE, FlameKnivesMath.BEAM_MAX_CUTS);
         Vec3 beamEnd = eye.add(look.scale(march.range()));
         List<Vec3> cuts = new ArrayList<>();
+        BlockHitResult stopHit = null;
         while (march.active()) {
             Vec3 from = eye.add(look.scale(march.start()));
             BlockHitResult hit = level.clip(new ClipContext(from, beamEnd,
@@ -79,13 +81,27 @@ public class FlameKnivesBlowtorch implements ServerAbility {
                 march.passThrough(distance);
             } else {
                 march.stopAt(distance);
+                stopHit = hit;
             }
         }
 
         VfxRamp ramp = FlameKnives.rampFor(ctx);
         Vec3 hand = eye.add(look.scale(0.9)).add(0, -0.3, 0);
         Vec3 end = eye.add(look.scale(march.length()));
-        ctx.vfx().play(FlameKnivesVfx.blowtorch(hand, end, cuts, ramp));
+        // The block the beam stopped on, when it is close enough to be worked by the torch: it glows there.
+        Vec3 worked = null, normal = null;
+        if (stopHit != null && eye.distanceTo(stopHit.getLocation()) <= FlameKnivesVfx.WORK_RANGE + 0.9) {
+            worked = stopHit.getLocation();
+            normal = Vec3.atLowerCornerOf(stopHit.getDirection().getNormal());
+        }
+        ctx.vfx().play(FlameKnivesVfx.blowtorch(hand, end, cuts, worked, normal, ramp));
+        // The torch flickers while it burns: tongues and sparks again every few ticks (visual only).
+        final Vec3 fWorked = worked, fNormal = normal;
+        final Vec3 aim = end.subtract(hand);
+        for (int delay = 4; delay <= DelayedCasts.MAX_DELAY_TICKS; delay += 4) {
+            DelayedCasts.schedule(level.getServer(), delay, player,
+                    () -> ctx.vfx().playFollowUp(FlameKnivesVfx.blowtorchPulse(hand, aim, fWorked, fNormal, ramp)));
+        }
 
         FireCues.play(level, player, "flame_knives_blowtorch.cast");
         // The torch hisses for as long as its beam is drawn (a one-tick hitscan whose effect lasts HISS_TICKS).

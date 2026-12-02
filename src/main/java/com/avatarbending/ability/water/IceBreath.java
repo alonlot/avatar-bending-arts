@@ -1,5 +1,7 @@
 package com.avatarbending.ability.water;
 
+import com.avatarbending.core.water.WaterSoundCatalog;
+import com.avatarbending.sound.water.WaterSoundPlayer;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.water.CondensationRules;
@@ -64,6 +66,10 @@ public final class IceBreath extends WaterAbility {
     /** How far the steam screen looks for water to boil. */
     public static final int STEAM_REACH = 6;
 
+    /** The held breath keeps blowing for {@code EXHALE_PULSES * EXHALE_GAP_TICKS} ticks after it leaves the mouth. */
+    public static final int EXHALE_PULSES = 6;
+    public static final int EXHALE_GAP_TICKS = 2;
+
     public IceBreath(Spec spec) { super(spec); }
 
     /** The family's three registered instances (L, R, shift), root first. */
@@ -106,7 +112,12 @@ public final class IceBreath extends WaterAbility {
         ctx.vfx().play(IceBreathVfx.breath(mouth, player.getLookAngle(), RANGE, HALF_ANGLE));
         List<BlockPos> frozen = freezeSurfacesInCone(level, player, power.freeze());
         for (BlockPos p : frozen) ctx.vfx().play(IceBreathVfx.frostAt(Vec3.atCenterOf(p).add(0, 0.5, 0)));
-        if (!frozen.isEmpty()) WaterSoundCues.play(level, Vec3.atCenterOf(frozen.get(0)), WaterSoundCues.Cue.ICE_FREEZE, 0.8f);
+        if (!frozen.isEmpty()) {
+            Vec3 first = Vec3.atCenterOf(frozen.get(0));
+            WaterSoundCues.play(level, first, WaterSoundCues.Cue.ICE_FREEZE, 0.8f);
+            WaterSoundCues.playFamily(level, first, FAMILY, "impact", 0.8f);
+            WaterSoundPlayer.play(level, first.x, first.y, first.z, WaterSoundCatalog.FROST_SPREAD, 0.6f, 1f);
+        }
     }
 
     private static void mist(AbilityContext ctx, WaterCast.Power power) {
@@ -125,8 +136,28 @@ public final class IceBreath extends WaterAbility {
         cloud.setup(VaporCloudConstruct.Kind.FREEZING_MIST, radius);
         WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_BREATH, 1f);
         WaterSoundCues.playFamily(level, cloudAt, FAMILY, "release", 0.9f);
-        ctx.vfx().play(IceBreathVfx.breath(player.getEyePosition(), cloudAt.subtract(player.getEyePosition()),
-                Math.min(MIST_REACH, cloudAt.distanceTo(player.getEyePosition()) + 1), 15));
+        // A long exhale from the mouth that builds the cloud: the stream runs out for most of a second and the cloud
+        // thickens behind it (the cloud's own look fades in over the same ticks).
+        Vec3 mouth = player.getEyePosition();
+        Vec3 toCloud = cloudAt.subtract(mouth);
+        double reach = Math.min(MIST_REACH, toCloud.length() + 1);
+        ctx.vfx().play(IceBreathVfx.breath(mouth, toCloud, reach, 15));
+        for (int i = 1; i <= EXHALE_PULSES; i++) {
+            StrikeTimer.schedule(level, i * EXHALE_GAP_TICKS, () -> {
+                if (!player.isRemoved()) ctx.vfx().play(IceBreathVfx.exhale(player.getEyePosition(), toCloud, reach));
+            });
+        }
+        // Frost settles on whoever stands in the mist, once it has built and again as it lingers.
+        double frostR = radius + 1;
+        for (int delay : new int[]{12, 36, 64}) {
+            StrikeTimer.schedule(level, delay, () -> {
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class,
+                        new net.minecraft.world.phys.AABB(cloudAt, cloudAt).inflate(frostR, 2.5, frostR),
+                        t -> t != player && t.isAlive())) {
+                    ctx.vfx().play(IceBreathVfx.frostOn(e.position(), e.getBbHeight(), e.getBbWidth()));
+                }
+            });
+        }
         List<BlockPos> frozen = freezeSurfacesNear(level, player, centre, (int) Math.ceil(radius), power.freeze());
         for (BlockPos p : frozen) ctx.vfx().play(IceBreathVfx.frostAt(Vec3.atCenterOf(p).add(0, 0.5, 0)));
     }

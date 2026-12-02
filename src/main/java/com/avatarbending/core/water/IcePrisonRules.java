@@ -30,42 +30,68 @@ public final class IcePrisonRules {
     /** How far the bender can seal a dome or a prison around a target. */
     public static final double TARGET_RANGE = 16;
 
+    /** The dome's cell shell is an ellipsoid of these radii (cell-centre space, from the feet block's floor)... */
+    public static final double DOME_RH = 2.6, DOME_RV = 3.8;
+    /** ...one cell thick: the inner ellipsoid is this much smaller. */
+    public static final double DOME_WALL = 1.0;
+
     /**
-     * The ice dome: a ring {@link #DOME_RADIUS} out, three blocks high, its top corners cut so it
-     * reads round, roofed by a 3x3 cap at height 3. Never the target's own cells.
+     * The ice dome: a one-cell-thick ellipsoidal shell ({@link #DOME_RH} wide, {@link #DOME_RV} tall) standing on the
+     * feet block's floor, so it reads round and closed overhead. Never the target's own cells.
      */
     public static List<Offset> dome() {
         List<Offset> out = new ArrayList<>();
         int r = DOME_RADIUS;
-        for (int dy = 0; dy <= 2; dy++) {
+        for (int dy = 0; dy <= 4; dy++) {
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                    if (dy == 2 && Math.abs(dx) == r && Math.abs(dz) == r) continue; // rounded shoulders
-                    out.add(new Offset(dx, dy, dz));
+                    double h = dx * dx + dz * dz, v = (dy + 0.5) * (dy + 0.5);
+                    boolean outer = h / (DOME_RH * DOME_RH) + v / (DOME_RV * DOME_RV) <= 1.0;
+                    boolean inner = h / ((DOME_RH - DOME_WALL) * (DOME_RH - DOME_WALL))
+                            + v / ((DOME_RV - DOME_WALL) * (DOME_RV - DOME_WALL)) <= 1.0;
+                    if (outer && !inner) out.add(new Offset(dx, dy, dz));
                 }
             }
         }
-        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) out.add(new Offset(dx, 3, dz));
         return Collections.unmodifiableList(out);
     }
 
     /**
-     * Full encasement of a creature {@code height} blocks tall: the four sides of every body block,
-     * the block over its head, and the block under its feet (a floor of ice it cannot dig out of).
+     * The real ice of a full encasement: only the block under the prisoner's feet (a floor of ice it cannot dig
+     * out of). The body is held by the arm binding and a crippling slow; its LOOK is the fitted ice shell
+     * ({@code IceShellConstruct}), which stands for the whole binding.
      */
     public static List<Offset> encase(int height) {
-        int h = Math.max(1, Math.min(3, height));
-        List<Offset> out = new ArrayList<>();
-        for (int dy = 0; dy < h; dy++) {
-            out.add(new Offset(1, dy, 0));
-            out.add(new Offset(-1, dy, 0));
-            out.add(new Offset(0, dy, 1));
-            out.add(new Offset(0, dy, -1));
-        }
-        out.add(new Offset(0, h, 0));
-        out.add(new Offset(0, -1, 0));
+        return List.of(new Offset(0, -1, 0));
+    }
+
+    /** The dome waits this long wrapped in water (rising and closing over the target) before it freezes. */
+    public static final int DOME_WATER_TICKS = 12;
+    /** Ice climbs one layer every this many ticks (the dome closes 0.45 s after the water; the encasement blocks land in 4 ticks, after the shell has climbed). */
+    public static final int DOME_LAYER_TICKS = 3;
+    public static final int ENCASE_LAYER_TICKS = 1;
+    /** The rendered ice shell climbs the dome this many ticks (it leads the block layers, which follow it). */
+    public static final int DOME_RISE_TICKS = 12;
+    /** The rendered ice shell climbs the prisoner's body from feet to head in this many ticks (0.4 s). */
+    public static final int ENCASE_RISE_TICKS = 8;
+    /** The encasement's floor block lands as the shell tops the head. */
+    public static final int ENCASE_BLOCK_START_TICKS = 8;
+
+    /**
+     * The shape split into horizontal layers, lowest first (a layer is every offset with the same {@code dy}), so
+     * ice can be placed bottom-up: the freeze climbs the body (or the dome wall) instead of appearing all at once.
+     */
+    public static List<List<Offset>> layers(List<Offset> shape) {
+        java.util.TreeMap<Integer, List<Offset>> byHeight = new java.util.TreeMap<>();
+        for (Offset o : shape) byHeight.computeIfAbsent(o.dy(), k -> new ArrayList<>()).add(o);
+        List<List<Offset>> out = new ArrayList<>(byHeight.size());
+        for (List<Offset> layer : byHeight.values()) out.add(Collections.unmodifiableList(layer));
         return Collections.unmodifiableList(out);
+    }
+
+    /** Ticks from the start of a freeze until layer {@code index} is placed. */
+    public static int layerDelay(int startTicks, int index, int ticksPerLayer) {
+        return Math.max(0, startTicks) + Math.max(0, index) * Math.max(1, ticksPerLayer);
     }
 
     /** The ice shackles of creeping ice: the four sides of the feet block. */

@@ -129,11 +129,11 @@ PLAZA_RECTS = [(0, 0, 49, 60), (50, 14, 95, 50)]   # (x0, z0, x1, z1) paved + fo
 
 CX = 24
 ZIG_CZ = 17
-TIERS = [(14, 4), (10, 4), (6, 4)]        # (half-width, height)
+TIERS = [(14, 6), (10, 3), (6, 3)]        # (half-width, height); the 6-high base tier carries the mural
 ZIG_TOP = GROUND_Y + sum(h for _, h in TIERS)          # y of the summit's top layer (20)
 COURT = (24, 46)                          # courtyard / chamber centre (x, z)
 CH_HALF = 11                              # chamber interior half-width (walls at 12)
-PAD_R, STATUE_R = 6, 9
+PAD_R, STATUE_R = 6, 10
 CORR_X0, CORR_X1 = 37, 44                 # flat corridor
 STAIR_X0, STAIR_N = 45, 8                 # descent stair: x = 45..52, y = 1..8
 TRAP_X = 40
@@ -287,32 +287,56 @@ def ziggurat(b):
     ascend(b, (CX, GROUND_Y + 1, front + 1), (0, -1), 12, 5)
 
 
+def dragon_grid():
+    """One dragon on a 10 wide x 6 tall panel, tail on the left (col 0), head on the right.
+    R red_terracotta, Y yellow_terracotta, . field. Returns {(col,row): char}, row 0 = bottom."""
+    c = [2, 2, 3, 3, 2, 1, 1]                      # wave: lower row of the 2-thick band, cols 0..6
+    g = {}
+    for col, r in enumerate(c):
+        g[(col, r)] = 'R'
+        if col:                                    # the tail tip (col 0) is 1 thick
+            g[(col, r + 1)] = 'R'
+    for col in (1, 3, 5):                          # yellow spines on the top edge only
+        g[(col, c[col] + 2)] = 'Y'
+    for r in range(6):                             # neck / jaw hinge
+        g[(7, r)] = 'R'
+    for col in (8, 9):
+        g[(col, 5)] = 'R'                          # upper jaw
+        g[(col, 4)] = 'R'
+        g[(col, 1)] = 'R'                          # lower jaw; rows 2-3 of cols 8-9 are the open mouth
+        g[(col, 0)] = 'R'
+    g[(8, 4)] = 'Y'                                # eye
+    g[(6, 4)] = 'Y'                                # horn
+    g[(6, 5)] = 'Y'
+    return g
+
+
+def dragon_ascii():
+    g = dragon_grid()
+    return '\n'.join(''.join(g.get((c, r), '.') for c in range(10)) for r in range(5, -1, -1))
+
+
 def mural(b):
-    """Two dragons (Ran and Shaw) in eroded relief flanking the stair, heads toward it: a
-    10x4 panel each on the lowest tier's south face, framed by polished pilasters. The panel
-    field is weathered stone brick; the dragon is a darker deepslate-brick serpent (one cell thick,
-    diagonal zigzag, a two-block head with a red eye) so the silhouette reads as a carving rather
-    than scatter. The figure is a deliberate shape, not a per-block random mix, so the usual
-    ~40 luma ceiling for scattered palettes does not apply."""
+    """Two 2-colour dragons (Ran and Shaw) on the base tier's south face flanking the stair,
+    heads toward it: a continuous 2-thick sinuous red_terracotta body with yellow spines on the
+    top edge, a tail tapering to one block and a head with an open jaw, yellow eye and horn, on a
+    pale field framed by polished pilasters. A deliberate figure, not a scatter."""
     z = ZIG_CZ + TIERS[0][0]
-    # (column, row) of the body, row 0 = lowest, running left to right toward the head
-    body = [(0, 0), (1, 1), (2, 2), (3, 3), (4, 2), (5, 1), (6, 0), (7, 1), (8, 2), (9, 2), (9, 3), (9, 1)]
-    eye = (9, 2)
+    H = TIERS[0][1]
+    block = {'R': 'minecraft:red_terracotta', 'Y': 'minecraft:yellow_terracotta'}
+    figure = dragon_grid()
     for side in (-1, +1):
         x_first = CX - 13 if side < 0 else CX + 13     # left panel x 11..20, right panel x 37..28
         step = 1 if side < 0 else -1
         y_lo = GROUND_Y + 1
         for c in range(10):
             x = x_first + step * c
-            for r in range(4):
+            for r in range(H):
                 put(b, (x, y_lo + r, z), tex(MURAL_FIELD, x, y_lo + r, z, 200))
-        for (c, r) in body:
-            x = x_first + step * c
-            put(b, (x, y_lo + r, z), tex(MURAL_FIGURE, x, y_lo + r, z, 201))
-        put(b, (x_first + step * eye[0], y_lo + eye[1], z), 'minecraft:red_terracotta')
-        # pilasters at both ends (the outer one is the tier's corner column)
+        for (c, r), ch in figure.items():
+            put(b, (x_first + step * c, y_lo + r, z), block[ch])
         for fx in (x_first - step, x_first + step * 10):
-            fill(b, fx, GROUND_Y + 1, z, fx, GROUND_Y + 4, z, 'minecraft:polished_andesite')
+            fill(b, fx, GROUND_Y + 1, z, fx, GROUND_Y + H, z, 'minecraft:polished_andesite')
 
 
 def shrine(b):
@@ -342,7 +366,7 @@ def sunstone_chamber(b):
     at the centre. Step i is at angle -90 + 18*i degrees (north, then clockwise); statue i
     stands directly outward of pad i."""
     cx, cz = COURT
-    carve(b, cx - CH_HALF, 1, cz - CH_HALF, cx + CH_HALF, 5, cz + CH_HALF)
+    carve(b, cx - CH_HALF, 1, cz - CH_HALF, cx + CH_HALF, 6, cz + CH_HALF)   # y=6: head room for the 6-tall statues
     # floor inlay: a pale sun disc round the pedestal, a polished ring under the pads
     for x in range(cx - CH_HALF, cx + CH_HALF + 1):
         for z in range(cz - CH_HALF, cz + CH_HALF + 1):
@@ -363,43 +387,68 @@ def sunstone_chamber(b):
         b[pad] = ('avatarbending:dragon_step_plate', {'step': str(i), 'powered': 'false'}, None)
     assert len(set(pads)) == 20, 'two pads collide on the ring'
     assert len(set(statues)) == 20, 'two statues collide on the ring'
-    for i, (sx, _, sz) in enumerate(statues):
-        statue(b, sx, sz, cx, cz, i)
+    place_statues(b, statues, cx, cz)
     # four hanging lanterns near the centre
     for dx, dz in ((-3, -3), (3, -3), (-3, 3), (3, 3)):
-        b[(cx + dx, 5, cz + dz)] = ('minecraft:lantern', {'hanging': 'true', 'waterlogged': 'false'}, None)
+        b[(cx + dx, 6, cz + dz)] = ('minecraft:lantern', {'hanging': 'true', 'waterlogged': 'false'}, None)
     # the Adept scroll chest (loot file arrives with Task 8): by the east door, air above
     chest(b, (cx + CH_HALF, 1, cz - 5), 'west', ADEPT_LOOT)
     return pads, statues
 
 
-def statue(b, sx, sz, cx, cz, i):
-    """A dragon statue: base, two-high chiseled body, head with a snout toward the pedestal and
-    a lantern. Arms (this mod's own pose filling-in) cycle with i."""
+STATUE_BODY = 'minecraft:orange_terracotta'
+HEADS = ['minecraft:red_terracotta', 'minecraft:yellow_terracotta']
+# offsets are (tangent, inward, y); +tangent = the statue's left. Hip (0,0,2) is always there.
+# (centre leg column present?, extra leg cells)
+LEGS = [
+    (True, []),                                                       # feet together
+    (False, [(1, 0, 1), (1, 0, 2), (-1, 0, 1), (-1, 0, 2)]),          # wide stance
+    (True, [(0, 1, 2), (0, 2, 2)]),                                   # kick forward
+    (False, [(1, 0, 1), (1, 0, 2), (-1, 0, 2), (-2, 0, 2)]),          # side kick
+]
+ARMS = [
+    [(1, 0, 4), (-1, 0, 4)],                                          # both out (a T)
+    [(1, 0, 4), (1, 0, 5), (-1, 0, 4)],                               # left up, right out
+    [(-1, 0, 4), (-1, 0, 5), (1, 0, 4)],                              # right up, left out
+    [(1, 0, 4), (1, 0, 5), (-1, 0, 4), (-1, 0, 5)],                   # both up
+    [(0, 1, 4), (0, 2, 4), (1, 0, 3)],                                # reach forward, hand on hip
+    [(1, 0, 3), (-1, 0, 3)],                                          # hands on hips
+    [(-1, 0, 4), (-1, 0, 5), (0, 1, 4)],                              # one up, one forward
+]
+
+
+def statue_cells(sx, sz, cx, cz, i):
+    """(body cells, limb cells): a 6-tall dancer in orange terracotta with a distinct head on a
+    1-wide neck, legs and arms in a pose that varies with i."""
     inward = cardinal_toward(cx - sx, cz - sz)
     tangent = (-inward[1], inward[0])
-    put(b, (sx, 1, sz), 'minecraft:polished_andesite')
-    put(b, (sx, 2, sz), 'minecraft:chiseled_stone_bricks')
-    put(b, (sx, 3, sz), 'minecraft:chiseled_stone_bricks')
-    put(b, (sx, 4, sz), 'minecraft:chiseled_stone_bricks')
-    b[(sx, 5, sz)] = ('minecraft:lantern', {'hanging': 'false', 'waterlogged': 'false'}, None)
-    # snout: a stair whose low step points inward (facing = direction of the high back, outward)
-    stair(b, (sx + inward[0], 4, sz + inward[1]), 'minecraft:stone_brick_stairs', FACING[(-inward[0], -inward[1])])
-    pose = i % 4
-    left = (sx + tangent[0], sz + tangent[1])
-    right = (sx - tangent[0], sz - tangent[1])
-    if pose == 0:                                  # arms low
-        slab(b, (left[0], 2, left[1]), 'minecraft:stone_brick_slab')
-        slab(b, (right[0], 2, right[1]), 'minecraft:stone_brick_slab')
-    elif pose == 1:                                # left arm raised
-        put(b, (left[0], 3, left[1]), 'minecraft:chiseled_stone_bricks')
-        slab(b, (left[0], 4, left[1]), 'minecraft:stone_brick_slab')
-    elif pose == 2:                                # right arm raised
-        put(b, (right[0], 3, right[1]), 'minecraft:chiseled_stone_bricks')
-        slab(b, (right[0], 4, right[1]), 'minecraft:stone_brick_slab')
-    else:                                          # both arms out
-        put(b, (left[0], 3, left[1]), 'minecraft:chiseled_stone_bricks')
-        put(b, (right[0], 3, right[1]), 'minecraft:chiseled_stone_bricks')
+
+    def at(t, f, y):
+        return (sx + tangent[0] * t + inward[0] * f, y, sz + tangent[1] * t + inward[1] * f)
+    centre_leg, extra = LEGS[i % 4]
+    body = {at(0, 0, 2): STATUE_BODY, at(0, 0, 3): STATUE_BODY, at(0, 0, 4): STATUE_BODY,
+            at(0, 0, 5): STATUE_BODY,                       # neck, 1 wide
+            at(0, 0, 6): HEADS[i % 2]}
+    if centre_leg:
+        body[at(0, 0, 1)] = STATUE_BODY
+    limbs = {at(t, f, y): STATUE_BODY for t, f, y in extra + ARMS[(i * 3 + i // 4) % len(ARMS)]}
+    return body, limbs, at(0, -1, 6)
+
+
+def place_statues(b, spots, cx, cz):
+    """Statues never touch: a limb cell is dropped if any cell of another statue lies within one
+    block of it (horizontally, same or adjacent height), so there is always an air gap."""
+    cells = [statue_cells(sx, sz, cx, cz, i) for i, (sx, _, sz) in enumerate(spots)]
+    for i, (body, limbs, lamp) in enumerate(cells):
+        others = [c for j, (bd, lb, _) in enumerate(cells) if j != i for c in list(bd) + list(lb)]
+        for pos, block in body.items():
+            put(b, pos, block)
+        for pos, block in limbs.items():
+            if any(abs(pos[0] - o[0]) <= 1 and abs(pos[2] - o[2]) <= 1 and abs(pos[1] - o[1]) <= 1
+                   for o in others):
+                continue
+            put(b, pos, block)
+        b[lamp] = ('minecraft:lantern', {'hanging': 'true', 'waterlogged': 'false'}, None)
 
 
 def descent(b):
@@ -509,6 +558,76 @@ def peak(b):
     b[(mid, top + 1, wz)] = ('avatarbending:dragon_offering_altar', {'facing': 'east'}, None)
 
 
+LEAF = ('minecraft:jungle_leaves', {'persistent': 'true', 'distance': '1', 'waterlogged': 'false'}, None)
+GRASS, MOSS, MOSS_CARPET = 'minecraft:grass_block', 'minecraft:moss_block', 'minecraft:moss_carpet'
+STONE_NAMES = {n for n, _ in STONE} | {n for n, _ in PAVE}
+
+
+def keep_clear(x, z):
+    """Plaza cells that stay paved: the courtyard, the road to the ziggurat stair, the descent,
+    the peak stair and the bridge approaches (the walkability self-check proves they connect)."""
+    cx, cz = COURT
+    if math.hypot(x - cx, z - cz) <= 14.5:
+        return True
+    if 8 <= x <= 64 and 28 <= z <= 42:
+        return True
+    if 36 <= x <= 64 and 40 <= z <= 52:
+        return True
+    if 50 <= x <= 95 and 26 <= z <= 40:
+        return True
+    return False
+
+
+def terraces(b):
+    """Break the flat plaza into ruined, overgrown terraces: stepped mounds of stone one to
+    three blocks high (5x5 patches, so they read as terraces and not noise) capped with grass,
+    on the outskirts of the plaza only (never over the courtyard, roads, descent or crags)."""
+    for (x0, z0, x1, z1) in PLAZA_RECTS:
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                if keep_clear(x, z):
+                    continue
+                if x <= 9 and z <= 22:                   # the ruined house shells
+                    continue
+                if 40 <= x <= 49 and z <= 31:
+                    continue
+                h = noise(x // 5, 0, z // 5, 91)
+                t = 0 if h < 0.3 else 1 if h < 0.55 else 2 if h < 0.8 else 3
+                for y in range(GROUND_Y + 1, GROUND_Y + t):
+                    put(b, (x, y, z), tex(STONE, x, y, z, 92))
+                if t:
+                    put(b, (x, GROUND_Y + t, z), MOSS if noise(x // 3, 0, z // 3, 93) < 0.5 else GRASS)
+
+
+def overgrow(b):
+    """Grass, moss, moss carpet and jungle-leaf bushes on every exposed stone top, in patches."""
+    cx, cz = COURT
+    tops = [p for p, v in b.items() if v[0] in STONE_NAMES and p[1] >= GROUND_Y
+            and (p[0], p[1] + 1, p[2]) not in b]
+    for (x, y, z) in sorted(tops):
+        if y == GROUND_Y and keep_clear(x, z):
+            continue
+        if y >= ZIG_TOP and abs(x - CX) <= 7 and abs(z - ZIG_CZ) <= 7:
+            continue                                      # the summit and shrine stay as built
+        n = noise(x // 3, y, z // 3, 95)
+        if n < 0.2:
+            put(b, (x, y, z), GRASS)
+            top = GRASS
+        elif n < 0.55:
+            put(b, (x, y, z), MOSS)
+            top = MOSS
+        else:
+            continue
+        m = noise(x, y, z, 96)
+        on_path = y <= GROUND_Y + 1 and keep_clear(x, z)
+        if top == MOSS and m < 0.5:
+            b[(x, y + 1, z)] = (MOSS_CARPET, None, None)
+        elif top == GRASS and m < 0.22 and GROUND_Y < y < GROUND_Y + 11 and not on_path:
+            for dy, dx, dz in ((1, 0, 0), (1, 1, 0), (1, 0, 1), (2, 0, 0)):
+                if noise(x + dx, y + dy, z + dz, 97) < 0.75 and (x + dx, y + dy, z + dz) not in b:
+                    b[(x + dx, y + dy, z + dz)] = LEAF
+
+
 def ruins_dressing(b):
     """Broken colonnade along the courtyard and a few roofless house shells: 'stone metropolis'."""
     cx, cz = COURT
@@ -543,15 +662,21 @@ def shell(b, x0, z0, w, d, salt):
                 put(b, (x, y, z), tex(STONE, x, y, z, salt))
 
 
+VINE_RATE = 0.2
+
+
 def vines(b):
     """Accents only: hanging runs of 1-3 vines on ~2% of exposed stone faces. Each is attached
     in the direction of its property to a full stone block, never inside a carved passage."""
-    solid = {n for n, _ in STONE} | {'minecraft:chiseled_stone_bricks', 'minecraft:polished_andesite'} | set(STRATA)
+    solid = ({n for n, _ in STONE} | {'minecraft:chiseled_stone_bricks', 'minecraft:polished_andesite',
+                                        GRASS, MOSS} | set(STRATA))
     count = 0
     candidates = [p for p, v in b.items() if v[0] in solid and p[1] > GROUND_Y]
     for (x, y, z) in sorted(candidates):
-        if noise(x, y, z, 77) > 0.022:
+        if noise(x, y, z, 77) > VINE_RATE:
             continue
+        if z == ZIG_CZ + TIERS[0][0] and GROUND_Y < y <= GROUND_Y + TIERS[0][1]:
+            continue                           # keep the dragon mural face clear
         for facing, (dx, dz) in sorted(DELTA.items()):
             cell = (x + dx, y, z + dz)
             if cell in b:                      # listed (air carved on purpose, or something placed)
@@ -576,7 +701,7 @@ def vines(b):
 # ===========================================================================================
 # self-checks (a geometry bug fails the generator loudly)
 # ===========================================================================================
-PASSABLE = {AIR, 'minecraft:tripwire', 'minecraft:tripwire_hook', 'minecraft:vine',
+PASSABLE = {AIR, 'minecraft:tripwire', 'minecraft:tripwire_hook', 'minecraft:vine', 'minecraft:moss_carpet',
             'avatarbending:dragon_step_plate'}
 
 
@@ -755,7 +880,9 @@ def build():
     pads, statues = sunstone_chamber(b)
     descent(b)
     peak(b)
+    terraces(b)
     ruins_dressing(b)
+    overgrow(b)
     n_vines = vines(b)
     return b, pads, n_vines
 
@@ -765,6 +892,7 @@ def main():
     ap.add_argument('--crops', help='also write chamber/ziggurat/peak sub-templates here (renders only)')
     args = ap.parse_args()
     b, pads, n_vines = build()
+    print(dragon_ascii())
     names = self_check(b, pads)
     write_nbt(OUT, build_template(b))
     print('wrote', OUT, '-', len(b), 'blocks,', n_vines, 'vines,', SIZE)

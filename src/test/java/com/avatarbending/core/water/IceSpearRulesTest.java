@@ -8,10 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class IceSpearRulesTest {
     @Test
     void fiveDiscsInAnEvenFan() {
-        assertEquals(-20f, IceSpearRules.discYawOffset(0), 1e-6);
+        assertEquals(-28f, IceSpearRules.discYawOffset(0), 1e-6);
         assertEquals(0f, IceSpearRules.discYawOffset(2), 1e-6);
-        assertEquals(20f, IceSpearRules.discYawOffset(4), 1e-6);
-        assertEquals(20f, IceSpearRules.discYawOffset(40), 1e-6);
+        assertEquals(28f, IceSpearRules.discYawOffset(4), 1e-6);
+        assertEquals(28f, IceSpearRules.discYawOffset(40), 1e-6);
     }
 
     @Test

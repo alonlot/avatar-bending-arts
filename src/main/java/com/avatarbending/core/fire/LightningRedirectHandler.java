@@ -154,14 +154,15 @@ public final class LightningRedirectHandler {
         UUID id = player.getUUID();
         Arc arc = ARCS.get(id);
         if (arc != null) {
-            if (arc.ticksLeft() <= 1 || !player.isAlive()) {
+            if (!player.isAlive()) {
                 ARCS.remove(id);
             } else {
-                if (arc.ticksLeft() % LightningCurve.ARC_PULSE_EVERY == 0) {
-                    new ServerVfxEmitter(player, REDIRECT_ID).play(
-                            LightningVfx.arcPulse(player.position(), player.getYRot(), arc.pulses()));
-                }
-                ARCS.put(id, new Arc(arc.ticksLeft() - 1, arc.pulses() + 1));
+                // The bright head travels the body path once over ARC_TICKS ticks.
+                double progress = (arc.pulses() + 1) / (double) LightningCurve.ARC_TICKS;
+                new ServerVfxEmitter(player, REDIRECT_ID).play(
+                        LightningVfx.arcHead(player.position(), player.getYRot(), progress, arc.pulses()));
+                if (arc.pulses() + 1 >= LightningCurve.ARC_TICKS) ARCS.remove(id);
+                else ARCS.put(id, new Arc(arc.ticksLeft() - 1, arc.pulses() + 1));
             }
         }
         if (LEDGER.isOver(id, gameTime(player))) {

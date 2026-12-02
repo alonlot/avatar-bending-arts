@@ -145,7 +145,11 @@ public final class ShowcaseDirector {
         creatureSpec = CreatureTakes.spec(roster.get(index)).orElse(null);
         gearSpec = GearTakes.spec(roster.get(index)).orElse(null);
         if (creatureSpec != null) ShowcaseCamera.frame(creatureSpec.camera());
-        else if (com.avatarbending.showcase.WaterScenes.owns(roster.get(index).profile())) { // water lane
+        else if ("avatarbending:jet_propulsion".equals(roster.get(index).abilityId())) {
+            // Jet flight: from the caster's right, aimed a little behind them so they sit at about 60 % of the
+            // frame width and the jets and trail fill the space on their left.
+            ShowcaseCamera.frame(new double[]{6.0, 2.2, -0.2, 0.0, 0.9, -1.5, 58.0});
+        } else if (com.avatarbending.showcase.WaterScenes.owns(roster.get(index).profile())) { // water lane
             ShowcaseCamera.frame(com.avatarbending.showcase.WaterScenes.camera(roster.get(index)));
         } else if (gearSpec != null) ShowcaseCamera.frame(gearSpec.camera());
         else if (ShowcaseRoster.PROFILE_WALL_TOUCH.equals(roster.get(index).profile())) {
@@ -154,6 +158,10 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WALL_SIDE.equals(roster.get(index).profile())) {
             // Side-on from the caster's right: the wall is a thin slab beyond the runner, never in front of it.
             ShowcaseCamera.frame(new double[]{4.0, 2.2, 0.2, 0.0, 2.0, 0.9, 52.0});
+        } else if (ShowcaseRoster.PROFILE_LIGHTNING_INCOMING.equals(roster.get(index).profile())) {
+            // 3/4 front from the caster's right: the hurler stands to the caster's left, the bolt out goes
+            // forward past the camera (a high front view, so the plan angle between the bolt in and the bolt out reads).
+            ShowcaseCamera.frame(new double[]{3.0, 4.6, 4.4, -1.4, 0.8, 0.4, 62.0});
         } else if (ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(roster.get(index).profile())) {
             // Straight down over the text (the aim point is 6 ahead, the text reaches back 1.3): the top row
             // is the top of the frame, so the letters read as written.
@@ -161,11 +169,33 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(roster.get(index).profile())) {
             // High behind the caster's right shoulder, looking down the line at the text and the dummy beyond it.
             ShowcaseCamera.frame(new double[]{3.2, 4.2, -0.8, 0.0, 0.0, 5.6, 55.0});
+        } else if ("avatarbending:flame_shield".equals(roster.get(index).abilityId())) {
+            // side 3/4 (about 55 degrees off the facing) from the caster's right: the disc is seen at an angle beside the caster, so its round face
+            // reads as a shield and the guard pose is seen from the front.
+            ShowcaseCamera.frame(new double[]{5.2, 1.9, 3.3, 0.0, 1.2, 0.9, 54.0});
+        } else if ("avatarbending:flame_shield_wall".equals(roster.get(index).abilityId())) {
+            // Wide, high and to the side of the caster: the caster and the whole 5-wide wall 4 blocks ahead.
+            ShowcaseCamera.frame(new double[]{7.5, 3.6, -2.2, 0.0, 1.2, 3.2, 62.0});
+        } else if ("avatarbending:fire_breathing_wall".equals(roster.get(index).abilityId())) {
+            // 3/4 view from behind and above the caster's right shoulder (about 30 degrees off the line of
+            // fire): the wall's face turns to the camera and the target stands visible beyond it.
+            ShowcaseCamera.frame(new double[]{5.0, 3.2, -3.5, 0.0, 1.3, 4.5, 55.0});
         } else if ("avatarbending:slab_shackles".equals(roster.get(index).family())
                 && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
             // The shackled dummy stands 4 ahead: from the front right, close, with the caster still in frame
             // at the left edge, so the two slabs clamping its arms read at full size.
             ShowcaseCamera.frame(new double[]{3.8, 1.8, -1.2, 0.3, 1.1, 2.2, 50.0});
+        } else if ("avatarbending:slab_shackles".equals(roster.get(index).family())
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.PRIMARY
+                && roster.get(index).holdTicks() <= ShowcaseRoster.TAP_TICKS) {
+            // Rock cuffs: side-on from the caster's right, close, with the caster (the clap) at the left edge and the
+            // cuffed dummy 7 blocks ahead at the right edge, so the rings round its ankles read.
+            ShowcaseCamera.frame(new double[]{5.0, 2.0, 3.5, 0.0, 0.7, 3.5, 66.0});
+        } else if ("avatarbending:earth_gauntlet".equals(roster.get(index).family())
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
+            // Earth etching: close on the stone a block ahead of the caster, from the caster's right and above, so the
+            // glowing groove and the carved sigil read; the caster stays in frame at the left edge.
+            ShowcaseCamera.frame(new double[]{3.2, 2.4, -0.3, 0.0, 0.1, 1.0, 50.0});
         } else if ("avatarbending:sand_spout".equals(roster.get(index).family())) {
             // The ridden spout stands 4-7 blocks tall and travels: farther back and higher, the follow
             // on the ground plane only, so the whole funnel and its rider stay in frame.
@@ -358,10 +388,15 @@ public final class ShowcaseDirector {
                             ? com.avatarbending.showcase.FireScenes.SCENE_TICKS : com.avatarbending.showcase.NpcScenes.SCENE_TICKS;
                     if (since >= length) endTake(take);
                 } else if ((since >= Math.max(MIN_FOLLOW, com.avatarbending.showcase.ShowcaseMotion.minFollow(take.abilityId(), take.holdKind()))
-                        && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
+                        && quiet >= QUIET_TAIL) || since >= maxFollow(take)) endTake(take);
             }
             default -> { }
         }
+    }
+
+    /** Takes that stand for seconds on end (a placed wall lives 10 s) are cut short: the show is the rise, not the wait. */
+    private static int maxFollow(ShowcaseRoster.Take take) {
+        return "avatarbending:flame_shield_wall".equals(take.abilityId()) ? 70 : MAX_FOLLOW;
     }
 
     private static void tickEnd() {
@@ -397,6 +432,8 @@ public final class ShowcaseDirector {
         Minecraft mc = Minecraft.getInstance();
         // clearParticles() is private; setLevel() on the same level clears every particle and tracking emitter.
         mc.particleEngine.setLevel(mc.level);
+        // Decals (etched marks, punch cracks) outlive a take by up to a minute: a sigil from the last take must not show.
+        com.avatarbending.client.vfx.DecalRenderer.clearAll();
     }
 
     private static void beginCapture(ShowcaseRoster.Take take) throws IOException {

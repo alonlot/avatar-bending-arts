@@ -74,36 +74,60 @@ public final class FlameKnivesVfx {
         return b.build();
     }
 
-    /**
-     * The blowtorch jet from {@code from} (at the hand) to {@code to} (where the beam ended), with a
-     * spark burst at each of {@code cuts} (the centres of the fixtures it melted). At most
-     * {@link FlameKnivesMath#BEAM_MAX_CUTS} cuts are drawn.
-     */
+    /** The torch flame is drawn this long (a short cone at the hand, not a beam to the far end). */
+    static final double TORCH_LENGTH = 1.4;
+    /** The torch stays lit this many ticks (about the length of the release clip). */
+    public static final int TORCH_LIFE_TICKS = 22;
+    /** A block the beam stops on within this many blocks shows the heat of the torch working on it. */
+    public static final double WORK_RANGE = 4.0;
+    /** Heat decal on the worked block: the spot cools over this many ticks. */
+    static final int WORK_SPOT_TICKS = 80;
+
+    /** As {@link #blowtorch(Vec3, Vec3, List, Vec3, Vec3, VfxRamp)} with no worked block. */
     public static VfxSpec blowtorch(Vec3 from, Vec3 to, List<Vec3> cuts, VfxRamp ramp) {
+        return blowtorch(from, to, cuts, null, null, ramp);
+    }
+
+    /**
+     * The blowtorch from {@code from} (at the hand) along the beam to {@code to}: a SHORT, WIDE torch
+     * flame at the hand (nested cones: orange shell, hotter body, pale core, with flickering tongues
+     * at the tip), lit for {@link #TORCH_LIFE_TICKS}. {@code worked} (null when the beam ended in the
+     * open or far off) is the point on a block the beam stopped on within {@link #WORK_RANGE}, with
+     * its face {@code normal}: it glows there (heat decal, sparks, molten drips). A spark burst
+     * marks each of {@code cuts} (the centres of the fixtures it melted). At most
+     * {@link FlameKnivesMath#BEAM_MAX_CUTS} cuts are drawn. See {@link #blowtorchPulse} for the
+     * flicker repeated while the torch is lit.
+     */
+    public static VfxSpec blowtorch(Vec3 from, Vec3 to, List<Vec3> cuts, Vec3 worked, Vec3 normal, VfxRamp ramp) {
         VfxSpec.Builder b = VfxSpec.builder();
+        boolean blue = ramp == VfxRamp.BLUE_FIRE;
         double length = from.distanceTo(to);
         if (length > 1e-6) {
-            // VFX engine: a narrow, roaring jet cone from the fingers to the cut, and a flash at the tip.
-            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, from).axis(to.subtract(from)).length((float) Math.min(64.0, length))
-                    .radius(0.22f).lifetime(8).ramp(ramp).intensity(1.4f));
-            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, to).radius(0.55f).lifetime(3).ramp(ramp));
-            // The jet itself: a thin, bright, straight ribbon...
-            b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 0.0, 4), 0.14f, 8, ramp, 2.2f));
-            // ...and a dense line of embers along it (about 4 per block, capped by the spec).
-            b.emitter(VfxSpec.Emitter.line(from, to)
-                    .sprite(VfxSprite.EMBER.id())
-                    .radius(0.04f)
-                    .count(Math.min(VfxSpec.MAX_BASE_COUNT, 6 + (int) Math.round(length * 4)))
-                    .speed(0.01f)
-                    .scale(0.5f)
-                    .lifetime(8)
-                    .ramp(ramp));
+            Vec3 dir = to.subtract(from).normalize();
+            double torch = Math.min(TORCH_LENGTH, length);
+            Vec3 tip = from.add(dir.scale(torch));
+            // Orange shell, hotter body and a pale core: three nested cones, wide at the far end.
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, from).axis(dir).length((float) torch)
+                    .radius(0.46f).lifetime(TORCH_LIFE_TICKS).ramp(blue ? ramp : VfxRamp.WHIP_OUTER).intensity(1.3f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, from).axis(dir).length((float) (torch * 0.88))
+                    .radius(0.3f).lifetime(TORCH_LIFE_TICKS).ramp(blue ? ramp : VfxRamp.WHIP_BODY).intensity(1.6f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, from).axis(dir).length((float) (torch * 0.7))
+                    .radius(0.15f).lifetime(TORCH_LIFE_TICKS).ramp(blue ? ramp : VfxRamp.WHIP_CORE).intensity(2.4f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, from).radius(0.3f).lifetime(4).ramp(ramp));
+            b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, tip, 0.0, 4), 0.2f, TORCH_LIFE_TICKS, ramp, 2.0f));
+            addTongues(b, tip, dir, ramp);
+            b.heat(tip, 0.7f);
         }
-        // A hot tip where the jet ends.
-        b.emitter(VfxSpec.Emitter.sphere(to, 0.12f).sprite(VfxSprite.EMBER.id())
-                .count(10).speed(0.04f).scale(0.9f).lifetime(10).ramp(ramp));
-        b.heat(to, 0.7f);
-        b.heat(from, 0.3f);
+        b.heat(from, 0.4f);
+        if (worked != null) {
+            Vec3 n = normal != null && normal.lengthSqr() > 1e-9 ? normal.normalize() : new Vec3(0, 1, 0);
+            b.decal(worked, n, 0.55f, com.avatarbending.primitive.DecalKind.HEAT, WORK_SPOT_TICKS);
+            Vec3 off = worked.add(n.scale(0.08));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, off).radius(0.5f).lifetime(4).ramp(ramp));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, off).radius(0.28f).lifetime(TORCH_LIFE_TICKS).ramp(ramp).intensity(2.0f));
+            addWork(b, off, n, ramp);
+            b.heat(worked, 0.8f);
+        }
         int drawn = 0;
         for (Vec3 cut : cuts) {
             if (drawn++ >= FlameKnivesMath.BEAM_MAX_CUTS) break;
@@ -114,6 +138,39 @@ public final class FlameKnivesVfx {
                     .lifetime(10).ramp(ramp));
         }
         return b.build();
+    }
+
+    /**
+     * One flicker of the lit torch (played every few ticks while it burns): tongues of flame and
+     * sparks at the tip and, on a worked block, sparks and molten drips off the hot spot.
+     */
+    public static VfxSpec blowtorchPulse(Vec3 from, Vec3 dir, Vec3 worked, Vec3 normal, VfxRamp ramp) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        if (dir.lengthSqr() > 1e-9) {
+            Vec3 d = dir.normalize();
+            addTongues(b, from.add(d.scale(TORCH_LENGTH * 0.95)), d, ramp);
+        }
+        if (worked != null) {
+            Vec3 n = normal != null && normal.lengthSqr() > 1e-9 ? normal.normalize() : new Vec3(0, 1, 0);
+            addWork(b, worked.add(n.scale(0.08)), n, ramp);
+        }
+        return b.build();
+    }
+
+    private static void addTongues(VfxSpec.Builder b, Vec3 tip, Vec3 dir, VfxRamp ramp) {
+        b.emitter(VfxSpec.Emitter.cone(tip, dir, 32f).radius(0.12f).sprite(VfxSprite.EMBER.id())
+                .count(14).speed(0.07f).scale(0.8f).lifetime(9).ramp(ramp));
+        b.emitter(VfxSpec.Emitter.cone(tip, dir, 40f).radius(0.08f).sprite(VfxSprite.SPARK.id())
+                .count(5).speed(0.22f).lifetime(8).ramp(ramp));
+    }
+
+    private static void addWork(VfxSpec.Builder b, Vec3 at, Vec3 normal, VfxRamp ramp) {
+        b.emitter(VfxSpec.Emitter.cone(at, normal, 70f).radius(0.15f).sprite(VfxSprite.SPARK.id())
+                .count(8).speed(0.25f).lifetime(10).ramp(ramp));
+        b.emitter(VfxSpec.Emitter.sphere(at, 0.18f).sprite(VfxSprite.EMBER.id())
+                .count(6).speed(0.03f).scale(0.8f).lifetime(14).ramp(ramp));
+        // Molten drips: lava droplets that fall off the glowing spot.
+        b.emitter(VfxSpec.Emitter.sphere(at.add(0, 0.1, 0), 0.25f).sprite(LAVA).count(2).speed(0.0f).lifetime(30).ramp(ramp));
     }
 
     /** The heat-touch glow at {@code hand}, plus sparks at {@code block} when {@code changed}. */

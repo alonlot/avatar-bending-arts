@@ -5,9 +5,12 @@ import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.water.WaterDamage;
 import com.avatarbending.core.water.WaterPhase;
 import com.avatarbending.core.water.WaterWhipRules;
+import com.avatarbending.entity.water.IceWhipConstruct;
+import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterConstructs;
 import com.avatarbending.entity.water.WaterMassConstruct;
 import com.avatarbending.primitive.Targeting;
+import com.avatarbending.registry.WaterEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -195,6 +198,34 @@ public final class WaterWhip extends WaterAbility {
             hauled = true;
         }
         ctx.vfx().play(WaterWhipVfx.lash(path, true, power.scale(), hauled));
+        // The frozen far end is a solid body of ice crystals; it follows the haul.
+        IceWhipConstruct ice = WaterConstruct.spawnFor(level, WaterEntities.ICE_WHIP.get(), player, ctx.abilityId(),
+                path.get(WaterWhipVfx.firstFrozenPoint(path.size())), IceWhipConstruct.LIFE_TICKS, WaterPhase.ICE, 1f);
+        ice.setSegment(path.get(Math.max(0, WaterWhipVfx.firstFrozenPoint(path.size()) - 1)), path.get(path.size() - 1));
+        if (hauled) {
+            final LivingEntity grip = target;
+            for (int delay = 1; delay <= IceWhipConstruct.LIFE_TICKS - 2; delay++) {
+                StrikeTimer.schedule(level, delay, () -> {
+                    if (ice.isRemoved() || !grip.isAlive() || !player.isAlive()) return;
+                    Vec3 end = grip.position().add(0, grip.getBbHeight() * 0.5, 0);
+                    List<Vec3> now = WaterWhipVfx.path(leadPalm(player), end, rightOf(player));
+                    ice.setSegment(now.get(Math.max(0, WaterWhipVfx.firstFrozenPoint(now.size()) - 1)),
+                            now.get(now.size() - 1));
+                });
+            }
+        }
+        if (hauled) {
+            // The frozen end holds the target and comes back with it: redraw the whip as the haul drags it in.
+            final LivingEntity hauledTarget = target;
+            for (int delay = 3; delay <= 9; delay += 3) {
+                StrikeTimer.schedule(level, delay, () -> {
+                    if (!hauledTarget.isAlive() || !player.isAlive()) return;
+                    Vec3 end = hauledTarget.position().add(0, hauledTarget.getBbHeight() * 0.5, 0);
+                    ctx.vfx().play(WaterWhipVfx.lash(WaterWhipVfx.path(leadPalm(player), end, rightOf(player)), true,
+                            power.scale(), false, true));
+                });
+            }
+        }
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", 1f);
     }
 

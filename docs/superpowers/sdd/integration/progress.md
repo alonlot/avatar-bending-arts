@@ -390,3 +390,19 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   burn-through hole + visible three rocks, Lion Turtle scale, hog monkey look + wander flake, energybending scene,
   koi take; sound audit (every ability/variant has its cue); final full run; owner approval before master.
 - Cost lesson: image-heavy review/polish ~0.5% weekly per session-hour; coding ~0.2-0.3%.
+- 18:11 UTC Owner: 11% left, 4 h to the reset, use 9%. Six fresh sessions (3 image-heavy, 3 coding, ~2.3%/h):
+  water-weak-2 session_01RfGAotNv79GzrXjwetv4LU, earth-weak-2 session_01RfGAowjL2FdksZAnWKtLzt, fire-weak-2
+  session_01RfGAot211ShpUtMAmp8RbA (resume the stopped WIP groups), creatures-3 session_01RfGAowVHRcJnCsKS8vA87n
+  (hog monkey flake + look, Lion Turtle scale, energybending, koi), gear-lava-polish session_01RfGAowhtxLjpxq4MEPn6dE
+  (Imperial helmet, air robes, lava burn-through + three rocks), sound-audit session_01RfGAowU9i1LyNKUWTaHhAU.
+  No stop at the reset: they finish their groups in the new week; the 22:05 UTC restart does not duplicate them.
+- 18:32 UTC lane-water 4ec5206f merged (tree = lane-tested 1559/1559 + docs only): water WEAK group 2.
+- 18:53 UTC Batch 21 MERGED, FULLY GREEN (unit + 1564/1564): lane-fire 85601b06 (fire final review: all 30 rows PASS; lightning_redirect spot check PASS: clear in/out V; GameTest crash fix).
+- 19:44 UTC Owner: 9% left and ~2 h to the reset: raise the rate. 7 more fresh sessions (9 total, ~4.5%/h): air-weak-a
+  session_01RfGAotTWSaSXzRBRZu3gh2 (lane-air, mobility), air-weak-b session_01RfGAoscioJTQ9HcwdUHt8T (lane-air-weak-b),
+  water-weak-3 session_01RfGAow2GUfpg58zoDpXkoc, gear-weak session_01RfGAosNntPNyARYQU4dMT6, settlements-a (water+air)
+  session_01RfGAouwQFbtnX52KgteLK7 (lane-structures), settlements-b (earth+fire) session_01RfGAouYpSd1jECNjkK3Xjg
+  (lane-settlements-b), npc-weak session_01RfGAovuVvzvKgQSNBGutTz. Still running: earth-weak-2, creatures-3.
+- 19:49 UTC Batch 22 MERGED, FULLY GREEN (unit + 1566/1566): lane-gear-lava-polish 4ff1260e + af5ee598 (lava disc burns a visible slot, three rock chips: spot check PASS; Imperial helmet dark 3-spike bell PASS; monk/nun robes WEAK), lane-sound-audit 3a38a26b (audit script + SoundCatalogAuditTest; 3 missing cues generated, 14 uncalled cues wired), lane-water 0c3031c1 (4 more WEAK rows PASS-weak).
+- 20:18 UTC Batch 23 MERGED, FULLY GREEN (unit + 1568/1568): lane-earth 92c8e70c (slab shackles, earth etching, earth smash PASS; earth 30 PASS / 7 WEAK / 0 FAIL).
+- 20:42 UTC Batch 24 MERGED, FULLY GREEN (unit + 1568/1568): lane-settlements-b d4592925 (walled town PASS, Earth Rumble polish, badgermole murals WEAK, Caldera Town + Sun Warrior ruins improved but WEAK, prison PASS; Omashu NOT started -> new week).

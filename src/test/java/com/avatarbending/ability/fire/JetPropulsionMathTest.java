@@ -229,6 +229,21 @@ class JetPropulsionMathTest {
     }
 
     @Test
+    void aWallRunLastsAboutOneToOneAndAHalfSecondsOnAFiveBlockWall() {
+        double seconds = (5.0 - 0.9) / JetPropulsionMath.CLIMB_SPEED / 20.0; // chest from 0.9 up to the top at 5
+        assertTrue(seconds >= 1.0 && seconds <= 1.5, "the climb is visible for about 1-1.5 s: " + seconds);
+    }
+
+    @Test
+    void theWallRunComesDownOnFootJetBrakingPulsesNotALongSlowFall() {
+        assertTrue(JetPropulsionMath.WALL_RUN_SLOW_FALL_TAIL_TICKS <= 6, "no long Slow Fall tail");
+        assertTrue(JetPropulsionMath.WALL_DESCENT_TICKS > 0 && JetPropulsionMath.WALL_DESCENT_TICKS <= 60);
+        assertFalse(JetPropulsionMath.isBrakeTick(0));
+        assertTrue(JetPropulsionMath.isBrakeTick(JetPropulsionMath.BRAKE_PERIOD));
+        assertTrue(JetPropulsionMath.BRAKE_FALL_SPEED > 0 && JetPropulsionMath.BRAKE_FALL_SPEED < 0.3);
+    }
+
+    @Test
     void theVaultHopsUpAndOntoTheLedge() {
         double[] v = JetPropulsionMath.vaultVelocity(1, 0);
         assertEquals(JetPropulsionMath.VAULT_UP, v[1], 1e-12);

@@ -206,12 +206,18 @@ public class FlameShieldConstruct extends BendingConstruct {
         }
     }
 
+    /** Where the held disc hangs: in front of the caster's hands at chest height, along their aim. */
+    public static Vec3 deflectCentre(ServerPlayer owner) {
+        return owner.getEyePosition().add(owner.getLookAngle().scale(FlameShieldMath.DEFLECT_DISTANCE))
+                .subtract(0, FlameShieldMath.DEFLECT_DROP, 0);
+    }
+
     /** Moves a DEFLECT / SPHERE shield to its place on the caster and refreshes the disc's axis. */
     private void follow(ServerPlayer owner) {
         if (mode == Mode.DEFLECT) {
             Vec3 look = owner.getLookAngle();
             axis = look;
-            Vec3 c = owner.getEyePosition().add(look.scale(FlameShieldMath.DEFLECT_DISTANCE));
+            Vec3 c = deflectCentre(owner);
             setPos(c.x, c.y, c.z);
         } else {
             setPos(owner.getX(), owner.getY() + owner.getBbHeight() * 0.5, owner.getZ());

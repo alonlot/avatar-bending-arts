@@ -24,7 +24,7 @@ ARMS_IN = dict(ra=(-3, 0, 4), la=(-3, 0, -4))     # the ribs open: arms drift a 
 ARMS_OUT = dict(ra=(4, 0, 2), la=(4, 0, -2))      # the chest drives forward: arms trail a hair
 
 # The held inhale every clip of the chain passes through: wide horse stance, chest up and back.
-HOLD = Pose(rl=(0, 0, 32), ll=(0, 0, -32), torso=(-16, 12, 0), head=(-22, 0, 0), head_pos=(0, 1.0, 1.8),
+HOLD = Pose(rl=(0, 0, 32), ll=(0, 0, -32), torso=(-24, 8, 0), head=(-30, 0, 0), head_pos=(0, 1.4, 2.4),
             **ARMS_IN)
 
 WINDUP = Clip("fire_breathing_windup", 1.0, [
@@ -33,7 +33,7 @@ WINDUP = Clip("fire_breathing_windup", 1.0, [
     (0.3, Pose(rl=(0, 0, 20), ll=(0, 0, -20), torso=(6, -10, 0), head=(15, -6, 0), head_pos=(0, -0.8, -0.5)),
      {"*": "easeInOutCubic", "head": "easeInOutSine"}),
     # the long inhale: chest rises and arches, chin lifts, the stance widens
-    (0.75, HOLD.but(rl=(0, 0, 29), ll=(0, 0, -29), torso=(-13, 9, 0), head=(-18, 3, 0), head_pos=(0, 0.8, 1.4)),
+    (0.75, HOLD.but(rl=(0, 0, 29), ll=(0, 0, -29), torso=(-20, 6, 0), head=(-25, 3, 0), head_pos=(0, 1.1, 1.9)),
      "easeOutSine"),
     (1.0, HOLD, None),
 ])
@@ -41,8 +41,8 @@ WINDUP = Clip("fire_breathing_windup", 1.0, [
 LOOP = Clip("fire_breathing_charge_loop", 2.0, [
     (0.0, HOLD, "easeInOutSine"),
     # the breath keeps filling: deeper arch and stance, then eases back, the head sways a little
-    (1.0, HOLD.but(rl=(0, 0, 35), ll=(0, 0, -35), torso=(-20, -6, 0), head=(-26, 8, 0),
-                   head_pos=(0, 1.4, 2.2), ra=(-4, 0, 5), la=(-4, 0, -5)), "easeInOutSine"),
+    (1.0, HOLD.but(rl=(0, 0, 35), ll=(0, 0, -35), torso=(-29, -4, 0), head=(-34, 8, 0),
+                   head_pos=(0, 1.8, 2.8), ra=(-4, 0, 5), la=(-4, 0, -5)), "easeInOutSine"),
     (2.0, HOLD, None),
 ], loop=True)
 

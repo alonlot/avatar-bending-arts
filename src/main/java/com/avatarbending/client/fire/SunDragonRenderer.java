@@ -359,8 +359,8 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
             float dx = Mth.sin(a), dy = Mth.cos(a), tx = Mth.cos(a), ty = -Mth.sin(a);
             float bx = dx * 0.2f, by = dy * 0.2f, bz = -0.04f;
             float ox = dx * len * 0.95f, oy = dy * len * 0.95f, oz = -0.05f - len * 0.75f;
-            blade(vc, pose, light, bx - tx * 0.15f, by - ty * 0.15f, bz, bx + tx * 0.15f, by + ty * 0.15f, bz,
-                    ox + tx * 0.07f, oy + ty * 0.07f, oz, ox - tx * 0.07f, oy - ty * 0.07f, oz, MANE);
+            blade(vc, pose, light, bx - tx * 0.17f, by - ty * 0.17f, bz, bx + tx * 0.17f, by + ty * 0.17f, bz,
+                    ox + tx * 0.03f, oy + ty * 0.03f, oz, ox - tx * 0.03f, oy - ty * 0.03f, oz, MANE);
         }
         VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(bodyTex));
         // rounded skull and snout: one lofted mesh in the body's scales, so head and body read as one surface

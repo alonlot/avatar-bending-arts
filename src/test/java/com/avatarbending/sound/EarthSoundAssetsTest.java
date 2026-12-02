@@ -63,6 +63,7 @@ class EarthSoundAssetsTest {
         out.addAll(EarthSoundNames.EXTRA);
         out.addAll(EarthSoundNames.WORLD);
         out.addAll(EarthSoundNames.MOMENTS);   // the equipment lane's item, lesson and badgermole cues (G-4)
+        out.add(EarthSoundNames.hero("neutral_jing_gate"));   // the one hero cue with its own generated clip
         return out;
     }
 

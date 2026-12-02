@@ -1,6 +1,14 @@
 package com.avatarbending.block.earth;
 
 import com.avatarbending.ability.earth.MireVfx;
+import com.avatarbending.core.earth.EarthStatus;
+import com.avatarbending.core.earth.QuicksandMath;
+import com.avatarbending.world.earth.EarthStatuses;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.RandomSource;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -25,8 +33,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class QuicksandBlock extends Block {
     public static final BooleanProperty SANDY = BooleanProperty.create("sandy");
-    /** Movement multiplier while inside: a crawl sideways, a slow sink downward. */
-    static final Vec3 STUCK = new Vec3(0.3, 0.3, 0.3);
+    /** Movement multiplier while inside: a crawl sideways, a quick sucking sink downward (waist deep in about two seconds). */
+    static final Vec3 STUCK = new Vec3(QuicksandMath.STUCK_XZ, QuicksandMath.STUCK_Y, QuicksandMath.STUCK_XZ);
 
     public QuicksandBlock(Properties properties) {
         super(properties);
@@ -47,10 +55,35 @@ public class QuicksandBlock extends Block {
     @Override
     @SuppressWarnings("deprecation")
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        entity.makeStuckInBlock(state, STUCK);
         entity.resetFallDistance(); // the soft landing: sinking into it, not hitting it
-        if (level instanceof ServerLevel server && entity.tickCount % 6 == 0) {
-            MireVfx.sinking(server, entity.position(), state);
+        if (freed(entity)) return; // a bender who soft-landed in their own patch is not held by it
+        entity.makeStuckInBlock(state, STUCK);
+        if (level instanceof ServerLevel server && entity.tickCount % 3 == 0) {
+            MireVfx.sinking(server, entity, state);
+        }
+    }
+
+    /** True for the soft-landed caster (the MIRE_FREED status is synced to clients, so client and server agree). */
+    public static boolean freed(Entity entity) {
+        if (entity.level().isClientSide) {
+            return com.avatarbending.client.earth.ClientEarthStatuses.has(entity.getId(), EarthStatus.MIRE_FREED);
+        }
+        return EarthStatuses.has(entity, EarthStatus.MIRE_FREED);
+    }
+
+    /** Surface life: small bubbles swell and pop on the wet top of the patch, with the odd wet clod flicked up. */
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (level.getBlockState(pos.above()).is(this)) return; // only the exposed surface bubbles
+        if (random.nextInt(3) != 0) return;
+        double x = pos.getX() + 0.1 + random.nextDouble() * 0.8;
+        double z = pos.getZ() + 0.1 + random.nextDouble() * 0.8;
+        double y = pos.getY() + 1.02;
+        level.addParticle(ParticleTypes.BUBBLE_POP, x, y, z, 0, 0.0, 0);
+        if (random.nextInt(4) == 0) {
+            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), x, y + 0.05, z,
+                    (random.nextDouble() - 0.5) * 0.06, 0.08 + random.nextDouble() * 0.06, (random.nextDouble() - 0.5) * 0.06);
         }
     }
 }
