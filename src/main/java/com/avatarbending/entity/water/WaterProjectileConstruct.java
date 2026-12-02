@@ -106,7 +106,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
         SNOWBALL(1f, 1.5, 0.15f, 0.25, 20, 0.025, false, 1),
         ICE_DART(3f, 2.0, 0.1f, 0.2, 24, 0.008, false, 1),
         ICE_SPEAR(8f, 2.2, 0.3f, 0.3, 32, 0.006, true, 1),
-        ICE_DISC(5f, 1.1, 0.3f, 0.4, 24, 0.002, false, 1);
+        ICE_DISC(5f, 0.55, 0.3f, 0.4, 24, 0.002, false, 1);
 
         private final float baseDamage;
         private final double speed;

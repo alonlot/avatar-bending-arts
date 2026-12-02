@@ -69,9 +69,9 @@ public final class WaterProjectileVfx {
                 VfxRamp.WATER, 1f)).build();
     }
 
-    /** An ice disc in flight: only a hair-thin cold line behind the spinning body (the body is the mesh). */
+    /** An ice disc in flight: a short pale frost trail and a few flakes behind the spinning body (the body is the mesh). */
     public static VfxSpec discFlight() {
-        return VfxSpec.builder().ribbon(VfxSpec.Ribbon.anchorTrail(2, 0.04f, 6, VfxRamp.ICE, 0.6f)).build();
+        return VfxSpec.builder().ribbon(VfxSpec.Ribbon.anchorTrail(5, 0.06f, 8, VfxRamp.ICE, 0.6f)).build();
     }
 
     /**
