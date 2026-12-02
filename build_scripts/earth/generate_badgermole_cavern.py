@@ -81,9 +81,14 @@ FLOOR = [
     [('minecraft:tuff', 4), ('minecraft:cobbled_deepslate', 2), ('minecraft:gravel', 2)],
     [('minecraft:coarse_dirt', 4), ('minecraft:rooted_dirt', 2), ('minecraft:dripstone_block', 2)],
 ]
-EARTH = [('minecraft:coarse_dirt', 4), ('minecraft:rooted_dirt', 3), ('minecraft:dirt', 2),
-         ('minecraft:packed_mud', 2)]
-DEN_FLOOR = [('minecraft:packed_mud', 5), ('minecraft:coarse_dirt', 3), ('minecraft:rooted_dirt', 2)]
+# den walls: one warm earthen family, one block per horizontal band (thickness = weight)
+STRATA = [('minecraft:packed_mud', 3), ('minecraft:terracotta', 2), ('minecraft:brown_terracotta', 3),
+          ('minecraft:dripstone_block', 2), ('minecraft:terracotta', 3), ('minecraft:brown_terracotta', 2)]
+# blocks that emit light: none may appear anywhere in the template (the dark strips night vision)
+LIGHT_EMITTERS = ('amethyst_cluster', 'amethyst_bud', 'glow_lichen', 'shroomlight', 'crying_obsidian',
+                  'sea_lantern', 'glowstone', 'magma', 'lava', 'lantern', 'torch', 'candle', 'froglight',
+                  'campfire', 'fire', 'end_rod', 'redstone_lamp', 'beacon', 'conduit', 'sculk_catalyst',
+                  'respawn_anchor', 'jack_o', 'ochre', 'verdant', 'pearlescent')
 SHAFT = [('minecraft:stone', 4), ('minecraft:andesite', 3), ('minecraft:tuff', 2),
          ('minecraft:cobblestone', 1)]
 WEATHERED = [('minecraft:stone_bricks', 4), ('minecraft:cracked_stone_bricks', 3),
@@ -292,19 +297,49 @@ def drip_column(b, x, y_top, z, length):
         b[(x, y_top - i, z)] = drip('down', t)
 
 
+def smooth_noise(x, z, scale, salt):
+    """Bilinear value noise on a coarse lattice: smooth, low frequency, deterministic (0..1)."""
+    gx, gz = x / scale, z / scale
+    x0, z0 = int(gx // 1), int(gz // 1)
+    fx, fz = gx - x0, gz - z0
+    fx, fz = fx * fx * (3 - 2 * fx), fz * fz * (3 - 2 * fz)
+    n = lambda i, j: noise(x0 + i, 0, z0 + j, salt)
+    top = n(0, 0) * (1 - fx) + n(1, 0) * fx
+    bot = n(0, 1) * (1 - fx) + n(1, 1) * fx
+    return top * (1 - fz) + bot * fz
+
+
+STRATA_CYCLE = [b for b, n in STRATA for _ in range(n)]
+
+
+def strata(x, y, z):
+    """One block per band: horizontal strata that undulate by a block or two across the cave."""
+    wave = (smooth_noise(x, z, 5, 201) - 0.5) * 3.0 + (smooth_noise(x, z, 11, 202) - 0.5) * 2.0
+    return STRATA_CYCLE[int(y + round(wave)) % len(STRATA_CYCLE)]
+
+
+def skin_block(x, y, z):
+    return (strata(x, y, z), None, None)
+
+
 def den(b):
     """The chamber: the 15x15 footprint where the maze meets it, rising into a tall earthen
     cavern (dome top dy CHAMBER_TOP) that flares outward above the corridor height into the rock
-    over the maze ring, leaving ledges round the walls; packed-earth floor, buttress boulders in
-    front of the edge pillars (never in a possible doorway), half-buried bones, long dripstone and
-    hanging roots. Controller and pads in the floor. No light."""
+    over the maze ring, leaving ledges round the walls. Smooth carved walls in flowing horizontal
+    strata of one warm earth family (one block per band), a calm terracotta floor, amethyst-block
+    crystal veins and spires (non-emitting: the cavern stays lightless), buttress boulders in
+    front of the edge pillars (never in a possible doorway), half-buried bones, sparse dripstone
+    and hanging roots. Controller and pads in the floor. No light."""
     cx, cy, cz = CTRL
-    shell = EARTH + [('minecraft:stone', 1), ('minecraft:tuff', 1), ('minecraft:dripstone_block', 1)]
+    nbrs = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+    skin = {}
     for dx in range(-DEN_MAX_R - 1, DEN_MAX_R + 2):
         for dz in range(-DEN_MAX_R - 1, DEN_MAX_R + 2):
             x, z = cx + dx, cz + dz
             if max(abs(dx), abs(dz)) <= CHAMBER_HALF:
-                b[(x, cy, z)] = (tex(DEN_FLOOR, x, cy, z, 5), None, None)
+                d = (dx * dx + dz * dz) ** 0.5
+                ring = 4.8 <= d < 5.85               # one closed ring running through the pad ring
+                b[(x, cy, z)] = ('minecraft:brown_terracotta' if ring else 'minecraft:terracotta', None, None)
             for dy in range(1, CHAMBER_TOP + 3):
                 y = cy + dy
                 if den_hollow(dx, dy, dz):
@@ -312,10 +347,20 @@ def den(b):
                 elif dy >= 5 or max(abs(dx), abs(dz)) <= CHAMBER_HALF:
                     if dy <= 4:
                         continue
-                    if any(den_hollow(dx + ox, dy + oy, dz + oz) for ox, oy, oz in
-                           ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))):
-                        b[(x, y, z)] = (tex(shell, x, y, z, 6), None, None)   # earthen skin
-    # ledges: the flare's floor (dy 6 rock over the maze ring) stepped up here and there
+                    if any(den_hollow(dx + ox, dy + oy, dz + oz) for ox, oy, oz in nbrs):
+                        b[(x, y, z)] = skin_block(x, y, z)                  # carved earthen skin
+                        skin[(x, y, z)] = (dx, dy, dz)
+    # the chamber's edge pillars (dy 1..4, only the solid blocks facing the hollow) get the same strata
+    for dx in range(-CHAMBER_HALF - 1, CHAMBER_HALF + 2):
+        for dz in range(-CHAMBER_HALF - 1, CHAMBER_HALF + 2):
+            if max(abs(dx), abs(dz)) != CHAMBER_HALF + 1:
+                continue
+            for dy in range(1, 5):
+                p = (cx + dx, cy + dy, cz + dz)
+                v = b.get(p)
+                if v is not None and v[0] not in (AIR, 'minecraft:pointed_dripstone') and is_solid(v[0]):
+                    b[p] = skin_block(*p)
+    # ledges: the flare's floor (dy 6 rock over the maze ring), smooth strata tops, a few steps up
     for dx in range(-DEN_MAX_R, DEN_MAX_R + 1):
         for dz in range(-DEN_MAX_R, DEN_MAX_R + 1):
             if max(abs(dx), abs(dz)) <= CHAMBER_HALF + 1:
@@ -323,23 +368,13 @@ def den(b):
             x, z = cx + dx, cz + dz
             if b.get((x, cy + 7, z), (None,))[0] != AIR:
                 continue
-            put(b, (x, cy + 6, z), tex([('minecraft:coarse_dirt', 3), ('minecraft:rooted_dirt', 2),
-                                         ('minecraft:moss_block', 1), ('minecraft:tuff', 2)], x, cy + 6, z, 92))
+            b[(x, cy + 6, z)] = skin_block(x, cy + 6, z)
             r = noise(dx // 2, 0, dz // 2, 93)
             if r < 0.3 and b.get((x, cy + 8, z), (None,))[0] == AIR:
-                put(b, (x, cy + 7, z), tex(BOULDER, x, cy + 7, z, 94))           # a step up
-            elif r > 0.93:
-                b[(x, cy + 7, z)] = drip('up')                                  # ledge stalagmite
-    # floor scatter: gravel, coarse dirt and dark rubble (never on pads / controller)
-    for dx in range(-7, 8):
-        for dz in range(-7, 8):
-            x, z = cx + dx, cz + dz
-            r = noise(x, 0, z, 61)
-            if r < 0.07:
-                b[(x, cy, z)] = ('minecraft:gravel', None, None)
-            elif r < 0.10:
-                b[(x, cy, z)] = ('minecraft:coarse_dirt', None, None)
-    # ceiling dressing: hanging roots everywhere, long dripstone where the vault is high
+                b[(x, cy + 7, z)] = skin_block(x, cy + 7, z)                # a step up
+            elif r > 0.97:
+                b[(x, cy + 7, z)] = drip('up')                              # ledge stalagmite
+    # ceiling dressing, sparse: hanging roots, dripstone where the vault is high
     for dx in range(-DEN_MAX_R, DEN_MAX_R + 1):
         for dz in range(-DEN_MAX_R, DEN_MAX_R + 1):
             x, z = cx + dx, cz + dz
@@ -350,28 +385,148 @@ def den(b):
             if b.get((x, cy + top + 1, z), (AIR,))[0] in (AIR, 'minecraft:pointed_dripstone'):
                 continue
             r = noise(x, 2, z, 67)
-            if r < 0.10:
+            if r < 0.04:
                 b[(x, cy + top, z)] = roots()
-            elif r < 0.17 and top >= 11:
-                drip_column(b, x, cy + top, z, 2 + int(noise(x, 3, z, 68) * 4))   # 2..5 long
-            elif r < 0.24 and top >= 8:
+            elif r < 0.075 and top >= 11:
+                drip_column(b, x, cy + top, z, 2 + int(noise(x, 3, z, 68) * 3))   # 2..4 long
+            elif r < 0.10 and top >= 8:
                 drip_column(b, x, cy + top, z, 1)
-    # buttress boulders in front of edge pillars (pillar lines are never doorways)
+    # crystal clusters set into the walls: irregular amethyst-block outlines with a thin partial
+    # calcite rim, a block or two jutting out of the wall where the cave is open (never emitting)
+    wall = {p: d for p, d in skin.items() if d[1] >= 5 and b[p][0] != AIR}
+    centres = []
+    for p in sorted(wall, key=lambda q: noise(q[0], q[1], q[2], 203)):
+        if len(centres) >= 16:
+            break
+        if all(max(abs(p[i] - c[i]) for i in range(3)) > 6 for c in centres) and noise(p[0], p[1], p[2], 204) < 0.5:
+            centres.append(p)
+    pockets = 0
+    for c in centres:
+        want = 3 + int(noise(c[0], c[1], c[2], 205) * 6)
+        pocket = [c]
+        step = 0
+        while len(pocket) < want and step < 40:
+            step += 1
+            q = pocket[int(noise(c[0], step, c[2], 213) * len(pocket)) % len(pocket)]
+            o = nbrs[int(noise(q[0], q[1] + step, q[2], 214) * 6) % 6]
+            n = (q[0] + o[0], q[1] + o[1], q[2] + o[2])
+            if n in wall and n not in pocket:
+                pocket.append(n)
+        for p in pocket:
+            b[p] = ('minecraft:amethyst_block', None, None)
+        rim = []
+        for p in pocket:
+            for o in nbrs:
+                n = (p[0] + o[0], p[1] + o[1], p[2] + o[2])
+                if n in wall and n not in pocket and b[n][0] != 'minecraft:amethyst_block' and \
+                        noise(n[0], n[1], n[2], 215) < 0.35 and n not in rim:
+                    rim.append(n)
+        for n in rim[:3]:
+            b[n] = ('minecraft:calcite', None, None)
+        jut = 0
+        for p in pocket:
+            d = wall[p]
+            if jut >= 2 or d[1] < 7 or max(abs(d[0]), abs(d[2])) <= CHAMBER_HALF:
+                continue
+            outs = [(p[0] + o[0], p[1] + o[1], p[2] + o[2]) for o in nbrs
+                    if o[1] >= 0 and b.get((p[0] + o[0], p[1] + o[1], p[2] + o[2]), (None,))[0] == AIR]
+            if outs and noise(p[0], p[1], p[2], 216) < 0.6:
+                b[outs[int(noise(p[0], p[1], p[2], 217) * len(outs)) % len(outs)]] = ('minecraft:amethyst_block', None, None)
+                jut += 1
+        pockets += 1
+    AM = ('minecraft:amethyst_block', None, None)
+    def clear_above(x, y, z, n):
+        return all(b.get((x, y + k, z), (None,))[0] == AIR for k in range(n))
+    def ledge_ok(x, z):
+        return clear_above(x, cy + 7, z, 6) and is_solid(b.get((x, cy + 6, z), (AIR,))[0])
+    # crystal spires on the high ledges (outside the 15x15 footprint): 2-3 shafts of different
+    # heights side by side, tapering, calcite only at the base, the tall shaft leaning near the top
+    cands = [(dx, dz) for dx in range(-DEN_MAX_R, DEN_MAX_R + 1) for dz in range(-DEN_MAX_R, DEN_MAX_R + 1)
+             if max(abs(dx), abs(dz)) > CHAMBER_HALF and ledge_ok(cx + dx, cz + dz)]
+    spires = []
+    for dx, dz in sorted(cands, key=lambda q: noise(q[0], 0, q[1], 207)):
+        if len(spires) >= 5:
+            break
+        if all((dx - s[0]) ** 2 + (dz - s[1]) ** 2 > 25 for s in spires):
+            spires.append((dx, dz))
+    for i, (dx, dz) in enumerate(spires):
+        x, z = cx + dx, cz + dz
+        heights = [(5, 3, 2), (4, 3, 2), (5, 2), (4, 2, 2), (5, 3)][i % 5]
+        shafts = [(x, z)]
+        side = [(x + o[0], z + o[2]) for o in nbrs if o[1] == 0 and ledge_ok(x + o[0], z + o[2])]
+        side.sort(key=lambda q: noise(q[0], 3, q[1], 218))
+        shafts += side[:len(heights) - 1]
+        b[(x, cy + 7, z)] = ('minecraft:calcite', None, None)
+        for (sx, sz), h in zip(shafts, heights):
+            for k in range(0 if (sx, sz) == (x, z) else 0, h):
+                if (sx, sz) == (x, z) and k == 0:
+                    continue
+                b[(sx, cy + 7 + k, sz)] = AM
+        if (x, z) == shafts[0] and heights[0] >= 4:               # lean: the tip steps 1 block sideways
+            for o in nbrs:
+                tx, tz = x + o[0], z + o[2]
+                if o[1] == 0 and b.get((tx, cy + 7 + heights[0] - 1, tz), (None,))[0] == AIR and \
+                        b.get((tx, cy + 7 + heights[0] - 2, tz), (None,))[0] in (AIR, None):
+                    b[(x, cy + 7 + heights[0] - 1, z)] = (AIR, None, None)
+                    b[(tx, cy + 7 + heights[0] - 2, tz)] = AM
+                    b[(tx, cy + 7 + heights[0] - 1, tz)] = AM
+                    b[(x, cy + 7 + heights[0] - 2, z)] = AM
+                    break
+    # a few low clusters (1-2 tall) on the near ledges, visible from the chamber floor
+    low = []
+    for dx, dz in sorted([q for q in cands if max(abs(q[0]), abs(q[1])) <= CHAMBER_HALF + 2],
+                         key=lambda q: noise(q[0], 5, q[1], 219)):
+        if len(low) >= 3:
+            break
+        if all((dx - s[0]) ** 2 + (dz - s[1]) ** 2 > 16 for s in spires + low) and \
+                b.get((cx + dx, cy + 7, cz + dz), (None,))[0] == AIR:
+            low.append((dx, dz))
+    for dx, dz in low:
+        x, z = cx + dx, cz + dz
+        b[(x, cy + 7, z)] = AM
+        b[(x, cy + 8, z)] = AM
+        for o in nbrs:
+            if o[1] == 0 and ledge_ok(x + o[0], z + o[2]):
+                b[(x + o[0], cy + 7, z + o[2])] = AM
+                break
+    # crystal points hanging straight down from the dome, at most one calcite block at the root
+    hang = []
+    for dx in range(-DEN_MAX_R, DEN_MAX_R + 1):
+        for dz in range(-DEN_MAX_R, DEN_MAX_R + 1):
+            x, z = cx + dx, cz + dz
+            for top in range(CHAMBER_TOP, 8, -1):
+                if b.get((x, cy + top, z), (None,))[0] == AIR:
+                    if top >= 10 and is_solid(b.get((x, cy + top + 1, z), (AIR,))[0]) and clear_above(x, cy + top - 3, z, 4):
+                        hang.append((dx, top, dz))
+                    break
+    chosen = []
+    for q in sorted(hang, key=lambda q: noise(q[0], q[1], q[2], 211)):
+        if len(chosen) >= 4:
+            break
+        if all((q[0] - s[0]) ** 2 + (q[2] - s[2]) ** 2 > 25 for s in chosen):
+            chosen.append(q)
+    for i, (dx, top, dz) in enumerate(chosen):
+        x, z = cx + dx, cz + dz
+        if i % 2 == 0:
+            b[(x, cy + top + 1, z)] = ('minecraft:calcite', None, None)
+        for k in range(2 + int(noise(x, 4, z, 212) * 2)):
+            b[(x, cy + top - k, z)] = AM
+    print('den crystals: %d wall pockets, %d ledge spires, %d low clusters, %d hanging'
+          % (pockets, len(spires), len(low), len(chosen)))
+    # buttress boulders in front of edge pillars (pillar lines are never doorways): strata blocks
     butt = [((0, -7), 4, 1), ((4, -7), 2, 0), ((-7, 0), 3, 1), ((7, 4), 2, 0), ((0, 7), 3, 0),
             ((-4, 7), 2, 1), ((7, -4), 3, 1), ((-7, -4), 1, 0)]
     for (dx, dz), h, wide in butt:
         x, z = cx + dx, cz + dz
         for dy in range(1, h + 1):
-            b[(x, cy + dy, z)] = (tex(BOULDER, x, cy + dy, z, 8), None, None)
+            b[(x, cy + dy, z)] = skin_block(x, cy + dy, z)
         if wide:
             out = (0, 1 if dz < 0 else -1) if abs(dz) == 7 else (1 if dx < 0 else -1, 0)
-            b[(x + out[0], cy + 1, z + out[1])] = (tex(BOULDER, x, cy + 1, z, 9), None, None)
-        if h < 4:
-            put(b, (x, cy + h + 1, z), 'minecraft:cobbled_deepslate_slab', {'type': 'bottom', 'waterlogged': 'false'})
-    # half-buried bones: at the foot of a buttress, under coarse dirt / gravel, one face showing
-    for (dx, dz), cover in (((4, -6), 'minecraft:coarse_dirt'), ((-4, 6), 'minecraft:gravel')):
+            b[(x + out[0], cy + 1, z + out[1])] = skin_block(x + out[0], cy + 1, z + out[1])
+    # half-buried bones: at the foot of a buttress, under packed mud, one face showing
+    for dx, dz in ((4, -6), (-4, 6)):
         put(b, (cx + dx, cy + 1, cz + dz), 'minecraft:bone_block', {'axis': 'x'})
-        put(b, (cx + dx, cy + 2, cz + dz), cover)
+        put(b, (cx + dx, cy + 2, cz + dz), 'minecraft:terracotta')
     # and two ribs set into ledge walls high up
     for dx, dz in ((-10, 3), (9, -7)):
         for dy in range(7, 12):
@@ -386,6 +541,7 @@ def den(b):
     for dx, dz in PADS:
         put(b, (cx + dx, cy, cz + dz), 'minecraft:smooth_basalt')
         assert b.get((cx + dx, cy + 1, cz + dz))[0] == AIR
+
 
 
 # Carved panels, 13 wide (x 36..48), rows y 8..2 (top first). North: Oma (left, long hair) and
@@ -660,6 +816,8 @@ def check(b, layouts, doors):
         if y < SURFACE_Y:
             assert not any(k in v[0] for k in ('lantern', 'torch', 'glow', 'lava', 'campfire',
                                                   'candle', 'froglight', 'shroomlight', 'sea_lantern')), (x, y, z, v)
+    bad = [(p, v[0]) for p, v in b.items() if any(k in v[0] for k in LIGHT_EMITTERS)]
+    assert not bad, ('light emitter in the template', bad[:5])
     # the flare never opens into the maze: two solid layers (dy 5, 6) over every corridor cell
     for x in range(MO[0], MO[0] + MAZE_SIZE):
         for z in range(MO[2], MO[2] + MAZE_SIZE):
