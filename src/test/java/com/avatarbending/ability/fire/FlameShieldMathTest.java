@@ -77,9 +77,9 @@ class FlameShieldMathTest {
 
     @Test
     void theDiscIsRoundNotSquare() {
-        // A point at (1.4, 1.4) is inside the 1.6 square half-extent but 1.98 from the axis: outside the disc.
-        assertFalse(segmentHitsDisc(1.4, 1.4, 5, 0, 0, -8, 0, 0, 0, 0, 0, 1, DEFLECT_RADIUS, DEFLECT_HALF_THICKNESS));
-        assertTrue(segmentHitsDisc(1.1, 1.1, 5, 0, 0, -8, 0, 0, 0, 0, 0, 1, DEFLECT_RADIUS, DEFLECT_HALF_THICKNESS));
+        // A point at (1.0, 1.0) is inside the 1.1 square half-extent but 1.41 from the axis: outside the disc.
+        assertFalse(segmentHitsDisc(1.0, 1.0, 5, 0, 0, -8, 0, 0, 0, 0, 0, 1, DEFLECT_RADIUS, DEFLECT_HALF_THICKNESS));
+        assertTrue(segmentHitsDisc(0.75, 0.75, 5, 0, 0, -8, 0, 0, 0, 0, 0, 1, DEFLECT_RADIUS, DEFLECT_HALF_THICKNESS));
     }
 
     @Test
