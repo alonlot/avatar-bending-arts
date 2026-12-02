@@ -38,7 +38,7 @@ public class SpiritProjectionConstruct extends BendingConstruct {
     public static final double SEEK_SPEED = 0.45;
     public static final double LEASH = 48;
     /** CONSTANT: how close to the bond the seeking spirit settles (blocks). */
-    public static final double SEEK_STOP = 1.8;
+    public static final double SEEK_STOP = 0.3;
 
     private Vec3 anchor = Vec3.ZERO;
     @Nullable private UUID seek;
@@ -87,7 +87,7 @@ public class SpiritProjectionConstruct extends BendingConstruct {
         Vec3 next;
         Entity target = seek != null ? level.getEntity(seek) : null;
         if (target != null && target.isAlive()) {
-            Vec3 goal = target.position().add(0, target.getBbHeight() + 0.5, 0);
+            Vec3 goal = target.position().add(0, target.getBbHeight() + 0.3, 0);
             Vec3 to = goal.subtract(position());
             next = to.length() < SEEK_STOP ? position() : position().add(to.normalize().scale(Math.min(SEEK_SPEED, to.length())));
             if (to.horizontalDistanceSqr() > 1e-4) setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));

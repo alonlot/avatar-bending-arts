@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Per-take framings of the air mobility takes. */
@@ -22,8 +23,8 @@ class AirTakeCamerasTest {
     }
 
     @Test
-    void theLevitationBoardTakeKeepsAFixedCamera() {
-        assertTrue(AirTakeCameras.fixed(take("avatarbending:air_spout_levitation")));
+    void theLevitationBoardTakeFollowsByTranslationOnly() {
+        assertFalse(AirTakeCameras.fixed(take("avatarbending:air_spout_levitation")), "follows the caster");
         assertTrue(AirTakeCameras.of(take("avatarbending:air_spout_levitation")).isPresent());
         assertEquals(7, AirTakeCameras.of(take("avatarbending:air_spout_levitation")).orElseThrow().length);
     }

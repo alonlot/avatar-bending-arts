@@ -189,7 +189,7 @@ final class AirStaging {
     private static void spiritBond(ServerPlayer player, ServerLevel level, int y0) {
         var wolf = EntityType.WOLF.create(level);
         if (wolf == null) return;
-        wolf.moveTo(CASTER_X + 0.5 - 3.0, y0 + 1, CASTER_Z + 0.5 + 5.0, 90f, 0f);
+        wolf.moveTo(CASTER_X + 0.5 - 1.2, y0 + 1, CASTER_Z + 0.5 + 3.5, 90f, 0f);
         wolf.setOwnerUUID(player.getUUID());
         wolf.setTame(true);
         wolf.setNoAi(true);

@@ -33,7 +33,16 @@ public final class ShowcaseSpiritHold {
 
     /** Beside the target at the target's depth (same distance from the camera), on the camera side, at the ghost's height. */
     static Vec3 holdSpot(Vec3 target, Vec3 ghost) {
-        return new Vec3(target.x - 1.4, ghost.y, target.z);
+        return new Vec3(target.x - 3.0, ghost.y, target.z);
+    }
+
+    /** The staged zombie (the first dummy) is the one the ghost stands clear of; any other mob when there is none. */
+    private static Vec3 zombieOr(ServerLevel level, SpiritProjectionConstruct s, LivingEntity fallback) {
+        for (net.minecraft.world.entity.monster.Zombie z : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Zombie.class,
+                s.getBoundingBox().inflate(15, 4, 15))) {
+            if (z.getType() == net.minecraft.world.entity.EntityType.ZOMBIE) return z.position();
+        }
+        return fallback.position();
     }
 
     static void arm(boolean on) {
@@ -51,7 +60,7 @@ public final class ShowcaseSpiritHold {
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, s.getBoundingBox().inflate(STOP, 3, STOP),
                         l -> !(l instanceof Player))) {
                     double dx = e.getX() - s.getX(), dz = e.getZ() - s.getZ();
-                    if (dx * dx + dz * dz <= STOP * STOP) { held = holdSpot(e.position(), s.position()); HELD.put(s.getUUID(), held); break; }
+                    if (dx * dx + dz * dz <= STOP * STOP) { held = holdSpot(zombieOr(level, s, e), s.position()); HELD.put(s.getUUID(), held); break; }
                 }
             }
             if (held != null) s.setPos(held.x, held.y, held.z);

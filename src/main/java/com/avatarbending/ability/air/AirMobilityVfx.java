@@ -305,24 +305,18 @@ public final class AirMobilityVfx {
      * across its top and a lumpy body of translucent shells, a soft orbit at its rim.
      */
     public static VfxSpec cloudPlatform(float halfWidth) {
-        float r = Math.max(0.5f, Math.min(4f, halfWidth));
+        float k = Math.max(0.5f, Math.min(4f, halfWidth)) / 1.5f;
         VfxSpec.Builder b = VfxSpec.builder();
-        // The body: soft overlapping spheres of cloud, a lumpy slab (puffs low and wide, one high).
-        float[][] puffs = {{0f, 0.25f, 0f, 0.75f}, {0.85f, 0.2f, 0.25f, 0.6f}, {-0.85f, 0.2f, -0.2f, 0.62f},
-                {0.3f, 0.2f, 0.85f, 0.55f}, {-0.35f, 0.2f, -0.85f, 0.55f}, {0.2f, 0.45f, -0.2f, 0.5f},
-                {-0.5f, 0.3f, 0.5f, 0.6f}, {0.55f, 0.3f, -0.6f, 0.6f}, {-0.9f, 0.25f, 0.6f, 0.5f}, {0.9f, 0.25f, -0.6f, 0.5f},
-                {0f, 0.15f, 0.4f, 0.7f}, {0f, 0.15f, -0.4f, 0.7f}};
+        // A compact cumulus cushion about 1.5 x 1.0 blocks and 0.5 tall: opaque lumpy puffs (a SHELL with length 1 is
+        // painted solid), soft only at the silhouette. No dome, no swirl round it.
+        float[][] puffs = {{0f, 0.2f, 0f, 0.45f}, {0.5f, 0.18f, 0.1f, 0.33f}, {-0.5f, 0.18f, -0.1f, 0.35f},
+                {0.2f, 0.15f, 0.35f, 0.3f}, {-0.25f, 0.15f, -0.35f, 0.3f}, {0.1f, 0.3f, 0f, 0.3f},
+                {0.7f, 0.12f, -0.2f, 0.22f}, {-0.7f, 0.12f, 0.2f, 0.22f}};
         for (float[] q : puffs) {
-            b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, new Vec3(q[0] * r / 1.5f, q[1], q[2] * r / 1.5f)).axis(UP)
-                    .radius(q[3] * r / 1.5f).arc(180f).spin(0.15f).lifetime(10).ramp(VfxRamp.AIR).intensity(2.6f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, new Vec3(q[0] * k, q[1], q[2] * k)).axis(UP)
+                    .radius(q[3] * k).length(1f).arc(180f).spin(0.05f).lifetime(10).ramp(VfxRamp.AIR).intensity(1.0f));
         }
-        for (float f : new float[] {0.3f, 0.65f, 0.95f}) {
-            b.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.3, 0), UP, r * f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                    .count(f > 0.9f ? 8 : 6).speed(0.004f).scale(3.4f).lifetime(30));
-        }
-        b.emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.25, 0), r * 0.6f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                .count(7).speed(0.01f).scale(3.0f).lifetime(30));
-        return AirVfx.swirlRing(b, new Vec3(0, 0.2, 0), r, 1, 16).build();
+        return b.build();
     }
 
     /** A cloud platform dissolving, one-shot. */

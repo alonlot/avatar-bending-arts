@@ -102,6 +102,10 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
         pose.translate(0, -0.03, 0);
         model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentCull(tex)), 0xF000F0,
                 OverlayTexture.NO_OVERLAY, 0.85f, 0.96f, 1.0f, 0.6f);
+        // A soft bright halo: a larger, faint pale shell so the figure stands out from stone.
+        pose.scale(1.14f, 1.06f, 1.14f);
+        model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentCull(tex)), 0xF000F0,
+                OverlayTexture.NO_OVERLAY, 0.9f, 0.98f, 1.0f, 0.22f);
         pose.popPose();
         super.render(spirit, yaw, partial, pose, buffers, light);
     }

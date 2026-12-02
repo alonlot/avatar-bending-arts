@@ -96,6 +96,12 @@ public final class WindPainter {
         int segs = q.scaleMeshDetail(24, 12);
         double r = m.radius();
         float vRep = (float) Math.max(1.0, 1.6 * cap / Math.PI * Math.max(1.0, r));
+        if (m.length() >= 1f) { // a solid puff (cumulus): opaque white, covers what is behind it
+            SURFACE.color(0.98f, 0.99f, 1.0f, 1.0f).fresnel(1f, 1f, 1f).uv(1f, 1f, 0f, 0f);
+            ShellMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), view, x, y, z, b, r, cap, 1.0, rings,
+                    segs, 0.12, SURFACE);
+            return;
+        }
         // Outer bands: dense at the silhouette, open in the middle so the bender shows through.
         SURFACE.color(c[0], c[1], c[2], 0.95f * a).fresnel(0.16f, 1f, 0.9f)
                 .uv(3f, vRep, (float) (time * spin * 0.35), (float) (time * 0.05));

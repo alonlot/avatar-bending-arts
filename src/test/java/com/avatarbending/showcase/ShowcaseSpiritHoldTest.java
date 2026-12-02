@@ -16,10 +16,15 @@ class ShowcaseSpiritHoldTest {
     }
 
     @Test
+    void aSeekingSpiritSettlesOverItsBondNotShortOfIt() {
+        assertTrue(com.avatarbending.entity.air.SpiritProjectionConstruct.SEEK_STOP < 0.6);
+    }
+
+    @Test
     void aHeldGhostStandsBesideTheTargetAtItsDepth() {
         Vec3 spot = ShowcaseSpiritHold.holdSpot(new Vec3(10, 5, 20), new Vec3(8, 6.3, 17));
         assertEquals(20.0, spot.z, 1e-9, "same depth as the target");
         assertEquals(6.3, spot.y, 1e-9);
-        assertTrue(Math.abs(spot.x - 10) > 1.0, "beside, not overlapping");
+        assertTrue(Math.abs(spot.x - 10) > 1.8, "a clear gap beside, not overlapping");
     }
 }

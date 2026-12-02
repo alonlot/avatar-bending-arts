@@ -13,8 +13,7 @@ final class AirTakeCameras {
 
     /** True when the take's camera keeps its place instead of following the caster. */
     static boolean fixed(ShowcaseRoster.Take take) {
-        return "avatarbending:wind_run_water".equals(take.abilityId())
-                || "avatarbending:air_spout_levitation".equals(take.abilityId());
+        return "avatarbending:wind_run_water".equals(take.abilityId());
     }
 
     static Optional<double[]> of(ShowcaseRoster.Take take) {
@@ -29,8 +28,8 @@ final class AirTakeCameras {
             // the passenger stands 0.7 behind the caster on the ball: a three-quarter side view from the caster's right,
             // low, so both figures read apart in profile with the spinning ball under them
             case "avatarbending:air_scooter_passenger" -> Optional.of(new double[]{5.0, 1.8, 0.8, 0.0, 0.7, -0.3, 46.0});
-            // the board surfs a small circle: a steady lens that keeps its place, wide enough for the whole circle
-            case "avatarbending:air_spout_levitation" -> Optional.of(new double[]{8.0, 4.0, 1.5, 0.0, 0.8, 1.5, 62.0});
+            // the board surfs: a lens that follows the caster by translation only (fixed yaw and pitch), close to the board
+            case "avatarbending:air_spout_levitation" -> Optional.of(new double[]{4.5, 1.6, 0.0, 0.0, 0.4, 0.0, 50.0});
             // the seated body at the left edge and the ghost (and its bond) filling the middle, nearer than the default frame
             case "avatarbending:spiritual_projection", "avatarbending:spiritual_projection_seek" ->
                     Optional.of(new double[]{6.5, 2.6, 2.0, -1.0, 1.2, 5.0, 60.0});
