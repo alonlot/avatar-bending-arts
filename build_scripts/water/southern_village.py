@@ -285,6 +285,226 @@ def cone_tent(v, cx, cz, radius, height, kind, salt, door='east', loot=False, pe
     return (ox + dx, F, oz + dz)
 
 
+def tipi_poles(b, cx, apex, cz, n, salt, reach=4, wood='minecraft:spruce_fence'):
+    """Poles that cross at the apex and stick out above it: each is a straight run through the
+    middle, leaning out over the far side, so the bundle reads as a crossed tripod/quadpod."""
+    for k in range(n):
+        a = 2 * math.pi * (k + 0.2 * W.noise(cx, k, cz, salt)) / n + 0.3
+        prev = None
+        for i in range(-4, reach + 1):
+            t = i * 0.34
+            x = cx + int(round(t * math.cos(a)))
+            z = cz + int(round(t * math.sin(a)))
+            y = apex + i
+            if prev is not None and (x, z) != prev:                # keep the lashing 4-connected
+                W.put(b, (x, y - 1, z), wood)
+            W.put(b, (x, y, z), wood)
+            prev = (x, z)
+
+
+def hide_cone(v, cx, cz, radius, height, kind, salt, door='east', loot=False, pelts=True, band=None):
+    """A steep, straight-sided hide tent of the show: a tall cone (stairs on every step so the
+    edge reads as one line), stitched seam ribs, a low door with its flap pinned back, a skirt
+    band, and poles crossing out of the apex."""
+    b = v.b
+    body, stair, seam_block = SKINS[kind]
+    base = skin(kind, salt)
+    dx, dz = DIRV[door]
+    door_a = math.atan2(dz, dx)
+
+    def mat(x, y, z):
+        if band and y == F + 1:
+            return band
+        if y == F:
+            return base(x, y, z)
+        return base(x, y, z)
+    cells = K.cone_shell(b, cx, cz, F, radius, height, mat)
+    smooth_steps(b, cells, cx, cz, F, radius, height, stair)
+    apex = F + height
+    for y in (apex - 1, apex, apex + 1):
+        for x, z in K.disc(cx, cz, 0.6):
+            W.put(b, (x, y, z), K.AIR)
+    tipi_poles(b, cx, apex - 2, cz, 4 if radius > 3.8 else 3, salt)
+    for x, z in K.disc(cx, cz, radius - 1.2):
+        W.put(b, (x, G, z), 'minecraft:bamboo_planks')
+        if pelts and W.noise(x // 2, 0, z // 2, salt + 1) < 0.6:
+            W.put(b, (x, F, z), W.tex([('minecraft:brown_carpet', 3), ('minecraft:white_carpet', 2),
+                                       ('minecraft:light_gray_carpet', 1)], x // 2, 1, z // 2, salt + 2))
+    r = int(round(radius))
+    for k in range(r - 2, r + 2):                               # the doorway: one wide, two high
+        for y in (F, F + 1):
+            p = (cx + dx * k, y, cz + dz * k)
+            if b.get(p, (K.AIR,))[0] != K.AIR:
+                W.put(b, p, K.AIR)
+        p = (cx + dx * k, F + 2, cz + dz * k)
+        if b.get(p, ('',))[0].endswith('_stairs'):
+            W.put(b, p, K.AIR)
+    for k in range(r + 2, r - 3, -1):                           # the flap, pinned back beside it
+        shell = (cx + dx * k + dz, F + 1, cz + dz * k + dx)
+        out = (shell[0] + dx, F + 1, shell[2] + dz)
+        sb = b.get(shell, (K.AIR,))[0]
+        if sb != K.AIR and not sb.endswith('_stairs') and b.get(out, (K.AIR,))[0] == K.AIR:
+            colour = 'minecraft:brown_wall_banner' if kind in (0, 3) else 'minecraft:white_wall_banner'
+            W.put(b, out, colour, {'facing': door}, {'id': 'minecraft:banner'})
+            break
+    ox, oz = cx + dx * r, cz + dz * r
+    if loot:
+        W.chest(b, (cx - dx * (r - 2), F, cz - dz * (r - 2)), door, LOOT)
+    return (ox + dx, F, oz + dz)
+
+
+def burnt_cone(v, cx, cz, r, salt, door, height=None):
+    """A hide tent the raiders burned: the full cone skeleton of charred poles still standing
+    (crossing above the apex), a few scorched scraps of black and grey hide clinging to it, a ring
+    of ash and soot on the ground, one pole snapped and fallen outward."""
+    b = v.b
+    height = height or int(round(r * 2.6))
+    for x, z in K.disc(cx, cz, r + 1.2):                       # ash and soot ring
+        g = b.get((x, G, z))
+        if g and g[0] in (SNOW, 'minecraft:white_concrete_powder'):
+            d = math.hypot(x - cx, z - cz)
+            if d < r - 0.8:
+                W.put(b, (x, G, z), W.tex(SOOT, x // 2, G, z // 2, salt))
+            elif W.noise(x, 1, z, salt) < 0.8:
+                W.put(b, (x, G, z), 'minecraft:gray_concrete_powder' if W.noise(x, 2, z, salt) < 0.7
+                      else 'minecraft:light_gray_concrete_powder')
+    dx, dz = DIRV[door]
+    door_a = math.atan2(dz, dx)
+    n = 7
+    for k in range(n):
+        a = door_a + (k + 0.5) * 2 * math.pi / n + 0.12 * (W.noise(k, 0, 0, salt) - 0.5)
+        wood = 'minecraft:dark_oak_fence' if k % 3 != 1 else 'minecraft:nether_brick_fence'
+        broken = (k == 3)
+        px, pz = None, None
+        for y in range(0, height + 4):
+            t = y / float(height)
+            rr = r * (1.0 - t) if t <= 1 else -(t - 1) * r * 0.8            # crosses past the apex
+            x = cx + int(round(rr * math.cos(a)))
+            z = cz + int(round(rr * math.sin(a)))
+            if broken and y > height * 0.55:
+                break
+            if px is not None and (x, z) != (px, pz):
+                W.put(b, (x, F + y - 1, z), wood)                           # keep the run 4-connected
+            W.put(b, (x, F + y, z), wood)
+            px, pz = x, z
+    # scraps of scorched hide still hanging from the poles, low and on the far side from the door
+    base = lambda x, y, z: W.tex([('minecraft:black_wool', 3), ('minecraft:gray_wool', 2),
+                                  ('minecraft:black_concrete', 1)], x, y, z, salt + 7)
+    tmp = {}
+    K.cone_shell(tmp, cx, cz, F, r, height, base)
+    for (x, y, z), val in tmp.items():
+        if val[0] == K.AIR or y < F + 2:
+            continue
+        ang = math.atan2(z - cz, x - cx)
+        near_door = abs(((ang - door_a) + math.pi) % (2 * math.pi) - math.pi) < 0.7
+        patch = W.noise(x // 2, y // 2, z // 2, salt + 9)
+        if patch < 0.2 and not near_door and y < F + height * 0.75 and (x, y, z) not in b:
+            W.put(b, (x, y, z), val[0])
+    # the snapped pole lying outward from the base
+    a = door_a + 3.5 * 2 * math.pi / n
+    for i in range(0, 5):
+        x = cx + int(round((r + 0.5 + i) * math.cos(a)))
+        z = cz + int(round((r + 0.5 + i) * math.sin(a)))
+        if b.get((x, F, z), (K.AIR,))[0] == K.AIR:
+            W.log(b, (x, F, z), 'minecraft:dark_oak_log', 'x' if abs(math.cos(a)) >= abs(math.sin(a)) else 'z')
+    W.put(b, (cx + 1, F, cz - 1), 'minecraft:coal_block')
+    ri = int(round(r))
+    for k in range(ri - 1, ri + 2):                              # keep the doorway line open
+        for y in (F, F + 1):
+            p = (cx + dx * k, y, cz + dz * k)
+            if b.get(p, (K.AIR,))[0] in ('minecraft:dark_oak_fence', 'minecraft:nether_brick_fence',
+                                          'minecraft:black_wool', 'minecraft:gray_wool',
+                                          'minecraft:black_concrete'):
+                W.put(b, p, K.AIR)
+    return (cx + dx * (ri + 1), F, cz + dz * (ri + 1))
+
+
+def raider_ship(v, zc=24):
+    """The wedged bow of a raider ship (original design): a dark hull of polished blackstone and
+    deepslate tiles, iron plating on the stem, a red nether-brick trim line at the deck edge, a
+    tall raked stem with a spiked head, an iron ram driven into the breach, a snapped mast stump,
+    and a lowered dark-oak gangplank down to the snow. The bow points west into the gap; the hull
+    runs east across the harbour and is cut by the template edge."""
+    b = v.b
+    sx = v.size[0]
+    s = v.shore(zc)
+    tip = s + 1
+    DECK = F                                                   # deck block y; walking height F + 1
+    hull_side = [('minecraft:polished_blackstone_bricks', 4), ('minecraft:deepslate_tiles', 3),
+                 ('minecraft:polished_blackstone', 2), ('minecraft:cracked_deepslate_tiles', 1)]
+    plate = [('minecraft:deepslate_tiles', 3), ('minecraft:polished_blackstone', 2),
+             ('minecraft:cracked_polished_blackstone_bricks', 2)]
+
+    def hw(d):
+        return min(5, int(0.45 * d + 0.5))
+    for x in range(tip, sx - 1):
+        d = x - tip
+        w = hw(d)
+        for z in range(zc - w, zc + w + 1):
+            edge = abs(z - zc) == w
+            for y in range(1, DECK):                            # the hull below the deck
+                W.put(b, (x, y, z), W.tex(plate if d <= 3 else hull_side, x, y, z, 601) if edge or d <= 3
+                      else 'minecraft:deepslate_tiles')
+            if edge or d <= 1:
+                W.put(b, (x, DECK, z), 'minecraft:red_nether_bricks')      # the trim line
+            else:
+                W.put(b, (x, DECK, z), W.tex([('minecraft:dark_oak_planks', 3), ('minecraft:polished_blackstone', 1)],
+                                             x, DECK, z, 602))
+            if edge and d >= 2:                                  # bulwark and railing
+                W.put(b, (x, DECK + 1, z), 'minecraft:polished_blackstone_bricks')
+                W.put(b, (x, DECK + 2, z), 'minecraft:polished_blackstone_bricks')
+                W.put(b, (x, DECK + 3, z), 'minecraft:iron_bars')
+            if not edge:
+                for y in range(DECK + 1, DECK + 6):              # clear anything inside the hull
+                    b.pop((x, y, z), None)
+        # the raked stem: tall at the tip, falling away aft
+        if d <= 4:
+            top = DECK + (11, 8, 6, 5, 5)[d]
+            for z in range(zc - w, zc + w + 1):
+                if abs(z - zc) == w or d <= 1:
+                    for y in range(DECK + 1, top + 1):
+                        W.put(b, (x, y, z), W.tex(plate, x, y, z, 603) if d <= 1 else
+                              'minecraft:polished_blackstone_bricks')
+            if d <= 1:
+                W.put(b, (x, DECK + 3, zc), 'minecraft:red_nether_bricks')      # red band on the stem
+    for x in range(tip - 2, tip + 8):                           # no thin snow within reach of the sea lanterns
+        for z in range(zc - 8, zc + 9):
+            for y in (G, G + 1, G + 2):
+                if b.get((x, y, z), ('',))[0] == 'minecraft:snow' and x >= s:
+                    del b[(x, y, z)]
+    # the spiked head on the stem and the ram
+    for y in range(DECK + 12, DECK + 15):
+        W.put(b, (tip, y, zc), 'minecraft:red_nether_brick_wall')
+    W.put(b, (tip - 1, DECK + 11, zc), 'minecraft:red_nether_bricks')
+    W.put(b, (tip - 1, DECK + 10, zc), 'minecraft:polished_blackstone_bricks')
+    for i in (1, 2):                                            # the ram: an iron beak in the breach
+        for y in (DECK - 2, DECK - 1):
+            W.put(b, (tip - i, y, zc), 'minecraft:polished_blackstone_bricks')
+    # a snapped mast stump with a rag of black cloth
+    mx = tip + 9
+    for y in range(DECK + 1, DECK + 8):
+        W.log(b, (mx, y, zc), 'minecraft:dark_oak_log')
+    W.put(b, (mx, DECK + 8, zc), 'minecraft:dark_oak_fence')
+    W.put(b, (mx - 1, DECK + 7, zc), 'minecraft:black_wall_banner', {'facing': 'west'}, {'id': 'minecraft:banner'})
+    # the lowered gangplank: out of a gap in the port bulwark, down the beach to the snow
+    gz = zc - 2
+    gx = tip + 4                                               # the hull flank (d = 4, half-width 2)
+    for y in (DECK + 1, DECK + 2, DECK + 3):
+        W.put(b, (gx, y, gz), K.AIR)
+    W.put(b, (gx, DECK, gz), 'minecraft:dark_oak_planks')
+    for x in range(gx - 1, s - 1, -1):
+        for z in (gz, gz - 1, gz - 2):
+            W.put(b, (x, DECK, z), 'minecraft:dark_oak_planks')
+    for z in (gz, gz - 1, gz - 2):
+        for y in range(1, DECK):                                # a log pier where it leaves the hull
+            W.put(b, (gx - 1, y, z), 'minecraft:dark_oak_log')
+        W.put(b, (s + 1, DECK - 1, z), 'minecraft:dark_oak_fence')
+        W.stair(b, (s - 1, DECK, z), 'minecraft:dark_oak_stairs', 'east')
+        W.put(b, (s - 2, DECK, z), 'minecraft:dark_oak_slab', {'type': 'bottom', 'waterlogged': 'false'})
+    for x in range(s, gx):                                     # rope rail on the open side
+        W.put(b, (x, DECK + 1, gz - 2), 'minecraft:dark_oak_fence')
+
+
 def a_frame_tent(v, x0, z0, length, half, kind, salt, axis='x', door_at_start=True, loot=False, band=None):
     """A ridge tent: sloped stair sides of one hide over an A of poles, a ridge pole running past
     both ends, crossed poles above the ends, a skirt band, a closed back and an open front."""
@@ -421,8 +641,8 @@ def elder_tent(v, cx, cz):
     with one course of bricks, mats on four sides, the stew pot hung on a chain from a cross-pole,
     headdresses, spears and skins on the walls, a sleeping tent at the far end."""
     b = v.b
-    radius, height = 6.8, 9
-    door = cone_tent(v, cx, cz, radius, height, 8, 301, door='east', pelts=True, band="minecraft:blue_wool")
+    radius, height = 6.8, 12
+    door = hide_cone(v, cx, cz, radius, height, 8, 301, door='east', pelts=True, band="minecraft:blue_wool")
     # clear the floor ring round the pit of pelts, then build the pit
     for x in range(cx - 3, cx + 4):
         for z in range(cz - 3, cz + 4):
@@ -941,7 +1161,7 @@ def raided():
     aframe_specs = [3.8, 3.4]
     igloo_specs = [3.8, 3.6, 3.4]
     kinds = [('igloo', r) for r in igloo_specs] + [('cone', r) for r in cone_specs] + \
-        [('aframe', r) for r in aframe_specs]
+        [('cone', r) for r in aframe_specs]
     spots = scatter(v, [r for _, r in kinds], taken, 380)
     count = {'igloo': 0, 'cone': 0, 'aframe': 0}
     cone_spots = [(sp[0], sp[1]) for (sp, _), (kn, _) in zip(spots, kinds) if kn == 'cone']
@@ -957,11 +1177,11 @@ def raided():
         j = count[kind_name]
         count[kind_name] += 1
         if kind_name == 'cone' and j in burnt:
-            doors.append(track(v, 'burnt%d' % j, burnt_tent, v, x, z, r - 0.4, 500 + j, door))
+            doors.append(track(v, 'burnt%d' % j, burnt_cone, v, x, z, r - 0.4, 500 + j, door))
         elif kind_name == 'cone':
             kind = (8, 6, 1, 7, 3, 6, 7)[j]
-            h = int(round(r * (1.3 + 0.2 * W.noise(j, 0, 0, 381))))
-            doors.append(track(v, 'tent%d' % j, cone_tent, v, x, z, r - 0.4, h, kind, 310 + j,
+            h = int(round(r * (2.5 + 0.2 * W.noise(j, 0, 0, 381))))
+            doors.append(track(v, 'tent%d' % j, hide_cone, v, x, z, r - 0.4, h, kind, 310 + j,
                                door=door, loot=(j == 3), band=BANDS[j % 4]))
         elif kind_name == 'aframe':
             axis = 'x' if door in ('east', 'west') else 'z'
@@ -996,6 +1216,7 @@ def raided():
         W.log(b, (x, F, fz + 3), 'minecraft:spruce_log', 'x')
     camp_props(v)
     snow_wall_raided(v)
+    raider_ship(v)
     trodden_paths(v, doors, (fx - 1, fz - 2))
     trodden_paths(v, [(v.shore(v.start_z) - 4, F, v.start_z)], (fx - 1, fz - 2))
     # drifts banked against the tents and the wall (accents, not a blanket); none near a fire

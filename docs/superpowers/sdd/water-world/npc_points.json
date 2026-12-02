@@ -416,16 +416,16 @@
     {
       "facing": "south",
       "role": "creature:polar_bear_dog",
-      "x": 24,
+      "x": 25,
       "y": 4,
-      "z": 54
+      "z": 19
     },
     {
       "facing": "south",
       "role": "creature:polar_bear_dog",
       "x": 25,
       "y": 4,
-      "z": 19
+      "z": 54
     },
     {
       "facing": "south",
