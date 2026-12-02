@@ -197,7 +197,7 @@ public final class AirVfx {
         // the ring of compressed air the packet punches through, square to the strike
         b.emitter(VfxSpec.Emitter.ring(limb.add(d.scale(0.35)), d, heavy ? 0.3f : 0.18f).sprite(WISP).ramp(VfxRamp.AIR)
                 .count(heavy ? 12 : 8).speed(heavy ? 0.09f : 0.06f).scale(heavy ? 0.45f : 0.32f).lifetime(10));
-        dustSwirl(b, feet, heavy ? 1.6f : 1.1f, heavy ? 16 : 10);
+        dustSwirl(b, feet, heavy ? 2.4f : 1.9f, heavy ? 28 : 20); // grit picked up off the floor
         if (heavy) gustCone(b, limb, dir, 4f + 2f * p, 16f, p);
         return b.build();
     }
@@ -258,6 +258,21 @@ public final class AirVfx {
             default -> { core = 0.35f + 0.15f * p; arcs = 1; }
         }
         swirlRing(b, Vec3.ZERO, core, arcs, 8);
+        if (shape == AirProjectileConstruct.Shape.PACKET) {
+            // A white crescent of compressed air leading the packet, square to the heading, so it reads at a distance.
+            float cw = 1.0f + hw + 0.4f * p;
+            b.ribbon(new VfxSpec.Ribbon(crescentEdge(Vec3.ZERO, d, cw, 11), 0.3f, 6, VfxRamp.AIR, 2.0f))
+                    .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.5), d, cw * 0.85f, 9), 0.2f, 6, VfxRamp.AIR, 1.0f));
+            // Stacked, offset crescents (each a thin band, under the width cap) read as one wide white blade.
+            for (int k = -2; k <= 2; k++) {
+                if (k == 0) continue;
+                b.ribbon(new VfxSpec.Ribbon(crescentEdge(new Vec3(0, 0.16 * k, 0).subtract(d.scale(0.12 * Math.abs(k))), d, cw * (1f - 0.06f * Math.abs(k)), 11),
+                        0.3f, 6, VfxRamp.AIR, 1.6f));
+            }
+            // A burst of white gusts along the heading.
+            b.emitter(VfxSpec.Emitter.cone(Vec3.ZERO, d, 35f).sprite(WISP).ramp(VfxRamp.AIR).radius(cw * 0.5f)
+                    .count(6).speed(0.12f).scale(1.0f).lifetime(10));
+        }
         if (shape == AirProjectileConstruct.Shape.BALL) sphereLook(b, core);
         // curls shed off a ring square to the heading, widening as they fall behind: a tube of wind
         b.emitter(VfxSpec.Emitter.ring(Vec3.ZERO, d, core).sprite(WISP).ramp(VfxRamp.AIR)
@@ -272,7 +287,8 @@ public final class AirVfx {
     public static VfxSpec impact(Vec3 at, float power) {
         VfxSpec.Builder b = burst(VfxSpec.builder(), at, power);
         // grit blown out in a ring on the ground under the struck body (the centre is about a body's half-height up)
-        return dustSwirl(b, at.add(0, -0.85, 0), 1.0f + clamp(power), 10 + Math.round(clamp(power) * 8f)).build();
+        AirLook.shockRing(b, at.add(0, -0.8, 0), UP, 2.6f + clamp(power), 12, 1f);
+        return dustSwirl(b, at.add(0, -0.85, 0), 2.0f + clamp(power), 20 + Math.round(clamp(power) * 10f)).build();
     }
 
     /** A gust cone from {@code from} along {@code dir}. One-shot. */

@@ -58,14 +58,28 @@ public final class NpcScenes {
 
     /** The scene's own close-up framing in the staged frame (right, up, forward, look r/u/f, vfov), or null for the default. */
     public static double[] camera(ShowcaseRoster.Take take) {
-        if (followsNpc(take)) return new double[]{3.6, 1.9, -1.8, 0.0, 1.3, 1.6, 54.0}; // about 4.5 blocks, the cast's reach ahead in frame
+        // Air: a fixed camera ~4.5 blocks from the circle centre, outside the monk's ~3-block circle round the target (see fixedCamera).
+        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{4.8, 2.4, 5.0, 0.3, 1.2, 7.3, 54.0};
+        // Others: about 6 blocks, 3/4 view from behind the NPC's right shoulder; the NPC and the target ahead both in frame.
+        if (followsNpc(take)) return new double[]{4.5, 2.2, -3.0, 0.3, 1.2, 3.5, 58.0};
         if (take.profile().equals(PREFIX + "energybend")) return new double[]{3.4, 1.7, 0.55, 0.0, 1.5, 0.55, 48.0};
         return null;
+    }
+
+    /** True when the scene's camera stays where it is (the Air Nomad circles; a following camera would orbit with the monk). */
+    public static boolean fixedCamera(ShowcaseRoster.Take take) {
+        return take.profile().equals(PREFIX + "npc_fight_air");
+    }
+
+    /** No Avatar State (or its aura, glow or exhaustion effects) leaks into a scene from an earlier take. */
+    private static void resetAvatarState(ServerPlayer player) {
+        BenderData.of(player).ifPresent(d -> AvatarState.clearForShowcase(player, d.state()));
     }
 
     static void apply(ServerPlayer player, ShowcaseRoster.Take take, ShowcaseStage.Placement at) {
         String scene = take.profile().substring(PREFIX.length());
         var level = player.serverLevel();
+        if (!scene.equals("energybend")) resetAvatarState(player);
         switch (scene) {
             case "npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air" -> {
                 NpcBenderEntity npc = (scene.equals("npc_fight") ? NpcEntities.FIRE_NATION_BENDER
@@ -82,7 +96,25 @@ public final class NpcScenes {
                 if (scene.equals("npc_fight_water")) placePool(level, at);
                 Mob target = level.getEntitiesOfClass(Mob.class, new AABB(at.x(), at.y(), at.z(), at.x(), at.y(), at.z()).inflate(30),
                         m -> !(m instanceof NpcBenderEntity)).stream().min((a, b) -> Double.compare(a.distanceTo(npc), b.distanceTo(npc))).orElse(null);
-                if (target != null) npc.setTarget(target);
+                if (target != null) {
+                    npc.setTarget(target);
+                    // The dummy stays on its mark when hit, so the fight stays in the frame the camera was placed for.
+                    var kb = target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
+                    if (kb != null) kb.setBaseValue(1.0);
+                    if (scene.equals("npc_fight_air")) {
+                        // One target only, pinned on its mark: the other dummies would wander through the frame.
+                        final Mob keep = target;
+                        level.getEntitiesOfClass(Mob.class, new AABB(at.x(), at.y(), at.z(), at.x(), at.y(), at.z()).inflate(30),
+                                m -> !(m instanceof NpcBenderEntity) && m != keep).forEach(Mob::discard);
+                        target.setNoAi(true);
+                    }
+                }
+                if (scene.equals("npc_fight_air") && target != null) {
+                    // The monk starts on its ~3-block circle round the target, on the side away from the camera.
+                    double yawRad = Math.toRadians(at.yaw());
+                    double sx = Math.cos(yawRad), sz = Math.sin(yawRad);
+                    npc.moveTo(target.getX() - sx * 3.0, at.y(), target.getZ() - sz * 3.0, at.yaw(), 0f);
+                }
                 // The recording player steps aside, invisible, and cannot cast.
                 player.teleportTo(level, at.x() - 3, at.y(), at.z() - 3, at.yaw(), at.pitch());
                 player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 20 * 60, 0, false, false));

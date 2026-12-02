@@ -241,7 +241,9 @@ public final class ShowcaseDirector {
             ShowcaseCamera.frame(new double[]{-5.5, 1.8, -2.5, 0.0, 1.0, 0.8, 50.0});
         } else if (com.avatarbending.showcase.NpcScenes.camera(roster.get(index)) != null) {
             ShowcaseCamera.defaultFraming();
-            ShowcaseCamera.frame(com.avatarbending.showcase.NpcScenes.camera(roster.get(index)));
+            if (com.avatarbending.showcase.NpcScenes.fixedCamera(roster.get(index)))
+                ShowcaseCamera.frameFixed(com.avatarbending.showcase.NpcScenes.camera(roster.get(index)));
+            else ShowcaseCamera.frame(com.avatarbending.showcase.NpcScenes.camera(roster.get(index)));
         } else ShowcaseCamera.defaultFraming();
         WaterSceneClient.renderDistance(com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index))); // water lane
         clearLeftovers();

@@ -76,16 +76,16 @@ public final class WaterWhipVfx {
                 b.emitter(WaterLook.glints(VfxSpec.Emitter.line(path.get(i), path.get(i + 1)).radius(0.08f * h),
                         1.3f).count(n(2 + h)).speed(0.03f).lifetime(12));
             } else {
-                b.emitter(WaterLook.spray(VfxSpec.Emitter.line(path.get(i), path.get(i + 1)).radius(0.07f * h * taper),
-                        VfxRamp.WATER, WaterLook.SPRAY_SCALE * 0.7f * taper)
-                        .count(n(2 + h)).speed(0.03f).lifetime(10));
+                b.emitter(WaterLook.spray(VfxSpec.Emitter.line(path.get(i), path.get(i + 1)).radius(0.16f * h * taper),
+                        VfxRamp.WATER, WaterLook.SPRAY_SCALE * 1.1f * taper)
+                        .count(n(4 + 2 * h)).speed(0.04f).lifetime(12));
             }
         }
         // The rope: three ribbons, each thinner than the last, so it tapers from the palm to the tip.
         int split = frozenTip ? firstFrozenPoint(path.size()) : path.size();
         int last = path.size() - 1;
         int third = Math.max(2, split / 3);
-        float w = 0.13f + 0.06f * h;
+        float w = 0.13f + 0.12f * h; // 0.25 at normal heft (the test pins the thin-rope bound); the spray below carries the width
         b.ribbon(WaterLook.ribbon(path.subList(0, Math.min(split, third + 1)), w, 10, WaterPhase.LIQUID, 1.3f));
         if (split > third) {
             b.ribbon(WaterLook.ribbon(path.subList(third, Math.min(split, 2 * third + 1)), w * 0.72f, 10,
