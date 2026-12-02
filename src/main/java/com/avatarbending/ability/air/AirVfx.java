@@ -981,6 +981,8 @@ public final class AirVfx {
             AirLook.windRibbon(b, VfxSpec.Ribbon.arc(a, z, 0.04, 6), 0.06f, 5, 1.6f);
             b.emitter(VfxSpec.Emitter.line(a, z).sprite(CRIT).count(5).speed(0.14f).lifetime(5));
         }
+        // the blade's crescent stays where it spent itself and fades over ten ticks, so the strike reads on a sheet
+        b.mesh(AirLook.bladeAfterimage(at, d, false, 12));
         return b
                 .emitter(VfxSpec.Emitter.ring(at, d, 0.15f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
                         .count(12 + Math.round(p * 6f)).speed(0.55f + 0.2f * p).scale(0.7f).lifetime(5))
