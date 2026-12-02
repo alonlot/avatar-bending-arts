@@ -13,25 +13,27 @@ import java.util.List;
  * <p>Earth spec 8: four cues per ability — windup (the low grind of stone sliding on stone),
  * release (a dry, hard crack), impact (gravel patter and skittering debris), loop (a sustained
  * grinding rumble). Every family has a hold-to-charge input (spec 3), so every family has a
- * meaningful loop — at minimum its charge hold — and all 56 are registered so Plan 3B never meets
+ * meaningful loop — at minimum its charge hold — and all 60 are registered so Plan 3B never meets
  * a missing name.
  */
 public final class EarthSoundNames {
 
-    /** The fourteen fixed family paths (interfaces.md); lavabending is deferred (P-2). */
+    /** The fifteen family paths (interfaces.md; lavabending was added by ruling L-4 once built). */
     public static final List<String> FAMILIES = List.of(
             "earth_fists", "rock_column", "earth_wall", "earth_gauntlet", "earthquake_stomp",
             "slab_shackles", "mire", "earth_wave", "rock_gloves", "dust_cloud", "sand_spout",
-            "seismic_sense", "metalbending", "earth_armor");
+            "seismic_sense", "metalbending", "earth_armor", "lavabending");
 
     public static final List<String> CUES = List.of("windup", "release", "impact", "loop");
 
-    /** Earth spec 8's sub-art voices beyond the standard four: cable zip, cable whip crack, and
-     *  seismic sense's barely-there ping per detected entity. */
+    /** Earth spec 8's sub-art voices beyond the standard four: cable zip, cable whip crack,
+     *  seismic sense's barely-there ping per detected entity, and lavabending's wet crackle as lava
+     *  cools to stone (ruling L-4). */
     public static final List<String> EXTRA = List.of(
             "earth.metalbending.cable_zip",
             "earth.metalbending.cable_crack",
-            "earth.seismic_sense.ping");
+            "earth.seismic_sense.ping",
+            "earth.lavabending.cool");
 
     /** Item, entity, lesson and gate moments owned by Plan 3D. */
     public static final List<String> MOMENTS = List.of(
@@ -88,7 +90,7 @@ public final class EarthSoundNames {
         return "earth.hero." + name;
     }
 
-    /** All 97 paths: 56 family cues, 3 extras, 20 moments, 10 world cues, 8 hero cues, in that order. */
+    /** All 102 paths: 60 family cues, 4 extras, 20 moments, 10 world cues, 8 hero cues, in that order. */
     public static List<String> all() {
         List<String> out = new ArrayList<>();
         for (String f : FAMILIES) {
