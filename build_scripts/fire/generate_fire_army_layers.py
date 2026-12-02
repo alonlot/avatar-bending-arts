@@ -91,13 +91,14 @@ def light_body_face(img, face, rect):
     for seg in (0, 4, 8):                                # three plate bands, black gap rows between
         plate(img, x, y + seg, w, 3, CRIM)
         if w >= 4:
-            put(img, x + 1, y + seg + 1, BRONZE)         # rivets
-            put(img, x + w - 2, y + seg + 1, BRONZE)
+            put(img, x + 1, y + seg + 1, CRIM_SH)        # rivets, dark so they do not read as stripes
+            put(img, x + w - 2, y + seg + 1, CRIM_SH)
+        fill(img, x, y + seg + 2, w, 1, CRIM_SH)         # dark-crimson shadow row under each band
+        fill(img, x, y + seg + 3, w, 1, c(8, 6, 6))      # black gap between bands
     fill(img, x, y + 11, w, 1, BRONZE_SH)                # bronze hem line
-    fill(img, x, y, w, 1, sh(BRONZE, 4))                 # gold collar / shoulder line on the top row
     if face == 'front':
         for j in range(0, 11):
-            put(img, x + 3, y + j, BRONZE if j % 4 != 3 else BRONZE_SH)       # centre seam, gold
+            put(img, x + 3, y + j, BRONZE if j % 4 != 3 else CLOTH)           # centre seam, the only gold on the chest
             put(img, x + 4, y + j, CRIM_SH if j % 4 != 3 else CLOTH)
     if face == 'back':
         for j in range(1, 11):
@@ -116,7 +117,6 @@ def light_arm_face(img, face, rect):
     fill(img, x, y + 3, w, 1, CRIM_SH)
     fill(img, x, y + 4, w, 1, BRONZE)                    # gold edge
     fill(img, x, y + 5, w, 1, BRONZE_SH)
-    put(img, x + w // 2, y + 1, BRONZE)
 
 
 def light_boot_face(img, face, rect):
@@ -150,8 +150,6 @@ def light_legs_face(img, face, rect):
     plate(img, x, y + 4, w, 3, sh(CRIM, -6))
     fill(img, x, y + 7, w, 1, BRONZE)                    # gold trim along the lower edge
     fill(img, x, y + 8, w, 1, BRONZE_SH)
-    put(img, x + w // 2, y + 5, BRONZE)
-    put(img, x + w // 2 - 1, y + 1, BRONZE)
 
 
 def light_waist_face(img, face, rect):

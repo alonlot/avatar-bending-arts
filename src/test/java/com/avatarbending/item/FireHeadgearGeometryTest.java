@@ -218,6 +218,8 @@ class FireHeadgearGeometryTest {
             float bottom = f(b, "origin", 1) + f(b, "size", 1) + b.get("inflate").getAsFloat();
             if (frontZ < -4f) assertTrue(bottom <= -3.5f, e.getKey() + " must not cover the eyes and mouth");
         }
+        assertTrue(f(boxes.get("brow"), "size", 1) <= 1f && boxes.get("brow").get("inflate").getAsFloat() <= 0.1f, "brow is a 1 px line");
+        assertTrue(f(boxes.get("dome"), "size", 1) <= 2f, "dome hugs the head");
         assertTrue(f(boxes.get("gr2"), "origin", 0) < f(boxes.get("gr1"), "origin", 0), "right guard flares outward");
         assertTrue(f(boxes.get("gl2"), "origin", 0) > f(boxes.get("gl1"), "origin", 0), "left guard flares outward");
         assertTrue(f(boxes.get("neck2"), "size", 0) > f(boxes.get("neck1"), "size", 0), "neck guard flares");
@@ -233,6 +235,10 @@ class FireHeadgearGeometryTest {
         for (var e : boxes.entrySet()) {
             if (f(e.getValue(), "origin", 2) < 0 && !e.getKey().equals("knot")) assertTrue(f(e.getValue(), "origin", 1) + f(e.getValue(), "size", 1) < -3f, e.getKey() + " stays on the forehead");
         }
+        JsonObject hair = boxes.get("hair");
+        assertTrue(hair != null, "dark hair shell over the crown");
+        assertTrue(hair.get("inflate").getAsFloat() > band.get("inflate").getAsFloat(), "hair sits outside the band");
+        assertTrue(f(hair, "origin", 1) <= f(band, "origin", 1) - 1f, "hair covers the crown above the band");
         assertTrue(f(tri, "origin", 2) < f(band, "origin", 2) - band.get("inflate").getAsFloat() + 0.01f, "triangle sits proud of the band");
         assertTrue(f(tri, "size", 2) <= 1f && f(tri, "size", 0) <= 5f, "small plate");
         assertTrue(f(knot, "origin", 1) < -8f, "top-knot rises above the head");

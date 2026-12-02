@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -83,12 +84,33 @@ public class EternalFlameItem extends Item {
                 }
             }
             case BURNING -> {
-                if (selected && entity.tickCount % 10 == 0) {
-                    int count = (int) (result.temperature() * 6) + 1;
-                    serverLevel.sendParticles(ParticleTypes.SMALL_FLAME,
-                            entity.getX(), entity.getY() + 0.9, entity.getZ(), count, 0.1, 0.1, 0.1, 0.01);
+                boolean offhand = slot == 40;
+                if ((selected || offhand) && entity instanceof LivingEntity holder) {
+                    spawnHeldFlame(serverLevel, holder, offhand, result.temperature());
                 }
             }
+        }
+    }
+
+    /**
+     * A small living flame above the hand that holds the item: a few flame particles per tick and an
+     * occasional small-flame pop. The hand sits to the side of the body (from yaw and which hand), a little
+     * ahead of it, so the flame is seen at the hand and not at the hip.
+     */
+    private static void spawnHeldFlame(ServerLevel level, LivingEntity holder, boolean offhand, float temperature) {
+        boolean rightSide = (holder.getMainArm() == HumanoidArm.RIGHT) != offhand;
+        double yaw = Math.toRadians(holder.yBodyRot);
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw);       // forward
+        double rx = -Math.cos(yaw), rz = -Math.sin(yaw);      // the holder's right
+        double side = rightSide ? 0.36 : -0.36;
+        double x = holder.getX() + rx * side + fx * 0.38;
+        double y = holder.getY() + holder.getBbHeight() * 0.62;
+        double z = holder.getZ() + rz * side + fz * 0.38;
+        int count = 2 + (temperature > 0.55f ? 1 : 0);
+        level.sendParticles(ParticleTypes.FLAME, x, y, z, count, 0.04, 0.05, 0.04, 0.004);
+        int t = holder.tickCount;
+        if (t % 7 == 0) {
+            level.sendParticles(ParticleTypes.SMALL_FLAME, x, y + 0.12, z, 2, 0.06, 0.06, 0.06, 0.01);
         }
     }
 

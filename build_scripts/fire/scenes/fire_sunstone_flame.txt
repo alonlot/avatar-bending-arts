@@ -1,5 +1,5 @@
 # Sunstone and Eternal Flame (both plain items): held in first person, dropped in the world, in item frames,
-# and the Eternal Flame's small-flame particles around the holder in third person.
+# and the Eternal Flame's held-flame particles in third person (camera about 2.5 blocks away).
 /gamerule sendCommandFeedback false
 /gamerule logAdminCommands false
 /time set 6000
@@ -13,6 +13,7 @@ wait 60
 /fill 20 -61 28 50 -61 48 minecraft:snow_block
 /kill @e[type=!player]
 /clear @s
+/fill 31 -60 41 36 -55 41 minecraft:air
 /fill 30 -60 44 37 -57 44 minecraft:stone_bricks
 /summon item_frame 32 -58 43 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:sunstone",Count:1b}}
 /summon item_frame 35 -58 43 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:eternal_flame",Count:1b}}
@@ -31,9 +32,11 @@ hud off
 /tp @s 33.5 -60 38.5 0 5
 wait 5
 shot world_frames_and_drops
+/kill @e[type=!player]
+/fill 31 -60 41 36 -55 41 minecraft:stone
 view front
 /item replace entity @s weapon.mainhand with avatarbending:eternal_flame
-/tp @s 33.5 -60 37 0 10
+/tp @s 33.5 -60 38.6 0 5
 wait 60
 shot flame_holder_front
 wait 7
