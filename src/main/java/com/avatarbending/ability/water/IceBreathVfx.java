@@ -41,15 +41,15 @@ public final class IceBreathVfx {
         double spread = Math.tan(Math.toRadians(half * 0.7));
         double reach = 6 * k;
         double[][] fan = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {0.7, 0.7}, {-0.7, -0.7}};
-        for (int i = 0; i < fan.length; i++) {
+        for (int i = 0; i < 3; i++) {
             Vec3 dir = d.add(side.scale(fan[i][0] * spread)).add(up.scale(fan[i][1] * spread)).normalize();
             Vec3 end = mouth.add(dir.scale(reach));
             b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(mouth.add(dir.scale(0.3)), end, 0.15 * (i % 2 == 0 ? 1 : -1), 6),
-                    i == 0 ? 0.7f : 0.45f, 14, i == 0 ? VfxRamp.ICE : VfxRamp.VAPOR, i == 0 ? 1.4f : 1.1f));
+                    i == 0 ? 0.45f : 0.3f, 12, i == 0 ? VfxRamp.ICE : VfxRamp.VAPOR, i == 0 ? 1.4f : 1.1f));
         }
         // Glittering ice crystals riding it out.
         b.emitter(drop(VfxSpec.Emitter.cone(mouth, d, half * 0.8f), VfxRamp.ICE)
-                .count(48).speed(0.38f * k).scale(0.9f).lifetime(22).emissive(0.6f));
+                .count(24).speed(0.38f * k).scale(0.9f).lifetime(22).emissive(0.6f));
         return b.build();
     }
 

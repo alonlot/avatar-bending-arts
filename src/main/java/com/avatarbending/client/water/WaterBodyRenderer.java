@@ -593,19 +593,19 @@ final class WaterBodyRenderer {
             double ang = rnd.nextDouble() * Math.PI * 2;
             double rad = radius * Math.sqrt(rnd.nextDouble());
             double y0 = below + (above - below) * rnd.nextDouble();
-            float size = 0.13f + 0.08f * rnd.nextFloat(); // bead radius in blocks: 0.26-0.42 across, readable at 10 blocks
+            float size = 0.055f + 0.04f * rnd.nextFloat(); // bead radius in blocks: 0.11-0.19 across, readable at 10 blocks
             float tw = rnd.nextFloat() * 6.28f;
             double x = rad * Math.cos(ang), z = rad * Math.sin(ang);
             // Nothing hangs right in front of the lens: a bead that close would fill the frame.
             double dx = x - cam.x, dy = y0 - cam.y, dz = z - cam.z;
-            if (dx * dx + dy * dy + dz * dz < 9.0) continue;
+            if (dx * dx + dy * dy + dz * dz < 20.25) continue;
             double y = y0 + fall * (0.6 + 0.8 * ((i * 37) % 10) / 10.0) + 0.025 * Math.sin(time * 0.15 + tw) * s;
             // Falling drops are thin blue streaks; as they slow they swell into round ice beads (a frost flash as they lock).
             float stretch = 1f + 3.5f * (1 - s) * (1 - s);
             float wide = (0.45f + 0.55f * s) * (1f + 0.35f * flash);
             float rBead = size * (1f + 0.3f * flash);
             float top = rBead * stretch, eq = rBead * wide;
-            float cr = 0.45f + 0.4f * s + 0.3f * flash, cg = 0.72f + 0.2f * s + 0.1f * flash, cb = 1f;
+            float cr = 0.4f + 0.25f * s + 0.3f * flash, cg = 0.68f + 0.15f * s + 0.12f * flash, cb = 1f;
             float alpha = 0.55f + 0.3f * s;
             float glint = (float) (0.3 + 0.5 * Math.max(0, Math.sin(time * 0.12 + tw))) * s + 0.9f * flash;
             float yc = (float) y;

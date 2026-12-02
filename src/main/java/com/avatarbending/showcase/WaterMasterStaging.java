@@ -234,20 +234,20 @@ public final class WaterMasterStaging {
         // streaks (the wind-streak sprite along a downward velocity) until the field closes and holds the drops.
         var vfx = new com.avatarbending.network.ServerVfxEmitter(player,
                 new ResourceLocation("avatarbending:water_rings_suspend_rain"));
-        for (int t = 1; t <= 11; t++) {
+        for (int t = 1; t <= 9; t++) {
             com.avatarbending.world.earth.EarthScheduler.schedule(level, 2 * t, () -> {
                 if (player.isRemoved()) return;
                 Vec3 top = new Vec3(ShowcaseStage.CASTER_X + 0.5 + 2.0, y0 + 7.0, ShowcaseStage.CASTER_Z + 0.5 + 5.0);
                 Vec3 down = new Vec3(0, -7.0, 0);
                 vfx.play(com.avatarbending.ability.VfxSpec.builder()
                         .emitter(com.avatarbending.ability.VfxSpec.Emitter.line(top, top.add(down)).radius(4.5f)
-                                .sprite(com.avatarbending.vfx.VfxSprite.WIND.id())
-                                .ramp(com.avatarbending.primitive.VfxRamp.WATER).count(40).speed(0.6f).scale(0.9f)
-                                .lifetime(12).emissive(0f).turbulence(0f))
+                                .sprite(com.avatarbending.vfx.VfxSprite.SPRAY.id())
+                                .ramp(com.avatarbending.primitive.VfxRamp.WATER).count(48).speed(0.5f).scale(2.2f)
+                                .lifetime(16).emissive(0f).turbulence(0f))
                         .emitter(com.avatarbending.ability.VfxSpec.Emitter.line(top, top.add(down)).radius(4.5f)
-                                .sprite(com.avatarbending.vfx.VfxSprite.WIND.id())
-                                .ramp(com.avatarbending.primitive.VfxRamp.VAPOR).count(24).speed(0.6f).scale(0.8f)
-                                .lifetime(12).emissive(0f).turbulence(0f))
+                                .sprite(com.avatarbending.vfx.VfxSprite.SPRAY.id())
+                                .ramp(com.avatarbending.primitive.VfxRamp.VAPOR).count(24).speed(0.5f).scale(1.8f)
+                                .lifetime(16).emissive(0f).turbulence(0f))
                         .build());
             });
         }

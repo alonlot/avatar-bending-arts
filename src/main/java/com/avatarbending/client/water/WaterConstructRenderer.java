@@ -66,7 +66,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
 
     /** The links of the ice whip's frozen end: slender pointed crystals, front and back tips one unit out. */
     private static final WaterMeshes.Mesh[] WHIP_LINKS = {
-            WaterMeshes.crystal(31, 6, 1.0f, 1.0f, 0.24f, 0.24f), WaterMeshes.crystal(32, 5, 1.0f, 1.0f, 0.2f, 0.2f)};
+            WaterMeshes.crystal(31, 6, 1.0f, 1.0f, 0.42f, 0.42f), WaterMeshes.crystal(32, 5, 1.0f, 1.0f, 0.36f, 0.36f)};
 
     private static final Spike CLOAK_SPIKE = new Spike(WaterMeshes.crystal(21, 6, 1.5f, 0.25f, 0.16f, 0.16f), 1.5f, 0.25f);
 
