@@ -41,12 +41,17 @@ public final class AvatarStateVfx {
     public static final int ORBIT_EVERY = 2;
     /** Width of the air ribbons round the Avatar (the show's cream ribbons are about 0.4 of the body) and of the trailing one. */
     public static final float AIR_RIBBON_WIDTH = 0.3f;
-    public static final int AIR_TRAIL_TICKS = 40;
+    public static final int AIR_TRAIL_TICKS = AvatarRules.TRAIL_SHORT_TICKS;
+    private static final Map<UUID, Integer> TRAIL = new HashMap<>();
+
+    /** Radius of the impact dome (blocks). */
+    public static final float IMPACT_RADIUS = 2.4f;
 
     private AvatarStateVfx() {}
 
     static void awaken(ServerPlayer player) {
         if (player.connection == null) return;
+        TRAIL.remove(player.getUUID());
         // The player emitter reaches trackers AND the Avatar (forEntity with anchor == owner skips the
         // owner, who never counts as "not tracking" itself).
         var emitter = new ServerVfxEmitter(player, ID);
@@ -58,6 +63,11 @@ public final class AvatarStateVfx {
                 .shake(chest, 0.45f, 24f)
                 .build());
         stop(player);
+        AURAS.put(player.getUUID(), emitter.startAnchored(aura(player, AIR_TRAIL_TICKS)));
+    }
+
+    /** The whole held aura (sphere, rings, ribbons) with the anchored trailing ribbon showing {@code trailTicks} of the body's path. */
+    static VfxSpec aura(ServerPlayer player, int trailTicks) {
         // A spinning ring of wind at the feet and the thin wind sphere below; the glowing eyes and arrow tattoos
         // stay the brightest elements.
         VfxSpec.Builder aura = VfxSpec.builder()
@@ -82,7 +92,7 @@ public final class AvatarStateVfx {
             aura.ribbon(new VfxSpec.Ribbon(pts, AIR_RIBBON_WIDTH, 14, VfxRamp.AIR_DUST, 0.7f));
         }
         // One long cream ribbon trailing behind the Avatar's real path (the show's air streamer).
-        aura.ribbon(new VfxSpec.Ribbon(java.util.List.of(), AIR_RIBBON_WIDTH, 14, VfxRamp.AIR, 0.9f, AIR_TRAIL_TICKS));
+        aura.ribbon(new VfxSpec.Ribbon(java.util.List.of(), AIR_RIBBON_WIDTH, 14, VfxRamp.AIR, 0.9f, trailTicks));
         BenderData.of(player).ifPresent(d -> {
             BenderState st = d.state();
             if (st.bends(Element.FIRE)) {
@@ -96,7 +106,7 @@ public final class AvatarStateVfx {
                         .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.WATER).intensity(0.9f));
             }
         });
-        AURAS.put(player.getUUID(), emitter.startAnchored(aura.build()));
+        return aura.build();
     }
 
     /** Position of an orbiting part at angle {@code a} on the tilted orbit round the chest. */
@@ -135,7 +145,31 @@ public final class AvatarStateVfx {
         new ServerVfxEmitter(player, ID).play(b.build());
     }
 
+    /** Flying faster than {@link AvatarRules#FAST_FLIGHT_SPEED} lengthens the trailing ribbon; re-sent only when the length changes by a few ticks. */
+    static void trail(ServerPlayer player, double speed) {
+        VfxHandle h = AURAS.get(player.getUUID());
+        if (h == null) return;
+        int want = AvatarRules.trailTicks(speed);
+        Integer have = TRAIL.get(player.getUUID());
+        if (have != null && Math.abs(have - want) < 4) return;
+        TRAIL.put(player.getUUID(), want);
+        h.update(aura(player, want));
+    }
+
+    /** Dome-shaped shockwave where the flying Avatar hit a wall or the ground: small, visual only. */
+    static void impact(ServerPlayer player, Vec3 at, Vec3 normal) {
+        if (player.connection == null) return;
+        new ServerVfxEmitter(player, ID).play(VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, at).axis(normal).radius(IMPACT_RADIUS).arc(90f).lifetime(12)
+                        .ramp(VfxRamp.AIR).intensity(1.1f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, at.add(normal.scale(0.05))).axis(normal).radius(IMPACT_RADIUS * 1.4f)
+                        .lifetime(14).ramp(VfxRamp.AIR).intensity(0.9f))
+                .shake(at, 0.2f, 10f)
+                .build());
+    }
+
     static void stop(ServerPlayer player) {
+        TRAIL.remove(player.getUUID());
         VfxHandle h = AURAS.remove(player.getUUID());
         if (h != null) h.stop();
     }
