@@ -58,6 +58,18 @@ public final class ShowcaseMotion {
     public static final String FLIGHT_TAKE = "avatarbending:air_flight";
     public static final String PROFILE_FLIGHT = "air_flight";
 
+    /**
+     * The Wind Run leap take (not an ability id: {@link ShowcaseRoster} builds it for target {@code wind_run_leap}, a
+     * Wind Run tap on the open lane). Run straight, jump once, keep running through the flight, then stop.
+     */
+    public static final String LEAP_TAKE = "avatarbending:wind_run_leap";
+    /** Ticks after the release at which the take jumps (the run has been going a moment) and stops pressing forward. */
+    public static final int LEAP_JUMP_TICK = 12;
+    public static final int LEAP_STOP_TICK = 44;
+
+    /** The air scooter takes end the ride with a fresh sneak this many ticks after the release (the dismount burst). */
+    public static final int DISMOUNT_TICK = 96;
+
     /** A scripted take: inputs by ticks since the release, and how long to keep recording at least. */
     private interface Script {
         Input at(long since, boolean full);
@@ -113,6 +125,15 @@ public final class ShowcaseMotion {
                 }
                 @Override public int minFollow(boolean full) { return full ? 70 : 66; }
             }),
+            Map.entry(LEAP_TAKE, new Script() {
+                @Override public Input at(long t, boolean full) {
+                    if (t >= 2 && t < LEAP_STOP_TICK) {
+                        return new Input(true, true, 0f, Float.NaN, false, false, t == LEAP_JUMP_TICK || t == LEAP_JUMP_TICK + 1, false);
+                    }
+                    return Input.NONE;
+                }
+                @Override public int minFollow(boolean full) { return 80; }
+            }),
             Map.entry("avatarbending:wind_run_wall", new Script() {
                 @Override public Input at(long t, boolean full) { return t >= 1 && t <= 45 ? move(false, 0f) : Input.NONE; }
                 @Override public int minFollow(boolean full) { return 60; }
@@ -127,19 +148,29 @@ public final class ShowcaseMotion {
                 @Override public int minFollow(boolean full) { return 96; }
             }),
             Map.entry("avatarbending:air_scooter", new Script() {
-                // The held scooter levitates in place (spec): it must stand still to show it.
-                @Override public Input at(long t, boolean full) { return !full && t >= 3 && t <= 90 ? move(false, 9f) : Input.NONE; }
-                @Override public int minFollow(boolean full) { return full ? 120 : 100; }
+                // The held scooter levitates in place (spec): it must stand still to show it (and to sit, after a second).
+                // Every take ends the ride with a fresh sneak, so the dismount burst is in frame.
+                @Override public Input at(long t, boolean full) {
+                    if (t >= DISMOUNT_TICK && t < DISMOUNT_TICK + 3) return new Input(false, false, 0f, Float.NaN, false, false, false, true);
+                    return !full && t >= 3 && t <= 90 ? move(false, 9f) : Input.NONE;
+                }
+                @Override public int minFollow(boolean full) { return DISMOUNT_TICK + 25; }
             }),
             Map.entry("avatarbending:air_scooter_passenger", new Script() {
                 // Straight along the lane (the dummies are cleared off it, ShowcaseMobilityStage): the passenger sits behind
-                // the caster and a pure side camera sees both figures apart for the whole ride.
-                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 16 ? move(false, 0f) : Input.NONE; }
+                // the caster and a pure side camera sees both figures apart for the whole ride; then the dismount.
+                @Override public Input at(long t, boolean full) {
+                    if (t >= 60 && t < 63) return new Input(false, false, 0f, Float.NaN, false, false, false, true);
+                    return t >= 3 && t <= 16 ? move(false, 0f) : Input.NONE;
+                }
                 @Override public int minFollow(boolean full) { return 90; }
             }),
             Map.entry("avatarbending:air_scooter_wheel", new Script() {
-                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 26 ? move(false, 0f) : Input.NONE; }
-                @Override public int minFollow(boolean full) { return 80; }
+                @Override public Input at(long t, boolean full) {
+                    if (t >= 60 && t < 63) return new Input(false, false, 0f, Float.NaN, false, false, false, true);
+                    return t >= 3 && t <= 26 ? move(false, 0f) : Input.NONE;
+                }
+                @Override public int minFollow(boolean full) { return 90; }
             }),
             Map.entry("avatarbending:air_spout", new Script() {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }
