@@ -46,23 +46,43 @@
    "gain_db": -8
   },
   {
-   "file": "riser",
-   "at_shot": 43,
-   "offset": -3.0,
-   "gain_db": -9
-  },
-  {
-   "file": "boom_end",
-   "at_shot": 43,
-   "offset": 0.6,
-   "gain_db": -3
-  },
-  {
    "file": "drum_hit",
-   "at_shot": 44,
-   "offset": 0.0,
-   "gain_db": -5
+   "at_shot": 50,
+   "offset": 0.3,
+   "gain_db": -4
   }
+ ],
+ "letterbox": 2.39,
+ "music": [
+  {
+   "file": "bed_tension",
+   "at": 75.32,
+   "gain_db": -6,
+   "fade_in": 1.0,
+   "fade_out": 1.5,
+   "loop_to": 88.83
+  },
+  {
+   "file": "drum_build",
+   "at": 87.33,
+   "gain_db": -5,
+   "fade_in": 0.5,
+   "fade_out": 0.3,
+   "loop_to": 96.2
+  },
+  {
+   "file": "final_hit",
+   "at": 96.2,
+   "gain_db": -2,
+   "fade_in": 0.0,
+   "fade_out": 1.0
+  }
+ ],
+ "mute": [
+  [
+   100.04,
+   100.89
+  ]
  ],
  "shots": [
   {
@@ -92,6 +112,7 @@
      "gain_db": -1
     }
    ],
+   "grade": "fire",
    "section": "COLD OPEN",
    "review_row": "fire.md lightning"
   },
@@ -99,27 +120,27 @@
    "card": "title",
    "text": "Avatar: Bending Arts",
    "sub": "Master the four elements",
-   "dur": 3.2
+   "dur": 3.0
   },
   {
    "card": "section",
    "text": "FIRE",
-   "dur": 1.2,
+   "dur": 1.1,
    "accent": "#ff5a1f"
   },
   {
    "take": "fire_stream/primary_full",
-   "in": -0.1,
-   "out": 1.8,
+   "in": -0.6,
+   "out": 1.5,
    "crop": {
     "cx": 0.5,
-    "cy": 0.56,
-    "w": 0.8
+    "cy": 0.5,
+    "w": 1.0
    },
    "crop_end": {
-    "cx": 0.52,
-    "cy": 0.56,
-    "w": 0.62
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -133,22 +154,41 @@
      "gain_db": -6
     }
    ],
+   "ramp": [
+    [
+     0.2,
+     1.0
+    ],
+    [
+     0.45,
+     0.4
+    ],
+    [
+     0.95,
+     0.4
+    ],
+    [
+     1.2,
+     1.0
+    ]
+   ],
+   "grade": "fire",
    "section": "FIRE",
    "review_row": "fire.md fire_stream"
   },
   {
    "take": "fireball_barrage/primary_tap",
    "in": 0.1,
-   "out": 1.4,
+   "out": 1.3,
    "crop": {
-    "cx": 0.45,
-    "cy": 0.55,
-    "w": 0.85
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
    },
    "crop_end": {
     "cx": 0.5,
-    "cy": 0.55,
-    "w": 0.75
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -157,47 +197,41 @@
      "gain_db": -2
     }
    ],
+   "ramp": [
+    [
+     0.04999999999999999,
+     1.0
+    ],
+    [
+     0.3,
+     0.4
+    ],
+    [
+     0.8,
+     0.4
+    ],
+    [
+     1.05,
+     1.0
+    ]
+   ],
+   "grade": "fire",
    "section": "FIRE",
    "review_row": "fire.md fireball_barrage"
   },
   {
-   "take": "blazing_ring/primary_tap",
-   "in": 0.35,
-   "out": 1.5,
-   "crop": {
-    "cx": 0.24,
-    "cy": 0.6,
-    "w": 0.5
-   },
-   "crop_end": {
-    "cx": 0.3,
-    "cy": 0.6,
-    "w": 0.62
-   },
-   "speed": 0.8,
-   "sounds": [
-    {
-     "file": "fire/blazing_ring_sweep",
-     "at": 0.35,
-     "gain_db": -2
-    }
-   ],
-   "section": "FIRE",
-   "review_row": "fire.md blazing_ring"
-  },
-  {
    "take": "fire_breathing/modifier_tap",
    "in": 0.15,
-   "out": 1.4,
+   "out": 1.3,
    "crop": {
-    "cx": 0.33,
-    "cy": 0.62,
-    "w": 0.55
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
    },
    "crop_end": {
-    "cx": 0.33,
-    "cy": 0.6,
-    "w": 0.5
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -206,6 +240,25 @@
      "gain_db": -2
     }
    ],
+   "ramp": [
+    [
+     0.09999999999999998,
+     1.0
+    ],
+    [
+     0.35,
+     0.4
+    ],
+    [
+     0.85,
+     0.4
+    ],
+    [
+     1.1,
+     1.0
+    ]
+   ],
+   "grade": "fire",
    "section": "FIRE",
    "review_row": "fire.md fire_breathing_wall"
   },
@@ -214,11 +267,15 @@
    "in": 0.35,
    "out": 1.0,
    "crop": {
-    "cx": 0.3,
-    "cy": 0.48,
-    "w": 0.62
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
    },
-   "speed": 0.8,
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
+   },
    "sounds": [
     {
      "file": "fire/fire_stream_release",
@@ -226,6 +283,25 @@
      "gain_db": -4
     }
    ],
+   "ramp": [
+    [
+     0.30000000000000004,
+     1.0
+    ],
+    [
+     0.55,
+     0.4
+    ],
+    [
+     0.9,
+     0.4
+    ],
+    [
+     1.15,
+     1.0
+    ]
+   ],
+   "grade": "fire",
    "section": "FIRE",
    "review_row": "fire.md fire_whip"
   },
@@ -234,9 +310,14 @@
    "in": 0.05,
    "out": 1.1,
    "crop": {
-    "cx": 0.45,
-    "cy": 0.55,
-    "w": 0.85
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -250,28 +331,102 @@
      "gain_db": -8
     }
    ],
+   "grade": "fire",
    "section": "FIRE",
    "review_row": "fire.md jet_propulsion"
   },
   {
+   "take": "blazing_ring/primary_tap",
+   "in": 0.3,
+   "out": 1.4,
+   "crop": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
+   },
+   "sounds": [
+    {
+     "file": "fire/blazing_ring_sweep",
+     "at": 0.3,
+     "gain_db": -2
+    }
+   ],
+   "ramp": [
+    [
+     0.25,
+     1.0
+    ],
+    [
+     0.5,
+     0.35
+    ],
+    [
+     1.0,
+     0.35
+    ],
+    [
+     1.25,
+     1.0
+    ]
+   ],
+   "grade": "fire",
+   "section": "FIRE",
+   "review_row": "fire.md blazing_ring"
+  },
+  {
    "card": "section",
    "text": "WATER",
-   "dur": 1.2,
+   "dur": 1.1,
    "accent": "#3aa0ff"
   },
   {
-   "take": "water_whip/primary_full",
-   "in": -0.2,
-   "out": 0.9,
+   "take": "water_spout/shift_tap",
+   "in": 0.75,
+   "out": 2.0,
    "crop": {
-    "cx": 0.33,
-    "cy": 0.55,
-    "w": 0.6
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
+   },
+   "sounds": [
+    {
+     "file": "water/water_spout_release",
+     "at": 0.75,
+     "gain_db": -3
+    }
+   ],
+   "grade": "water",
+   "section": "WATER",
+   "review_row": "water.md water_spout_maelstrom"
+  },
+  {
+   "take": "water_whip/primary_full",
+   "in": -0.3,
+   "out": 1.0,
+   "crop": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
      "file": "water/water_whip_windup",
-     "at": -0.2,
+     "at": -0.3,
      "gain_db": -6
     },
     {
@@ -281,26 +436,45 @@
     },
     {
      "file": "water/water_whip_impact",
-     "at": 0.4,
+     "at": 0.7,
      "gain_db": -4
     }
    ],
+   "ramp": [
+    [
+     0.44999999999999996,
+     1.0
+    ],
+    [
+     0.7,
+     0.4
+    ],
+    [
+     1.2,
+     0.4
+    ],
+    [
+     1.45,
+     1.0
+    ]
+   ],
+   "grade": "water",
    "section": "WATER",
    "review_row": "water.md water_whip"
   },
   {
    "take": "water_cloak/modifier_tap",
-   "in": -0.1,
-   "out": 1.5,
+   "in": 0.0,
+   "out": 1.4,
    "crop": {
-    "cx": 0.28,
-    "cy": 0.55,
-    "w": 0.55
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
    },
    "crop_end": {
-    "cx": 0.3,
-    "cy": 0.55,
-    "w": 0.65
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -309,22 +483,41 @@
      "gain_db": -2
     }
    ],
+   "ramp": [
+    [
+     0.04999999999999999,
+     1.0
+    ],
+    [
+     0.3,
+     0.4
+    ],
+    [
+     0.8,
+     0.4
+    ],
+    [
+     1.05,
+     1.0
+    ]
+   ],
+   "grade": "water",
    "section": "WATER",
    "review_row": "water.md water_cloak_octopus"
   },
   {
    "take": "ice_prison/shift_tap",
    "in": 0.2,
-   "out": 1.6,
+   "out": 1.5,
    "crop": {
-    "cx": 0.42,
-    "cy": 0.55,
-    "w": 0.7
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
    },
    "crop_end": {
-    "cx": 0.45,
-    "cy": 0.55,
-    "w": 0.6
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -334,50 +527,45 @@
     },
     {
      "file": "water/ice_freeze",
-     "at": 0.3,
+     "at": 0.4,
      "gain_db": -5
     }
    ],
+   "ramp": [
+    [
+     0.2,
+     1.0
+    ],
+    [
+     0.45,
+     0.4
+    ],
+    [
+     0.95,
+     0.4
+    ],
+    [
+     1.2,
+     1.0
+    ]
+   ],
+   "grade": "water",
    "section": "WATER",
    "review_row": "water.md ice_prison_line"
   },
   {
-   "take": "water_spout/shift_tap",
-   "in": 0.75,
-   "out": 2.2,
-   "crop": {
-    "cx": 0.28,
-    "cy": 0.6,
-    "w": 0.55
-   },
-   "crop_end": {
-    "cx": 0.28,
-    "cy": 0.6,
-    "w": 0.48
-   },
-   "sounds": [
-    {
-     "file": "water/water_spout_release",
-     "at": 0.75,
-     "gain_db": -3
-    }
-   ],
-   "section": "WATER",
-   "review_row": "water.md water_spout_maelstrom"
-  },
-  {
    "take": "water_spout/primary_full",
    "in": 1.0,
-   "out": 2.9,
+   "out": 2.7,
    "crop": {
-    "cx": 0.3,
-    "cy": 0.46,
-    "w": 0.85
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
    },
    "crop_end": {
-    "cx": 0.3,
-    "cy": 0.46,
-    "w": 0.75
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -386,100 +574,163 @@
      "gain_db": -6
     }
    ],
+   "grade": "water",
    "section": "WATER",
    "review_row": "water.md water_spout"
   },
   {
    "take": "water_shield/modifier_tap",
-   "in": 0.75,
-   "out": 1.9,
+   "in": 0.7,
+   "out": 1.8,
    "crop": {
-    "cx": 0.42,
-    "cy": 0.55,
-    "w": 0.62
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
    },
    "crop_end": {
-    "cx": 0.45,
-    "cy": 0.55,
-    "w": 0.55
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
      "file": "water/ice_freeze",
-     "at": 0.75,
+     "at": 0.8,
      "gain_db": -3
     }
    ],
+   "ramp": [
+    [
+     0.65,
+     1.0
+    ],
+    [
+     0.9,
+     0.4
+    ],
+    [
+     1.25,
+     0.4
+    ],
+    [
+     1.5,
+     1.0
+    ]
+   ],
+   "grade": "water",
    "section": "WATER",
    "review_row": "water.md water_shield_ice_wall"
   },
   {
    "card": "section",
    "text": "EARTH",
-   "dur": 1.2,
+   "dur": 1.1,
    "accent": "#c8962a"
   },
   {
    "take": "earth_wall/primary_full",
-   "in": 0.1,
-   "out": 1.5,
+   "in": 0.0,
+   "out": 1.4,
    "crop": {
     "cx": 0.5,
     "cy": 0.5,
-    "w": 0.72
+    "w": 1.0
    },
    "crop_end": {
     "cx": 0.5,
     "cy": 0.5,
-    "w": 0.6
+    "w": 0.92
    },
    "sounds": [
     {
      "file": "earth/earth.earth_wall.release",
-     "at": 0.1,
+     "at": 0,
      "gain_db": -1
     }
    ],
+   "ramp": [
+    [
+     0.04999999999999999,
+     1.0
+    ],
+    [
+     0.3,
+     0.4
+    ],
+    [
+     0.8,
+     0.4
+    ],
+    [
+     1.05,
+     1.0
+    ]
+   ],
+   "grade": "earth",
    "section": "EARTH",
    "review_row": "earth.md earth_wall"
   },
   {
    "take": "rock_column/primary_tap",
-   "in": 0.35,
-   "out": 1.4,
+   "in": 0.3,
+   "out": 1.3,
    "crop": {
-    "cx": 0.45,
+    "cx": 0.5,
     "cy": 0.5,
-    "w": 0.85
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
      "file": "earth/earth.rock_column.release",
-     "at": 0.35,
+     "at": 0.3,
      "gain_db": -1
     },
     {
      "file": "earth/earth.rock_column.impact",
-     "at": 0.4,
+     "at": 0.5,
      "gain_db": -4
     }
    ],
+   "ramp": [
+    [
+     0.25,
+     1.0
+    ],
+    [
+     0.5,
+     0.4
+    ],
+    [
+     1.0,
+     0.4
+    ],
+    [
+     1.25,
+     1.0
+    ]
+   ],
+   "grade": "earth",
    "section": "EARTH",
    "review_row": "earth.md rock_column"
   },
   {
    "take": "earthquake_stomp/primary_full",
    "in": 0.45,
-   "out": 1.8,
+   "out": 1.6,
    "crop": {
-    "cx": 0.42,
-    "cy": 0.6,
-    "w": 0.75
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
    },
    "crop_end": {
-    "cx": 0.45,
-    "cy": 0.6,
-    "w": 0.62
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -493,17 +744,41 @@
      "gain_db": -1
     }
    ],
+   "ramp": [
+    [
+     0.55,
+     1.0
+    ],
+    [
+     0.8,
+     0.4
+    ],
+    [
+     1.3,
+     0.4
+    ],
+    [
+     1.55,
+     1.0
+    ]
+   ],
+   "grade": "earth",
    "section": "EARTH",
    "review_row": "earth.md earthquake_stomp"
   },
   {
    "take": "metalbending/primary_full",
-   "in": -0.5,
+   "in": -0.3,
    "out": 0.9,
    "crop": {
-    "cx": 0.36,
-    "cy": 0.55,
-    "w": 0.6
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -517,22 +792,41 @@
      "gain_db": -4
     }
    ],
+   "ramp": [
+    [
+     0.25,
+     1.0
+    ],
+    [
+     0.5,
+     0.4
+    ],
+    [
+     1.0,
+     0.4
+    ],
+    [
+     1.25,
+     1.0
+    ]
+   ],
+   "grade": "earth",
    "section": "EARTH",
    "review_row": "earth.md metalbending"
   },
   {
    "take": "earth_wave/modifier_tap",
    "in": 0.25,
-   "out": 1.6,
+   "out": 1.5,
    "crop": {
-    "cx": 0.4,
-    "cy": 0.55,
-    "w": 0.8
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
    },
    "crop_end": {
-    "cx": 0.45,
-    "cy": 0.55,
-    "w": 0.7
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -546,22 +840,41 @@
      "gain_db": -2
     }
    ],
+   "ramp": [
+    [
+     0.55,
+     1.0
+    ],
+    [
+     0.8,
+     0.35
+    ],
+    [
+     1.3,
+     0.35
+    ],
+    [
+     1.55,
+     1.0
+    ]
+   ],
+   "grade": "earth",
    "section": "EARTH",
    "review_row": "earth.md earth_wave_outward_surge"
   },
   {
    "take": "lavabending/primary_full",
-   "in": 0.45,
-   "out": 2.6,
+   "in": 0.4,
+   "out": 2.4,
    "crop": {
-    "cx": 0.45,
+    "cx": 0.5,
     "cy": 0.5,
-    "w": 0.95
+    "w": 1.0
    },
    "crop_end": {
     "cx": 0.5,
-    "cy": 0.48,
-    "w": 0.85
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -575,27 +888,46 @@
      "gain_db": -8
     }
    ],
+   "ramp": [
+    [
+     0.35,
+     1.0
+    ],
+    [
+     0.6,
+     0.35
+    ],
+    [
+     1.2,
+     0.35
+    ],
+    [
+     1.45,
+     1.0
+    ]
+   ],
+   "grade": "earth",
    "section": "EARTH",
    "review_row": "earth.md lavabending (lava column)"
   },
   {
    "take": "sand_spout/primary_full",
-   "in": 0.3,
-   "out": 2.2,
+   "in": 0.4,
+   "out": 2.0,
    "crop": {
-    "cx": 0.45,
-    "cy": 0.45,
-    "w": 0.75
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
    },
    "crop_end": {
-    "cx": 0.45,
-    "cy": 0.42,
-    "w": 0.6
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
      "file": "earth/earth.sand_spout.release",
-     "at": 0.3,
+     "at": 0.4,
      "gain_db": -3
     },
     {
@@ -604,42 +936,72 @@
      "gain_db": -9
     }
    ],
+   "grade": "earth",
    "section": "EARTH",
    "review_row": "earth.md sand_spout"
   },
   {
    "card": "section",
    "text": "AIR",
-   "dur": 1.2,
+   "dur": 1.1,
    "accent": "#f2c14e"
   },
   {
    "take": "air_blast/primary_full",
-   "in": 0.25,
-   "out": 1.0,
+   "in": 0.2,
+   "out": 1.1,
    "crop": {
-    "cx": 0.33,
-    "cy": 0.55,
-    "w": 0.6
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
      "file": "air/air_blast_release",
-     "at": 0.3,
+     "at": 0.25,
      "gain_db": -1
     }
    ],
+   "ramp": [
+    [
+     0.35,
+     1.0
+    ],
+    [
+     0.6,
+     0.4
+    ],
+    [
+     1.1,
+     0.4
+    ],
+    [
+     1.35,
+     1.0
+    ]
+   ],
+   "grade": "air",
    "section": "AIR",
    "review_row": "air.md air_blast"
   },
   {
    "take": "air_scooter/primary_tap",
    "in": 0.2,
-   "out": 1.6,
+   "out": 1.5,
    "crop": {
-    "cx": 0.35,
-    "cy": 0.55,
-    "w": 0.7
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -653,22 +1015,66 @@
      "gain_db": -8
     }
    ],
+   "grade": "air",
    "section": "AIR",
    "review_row": "air.md air_scooter"
   },
   {
-   "take": "air_spout/primary_full",
-   "in": 0.8,
-   "out": 2.7,
+   "take": "air_ball/primary_full",
+   "in": 0.4,
+   "out": 1.3,
    "crop": {
-    "cx": 0.48,
-    "cy": 0.42,
-    "w": 0.6
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
    },
    "crop_end": {
-    "cx": 0.48,
-    "cy": 0.38,
-    "w": 0.5
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
+   },
+   "sounds": [
+    {
+     "file": "air/air_blast_release",
+     "at": 0.4,
+     "gain_db": -3
+    }
+   ],
+   "ramp": [
+    [
+     0.55,
+     1.0
+    ],
+    [
+     0.8,
+     0.4
+    ],
+    [
+     1.15,
+     0.4
+    ],
+    [
+     1.4,
+     1.0
+    ]
+   ],
+   "grade": "air",
+   "section": "AIR",
+   "review_row": "air.md air_ball"
+  },
+  {
+   "take": "air_spout/primary_full",
+   "in": 0.8,
+   "out": 2.4,
+   "crop": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -682,36 +1088,23 @@
      "gain_db": -9
     }
    ],
+   "grade": "air",
    "section": "AIR",
    "review_row": "air.md air_spout"
   },
   {
-   "take": "air_ball/primary_full",
-   "in": 0.4,
-   "out": 1.2,
-   "crop": {
-    "cx": 0.4,
-    "cy": 0.55,
-    "w": 0.6
-   },
-   "sounds": [
-    {
-     "file": "air/air_blast_release",
-     "at": 0.4,
-     "gain_db": -3
-    }
-   ],
-   "section": "AIR",
-   "review_row": "air.md air_ball"
-  },
-  {
    "take": "directed_funnel/primary_full",
    "in": 0.45,
-   "out": 1.7,
+   "out": 1.6,
    "crop": {
-    "cx": 0.4,
-    "cy": 0.55,
-    "w": 0.6
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -720,17 +1113,41 @@
      "gain_db": -5
     }
    ],
+   "ramp": [
+    [
+     0.35,
+     1.0
+    ],
+    [
+     0.6,
+     0.4
+    ],
+    [
+     1.1,
+     0.4
+    ],
+    [
+     1.35,
+     1.0
+    ]
+   ],
+   "grade": "air",
    "section": "AIR",
    "review_row": "air.md directed_funnel"
   },
   {
    "take": "tornado/primary_tap",
    "in": 0.6,
-   "out": 2.5,
+   "out": 2.4,
    "crop": {
     "cx": 0.5,
     "cy": 0.5,
     "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.92
    },
    "sounds": [
     {
@@ -739,22 +1156,41 @@
      "gain_db": -3
     }
    ],
+   "ramp": [
+    [
+     0.95,
+     1.0
+    ],
+    [
+     1.2,
+     0.5
+    ],
+    [
+     1.7999999999999998,
+     0.5
+    ],
+    [
+     2.05,
+     1.0
+    ]
+   ],
+   "grade": "air",
    "section": "AIR",
    "review_row": "air.md tornado"
   },
   {
    "take": "gear_air/primary_glider",
    "in": -5.5,
-   "out": -3.9,
+   "out": -4.0,
    "crop": {
     "cx": 0.58,
-    "cy": 0.4,
-    "w": 0.5
+    "cy": 0.45,
+    "w": 0.7
    },
    "crop_end": {
-    "cx": 0.62,
-    "cy": 0.4,
-    "w": 0.45
+    "cx": 0.6,
+    "cy": 0.45,
+    "w": 0.6
    },
    "sounds": [
     {
@@ -768,19 +1204,20 @@
      "gain_db": -9
     }
    ],
+   "grade": "air",
    "section": "AIR",
    "review_row": "world.md Airbender staff / glider"
   },
   {
    "card": "section",
    "text": "THE WORLD",
-   "dur": 1.3,
+   "dur": 1.2,
    "accent": "#d8d2c0"
   },
   {
    "take": "scene_trailer_view_omashu/primary_tap",
    "in": -0.6,
-   "out": 1.4,
+   "out": 1.2,
    "crop": {
     "cx": 0.5,
     "cy": 0.5,
@@ -792,31 +1229,14 @@
     "w": 0.86
    },
    "sounds": [],
-   "section": "WORLD",
-   "review_row": "world.md Omashu"
-  },
-  {
-   "take": "scene_trailer_view_omashu_close/primary_tap",
-   "in": -0.6,
-   "out": 1.0,
-   "crop": {
-    "cx": 0.5,
-    "cy": 0.55,
-    "w": 0.9
-   },
-   "crop_end": {
-    "cx": 0.5,
-    "cy": 0.5,
-    "w": 1.0
-   },
-   "sounds": [],
+   "grade": "earth",
    "section": "WORLD",
    "review_row": "world.md Omashu"
   },
   {
    "take": "scene_trailer_view_summit_temple_close/primary_tap",
    "in": -0.6,
-   "out": 1.6,
+   "out": 1.2,
    "crop": {
     "cx": 0.5,
     "cy": 0.5,
@@ -828,13 +1248,14 @@
     "w": 0.9
    },
    "sounds": [],
+   "grade": "air",
    "section": "WORLD",
    "review_row": "world.md Summit Air Temple"
   },
   {
    "take": "scene_trailer_view_caldera_town/primary_tap",
    "in": -0.6,
-   "out": 1.4,
+   "out": 1.2,
    "crop": {
     "cx": 0.5,
     "cy": 0.5,
@@ -846,13 +1267,14 @@
     "w": 1.0
    },
    "sounds": [],
+   "grade": "fire",
    "section": "WORLD",
    "review_row": "world.md Caldera Town"
   },
   {
    "take": "scene_trailer_view_earth_rumble/primary_tap",
    "in": -0.6,
-   "out": 1.2,
+   "out": 1.0,
    "crop": {
     "cx": 0.5,
     "cy": 0.5,
@@ -864,13 +1286,14 @@
     "w": 0.88
    },
    "sounds": [],
+   "grade": "earth",
    "section": "WORLD",
    "review_row": "world.md Earth Rumble arena"
   },
   {
    "take": "scene_water_view_agna_qela/primary_tap",
    "in": -0.6,
-   "out": 1.4,
+   "out": 1.2,
    "crop": {
     "cx": 0.5,
     "cy": 0.5,
@@ -882,13 +1305,14 @@
     "w": 0.88
    },
    "sounds": [],
+   "grade": "water",
    "section": "WORLD",
    "review_row": "world.md Agna Qel'a"
   },
   {
    "take": "creature_flying_bison/primary_ride",
    "in": -15.4,
-   "out": -13.0,
+   "out": -13.2,
    "crop": {
     "cx": 0.4,
     "cy": 0.5,
@@ -906,90 +1330,313 @@
      "gain_db": -4
     }
    ],
+   "grade": "air",
    "section": "WORLD",
    "review_row": "world.md Flying bison: look and ridden flight"
   },
   {
-   "take": "scene_npc_teach/primary_tap",
-   "in": 2.1,
-   "out": 3.4,
+   "card": "section",
+   "text": "WHEN FIRE COMES",
+   "dur": 1.6,
+   "accent": "#b33a1e"
+  },
+  {
+   "take": "scene_story_dawn/primary_tap",
+   "in": 2.4,
+   "out": 6.0,
    "crop": {
-    "cx": 0.58,
-    "cy": 0.45,
-    "w": 0.5
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.86
+   },
+   "sounds": [],
+   "grade": "story",
+   "section": "STORY",
+   "review_row": "story: town (walled_town)"
+  },
+  {
+   "take": "scene_story_raid/primary_tap",
+   "in": 0.3,
+   "out": 3.7,
+   "crop": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.55,
+    "w": 0.85
+   },
+   "sounds": [],
+   "grade": "story",
+   "section": "STORY",
+   "review_row": "story: Fire Nation line marches in"
+  },
+  {
+   "take": "scene_story_raid/primary_tap",
+   "in": 3.6,
+   "out": 4.9,
+   "crop": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.95
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.85
    },
    "sounds": [
     {
      "file": "fire/fire_stream_release",
-     "at": 2.3,
+     "at": 3.7,
+     "gain_db": -2
+    },
+    {
+     "file": "fire/fire_stream_roar",
+     "at": 3.9,
      "gain_db": -6
     }
    ],
-   "section": "WORLD",
-   "review_row": "world.md Teaching"
+   "ramp": [
+    [
+     3.75,
+     1.0
+    ],
+    [
+     4.0,
+     0.5
+    ],
+    [
+     4.4,
+     0.5
+    ],
+    [
+     4.65,
+     1.0
+    ]
+   ],
+   "grade": "story",
+   "section": "STORY",
+   "review_row": "story: the raid sets the town alight"
   },
   {
-   "take": "scene_npc_fight_water/primary_tap",
-   "in": 0.9,
-   "out": 2.8,
+   "take": "scene_story_raid/primary_tap",
+   "in": 5.0,
+   "out": 7.0,
    "crop": {
-    "cx": 0.3,
+    "cx": 0.5,
     "cy": 0.5,
-    "w": 0.7
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.9
+   },
+   "sounds": [],
+   "grade": "story",
+   "section": "STORY",
+   "review_row": "story: roofs burn"
+  },
+  {
+   "take": "scene_story_defend_earth/primary_tap",
+   "in": 1.0,
+   "out": 2.9,
+   "crop": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.9
+   },
+   "sounds": [
+    {
+     "file": "earth/earth.earth_wall.release",
+     "at": 1.05,
+     "gain_db": -1
+    },
+    {
+     "file": "fire/fire_stream_release",
+     "at": 1.4,
+     "gain_db": -4
+    }
+   ],
+   "ramp": [
+    [
+     1.35,
+     1.0
+    ],
+    [
+     1.6,
+     0.45
+    ],
+    [
+     2.1,
+     0.45
+    ],
+    [
+     2.35,
+     1.0
+    ]
+   ],
+   "grade": "story",
+   "section": "STORY",
+   "review_row": "story: an earthbender's wall stops the fire"
+  },
+  {
+   "take": "scene_story_defend_water/primary_tap",
+   "in": 1.0,
+   "out": 2.1,
+   "crop": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.9
    },
    "sounds": [
     {
      "file": "water/whip",
-     "at": 1.3,
-     "gain_db": -3
+     "at": 1.25,
+     "gain_db": -2
+    },
+    {
+     "file": "water/water_whip_impact",
+     "at": 1.45,
+     "gain_db": -4
     }
    ],
-   "section": "WORLD",
-   "review_row": "world.md Water Tribe bender fight"
+   "grade": "story",
+   "section": "STORY",
+   "review_row": "story: a waterbender strikes back"
   },
   {
-   "take": "scene_npc_fight/primary_tap",
-   "in": 2.1,
-   "out": 3.4,
+   "take": "scene_story_defend_air/primary_tap",
+   "in": 0.6,
+   "out": 2.3,
    "crop": {
-    "cx": 0.4,
+    "cx": 0.5,
     "cy": 0.5,
-    "w": 0.75
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.9
    },
    "sounds": [
     {
-     "file": "fire/fire_stream_release",
-     "at": 2.3,
-     "gain_db": -3
+     "file": "air/air_blast_release",
+     "at": 0.7,
+     "gain_db": -1
     }
    ],
-   "section": "WORLD",
-   "review_row": "world.md Fire Nation bender fight"
+   "grade": "story",
+   "section": "STORY",
+   "review_row": "story: an airbender blasts the line"
   },
   {
-   "take": "scene_avatar_state/primary_tap",
-   "in": 0.1,
-   "out": 3.0,
+   "take": "scene_story_avatar/primary_tap",
+   "in": -0.5,
+   "out": 1.3,
    "crop": {
-    "cx": 0.2,
-    "cy": 0.58,
-    "w": 0.5
+    "cx": 0.5,
+    "cy": 0.45,
+    "w": 0.95
    },
    "crop_end": {
-    "cx": 0.2,
-    "cy": 0.58,
-    "w": 0.38
+    "cx": 0.5,
+    "cy": 0.42,
+    "w": 0.8
    },
-   "speed": 0.65,
+   "speed": 0.7,
    "sounds": [],
-   "section": "FINALE",
-   "review_row": "world.md Avatar State"
+   "grade": "avatar",
+   "section": "STORY",
+   "review_row": "world.md Avatar State (story climax)"
+  },
+  {
+   "take": "scene_story_avatar/primary_tap",
+   "in": 1.3,
+   "out": 3.6,
+   "crop": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.9
+   },
+   "sounds": [
+    {
+     "file": "air/tornado_loop",
+     "at": 1.4,
+     "gain_db": -2
+    }
+   ],
+   "ramp": [
+    [
+     1.55,
+     1.0
+    ],
+    [
+     1.8,
+     0.4
+    ],
+    [
+     2.4,
+     0.4
+    ],
+    [
+     2.65,
+     1.0
+    ]
+   ],
+   "grade": "avatar",
+   "flash_out": 0.6,
+   "section": "STORY",
+   "review_row": "story: the Avatar throws the line back"
+  },
+  {
+   "take": "scene_story_avatar/primary_tap",
+   "in": 3.7,
+   "out": 5.2,
+   "crop": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 1.0
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "w": 0.85
+   },
+   "sounds": [],
+   "grade": "avatar",
+   "section": "STORY",
+   "review_row": "story: aftermath, the Avatar in the wind sphere"
   },
   {
    "card": "end",
    "text": "Avatar: Bending Arts",
    "sub": "Forge 1.20.1",
-   "dur": 4.5
+   "dur": 4.5,
+   "dip": false
   }
  ]
 }
