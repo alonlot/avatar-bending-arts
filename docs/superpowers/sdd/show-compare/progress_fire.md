@@ -6,12 +6,12 @@ then MISSING moves (13 combustion, 14 redirect).
 Process: coding by sub-agents (sonnet), one Gradle build at a time; the lane session reviews diffs and reads
 every contact sheet itself. At most 3 record-judge-fix rounds per move.
 
-## Plan
-1. Batch A: ramps (C1 FIRE, 06 BLUE_FIRE, 08 LIGHTNING ramp) + lightning channel/arm arcs (08).
-2. Batch B: fire punch comet + cock-back (01), fire jet tap (03), barrage balls (16).
-3. Batch C: kick wave (07), horizontal thrown crescent (11), continuous wall (10), two-arm whips (05).
-4. CLOSE items: 02, 04, 09, 12.
-5. MISSING: 13 combustion (new variant), 14 fire redirect (flame_shield variant).
+## Plan (updated 18:10 for round 2, coordinator order)
+Step 1 (round-1 top fixes): A done, B done, C1 (07 kick wave, 11 crescent: now near-vertical travelling, 2-3 parallel arcs per round-2 item 10) in progress, C2 (10 continuous wall, 05 two-arm whips).
+Step 2 (round-1 CLOSE/GAP rest): 02 charged blast; 04 reduced to round-2 08 (stream re-emits for the whole hold, one arm, no smoke); 09 reduced to round-2 11 (keep prone flight, one thick continuous saturated jet trail, no hanging embers); 12 deflect arcs; 15 NOT FIXED (earth lane owns lavabending).
+Step 2b (round-2 GAP/CLOSE, gaps_fire_2.md): 01 redirect catch-through-stomach-out (out-bolt 12-16 tick delay) TOP; 02 windup arcs 1-2 bodies around the whole body + fingertip ring, channel hold 30-40 ticks; 13 Ozai claw on scatter; 06 expanding blazing ring (keep body motion); 09 blue jet exhaust + blue re-records; 12 fire_stream_track re-record vs off-axis target.
+Step 3 (MISSING, both rounds): r1-13 combustion third-eye blast, r1-14 fire redirection (Iroh), r2-07 fire pillar (fire_stream shift), r2-05 camp ring (blazing_ring full hold), r2-03 wrist-grab lightning deflection.
+Merge origin/dev (6cf8bd03+) after the running sub-agent finishes.
 
 ## Resume point
 Batch A + B done. Next: Batch C (07, 11, 10, 05), then step 2 (02, 04, 09, 12), then step 3 (13, 14).
