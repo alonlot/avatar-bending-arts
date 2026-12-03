@@ -1,0 +1,21 @@
+# One shot per mod creative tab (GearShowcase harness): build_scripts/earth/gear_showcase.sh
+wait 20
+creative avatarbending:fire_nation
+frames 10
+shot tab1_fire_nation
+creative avatarbending:water_tribes
+frames 10
+shot tab2_water_tribes
+creative avatarbending:earth_kingdom
+frames 10
+shot tab3_earth_kingdom
+creative avatarbending:air_nomads
+frames 10
+shot tab4_air_nomads
+creative avatarbending:creatures
+frames 10
+shot tab5_creatures
+creative avatarbending:avatar_world
+frames 10
+shot tab6_avatar_world
+quit

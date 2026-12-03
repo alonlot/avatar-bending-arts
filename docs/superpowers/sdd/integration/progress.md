@@ -468,3 +468,28 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Round-2 gap lists committed (text only): fire 12, water 16, earth 10, air 11 items. KEEP OURS decisions in show-compare/README.md.
 - Avatar State glow correction (white/cyan, not yellow) sent to lane-show-air at ~18:25Z before the commit.
 - Lanes told to do round 2 after round 1 step 2 (before the MISSING step), with round-2 MISSING merged into their step 3.
+
+## Batch 48: trailer v3 (2026-12-03 ~19:00Z)
+- Merged lane-trailer-v2 4659681a (READY 18:41Z, inside the 18:45Z time box). v3: 105.3 s, 1080p 53.9 MB, 720p 30.7 MB, 2.39:1, -16 LUFS.
+- Coordinator check: overview at 0.5 fps; 10 fps over 0:17-0:22 (fire ring, water card cut); 5 fps over 1:26-1:36 (story fight, Avatar climax). Heads and limbs attached in all checked frames.
+- Weak spots seen: Avatar State climax seen from behind (1:34, a brown back fills the frame); black blocky particles at the left edge 0:17-0:19; fire set is daylight, not dusk; dense snow hides the water caster in 2-3 shots.
+- Tests on the merge: unit exit 0; GameTests 1572/1572 required passed.
+- Trailer session left open pending the owner's choice on the two fixes.
+
+## Batch 49: distributed jar was not reobfuscated (2026-12-03 ~19:55Z)
+- Owner's real client (Forge 47.4.28, GeckoLib 4.8.6) crashed at mod construction: NoSuchFieldError ARMOR_EQUIP_IRON
+  in EarthArmorMaterials.<clinit>. Cause: build.gradle reobfuscated the plain `jar` (reobfJar) but NOT the `jarJar`
+  output, which is the jar we distribute. It kept Mojang names. Dev runs and GameTests use named mappings, so no test
+  ever caught it. Every jarJar jar built before this batch is broken outside the dev environment.
+- Fix: `jarJar` finalizedBy `reobfJarJar` plus `reobf { jarJar { } }`. Checked: EarthArmorMaterials now references
+  SRG names (f_11677_ ...) instead of ARMOR_EQUIP_*.
+
+## Batch 50: creative tabs per nation (2026-12-03 ~20:55Z)
+- Owner saw only 2 mod tabs in a real client (Water Tribes, Creatures); fire/earth/air/scroll/Avatar/festival items were in vanilla tabs.
+- Merged lane-creative-tabs 8a4359d4 (session_01RfGAouhyNKU1WzTTpueLvX): registry/ModCreativeTabs.java with 6 tabs (Fire Nation,
+  Water Tribes, Earth Kingdom, Air Nomads, Spirits & Creatures, Avatar & World); spawn eggs also in vanilla Spawn Eggs. Guard
+  CreativeTabsGameTests: every avatarbending item in exactly one tab, hidden list empty.
+- Coordinator checked docs/superpowers/evidence/creative-tabs/contact.jpg: all 6 tabs, textures present, names translated. Fire Nation
+  sits on creative page 1 (Forge fills the free slot); the other 5 on page 2. Accepted.
+- Tests on the merge: unit exit 0; GameTests 1574/1574.
+- Also: owner request "each water ability shows where it takes the water from, animated to the caster" sent to lane-show-water as top priority.

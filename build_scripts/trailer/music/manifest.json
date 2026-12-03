@@ -1,0 +1,26 @@
+[
+ {
+  "name": "bed_tension",
+  "file": "bed_tension.mp3",
+  "prompt": "slow tense cinematic drone with low taiko drum pulses, dark, ominous, no melody, no voices",
+  "requested_seconds": 22,
+  "duration": 22.047347,
+  "bytes": 353218
+ },
+ {
+  "name": "drum_build",
+  "file": "drum_build.mp3",
+  "prompt": "rising cinematic war drum build, taiko and frame drums accelerating, tension building to a climax, no voices",
+  "requested_seconds": 22,
+  "duration": 22.047347,
+  "bytes": 353218
+ },
+ {
+  "name": "final_hit",
+  "file": "final_hit.mp3",
+  "prompt": "huge cinematic impact hit with deep boom and long reverb tail, no voices",
+  "requested_seconds": 10,
+  "duration": 10.03102,
+  "bytes": 160957
+ }
+]

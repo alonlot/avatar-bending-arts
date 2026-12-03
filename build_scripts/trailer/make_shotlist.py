@@ -1,11 +1,18 @@
 import json, os
 def C(cx,cy,w): return {"cx":cx,"cy":cy,"w":w}
-def shot(take,i,o,crop=None,end=None,snd=(),speed=None,sec=None,row=None):
+def ramp(*pts): return [[a,b] for a,b in pts]
+def hero_ramp(release=0.0,slow=0.35,lead=0.8,hold=0.75,out=0.3):
+    """Speed ramp: normal speed into the release, drop to `slow`, hold, ramp back up."""
+    return ramp((release-lead,1.0),(release,1.0),(release+0.15,slow),(release+0.15+hold,slow),(release+0.15+hold+out,1.0))
+def shot(take,i,o,crop=None,end=None,snd=(),speed=None,sec=None,row=None,ramp=None,grade=None,flash_out=None):
     d={"take":take,"in":i,"out":o}
     if crop: d["crop"]=C(*crop)
     if end: d["crop_end"]=C(*end)
     if speed: d["speed"]=speed
     d["sounds"]=[{"file":f,"at":max(a,i),"gain_db":g} for f,a,g in snd]  # a cue never starts before the cut
+    if ramp: d["ramp"]=ramp          # v3: [[t_rel_release, speed], ...] replaces "speed"
+    if grade: d["grade"]=grade       # v3: fire|water|earth|air|story|avatar
+    if flash_out: d["flash_out"]=flash_out  # v3: white flash fading out over the next item
     if sec: d["section"]=sec
     if row: d["review_row"]=row
     return d
@@ -70,5 +77,7 @@ stingers=[{"file":"drum_hit","at_shot":0,"offset":1.2,"gain_db":-4},
  {"file":"boom_end","at_shot":at("scene_avatar_state/primary_tap"),"offset":0.6,"gain_db":-3},
  {"file":"drum_hit","at_shot":len(shots)-1,"offset":0.0,"gain_db":-5}]
 for i,s in enumerate(shots): pass
-json.dump({"fps":30,"grade":True,"ambience_db":-30,"stingers":stingers,"shots":shots},open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'shotlist.json'),'w'),indent=1)
+# v3 top-level extras (absent in the v2 list): EXTRA.update(letterbox=2.39, music=[...], mute=[[a,b]])
+EXTRA={}
+json.dump({"fps":30,"grade":True,"ambience_db":-30,"stingers":stingers,**EXTRA,"shots":shots},open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'shotlist.json'),'w'),indent=1)
 tot=sum(s.get('dur',0) if 'card' in s else (s['out']-s['in'])/(s.get('speed') or 1) for s in shots); print('total',round(tot,1))

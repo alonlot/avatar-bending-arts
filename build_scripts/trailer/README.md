@@ -13,3 +13,12 @@
 Stingers (`stingers/whoosh|drum_hit|riser|boom_end.mp3`) are generated once with ElevenLabs by `gen_stingers.py`
 and committed/cached; the script never regenerates a file that exists. Delete a file deliberately to redo it.
 The ambience bed is synthesised by ffmpeg (low brown-noise wind), no external music.
+
+## v3 (cinematic) shotlist fields (all optional; absent = v2 behaviour)
+- shot `"ramp": [[t_rel_release, speed], ...]`: speed ramp (smoothstep between points, held outside; replaces `speed`). Frames are picked by integrating 1/speed over output time (nearest source frame); sound `at` times map through the same integral. `make_shotlist.hero_ramp()` builds a typical one.
+- shot `"grade": "fire|water|earth|air|story|avatar"` per-section grade (default stays the global `GRADE`; `--no-grade` disables all).
+- shot `"flash_out": s`: white flash fading out over the first `s` seconds of the next item. Card `"dip": false`: no dip-to-black on/next to that card.
+- top `"letterbox": 2.39`: black bars over the final frame (1920x803 picture area); cards place text inside the picture area.
+- top `"music": [{"file", "at", "gain_db", "fade_in", "fade_out", "loop_to"}]`: files resolved in `music/` (or a path); `at`/`loop_to` are absolute trailer seconds; shorter clips loop with crossfades up to `loop_to`.
+- top `"mute": [[start, end], ...]` (absolute s, optional `"mute_fade"`, default 0.2): all audio fades to silence over `mute_fade` before `start`, silent until `end`, back up after.
+- `music/*.mp3` (bed_tension, drum_build, final_hit) come from `gen_music.py` (ElevenLabs, once; `manifest.json`).
