@@ -614,6 +614,8 @@ def glider_model(theme):
 
 
 def p_fan_leaf(c):
+    """Steel war-fan leaf: 6 broad flat plates (alternating light and darker steel, no noise), a dark steel spoke line
+    between plates, one continuous brass band near the rim, a bright honed edge and dark guard sticks at both sides."""
     px, py = 8.0, 3.2
     dx, dy = c.x - px, c.y - py
     r = math.hypot(dx, dy)
@@ -623,22 +625,24 @@ def p_fan_leaf(c):
         return BRASS_HI if dx + dy > 0 else BRASS
     if abs(ang) > half + 2 or r > 8.9:
         return None
-    n = 8                                            # pleats
+    n = 6                                            # plates
     step = 2 * half / n
     k = min(n - 1, max(0, int((ang + half) / step)))
-    fr = ((ang + half) / step) - k                   # 0..1 across the pleat
-    reach = 8.6 - 0.9 * (2 * fr - 1) ** 2            # scalloped rim: a pleat bulges mid-way
-    if abs(ang) > half - 3.0 and r > 1.0:            # guard sticks: steel, to the rim
-        return STEEL_HI if ang < 0 else STEEL
+    fr = ((ang + half) / step) - k                   # 0..1 across the plate
+    reach = 8.6 - 0.8 * (2 * fr - 1) ** 2            # scalloped rim: a plate bulges mid-way
+    if abs(ang) > half - 3.5 and r > 1.0:            # guard sticks: dark steel, to the rim
+        return STEEL_DK if r > 2.2 else STEEL_SH
     if r > reach:
         return None
-    if r > 2.6 and (fr < 0.07 or fr > 0.93):        # pleat ribs: slim steel lines
-        return STEEL_DK if r < 6.4 else STEEL_SH
-    if r > 6.5:                                      # red-trimmed rim
-        return LEAF_RED if k % 2 == 0 else (200, 52, 44, 255)
+    if r > reach - 0.8:                              # honed bright edge of every plate
+        return STEEL_GLINT
     if r < 2.6:
         return STEEL_HI if k % 2 == 0 else STEEL     # guard plate round the pivot
-    return LEAF if k % 2 == 0 else LEAF_SH
+    if 6.2 <= r < 7.3:                               # brass trim band round the rim
+        return BRASS_HI if k % 2 == 0 else BRASS
+    if fr < 0.05 or fr > 0.95:                       # the spoke between two plates
+        return STEEL_DK
+    return STEEL_HI if k % 2 == 0 else STEEL
 
 
 def p_grip(c):

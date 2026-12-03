@@ -7,7 +7,7 @@ Styles (chest pieces plus robe-skirt leggings; boots stay on the vanilla layers)
   monk_robe   : orange robe, yellow V-neck/sash/cuffs, wooden insignia necklace
   nun_robe    : yellow robe, orange mantle/sash/cuffs, wooden insignia necklace
 Box coordinates are vanilla HumanoidModel part-local. The necklace is 8 bead boxes in a U across
-the upper chest and a 5x5x1 flat wooden disc (painted Air Nomad spiral) at the sternum, ~0.5 px proud.
+the upper chest and a 7x7x1 flat wooden medallion (painted Air Nomad spiral) at the sternum, ~0.5 px proud.
   anointing_robe / anointing_hood : plain yellow robe with sash; hooded head piece with a dark face rim.
   young_skirt (loose gathered trousers) / monk_skirt / nun_skirt : leggings slot, a flared robe skirt per leg + hip box, dark hem.
 """
@@ -93,25 +93,28 @@ def wood(img, uv, size):
             for i in range(fw):
                 f = 10 if (name == 'top' or j == 0) else (-22 if name == 'bottom' else 0)
                 px[x + i, y + j] = shade(WOOD, f)
-    if w == 5:
-        # Only the front face is painted. The rest of the pendant UV is transparent TAN (not black): mip-mapping
-        # blends transparent texels into the disc edge, and black ones darkened it into a dark square.
+    if w == 7:
+        # Only the front face is painted. The rest of the pendant UV is transparent (tan RGB, so mip-mapping does not
+        # darken the edge). Front: a 7x7 dark-wood medallion with the corners cut round and ONE cream air swirl
+        # (an open square spiral, centre to rim, no closed ring), so it cannot read as a target or an eye.
         x0, y0 = uv
-        for j in range(6):
-            for i in range(12):
+        for j in range(8):
+            for i in range(16):
                 px[x0 + i, y0 + j] = DISC_LIGHT[:3] + (0,)
         x, y, fw, fh = faces(uv[0], uv[1], w, h, d)['front']
-        T = DISC_LIGHT + (255,)   # tan wood face: no dark outline, so no dark square behind the disc
-        D = (58, 34, 12, 255)     # 1 px air swirl: a dot-and-tail centre winding out into one turn of ring
-        rows = ('.DDD.',
-                'DTTTD',
-                'DTDTD',
-                'DTTDT',
-                '.DDD.')
-        for j in range(5):
-            for i in range(5):
+        G = (112, 70, 34, 255)    # dark carved wood field
+        L = (244, 228, 188, 255)  # cream swirl
+        rows = ('.GLLLG.',
+                'GLGGGLG',
+                'LGLLLGL',
+                'LGLGLGL',
+                'LGLGGGL',
+                'GGLLLLG',
+                '.GGGGG.')
+        for j in range(7):
+            for i in range(7):
                 ch = rows[j][i]
-                px[x + i, y + j] = {'.': DISC_LIGHT[:3] + (0,), 'T': T, 'D': D}[ch]
+                px[x + i, y + j] = (0, 0, 0, 0) if ch == '.' else (G if ch == 'G' else L)
 
 
 def box(name, part, uv, origin, size, inflate, mirror=False):
@@ -119,23 +122,23 @@ def box(name, part, uv, origin, size, inflate, mirror=False):
             'inflate': inflate, 'mirror': mirror}
 
 
-PEND_UV = (8, 44)  # 5x5x1 pendant: 12 x 6 px (u 8..20, v 44..50)
+PEND_UV = (8, 44)  # 7x7x1 pendant: 16 x 8 px (u 8..24, v 44..52)
 
 
 def paint_cord(img, mantle):
     """1 px cord painted flat on the torso front (u 4..12, v 4..16): down both sides from the collar to the disc.
     Under the nun's mantle (rows 0-2 hidden) the two strands show below its lower edge, hanging to the disc."""
-    px = [(1, 0), (2, 1), (6, 0), (5, 1)]   # 1 px cord slanting in toward the disc (a V)
+    px = [(1, 0), (6, 0)]   # 1 px cord going up from the medallion to the collar
     if mantle:
-        px = [(0, 3), (1, 4), (7, 3), (6, 4)]
+        px = [(0, 3), (7, 3)]
     for i, j in px:
         img.putpixel((4 + i, 4 + j), CORD)
 
 
 def necklace_boxes(mantle):
-    """A 5x5x1 slab with the disc painted on its front, ~0.5 px proud of the robe (nun: lower, below the mantle)."""
-    y = 4.3 if mantle else 1.2
-    return [box('pendant', 'body', PEND_UV, (-2.5, y, -3.1), (5, 5, 1), 0.0)]
+    """A 7x7x1 medallion with the air swirl painted on its front, ~0.5 px proud of the robe (nun: lower, below the mantle)."""
+    y = 3.4 if mantle else 0.9
+    return [box('pendant', 'body', PEND_UV, (-3.5, y, -3.1), (7, 7, 1), 0.0)]
 
 
 def robe(main, trim, necklace, mantle, plain=False):
@@ -160,7 +163,7 @@ def robe(main, trim, necklace, mantle, plain=False):
         boxes.append(box('mantle', 'body', (32, 16), (-5, -0.5, -2.5), (10, 3, 5), 0.5))
     if necklace:
         paint_cord(img, mantle)
-        wood(img, PEND_UV, (5, 5, 1))
+        wood(img, PEND_UV, (7, 7, 1))
         boxes += necklace_boxes(mantle)
     return img, boxes
 
@@ -175,25 +178,35 @@ def anointing_robe():
 
 
 def anointing_hood():
-    """Yellow hood on the head part: solid top, back and sides, a stepped (narrower) crown layer so the top reads
-    rounded, a 6x6 face opening with a dark rim on the cloth edge just inside it, and a short cowl over the
-    neck and shoulders."""
+    """Soft cloth hood, not a helm: the face opening is framed by a rolled edge in the SAME cloth (a lighter lip on the
+    brow, no dark slot), the top is a low slump that sits back and shades from light (rear) to dark (front), a
+    pooled tail of cloth hangs behind the head and a wide cowl drapes over the neck and both shoulders."""
     img = Image.new('RGBA', SIZE, (0, 0, 0, 0))
-    rim = shade(PALE, -42)[:3]
     cloth(img, (0, 0), (8, 8, 8), PALE, hem=False)
     px = img.load()
+    # top face: gradient front (dark) -> back (light) so the top reads as a rounded, slumped cloth
+    tx, ty, tw, th = faces(0, 0, 8, 8, 8)['top']
+    for j in range(th):
+        for i in range(tw):
+            px[tx + i, ty + j] = shade(PALE, -22 + 40 * j / max(1, th - 1))
     fx, fy, fw, fh = faces(0, 0, 8, 8, 8)['front']
     for j in range(fh):
         for i in range(fw):
             if 1 <= i <= 6 and 2 <= j <= 7:
                 px[fx + i, fy + j] = (0, 0, 0, 0)          # face opening, 6 wide x 6 tall
-            elif (i in (0, 7) and j >= 2) or (j == 1 and 0 <= i <= 7):
-                px[fx + i, fy + j] = shade(rim, 6 if j == 1 else 0)
-    cloth(img, (32, 16), (6, 1, 7), PALE, hem=False)
-    cloth(img, (32, 0), (10, 3, 6), PALE, hem=True)
+            elif j == 1 and 0 <= i <= 7:
+                px[fx + i, fy + j] = shade(PALE, 14)       # the rolled brow edge: lighter cloth
+            elif i in (0, 7) and j >= 2:
+                px[fx + i, fy + j] = shade(PALE, -12)      # soft cheek fold, same hue
+    cloth(img, (32, 16), (6, 1, 7), PALE, hem=False)       # low slump over the crown
+    cloth(img, (0, 16), (6, 5, 3), PALE, hem=True)         # cloth pooled behind the head
+    cloth(img, (0, 24), (12, 3, 6), PALE, hem=True)        # wide cowl over the shoulders
+    cloth(img, (40, 26), (7, 2, 2), PALE, hem=False)       # soft brow fold over the face opening
     boxes = [box('hood', 'head', (0, 0), (-4, -8, -4), (8, 8, 8), 0.6),
-             box('crown', 'head', (32, 16), (-3, -8.8, -3.5), (6, 1, 7), 0.5),
-             box('cowl', 'head', (32, 0), (-5, 7, -3), (10, 3, 6), 0.4)]
+             box('crown', 'head', (32, 16), (-3, -8.6, -2), (6, 1, 7), 0.5),
+             box('tail', 'head', (0, 16), (-3, -6.5, 4.2), (6, 5, 3), 0.4),
+             box('brow', 'head', (40, 26), (-3.5, -8.2, -5.0), (7, 2, 2), 0.3),
+             box('cowl', 'head', (0, 24), (-6, -0.6, -3), (12, 3, 6), 0.4)]
     return img, boxes
 
 
