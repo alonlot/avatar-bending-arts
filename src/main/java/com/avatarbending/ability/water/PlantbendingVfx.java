@@ -93,6 +93,47 @@ public final class PlantbendingVfx {
         return b.build();
     }
 
+    /** The gathering ring lasts half a second (ticks) and is drawn as this many snapshots, two ticks apart. */
+    public static final int RING_TICKS = 10;
+    public static final int RING_FRAMES = 5;
+    /** Ring band height above the bender's feet: it spans 0.4 to 0.8 block (shin to knee). */
+    public static final double RING_Y_LOW = 0.4, RING_Y_HIGH = 0.8;
+    /** Ring radius when it has gathered at the hands. */
+    public static final double RING_END_RADIUS = 0.4;
+    /** Width of the plant-to-hand arcs. */
+    public static final float DRAIN_ARC_WIDTH = 0.2f;
+
+    /** Radius of the drain ring at snapshot {@code frame} (0..RING_FRAMES-1): starts at {@code radius}, contracts to the hands. */
+    public static double ringRadius(double radius, int frame) {
+        double t = Math.min(1.0, Math.max(0.0, frame / (double) (RING_FRAMES - 1)));
+        return radius + (RING_END_RADIUS - radius) * t;
+    }
+
+    /** Points of a horizontal circle of {@code r} round {@code centre} at height {@code y} above it. */
+    static List<Vec3> circle(Vec3 centre, double r, double y, int points) {
+        List<Vec3> out = new ArrayList<>(points + 1);
+        for (int i = 0; i <= points; i++) {
+            double a = Math.PI * 2 * i / points;
+            out.add(centre.add(Math.cos(a) * r, y, Math.sin(a) * r));
+        }
+        return out;
+    }
+
+    /**
+     * One snapshot of the water band that seeps out of the plants round the bender (deep blue body, white
+     * highlight line) and contracts inward to the hands: a thick 0.4 block band at 0.6 block height and a
+     * thin bright line along its upper edge (0.8).
+     */
+    public static VfxSpec drainRing(Vec3 feet, double radius, int frame) {
+        double r = ringRadius(radius, frame);
+        int life = RING_TICKS / (RING_FRAMES - 1);
+        return VfxSpec.builder()
+                .ribbon(new VfxSpec.Ribbon(circle(feet, r, (RING_Y_LOW + RING_Y_HIGH) / 2, 48), 0.4f, life + 1,
+                        VfxRamp.WATER, 0.9f))
+                .ribbon(new VfxSpec.Ribbon(circle(feet, r, RING_Y_HIGH, 48), 0.07f, life + 1, VfxRamp.WATER, 2.2f))
+                .build();
+    }
+
     /** Drain (R): water streams out of every withered plant into the bender's palms. */
     public static VfxSpec drain(List<Vec3> plants, Vec3[] hands) {
         VfxSpec.Builder b = VfxSpec.builder();
@@ -100,7 +141,7 @@ public final class PlantbendingVfx {
         for (Vec3 plant : plants) {
             if (i >= 12) break;
             Vec3 hand = hands[i % 2];
-            b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(plant, hand, 0.8 + 0.2 * (i % 3), 10), 0.09f, 18,
+            b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(plant, hand, 0.8 + 0.2 * (i % 3), 10), DRAIN_ARC_WIDTH, 18,
                     VfxRamp.WATER, 1.2f));
             b.emitter(VfxSpec.Emitter.line(plant, hand).sprite(WaterVfx.SPRITE).ramp(VfxRamp.WATER)
                     .count(10).lifetime(14).scale(0.7f).speed(0.02f).emissive(0f).build());
