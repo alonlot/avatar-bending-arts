@@ -462,3 +462,9 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Next: 4 Opus fix lanes lane-show-{fire,water,earth,air} from this commit.
 - 17:09Z Opus fix lanes started from 2ea6d401: lane-show-fire session_01RfGAotme6sxRjNaE47Ds96, lane-show-water session_01RfGAotukWGWfjik4x227Dt, lane-show-earth session_01RfGAouWTonNf3WQ8bp6u6J, lane-show-air session_01RfGAouBv6ja9oCMX2ZQb7K. Order: Top fixes (GAP), CLOSE, then MISSING as variants.
 - Trailer v3: safety stop fired 17:05Z with no READY; coordinator sent a time box (no new scope, deadline 18:45Z) instead of STOP. Check at 18:50Z.
+
+## Batch 47: show comparison round 2 (2026-12-03 ~18:40Z)
+- Owner sent 13 more parts. Dedupe by 1 fps frame match; ~107 new minutes. Catalogue: 39 NEW + 8 BETTER REF.
+- Round-2 gap lists committed (text only): fire 12, water 16, earth 10, air 11 items. KEEP OURS decisions in show-compare/README.md.
+- Avatar State glow correction (white/cyan, not yellow) sent to lane-show-air at ~18:25Z before the commit.
+- Lanes told to do round 2 after round 1 step 2 (before the MISSING step), with round-2 MISSING merged into their step 3.
