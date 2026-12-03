@@ -303,6 +303,13 @@ public class StreamAndBulletGameTests {
             // Free-willed, so the shove really moves them (a NoAI mob never travels).
             Zombie struck = h.spawn(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
             struck.setPersistenceRequired();
+            // Real root cause of the flake (measured: the splash query is a 1.62 block reach from the struck box,
+            // leaving only ~0.2 blocks of slack to the bystander 2 blocks away; in failing runs the zombie's own
+            // AI - random stroll / aggro toward the caster - carried it 0.3 to 1.2 blocks sideways in -x before
+            // the blast landed, so the bystander fell outside the reach). Strip its goals: it stays a normal
+            // physics mob (the blast's knockback still shoves it) but can no longer walk off by itself.
+            struck.goalSelector.removeAllGoals(goal -> true);
+            struck.targetSelector.removeAllGoals(goal -> true);
             // The bystander is fixed in place: it cannot wander out of the splash before the blast arrives.
             Zombie beside = h.spawn(EntityType.ZOMBIE, new BlockPos(4, 1, 8));
             beside.setNoAi(true);
