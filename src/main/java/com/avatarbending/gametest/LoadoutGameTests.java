@@ -9,6 +9,7 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.LoadoutRules;
 import com.avatarbending.network.CAssignSlotPacket;
 import com.avatarbending.network.CSelectSlotPacket;
+import com.avatarbending.network.CSetBarElementPacket;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -125,6 +126,49 @@ public class LoadoutGameTests {
         helper.assertTrue(state.loadout().activeSlot() == 1, "active slot restored");
         helper.assertTrue(state.loadout().ackSeq() == 4, "ack restored");
         helper.assertTrue(roots.get(1).equals(state.getEquipped()), "equipped restored");
+        helper.succeed();
+    }
+
+    /** An Avatar who bends fire and water, each with a learned root, bar on fire. */
+    private static ServerPlayer avatar(GameTestHelper helper) {
+        ServerPlayer player = newNetworkedServerPlayer(helper);
+        BenderState state = state(player);
+        state.forceElement(Element.FIRE);
+        state.avatar().setAvatar(true);
+        state.avatar().openElement(Element.WATER);
+        List<String> fire = fireRoots();
+        List<String> water = Abilities.REGISTRY.familyRoots(Element.WATER).stream().map(a -> a.id()).toList();
+        state.restoreLearned(new LinkedHashSet<>(List.of(fire.get(0), water.get(0))));
+        state.restoreEquipped(fire.get(0));
+        BenderCapability.sync(player);
+        return player;
+    }
+
+    @GameTest(template = "empty", batch = "loadout")
+    public static void switchingTheBarElementEquipsItsActiveSlotAndAcks(GameTestHelper helper) {
+        ServerPlayer player = avatar(helper);
+        BenderState state = state(player);
+        String water = Abilities.REGISTRY.familyRoots(Element.WATER).get(0).id();
+        helper.assertTrue(state.loadout().activeId(Element.WATER).equals(water), "water bar holds the learned root in the active slot");
+        boolean ok = CSetBarElementPacket.setBar(player, "water", 9);
+        helper.assertTrue(ok, "the switch must be accepted");
+        helper.assertTrue(state.loadout().barElement() == Element.WATER, "bar element is water");
+        helper.assertTrue(water.equals(state.getEquipped()), "equipped is the water slot's family");
+        helper.assertTrue(state.loadout().ackSeq() == 9, "ack carries the sequence");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "loadout")
+    public static void switchingTheBarElementIsRefusedWhileCharging(GameTestHelper helper) {
+        ServerPlayer player = avatar(helper);
+        BenderState state = state(player);
+        String before = state.getEquipped();
+        state.stampChargeStart(before, 0);
+        boolean ok = CSetBarElementPacket.setBar(player, "water", 4);
+        helper.assertTrue(!ok, "refused while charging");
+        helper.assertTrue(before.equals(state.getEquipped()), "equipped unchanged");
+        helper.assertTrue(state.loadout().barElement() != Element.WATER, "bar element unchanged");
+        helper.assertTrue(state.loadout().ackSeq() == 4, "a refusal still acknowledges");
         helper.succeed();
     }
 }

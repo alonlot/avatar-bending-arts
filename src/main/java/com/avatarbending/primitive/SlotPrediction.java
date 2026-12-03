@@ -13,7 +13,11 @@ public final class SlotPrediction {
     private int predictedSlot = -1;
     private int predictedTick;
 
-    public int nextSeq() { return ++seqCounter; }
+    /** The next sequence, always above both our own counter and the last ack the server synced (survives relogs). */
+    public int nextSeq(int lastAck) {
+        seqCounter = Math.max(seqCounter, lastAck) + 1;
+        return seqCounter;
+    }
 
     public void predict(int slot, int seq, int nowTick) {
         predictedSlot = slot;

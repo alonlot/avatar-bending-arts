@@ -42,6 +42,16 @@ public class KeyBinds {
             "key.avatarbending.modifier", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.avatarbending");
 
+    public static final KeyMapping STANCE = new KeyMapping(
+            "key.avatarbending.stance", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, com.avatarbending.primitive.BendingKeyDefaults.STANCE,
+            "key.categories.avatarbending");
+
+    public static final KeyMapping LOADOUT = new KeyMapping(
+            "key.avatarbending.loadout", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, com.avatarbending.primitive.BendingKeyDefaults.LOADOUT,
+            "key.categories.avatarbending");
+
     /** BEND hold/release decisions (Plan 1C Task 5). MAX_CHARGE_TICKS lives in core (P10). */
     private static final ChargeInput CHARGE = new ChargeInput(ChargeClock.MAX_CHARGE_TICKS);
     /** The ability whose charge began on key-down; null when not charging or nothing equipped. */
@@ -71,6 +81,8 @@ public class KeyBinds {
             event.register(BEND);
             event.register(WHEEL);
             event.register(MODIFIER);
+            event.register(STANCE);
+            event.register(LOADOUT);
         }
     }
 
@@ -79,6 +91,10 @@ public class KeyBinds {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) { CHARGE.tick(false, false, false); chargingAbility = null; return; }
+
+        while (LOADOUT.consumeClick()) {
+            if (mc.screen == null) LoadoutScreenOpener.open();
+        }
 
         // The tick handler only ever OPENS the wheel. Closing on release is RadialScreen's job
         // (keyReleased / its own tick poll): Minecraft.setScreen calls KeyMapping.releaseAll()

@@ -1532,5 +1532,8 @@
   "gui.avatarbending.wheel.variant": "%s + %s: %s",
   "gui.avatarbending.wheel.sneak": "Sneak",
   "gui.avatarbending.wheel.cost": "Cooldown %ss, chi %s",
-  "gui.avatarbending.wheel.ready_in": "Ready in %ss"
+  "gui.avatarbending.wheel.ready_in": "Ready in %ss",
+  "key.avatarbending.stance": "Bending Stance",
+  "key.avatarbending.loadout": "Bending Loadout",
+  "message.avatarbending.loadout_coming": "Loadout screen coming"
 }
