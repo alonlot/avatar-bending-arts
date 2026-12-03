@@ -34,9 +34,10 @@ max 3 record-judge-fix rounds per move. The lane session judges every contact sh
 
 - 20:22 NEW TOP PRIORITY (owner via coordinator): source-draw, every water ability shows the stream from its actual source to the hands. Spec copied in source_draw_design.md (phase A agent). Phase A (core + 11 abilities) on worktree branch lane-show-water-draw; phase B (water_bullet, water_shield, ice_spear, ice_prison) after the running round-2 agents merge. Round 2 new items paused until source-draw is done; send the coordinator a short status when done.
 - Round-2 08 octopus FIXED (bc3c36ec).
+- Round-2 02/13 merged (5d5130b6): 13 curtain FIXED (new variant, seen); 02 ground wave NOT FIXED in images (grey boulder-like lumps, caster out of frame; 3 rounds used); gameplay and GameTests in (1580 passed on that branch). Round-1 15 covered by 13.
 
 ## Resume point
-Running: round-2 08 octopus (worktree lane-show-water-octopus), 04 iceberg spire (main).
-Next round-2 GAP/CLOSE in this order: 04 iceberg spire (IceSpear), 05 creeping ice spikes (IcePrisonVfx), 02/13 ground wave + big-source curtain (also round-1 15), 03 encase needles (CLOSE), 10 spout column look (CLOSE), 12 whips flip a tank, 15 Avatar-State spout + travelling tornado. 06 ice dome: KEEP OURS (coordinator).
-Then step 3 MISSING: round-1 03 crescent blade (+ razor ring throw), round-2 01 snare ring, 09 crash ring, 11 vessel jet, 13 curtain, 14 joint freeze, 16 spirit tendril.
+Running: source-draw phase A (worktree lane-show-water-draw). Then phase B (water_bullet, water_shield, ice_spear, ice_prison).
+Done round 2: 04, 05, 07, 08, 13; 02 NOT FIXED (look). Next round-2 GAP/CLOSE: 03 encase needles (CLOSE), 10 spout column look (CLOSE), 12 whips flip a tank, 15 Avatar-State spout + travelling tornado. 06 ice dome: KEEP OURS (coordinator).
+Then step 3 MISSING: round-1 03 crescent blade (+ razor ring throw), round-2 01 snare ring, 09 crash ring, 11 vessel jet, 14 joint freeze, 16 spirit tendril.
 Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.

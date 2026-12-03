@@ -121,6 +121,51 @@ public final class WaterProjectileVfx {
                 .build();
     }
 
+    /**
+     * The big-source ground wave in flight (round-2 item 02), anchored to the wave entity which stands on the floor at its
+     * centre ({@code from} is the offset of the effect's origin from that, normally zero): the 2.5 x 1.2 body is the mesh
+     * the renderer draws ({@code WaterBodyRenderer.groundWave}: a body tube plus a 0.25 block foam crest tube stacked on it);
+     * this adds the foam round it - a line of white spray along the crest, spindrift thrown forward off the front, a lower
+     * line of water spray and a mist hanging behind. {@code width} and {@code height} are the wave's blocks.
+     */
+    public static VfxSpec groundWave(Vec3 from, Vec3 dir, float width, float height) {
+        Vec3 d = new Vec3(dir == null ? 0 : dir.x, 0, dir == null ? 1 : dir.z);
+        d = d.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : d.normalize();
+        Vec3 side = new Vec3(-d.z, 0, d.x).scale(width * 0.5);
+        Vec3 base = from == null ? Vec3.ZERO : from;
+        Vec3 crest = base.add(0, height * 0.95, 0).add(d.scale(0.35));
+        Vec3 foot = base.add(0, 0.25, 0).add(d.scale(0.5));
+        float w = width / 2.5f;
+        return VfxSpec.builder()
+                // The foam crest: white spray streaming off the whole width of the lip.
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(crest.subtract(side), crest.add(side)), VfxRamp.VAPOR,
+                        WaterLook.SPRAY_SCALE * 1.2f).count(n(10 * w)).speed(0.04f).lifetime(12))
+                // Spindrift thrown forward off the front.
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(foot.subtract(side), foot.add(side)), VfxRamp.WATER,
+                        WaterLook.SPRAY_SCALE).count(n(6 * w)).speed(0.1f).lifetime(10))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.line(base.subtract(d.scale(0.4)).subtract(side),
+                        base.subtract(d.scale(0.4)).add(side)), WaterLook.MIST_SCALE * 1.3f)
+                        .count(2).speed(0.02f).lifetime(14))
+                .build();
+    }
+
+    /** A ground wave running out or breaking on a wall: a foam flood sprayed up along its width and a drift of mist. */
+    public static VfxSpec groundWaveBreak(Vec3 at, Vec3 dir, float width) {
+        Vec3 d = new Vec3(dir == null ? 0 : dir.x, 0, dir == null ? 1 : dir.z);
+        d = d.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : d.normalize();
+        Vec3 side = new Vec3(-d.z, 0, d.x).scale(width * 0.5);
+        Vec3 p = at.add(0, 0.3, 0);
+        float w = width / 2.5f;
+        return VfxSpec.builder()
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(p.subtract(side), p.add(side)), VfxRamp.VAPOR,
+                        WaterLook.SPRAY_SCALE * 1.4f).count(n(26 * w)).speed(0.28f).lifetime(22))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(p.subtract(side), p.add(side)), VfxRamp.WATER,
+                        WaterLook.SPRAY_SCALE).count(n(20 * w)).speed(0.2f).lifetime(18))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.line(p.subtract(side), p.add(side)), WaterLook.MIST_SCALE * 1.6f)
+                        .count(n(6 * w)).speed(0.05f).lifetime(28))
+                .build();
+    }
+
     /** An ice dart in flight: the dagger mesh is the body; only a few tiny faint flakes behind it, no streak. */
     public static VfxSpec dartFlight() {
         return VfxSpec.builder()

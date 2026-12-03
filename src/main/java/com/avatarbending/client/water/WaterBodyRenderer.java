@@ -676,6 +676,162 @@ final class WaterBodyRenderer {
         return -0.35 * (1 - w * w * (3 - 2 * w));
     }
 
+
+    // ------------------------------------------------------------------ big-source ground wave and curtain
+
+    /** Pale daylight water (#bfdded), the deep underside (#183062 lifted for the shading) and foam (#e1f0f7 to white). */
+    private static final float[] WAVE_BODY_RGB = {0.78f, 0.90f, 0.97f};
+    private static final float[] WAVE_DEEP_RGB = {0.50f, 0.70f, 0.90f};
+    private static final float[] FOAM_RGB = {0.96f, 0.99f, 1f};
+    /** The foam crest's tube radius: half of {@link com.avatarbending.core.water.BigWaterRules#WAVE_CREST}'s 0.25 block thickness, rounded up. */
+    private static final double CREST_RADIUS = com.avatarbending.core.water.BigWaterRules.WAVE_CREST * 0.9;
+
+    /**
+     * The ground wave (round-2 item 02), {@code width} blocks across and {@code height} tall, standing on the floor at the
+     * render origin with its crest toward {@code dir}. {@code lift[i]} is the floor height (blocks, relative to the origin)
+     * under lateral sample {@code i}, so the whole front hugs a staircase. Four tubes stacked: a deep swell behind, the pale
+     * body, a low spilling lip at the front and the white foam crest on top.
+     */
+    static void groundWave(PoseStack pose, MultiBufferSource buffers, int light, Vec3 dir, float width, float height,
+                           double[] lift, float time, Vec3 cam, long seed) {
+        Vec3 f = new Vec3(dir.x, 0, dir.z);
+        f = f.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : f.normalize();
+        Vec3 side = new Vec3(-f.z, 0, f.x);
+        int n = lift.length;
+        float phase = (seed % 1000) * 0.37f;
+        float[] prevTint = liquidTint;
+        float prevAlpha = tintAlpha;
+        float prevRim = rimGain;
+        try {
+            rimGain = 0.45f;
+            // {back offset, centre height fraction, radius fraction, tint (0 deep, 1 body, 2 foam), alpha}
+            double[][] layers = {
+                    {-0.5, 0.30, 0.34, 0, 0.92},
+                    {0.0, 0.43, 0.44, 1, 0.92},
+                    {0.55, 0.16, 0.15, 1, 0.9},
+                    {0.12, 0.93, 0.0, 2, 1.0}};
+            for (double[] ly : layers) {
+                double[][] c = new double[n][3];
+                double[] radii = new double[n];
+                boolean crest = ly[3] == 2;
+                for (int i = 0; i < n; i++) {
+                    double t = n == 1 ? 0.5 : (double) i / (n - 1);
+                    double u = (t - 0.5) * width;
+                    double edge = 0.5 + 0.5 * Math.sqrt(Math.max(0, Math.sin(Math.PI * t))); // ends roll off
+                    double wob = 1 + 0.07 * Math.sin(i * 0.9 - time * 0.8 + phase) + 0.04 * Math.sin(i * 2.3 + time * 1.3);
+                    double cy = lift[i] + height * ly[1] * edge;
+                    double fwd = ly[0] * (0.9 + 0.1 * Math.sin(time * 0.5 + i * 0.4));
+                    if (crest) { // the crest curls forward over the front, breaking in time along its length
+                        fwd += 0.18 * Math.sin(i * 0.7 - time * 0.9 + phase);
+                        cy += 0.04 * Math.sin(i * 1.7 + time * 1.1);
+                    }
+                    c[i][0] = side.x * u + f.x * fwd;
+                    c[i][1] = cy;
+                    c[i][2] = side.z * u + f.z * fwd;
+                    double r = crest ? CREST_RADIUS * (0.85 + 0.3 * Math.sin(i * 1.3 + time * 1.2 + phase))
+                            : height * ly[2] * edge * wob;
+                    radii[i] = Math.max(0.05, r);
+                }
+                liquidTint = ly[3] == 0 ? WAVE_DEEP_RGB : ly[3] == 1 ? WAVE_BODY_RGB : FOAM_RGB;
+                tintAlpha = (float) ly[4];
+                Vec3 mid = new Vec3(c[n / 2][0], c[n / 2][1], c[n / 2][2]);
+                drawLiquid(pose, buffers, light, tube(c, radii, 10), grid(n, 10, false, false), mid, time, cam,
+                        0.72f, false);
+            }
+        } finally {
+            liquidTint = prevTint;
+            tintAlpha = prevAlpha;
+            rimGain = prevRim;
+        }
+    }
+
+    /**
+     * The water curtain (round-2 item 13): a thick wall of translucent water {@code width} blocks wide and {@code height} tall
+     * (already scaled by its rise) standing at the render origin and leaning forward toward {@code facing} by {@code leanDeg}
+     * about its foot, white foam along its top edge and strands of foam pouring down its face. {@code fade} 0..1 spreads the
+     * fallen water thin and wide until it is gone.
+     */
+    static void curtain(PoseStack pose, MultiBufferSource buffers, int light, Vec3 facing, float width, float height,
+                        float leanDeg, float fade, float time, Vec3 cam, long seed) {
+        if (height < 0.05f || fade >= 1f) return;
+        Vec3 f = new Vec3(facing.x, 0, facing.z);
+        f = f.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : f.normalize();
+        Vec3 side = new Vec3(-f.z, 0, f.x);
+        double a = Math.toRadians(leanDeg), sa = Math.sin(a), ca = Math.cos(a);
+        double half = width * 0.5 * (1 + 0.35 * fade);
+        double th = 0.38 * (1 - 0.85 * fade);
+        float phase = (seed % 1000) * 0.37f;
+        int rows = 14, cols = 28;
+        float[] pos = new float[rows * cols * 3];
+        for (int r = 0; r < rows; r++) {
+            double v = height * r / (rows - 1.0);
+            for (int k = 0; k < cols; k++) {
+                double phi = 2 * Math.PI * k / cols;
+                double cs = Math.cos(phi), sn = Math.sin(phi);
+                double u = Math.signum(cs) * Math.pow(Math.abs(cs), 0.3) * half; // a boxy section: flat faces, round edges
+                double t = Math.signum(sn) * Math.pow(Math.abs(sn), 0.6) * th
+                        * (1 + 0.14 * Math.sin(u * 2.4 + v * 1.7 - time * 0.9 + phase));
+                // water falling down the face: ripples running down
+                t += 0.05 * Math.sin(u * 5.0 + v * 3.0 + time * 1.6 + phase) * (sn > 0 ? 1 : -1);
+                double fw = v * sa + t * ca, up = v * ca - t * sa;
+                int o = (r * cols + k) * 3;
+                pos[o] = (float) (side.x * u + f.x * fw);
+                pos[o + 1] = (float) up;
+                pos[o + 2] = (float) (side.z * u + f.z * fw);
+            }
+        }
+        float[] prevTint = liquidTint;
+        float prevAlpha = tintAlpha;
+        float prevRim = rimGain;
+        try {
+            liquidTint = new float[] {0.52f, 0.72f, 0.88f};
+            tintAlpha = 0.62f * (1 - fade);
+            rimGain = 0.4f;
+            Vec3 mid = new Vec3(f.x * height * 0.5 * sa, height * 0.5 * ca, f.z * height * 0.5 * sa);
+            drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.6f * (1 - fade), false);
+            liquidTint = FOAM_RGB;
+            tintAlpha = 0.9f * (1 - fade);
+            // Foam along the top edge.
+            int n = 18;
+            double[][] c = new double[n][3];
+            double[] radii = new double[n];
+            for (int i = 0; i < n; i++) {
+                double u = (i / (n - 1.0) - 0.5) * 2 * half;
+                double bump = 0.05 * Math.sin(i * 1.9 - time * 0.7 + phase);
+                double fw = height * sa + (th * 0.4 + bump) * ca, up = height * ca - (th * 0.4 + bump) * sa;
+                c[i][0] = side.x * u + f.x * fw;
+                c[i][1] = up;
+                c[i][2] = side.z * u + f.z * fw;
+                radii[i] = 0.2 * (0.85 + 0.25 * Math.sin(i * 1.3 + time * 1.1 + phase)) * (1 - 0.6 * fade);
+            }
+            drawLiquid(pose, buffers, light, tube(c, radii, 7), grid(n, 7, false, false), mid, time, cam, 0.85f, false);
+            // Foam strands pouring down the front face.
+            for (int k = 0; k < 6; k++) {
+                double u = (k - 2.5) * (half * 0.36) + 0.25 * Math.sin(k * 2.1 + phase);
+                double shift = ((time * 0.045 + k * 0.173 + phase * 0.1) % 1 + 1) % 1;
+                double v1 = height * (1 - shift), v0 = Math.max(0, v1 - 1.9);
+                if (v1 - v0 < 0.3) continue;
+                int steps = 7;
+                double[][] sc = new double[steps][3];
+                double[] sr = new double[steps];
+                for (int i = 0; i < steps; i++) {
+                    double q = i / (steps - 1.0);
+                    double v = v0 + (v1 - v0) * q;
+                    double fw = v * sa + (th + 0.03) * ca, up = v * ca - (th + 0.03) * sa;
+                    sc[i][0] = side.x * u + f.x * fw;
+                    sc[i][1] = up;
+                    sc[i][2] = side.z * u + f.z * fw;
+                    sr[i] = 0.09 * Math.sin(Math.PI * q) + 0.012;
+                }
+                drawLiquid(pose, buffers, light, tube(sc, sr, 5), grid(steps, 5, false, false), mid, time, cam, 0.85f, false);
+            }
+        } finally {
+            liquidTint = prevTint;
+            tintAlpha = prevAlpha;
+            rimGain = prevRim;
+        }
+    }
+
     /**
      * One ring of water round the body: a closed tube of radius {@code radius} about the vertical
      * axis (tilted a little by {@code tiltX} / {@code tiltZ}) at {@code centre}, thicker in a head

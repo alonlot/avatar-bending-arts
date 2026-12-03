@@ -1,5 +1,6 @@
 package com.avatarbending.ability.water;
 
+import com.avatarbending.core.water.BigWaterRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -89,6 +90,15 @@ public final class WaterSources {
             if (s.is(Blocks.WATER) && s.getFluidState().isSource()) n++;
         }
         return n;
+    }
+
+    /**
+     * Round-2 items 02 and 13: whether {@code center} is next to a LARGE source - at least
+     * {@link BigWaterRules#MIN_SOURCES} water source blocks within the draw radius (a lake, not the staged pool).
+     */
+    public static boolean isLargeSource(ServerLevel level, BlockPos center) {
+        return BigWaterRules.isLarge(countWater(level, center, BigWaterRules.SCAN_RADIUS, BigWaterRules.SCAN_DOWN,
+                BigWaterRules.SCAN_UP));
     }
 
     /** Spec #15 shift: "any water-bearing liquid (potion, stew, wine)" held in the main hand. */

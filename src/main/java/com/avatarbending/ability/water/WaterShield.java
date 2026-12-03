@@ -2,6 +2,7 @@ package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.water.BigWaterRules;
 import com.avatarbending.core.water.ShieldMath;
 import com.avatarbending.core.water.WaterPhase;
 import com.avatarbending.entity.water.WaterConstruct;
@@ -90,6 +91,14 @@ public final class WaterShield extends WaterAbility {
     private static void disc(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
+        // Round-2 item 13: a second cast topples a standing curtain at once; next to a large source the wall is a curtain.
+        for (WaterWardConstruct w : WaterConstructs.ownedBy(player, WaterWardConstruct.class)) {
+            if (w.isStanding() && w.topple()) return;
+        }
+        if (WaterSources.isLargeSource(level, player.blockPosition())) {
+            curtain(ctx, power);
+            return;
+        }
         dismiss(player, WaterWardConstruct.Kind.DISC);
         float compression = charge(ctx);
         Vec3 at = player.getEyePosition().add(player.getLookAngle().scale(ShieldMath.DISC_DISTANCE))
@@ -99,6 +108,33 @@ public final class WaterShield extends WaterAbility {
         disc.setup(WaterWardConstruct.Kind.DISC, compression, 1);
         WaterSoundCues.playFamily(level, at, FAMILY, "release", 0.6f + 0.3f * compression);
         ctx.vfx().play(WaterWardVfx.forming(at, disc.radius(), WaterPhase.LIQUID));
+    }
+
+    /**
+     * Round-2 item 13: next to 20+ water blocks the water shield raises a standing wall of water
+     * {@link BigWaterRules#CURTAIN_HEIGHT} tall and {@link BigWaterRules#CURTAIN_WIDTH} wide
+     * {@link BigWaterRules#CURTAIN_DISTANCE} blocks ahead. It topples forward on a second cast within
+     * {@link BigWaterRules#TOPPLE_WINDOW_TICKS} ticks, or by itself after {@link BigWaterRules#STAND_TICKS}, crashing on
+     * everything in a 5 x 6 area and running on as a foam flood ({@link WaterWardConstruct.Kind#CURTAIN}).
+     */
+    private static void curtain(AbilityContext ctx, WaterCast.Power power) {
+        ServerPlayer player = ctx.player();
+        ServerLevel level = player.serverLevel();
+        dismiss(player, WaterWardConstruct.Kind.DISC);
+        Vec3 look = player.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0, look.z);
+        Vec3 dir = flat.lengthSqr() < 1e-9 ? Vec3.directionFromRotation(0, player.getYRot()) : flat.normalize();
+        Vec3 at = player.position().add(dir.scale(BigWaterRules.CURTAIN_DISTANCE));
+        double floor = com.avatarbending.entity.water.WaterProjectileConstruct.floorAt(level, at.x, player.getY() + 0.3, at.z);
+        double y = Double.isFinite(floor) && Math.abs(floor - player.getY()) <= 2.5 ? floor : player.getY();
+        Vec3 base = new Vec3(at.x, y, at.z);
+        WaterWardConstruct wall = WaterConstruct.spawnFor(level, WaterEntities.WATER_WARD.get(), player, ctx.abilityId(),
+                base, BigWaterRules.RISE_TICKS + BigWaterRules.STAND_TICKS + BigWaterRules.TOPPLE_TICKS
+                        + BigWaterRules.SPREAD_TICKS + 30, WaterPhase.LIQUID, power.scale());
+        wall.setup(WaterWardConstruct.Kind.CURTAIN, 1f, 1);
+        wall.face(dir);
+        WaterSoundCues.playFamily(level, base, FAMILY, "release", 1f);
+        ctx.vfx().play(WaterWardVfx.forming(base.add(0, 1.5, 0), 2.5, WaterPhase.LIQUID));
     }
 
     private static void sphere(AbilityContext ctx, WaterCast.Power power) {

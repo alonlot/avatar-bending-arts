@@ -71,6 +71,7 @@ UPDATES round-1 item 15 (big wave from a large source): the new footage gives a 
   - Colour: ours is saturated #2e73e6 droplets; the show daylight wave is pale #bfdded with white foam.
 - Suggested fix: in `ability/water/WaterProjectileVfx` add `groundWave(from, dir, width, height)`: a ribbon wall 2.5 wide x 1.2 tall (2 tubes stacked: body plus a 0.25-block foam crest using a white stop #e8f6fb) that follows the ground (step up 1 block per block of rise), 6 blocks/s for up to 12 blocks. Use it for the floor-wave part of water_bullet full in `WaterBullet` instead of the droplet line. This also covers the round-1 item 15 wave.
 - Priority: M.
+- NOT FIXED (gameplay merged in 5d5130b6, look not accepted): a charged water_bullet next to 20+ water sources fires a GROUND_WAVE (2.5 wide, 1.2 tall, 6 blocks/s, up to 12 blocks, climbs 1-block steps, breaks on walls over 1, sweeps each target once); GameTests prove the stair climb and the sweep. The images do not: in evidence/water/final/water_bullet_primary_full_bigwater_10fps.jpg the wave reads as large dark grey faceted lumps (like boulders), not a pale #bfdded body with a foam crest, and the camera loses the caster. Three record rounds were used up. Open work: fix the wave shading (deep tube too dark and opaque) and re-record from behind the caster.
 
 ## 03 Ice-spike prison up to the neck (W03)
 
@@ -261,6 +262,7 @@ UPDATES round-1 item 15 (and touches item 14): the new footage shows the large-s
   - There is no move that raises a wall of water several times the bender's height and drops it on a group.
 - Suggested fix: make it a variant of water_shield (the wall), because the move is "raise a wall of water, then drop it forward". When water_shield tap is cast next to 20+ water blocks, raise the wall 6 blocks tall and 5 wide; a second tap within 3 s topples it forward as a 5-wide wave (reuse item 02's `groundWave`) that knocks everyone in a 5x6 area back and down. Use the existing liquid wall look with a foam top edge.
 - Priority: M.
+- FIXED 5d5130b6 (new variant): a primary water_shield next to 20+ water sources raises a CURTAIN 4 blocks ahead, 6 tall x 5 wide over 12 ticks; it swallows other people's projectiles; a second cast (or 50 ticks) topples it: damage 7, knockback, lift and slowness in a 5x6x3 zone, then a 5-wide flood runs on. Seen in evidence/water/final/water_shield_primary_full_bigwater_10fps.jpg (wall face-on, lean, crash, dummies thrown high, flood; caster whole in every frame). Limits: body is translucent pale blue-grey, the foam top is modest, no long waterfall pour (it falls in under 1 s, not the show's ~5 s).
 
 ## 14 Joint flash-freeze, then chain to the grate (W24)
 

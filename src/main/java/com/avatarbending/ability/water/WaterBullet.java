@@ -2,6 +2,7 @@ package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.water.BigWaterRules;
 import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.core.water.WaterBulletRules;
 import com.avatarbending.core.water.WaterPhase;
@@ -101,8 +102,39 @@ public final class WaterBullet extends WaterAbility {
         }
         float size = WaterBulletRules.size(shot, heldSize, power.scale());
         WaterPhase phase = shot.ice() ? WaterPhase.ICE : WaterPhase.LIQUID;
-        WaterProjectileConstruct p = fire(player, ctx.abilityId(), kindOf(shot), phase, size, power);
-        ctx.vfx().play(WaterProjectileVfx.muzzle(hands, p.velocity(), phase, size));
+        // Round-2 items 02 / 15: the charged blast next to a LARGE source is a foam-crested ground wave that climbs
+        // steps (it replaces the torrent there; a torrent is kept everywhere else).
+        WaterProjectileConstruct p = shot == WaterBulletRules.Shot.BLAST && phase == WaterPhase.LIQUID
+                && WaterSources.isLargeSource(level, player.blockPosition())
+                ? fireGroundWave(player, ctx.abilityId(), WaterCast.aim(player, power.spreadDegrees()), size,
+                        power.damage(Kind.GROUND_WAVE.baseDamage()) * WaterBulletRules.massFactor(size))
+                : fire(player, ctx.abilityId(), kindOf(shot), phase, size, power);
+        // (the ground wave is its own body: no muzzle ribbon left hanging at the hands)
+        if (p.kind() != Kind.GROUND_WAVE) ctx.vfx().play(WaterProjectileVfx.muzzle(hands, p.velocity(), phase, size));
+    }
+
+    /**
+     * Sends a ground wave from the bender's feet along {@code aim} flattened to the floor: {@code size} sets its width
+     * ({@link BigWaterRules#waveWidth}), {@code damage} 0 makes it a harmless flood that only shoves. Used by the big-source
+     * blast and by the water curtain's crash.
+     */
+    public static WaterProjectileConstruct fireGroundWave(ServerPlayer player, ResourceLocation abilityId, Vec3 aim,
+                                                          float size, float damage) {
+        ServerLevel level = player.serverLevel();
+        Vec3 flat = new Vec3(aim.x, 0, aim.z);
+        Vec3 dir = flat.lengthSqr() < 1e-9 ? Vec3.directionFromRotation(0, player.getYRot()) : flat.normalize();
+        return fireGroundWave(player, abilityId, player.position().add(dir.scale(1.4)), dir, size, damage);
+    }
+
+    /** {@link #fireGroundWave(ServerPlayer, ResourceLocation, Vec3, float, float)} from an explicit foot point. */
+    public static WaterProjectileConstruct fireGroundWave(ServerPlayer player, ResourceLocation abilityId, Vec3 from,
+                                                          Vec3 dir, float size, float damage) {
+        ServerLevel level = player.serverLevel();
+        WaterProjectileConstruct p = WaterConstruct.spawnFor(level, WaterEntities.WATER_PROJECTILE.get(), player,
+                abilityId, from, WaterProjectileConstruct.LIFE_TICKS, WaterPhase.LIQUID, size);
+        p.launch(Kind.GROUND_WAVE, dir, damage);
+        WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", 1f);
+        return p;
     }
 
     /** Water Rings (#12) "a firing platform": the bullet spends one of the bender's rings as its water. */
