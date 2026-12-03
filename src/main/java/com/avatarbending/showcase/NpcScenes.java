@@ -169,6 +169,7 @@ public final class NpcScenes {
                     s.restoreLearned(Set.of("avatarbending:air_blast"));
                     s.equip("avatarbending:air_blast");
                     s.avatar().setAvatar(true);
+                    s.avatar().openElement(Element.WATER); // the Avatar State needs a second element (spec 3.2)
                     s.avatar().setStateTicks(0);
                     s.avatar().setStateReadyAt(0);
                 });
