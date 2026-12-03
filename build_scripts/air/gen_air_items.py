@@ -100,23 +100,80 @@ SWIRL_ROWS = ('.GLLLG.',
               '.GGGGG.')
 
 
-def whistle():
-    """Bison whistle: a small carved clay-brown whistle (round bulb with a dark air hole, a narrow mouthpiece pointing
-    up right, an orange cord ring and tassel)."""
+WHISTLE_PAL = {'.': (0, 0, 0, 0), 'W': (150, 104, 60, 255), 'w': (190, 140, 84, 255), 'd': (96, 64, 36, 255),
+               'H': (240, 226, 186, 255), 'h': (188, 160, 108, 255), 'B': (62, 128, 214, 255),
+               'K': (30, 18, 10, 255), 'M': (118, 76, 42, 255), 'm': (166, 112, 66, 255)}
+# Bison whistle seen from the front: a rounded carved head with the blue arrow on the forehead, two cream horns that
+# curve out to the sides and up, a muzzle with nostrils and a short mouthpiece underneath (air hole at its tip).
+WHISTLE_ROWS = (
+    '................',
+    'HH............HH',
+    'HH............HH',
+    'HH...wwwwww...HH',
+    'HH..wWWBBWWw..HH',
+    'HHHHwWBBBBWwHHHH',
+    '.hhhwWWBBWWwhhh.',
+    '....wKWWWWKw....',
+    '....wWWWWWWw....',
+    '....wWHHHHWw....',
+    '....wWKHHKWw....',
+    '....dwwwwwwd....',
+    '......MmmM......',
+    '......MmmM......',
+    '......MKKM......',
+    '................')
+# extra tiles for the 3D model's side faces, in the empty corners of the model texture
+WHISTLE_TILES = (('wood', (0, 8), 'W', 'w'), ('dark', (0, 12), 'd', 'W'), ('horn', (12, 8), 'H', 'h'),
+                 ('mouth', (12, 12), 'M', 'm'))
+
+
+def whistle(tiles=False):
+    """Bison whistle icon; with tiles=True also the plain colour tiles the 3D model uses on its other faces."""
     img = canvas()
-    d = ImageDraw.Draw(img)
-    clay, clay_hi, clay_sh = (168, 108, 60, 255), (214, 156, 96, 255), (120, 74, 40, 255)
-    d.ellipse([2, 6, 9, 13], fill=clay)                 # the bulb
-    d.arc([3, 7, 8, 12], 180, 300, fill=clay_hi)        # light on the upper left
-    d.arc([3, 7, 8, 12], 0, 100, fill=clay_sh)          # shade lower right
-    d.line([8, 8, 13, 3], fill=clay, width=3)           # tapered mouthpiece tube
-    d.line([9, 9, 14, 4], fill=clay_sh, width=1)
-    d.rectangle([12, 2, 14, 4], fill=clay_hi)           # the lip
-    d.ellipse([4, 8, 6, 10], fill=(40, 22, 12, 255))    # the air hole
-    d.rectangle([1, 11, 2, 12], outline=ORANGE)         # cord ring
-    d.line([2, 13, 1, 15], fill=ORANGE_HI, width=1)     # tassel
-    d.line([3, 13, 3, 15], fill=ORANGE, width=1)
-    return outline16(img)
+    for j, row in enumerate(WHISTLE_ROWS):
+        for i, ch in enumerate(row):
+            if ch != '.':
+                img.putpixel((i, j), WHISTLE_PAL[ch])
+    outline16(img)
+    if tiles:
+        for _n, (x0, y0), c1, c2 in WHISTLE_TILES:
+            for j in range(4):
+                for i in range(4):
+                    img.putpixel((x0 + i, y0 + j), WHISTLE_PAL[c1 if (i + j) % 3 else c2])
+    return img
+
+
+def whistle_model():
+    """3D item model: head block, two horn pieces each (a base that goes out and an upright that rises), a mouthpiece.
+    The front is the south face (the way flat items face the viewer); display transforms are those of item/generated."""
+    def faces(front, other, down=None):
+        f = {'south': {'uv': front, 'texture': '#t'}}
+        for k in ('north', 'east', 'west', 'up'):
+            f[k] = {'uv': other, 'texture': '#t'}
+        f['down'] = {'uv': down or other, 'texture': '#t'}
+        return f
+    wood, dark, horn, mouth = [0, 8, 4, 12], [0, 12, 4, 16], [12, 8, 16, 12], [12, 12, 16, 16]
+    els = [
+        {'name': 'head', 'from': [4, 4, 5], 'to': [12, 13, 11], 'faces': faces([4, 3, 12, 12], wood, dark)},
+        {'name': 'horn_base_r', 'from': [0, 9, 6], 'to': [4, 11, 10], 'faces': faces([0, 5, 4, 7], horn)},
+        {'name': 'horn_up_r', 'from': [0, 11, 6], 'to': [2, 15, 10], 'faces': faces([0, 1, 2, 5], horn)},
+        {'name': 'horn_base_l', 'from': [12, 9, 6], 'to': [16, 11, 10], 'faces': faces([12, 5, 16, 7], horn)},
+        {'name': 'horn_up_l', 'from': [14, 11, 6], 'to': [16, 15, 10], 'faces': faces([14, 1, 16, 5], horn)},
+        {'name': 'mouthpiece', 'from': [6, 1, 5.5], 'to': [10, 4, 10.5], 'faces': faces([6, 12, 10, 15], mouth, dark)},
+    ]
+    return {
+        'textures': {'t': 'avatarbending:item/bison_whistle_3d', 'particle': 'avatarbending:item/bison_whistle'},
+        'gui_light': 'front',
+        'elements': els,
+        'display': {
+            'gui': {'rotation': [0, 0, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
+            'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.5, 0.5, 0.5]},
+            'head': {'rotation': [0, 180, 0], 'translation': [0, 13, 7], 'scale': [1, 1, 1]},
+            'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
+            'thirdperson_righthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.55, 0.55, 0.55]},
+            'thirdperson_lefthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.55, 0.55, 0.55]},
+            'firstperson_righthand': {'rotation': [0, -90, 25], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68, 0.68, 0.68]},
+            'firstperson_lefthand': {'rotation': [0, 90, -25], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68, 0.68, 0.68]}}}
 
 
 def triskele(d, cx, cy, colour):
@@ -211,7 +268,10 @@ def main():
     save_item('egg_custard_tart', tart())
     save_item('moon_peach', moon_peach())
     save_item('moon_peach_pit', pit())
-    save_item('bison_whistle', whistle())
+    whistle().save(os.path.join(TEX_ITEM, 'bison_whistle.png'))
+    whistle(tiles=True).save(os.path.join(TEX_ITEM, 'bison_whistle_3d.png'))
+    with open(os.path.join(MODEL_ITEM, 'bison_whistle.json'), 'w', encoding='utf-8') as fh:
+        json.dump(whistle_model(), fh, indent=2)
     save_item('prayer_beads', beads())
     save_item('air_nomad_necklace', necklace())
 
