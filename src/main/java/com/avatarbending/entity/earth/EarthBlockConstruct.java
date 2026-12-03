@@ -375,6 +375,9 @@ public class EarthBlockConstruct extends BendingConstruct {
         return this;
     }
 
+    /** A thrown chunk of a broken slab or a cut rock: it breaks into chips, and no crescent cuts it again. */
+    public boolean isChunk() { return chunk; }
+
     public boolean isHand() { return this.entityData.get(DATA_HAND); }
 
     /** True while the rock is held and not yet released. */
@@ -776,6 +779,31 @@ public class EarthBlockConstruct extends BendingConstruct {
         if (isRemoved()) return;
         if (level() instanceof ServerLevel level) EarthConstructVfx.slabBroke(level, centre(), carried(), mass() * 0.5f);
         discard();
+    }
+
+    /**
+     * Cut in two or more by an air crescent flying along {@code heading} (fight feel 2.4): the rock is replaced by
+     * {@link EarthLookMath#splitSlabs} thrown slabs that tumble apart sideways ({@link EarthLookMath#splitVelocities}), plus
+     * the thin slab dust of {@link EarthConstructVfx#slabBroke}. Deleted, never dropped; each slab breaks into a few chips where it
+     * lands. Returns the slabs spawned (empty without an owner to bill them to).
+     */
+    public java.util.List<EarthBlockConstruct> splitAcross(Vec3 heading) {
+        java.util.List<EarthBlockConstruct> out = new java.util.ArrayList<>();
+        if (isRemoved() || !(level() instanceof ServerLevel level)) return out;
+        ServerPlayer owner = owner();
+        Vec3 at = centre();
+        EarthConstructVfx.slabBroke(level, at, carried(), mass() * 0.5f);
+        if (owner != null) {
+            double[][] v = EarthLookMath.splitVelocities(heading.x, heading.z, EarthLookMath.splitSlabs(renderScale()));
+            for (double[] c : v) {
+                EarthBlockConstruct piece = create(level, EarthEntities.EARTH_BLOCK.get(), owner,
+                        at.subtract(0, 0.3, 0), carried(), abilityId == null ? "avatarbending:air_blades" : abilityId, CHUNK_LIFE);
+                piece.scaled(0.5f).tumble(new Vec3(c[0], c[1], c[2]));
+                out.add(piece);
+            }
+        }
+        discard();
+        return out;
     }
 
     @Override

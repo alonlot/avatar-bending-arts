@@ -31,7 +31,37 @@ public final class EarthLookMath {
     /** Rock chunks a rock shield slab breaks into on impact (3 to 4 read as separate pieces). */
     public static final int SLAB_CHUNKS = 4;
 
+    /** Slabs a thrown boulder is cut into by an air crescent: 2 for a small rock, 4 for a full block (fight feel 2.4, earth 3-4 slabs). */
+    public static final int SPLIT_MIN_SLABS = 2;
+    public static final int SPLIT_MAX_SLABS = 4;
+
     private EarthLookMath() {}
+
+    /** How many slabs a rock drawn at {@code renderScale} splits into: 2 under 0.7, 3 under 1.0, else 4. */
+    public static int splitSlabs(float renderScale) {
+        float s = finite(renderScale);
+        return s < 0.7f ? SPLIT_MIN_SLABS : s < 1.0f ? SPLIT_MIN_SLABS + 1 : SPLIT_MAX_SLABS;
+    }
+
+    /**
+     * Launch velocities {x, y, z} of {@code n} slabs of a rock cut ACROSS its line of flight ({@code dx}, {@code dz}): the pieces
+     * alternate left and right of the cut and fly apart sideways (each pair wider than the last), carried a little on
+     * along the line, all lifted. No two pieces share a velocity.
+     */
+    public static double[][] splitVelocities(double dx, double dz, int n) {
+        double len = Math.sqrt(dx * dx + dz * dz);
+        double fx = len < 1e-6 ? 0.0 : dx / len, fz = len < 1e-6 ? 1.0 : dz / len;
+        double sx = -fz, sz = fx;
+        int count = Math.max(1, n);
+        double[][] out = new double[count][];
+        for (int i = 0; i < count; i++) {
+            double dir = i % 2 == 0 ? 1.0 : -1.0;
+            double side = dir * (0.22 + 0.1 * (i / 2));
+            double fwd = 0.08 + 0.03 * (i % 3);
+            out[i] = new double[]{fx * fwd + sx * side, 0.22 + 0.05 * (i % 2), fz * fwd + sz * side};
+        }
+        return out;
+    }
 
     /** Dust puffs a breaking slab asks for when an ordinary rock hit asks {@code base}: half, at least 1. */
     public static int slabDust(int base) {

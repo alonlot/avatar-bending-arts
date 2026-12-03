@@ -473,16 +473,19 @@ public class AirProjectileConstruct extends BendingConstruct {
 
     /** A rock in flight: thrown or falling, not a held slab, a shield, a hand or a platform. */
     private static boolean isThrownRock(Entity e) {
-        return e instanceof com.avatarbending.entity.earth.EarthBlockConstruct rock && !rock.isHand()
+        return e instanceof com.avatarbending.entity.earth.EarthBlockConstruct rock && !rock.isHand() && !rock.isChunk()
                 && (rock.mode() == com.avatarbending.entity.earth.EarthBlockConstruct.Mode.FLY
                 || rock.mode() == com.avatarbending.entity.earth.EarthBlockConstruct.Mode.FALL)
                 && !rock.heldUnreleased();
     }
 
-    /** The rock bursts into a cloud of dust at the cut and is deleted (never dropped); the crescent flies on. */
+    /**
+     * The rock is cut into 2-4 thrown slabs that fly apart (the earth lane's chunk debris) with a small flat dust puff, and
+     * deleted (never dropped); the crescent flies on.
+     */
     private void splitRock(com.avatarbending.entity.earth.EarthBlockConstruct rock) {
         vfx().play(AirVfx.rockSplit(rock.getBoundingBox().getCenter(), params.direction()));
-        rock.smash();
+        rock.splitAcross(params.direction());
     }
 
     private void pushLoose(@Nullable ServerPlayer owner, Entity e) {
