@@ -136,6 +136,11 @@ def icon_rows():
     put(6, 12, 'K')
     put(9, 12, 'K')
     rect(4, 13, 11, 13, 'm')
+    # mouthpiece: dark tube out of the chin, bone ring at its base, black blow hole at the tip
+    rect(6, 14, 9, 14, 'H')
+    rect(7, 15, 8, 15, 'O')
+    put(6, 15, 'd')
+    put(9, 15, 'd')
     return [''.join(r) for r in g]
 
 def icon():
@@ -204,12 +209,15 @@ def whistle_model():
         el('ear_l', [1.5, 5, 7], [3, 7.5, 9], all_faces('wood')),
         el('ear_r', [13, 5, 7], [14.5, 7.5, 9], all_faces('wood')),
     ]
-    # mouthpiece: a horizontal 2x2 tube, 3 px long, out of the back at mid-height with a dark hole at its end; a cord loop of 1 px pieces hangs from it
+    # mouthpiece: a light bone tube out of the chin / lower lip pointing down and forward (visible from the front),
+    # a dark ring at its base and a black blow hole at its tip; the cord loop rises from the top of the head
     els += [
-        el('mouthpiece', [7, 6, 3], [9, 8, 6], all_faces('tube', north=tile('hole'))),
-        el('cord_l', [6.5, 8, 3.5], [7.5, 12, 4.5], all_faces('cord')),
-        el('cord_r', [8.5, 8, 3.5], [9.5, 12, 4.5], all_faces('cord')),
-        el('cord_top', [6.5, 12, 3.5], [9.5, 13, 4.5], all_faces('cord')),
+        el('mouthpiece', [7, -3.5, 9.8], [9, 3, 11.8], all_faces('bone'), ('x', 22.5, [8, 2.5, 10.8])),
+        el('mouthpiece_ring', [6.7, 0.6, 9.5], [9.3, 1.6, 12.1], all_faces('dark'), ('x', 22.5, [8, 2.5, 10.8])),
+        el('mouthpiece_tip', [7, -4.1, 9.8], [9, -3.5, 11.8], all_faces('hole'), ('x', 22.5, [8, 2.5, 10.8])),
+        el('cord_l', [6.5, 10, 6.5], [7.5, 14, 7.5], all_faces('cord')),
+        el('cord_r', [8.5, 10, 6.5], [9.5, 14, 7.5], all_faces('cord')),
+        el('cord_top', [6.5, 14, 6.5], [9.5, 15, 7.5], all_faces('cord')),
     ]
     hand = lambda ry, rz, t: {'rotation': [0, ry, rz], 'translation': t, 'scale': [0.38, 0.38, 0.38]}
     return {
@@ -225,8 +233,8 @@ def whistle_model():
             'thirdperson_lefthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.4, 0.4, 0.4]},
             # first person: the hand view already turns the item 45 degrees, so -40 / 40 leaves the face nearly square
             # to the camera; the 16 px wide head then lies across the screen instead of along the view axis (no clipping)
-            'firstperson_righthand': hand(-40, 8, [0.5, 2.5, 0.5]),
-            'firstperson_lefthand': hand(40, -8, [0.5, 2.5, 0.5]),
+            'firstperson_righthand': hand(-40, 8, [0.5, 5, 0.5]),
+            'firstperson_lefthand': hand(40, -8, [0.5, 5, 0.5]),
         },
     }
 
