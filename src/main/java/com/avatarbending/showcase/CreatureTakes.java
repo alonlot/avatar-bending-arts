@@ -73,9 +73,12 @@ public final class CreatureTakes {
         add(new Spec("flying_bison", "idle", 160, bisonSide, false, List.of()));
         // chase: 12 blocks behind and 4 above, a little to the right so the tail stroke and the tucked legs read
         double[] bisonChase = {5.5, 3.2, -8.5, 0.0, 1.2, 1.5, 50};
-        add(new Spec("flying_bison", "calf", 140, new double[]{2.3, 1.3, -2.2, 0.0, 0.7, 0.8, 55}, false, List.of(), FOLLOW_CHASE));
-        add(new Spec("flying_bison", "move", 140, bisonChase, false, List.of(), FOLLOW_CHASE));
-        add(new Spec("flying_bison", "fly", 320, bisonChase, false, List.of(), FOLLOW_CHASE));
+        // the calf: front 3/4 and low, the face, the six legs and the flat tail in frame (the mother stays behind the camera)
+        add(new Spec("flying_bison", "calf", 140, new double[]{3.2, 1.0, 2.0, 0.0, 0.7, -0.2, 52}, false, List.of(), FOLLOW_CHASE));
+        // front 3/4 chase: the camera leads the bison, so the face, the arrow and the tucked legs show
+        double[] bisonFront = {5.0, 2.4, 8.0, 0.0, 1.0, 0.0, 52};
+        add(new Spec("flying_bison", "move", 140, bisonFront, false, List.of(), FOLLOW_CHASE));
+        add(new Spec("flying_bison", "fly", 240, bisonFront, false, List.of(), FOLLOW_CHASE));
         add(new Spec("flying_bison", "attack", 70, new double[]{10.5, 4.0, -3.0, 0.0, 1.2, -4.0, 60}, false, List.of()));
         add(new Spec("flying_bison", "ride", 300, new double[]{12.0, 5.0, -6.0, 0.0, 2.0, 2.0, 58}, true, List.of(
                 seg(15, 60, 0f, -20f, "forward", "jump"),
@@ -105,8 +108,8 @@ public final class CreatureTakes {
                 seg(10, 22, 0f, 5f, "forward", "jump"),
                 seg(22, 48, 0f, 5f, "forward")), FOLLOW_FIXED));
         // the polar bear dog on a snow and packed-ice strip (spray at the paws) and swimming across a pool with its rider
-        add(new Spec("polar_bear_dog", "snow", 85, new double[]{4.5, 1.8, -4.5, 0.0, 1.0, 0.8, 50}, true, List.of(
-                seg(8, 62, 0f, 5f, "forward")), FOLLOW_CHASE));
+        add(new Spec("polar_bear_dog", "snow", 110, new double[]{-3.6, 1.5, 5.0, 0.0, 0.9, 0.0, 50}, true, List.of(
+                seg(8, 100, 0f, 5f, "forward")), FOLLOW_CHASE));
         add(new Spec("polar_bear_dog", "swim", 130, new double[]{5.5, 2.6, -4.0, 0.0, 1.3, 0.8, 52}, true, List.of(
                 seg(8, 120, 0f, 5f, "forward")), FOLLOW_CHASE));
         add(new Spec("komodo_rhino", "charge", 100, new double[]{8.0, 3.0, 1.5, 0.0, 0.9, 4.5, 62}, true, List.of(
@@ -117,12 +120,12 @@ public final class CreatureTakes {
         // ------------------------------------------------ eel hound (spec 3.6): the stage gets a pool
         add(new Spec("eel_hound", "swim", 160, new double[]{2.6, 2.4, -3.2, 0.0, -0.7, 1.2, 55}, false, List.of(), FOLLOW_CHASE));
         add(new Spec("eel_hound", "idle", 120, new double[]{5.5, 2.5, 4.5, 0.0, 0.6, 0.0, 52}, false, List.of()));
-        add(new Spec("eel_hound", "ride", 100, new double[]{2.5, 3.2, -5.5, 0.0, 0.4, 1.5, 58}, true, List.of(
-                seg(10, 30, 0f, 0f, "forward"),
-                seg(30, 34, 0f, 0f, "forward", "jump"),
-                seg(34, 55, 0f, 0f, "forward"),
-                seg(55, 70, 0f, 20f, "forward", "descend"),
-                seg(70, 88, 0f, -15f, "forward")), FOLLOW_CHASE));
+        add(new Spec("eel_hound", "ride", 110, new double[]{2.5, 3.2, -5.5, 0.0, 0.4, 1.5, 58}, true, List.of(
+                seg(10, 40, 0f, 0f, "forward"),
+                seg(40, 44, 0f, 0f, "forward", "jump"),
+                seg(44, 56, 0f, 0f, "forward"),
+                seg(56, 78, -4.0f, 0f, "forward"),
+                seg(78, 105, 0f, 0f, "forward")), FOLLOW_CHASE));
     }
 
     static {
@@ -134,9 +137,9 @@ public final class CreatureTakes {
         add(new Spec("winged_lemur", "idle", 140, new double[]{1.0, 0.55, 1.3, 0.0, 0.3, 0.0, 38}, false, List.of()));
         add(new Spec("winged_lemur", "move", 150, new double[]{2.6, 2.4, 2.6, 0.0, 0.0, 1.0, 52}, false, List.of()));
         // a chase from ahead of the lemur, 3/4 and below it (the leap and the glide down), looking up at the lemur's pass under the pillar top: the spread wings show their underside
-        add(new Spec("winged_lemur", "glide", 150, new double[]{1.7, -1.2, 2.5, 0.0, 0.2, 0.0, 55}, false, List.of(), FOLLOW_CHASE));
+        add(new Spec("winged_lemur", "glide", 150, new double[]{1.0, -0.1, 1.5, 0.0, 0.3, 0.0, 62}, false, List.of(), FOLLOW_CHASE));
         // the fetch is filmed at about four blocks, chasing the lemur from behind and to the side
-        add(new Spec("winged_lemur", "fetch", 240, new double[]{-1.8, 2.0, -3.0, 0.0, 0.4, 0.4, 50}, false, List.of(), FOLLOW_CHASE));
+        add(new Spec("winged_lemur", "fetch", 240, new double[]{1.7, 0.4, 1.7, 0.0, 0.3, 0.0, 50}, false, List.of(), FOLLOW_CHASE));
         // the subject is the player: the lemur rides as shoulder data, not as an entity
         add(new Spec("winged_lemur", "shoulder", 120, new double[]{-1.5, 1.9, 2.4, -0.25, 1.55, 0.0, 40}, false, List.of()));
     }
