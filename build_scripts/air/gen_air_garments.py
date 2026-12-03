@@ -309,13 +309,13 @@ def anointing_hood():
     # cowl (a helmet item only draws the head part, so it is head-part geometry too): a bell that widens toward the shoulders plus a flat shoulder cap
     def cowl(P):
         t = np.clip(P[:, 1] / 3.4, 0, 1)
-        rx = 7.5 + 0.7 * t
+        rx = 8.0 + 0.5 * t
         rz = 3.9 + 0.6 * t
         q = (np.abs(P[:, 0] / rx) ** 5 + np.abs(P[:, 2] / rz) ** 5) ** (1 / 5)
         d_out = (q - 1.0) * rz
         d_in = q * rz - (rz - 1.0)
         bell = np.maximum.reduce([d_out, -d_in, -0.25 - P[:, 1], P[:, 1] - 3.4])
-        cap = vs.subtract(vs.ellipsoid((0, -1.1, 0), (8.3, 1.2, 4.4)), vs.ellipsoid((0, -1.1, 0), (7.4, 0.5, 3.6)))(P)
+        cap = vs.subtract(vs.ellipsoid((0, -1.1, 0), (9.0, 1.2, 4.4)), vs.ellipsoid((0, -1.1, 0), (8.0, 0.5, 3.6)))(P)
         return np.minimum(bell, cap)
 
     def cowl_carve(P, h):
