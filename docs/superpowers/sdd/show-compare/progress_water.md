@@ -27,6 +27,7 @@ max 3 record-judge-fix rounds per move. The lane session judges every contact sh
 - Step 1 done (round-1 top fixes 1-10 except 03 = step 3).
 - Coordinator review 19:23: whip ACCEPTED; daggers PARTLY: make shards larger (0.3-0.4 block) and clearly blue (#4d8fd8..#9cd0ff, white glint), hang 1-1.5 s in a loose cloud, show at 10 fps. Queued as the next task.
 
+- Ramp ids (coordinator 19:43): ours VAPOR_FOG=30, WATER_SHEET=31; new ramps use 34+ and go in the LavaLookTest exception list; report the id.
 - Step 2 done (2d709b21): 04 radius, 06 partly, 09, 10, 11, 14. Status sent to the coordinator.
 
 ## Resume point
