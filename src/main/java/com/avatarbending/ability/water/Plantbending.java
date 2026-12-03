@@ -166,8 +166,9 @@ public final class Plantbending extends WaterAbility {
         vine.setYBodyRot(player.getYRot());
         vine.bind(player, PlantbendingRules.vineLifeTicks(charge));
         level.addFreshEntity(vine);
-        PlantbendingVfx.debris(level, at.add(0, 0.5, 0), level.getBlockState(BlockPos.containing(at).below()), 40, 0.8);
-        PlantbendingVfx.debris(level, at.add(0, 1.4, 0), Blocks.OAK_LEAVES.defaultBlockState(), 40, 0.7);
+        PlantbendingVfx.debris(level, at.add(0, 0.4, 0), Blocks.MUD.defaultBlockState(), 90, 1.4);
+        PlantbendingVfx.debris(level, at.add(0, 0.5, 0), level.getBlockState(BlockPos.containing(at).below()), 60, 1.2);
+        PlantbendingVfx.debris(level, at.add(0, 2.5, 0), Blocks.OAK_LEAVES.defaultBlockState(), 60, 1.2);
         WaterSoundCues.playFamily(level, at, "plantbending", "release", 1.2f);
         WaterSoundCues.play(level, at, WaterSoundCues.Cue.PLANT, 1.2f);
     }

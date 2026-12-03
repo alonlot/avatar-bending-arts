@@ -92,12 +92,12 @@ public final class WaterEntities {
                             com.avatarbending.entity.water.VineBindConstruct::new, MobCategory.MISC)
                     .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(2).build("vine_bind"));
 
-    /** #15 Plantbending hold L: Huu's vine construct (ruling P-8, iron-golem body). */
+    /** #15 Plantbending hold L: Huu's vine construct (ruling P-8, iron-golem body drawn about 1.85x, 2.4 x 5.0 blocks). */
     public static final RegistryObject<EntityType<com.avatarbending.entity.water.HuuVineGolem>> HUU_VINE =
             ENTITIES.register("huu_vine", () -> EntityType.Builder
                     .<com.avatarbending.entity.water.HuuVineGolem>of(
                             com.avatarbending.entity.water.HuuVineGolem::new, MobCategory.MISC)
-                    .sized(1.4f, 2.7f).clientTrackingRange(10).build("huu_vine"));
+                    .sized(2.4f, 5.0f).clientTrackingRange(10).build("huu_vine"));
 
     /** #16 Bloodbending: the grip on one body (Plan 2D Task 16). */
     public static final RegistryObject<EntityType<com.avatarbending.entity.water.BloodHoldConstruct>> BLOOD_HOLD =

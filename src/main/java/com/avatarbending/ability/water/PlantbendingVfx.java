@@ -29,49 +29,66 @@ public final class PlantbendingVfx {
 
     private PlantbendingVfx() {}
 
+    /** Vine strand colour: dark matte moss, no glow (brightness at most 1.0). */
+    static final float VINE_BRIGHTNESS = 0.9f;
+    /** Ticks the coils take to climb from the feet to the shoulders (about 1 s). */
+    static final double COIL_TICKS = 20.0;
+
     /**
-     * Seize, per tick while the target is bound: one vine from each seized plant to the target,
-     * growing out over the first ticks, then a coil around the legs and torso.
+     * Seize, per tick while the target is bound: dark vines grow UP out of the ground under the target
+     * and coil from the legs to the shoulders in about a second, a few more run in from the nearest plants.
      */
     public static VfxSpec bind(List<Vec3> plants, LivingEntity target, int age) {
         VfxSpec.Builder b = VfxSpec.builder();
-        double grow = Math.min(1.0, (age + 1) / 6.0);
+        double grow = Math.min(1.0, (age + 1) / COIL_TICKS);
         double h = target.getBbHeight();
-        double r = Math.max(0.35, target.getBbWidth() * 0.7);
+        double r = Math.max(0.4, target.getBbWidth() * 0.75);
         Vec3 base = target.position();
+        double top = h * 0.92 * grow;
+        // Four thick strands (0.25 block) spiralling up, 90 degrees apart, climbing together.
+        for (int k = 0; k < 4; k++) {
+            double phase = k * Math.PI / 2 + age * 0.02;
+            b.ribbon(new VfxSpec.Ribbon(HealingVfx.helix(base, r, -0.1, top, phase, 2.0 * grow + 0.3, 20),
+                    0.25f, 6, VfxRamp.SWAMP, VINE_BRIGHTNESS));
+        }
+        // Two fine counter-coils (0.15 block) binding the thick ones together.
+        for (int k = 0; k < 2; k++) {
+            b.ribbon(new VfxSpec.Ribbon(HealingVfx.helix(base, r * 1.12, -0.05, top * 0.9, -k * Math.PI + 0.8, 1.6 * grow + 0.3, 16),
+                    0.15f, 6, VfxRamp.SWAMP, VINE_BRIGHTNESS));
+        }
+        // A few vines run in from the nearest plants and fasten at the legs.
         int i = 0;
         for (Vec3 plant : plants) {
-            if (i >= 8) break;
-            double a = i * 2.4 + age * 0.05;
-            Vec3 grip = base.add(Math.cos(a) * r, h * (0.2 + 0.08 * (i % 5)), Math.sin(a) * r);
-            List<Vec3> line = VfxSpec.Ribbon.arc(plant, grip, 0.6 + 0.15 * (i % 3), 8);
-            b.ribbon(new VfxSpec.Ribbon(truncate(line, grow), 0.2f, 6, VfxRamp.SWAMP, 1.5f));
+            if (i >= 3) break;
+            double a = i * 2.4 + 0.7;
+            Vec3 grip = base.add(Math.cos(a) * r, h * (0.2 + 0.1 * i), Math.sin(a) * r);
+            List<Vec3> line = VfxSpec.Ribbon.arc(plant, grip, 0.3 + 0.1 * i, 8);
+            b.ribbon(new VfxSpec.Ribbon(truncate(line, grow), 0.22f, 6, VfxRamp.SWAMP, VINE_BRIGHTNESS));
             i++;
         }
-        if (grow >= 1.0) {
-            b.ribbon(new VfxSpec.Ribbon(HealingVfx.helix(base, r, 0.05, h * 0.75, age * 0.08, 2.2, 24),
-                    0.16f, 6, VfxRamp.SWAMP, 1.6f));
-            b.ribbon(new VfxSpec.Ribbon(HealingVfx.helix(base, r * 1.08, 0.1, h * 0.5, -age * 0.06 + 1.7, 1.6, 16),
-                    0.12f, 6, VfxRamp.SWAMP, 1.3f));
-        }
-        b.emitter(VfxSpec.Emitter.sphere(base.add(0, h * 0.4, 0), (float) r).sprite(WaterVfx.SPRITE).ramp(VfxRamp.SWAMP)
-                .count(2).lifetime(14).scale(0.8f).speed(0.01f).emissive(0f).build());
+        // Dirt and leaf kicked up where the vines break out of the ground.
+        b.emitter(VfxSpec.Emitter.ring(base.add(0, 0.1, 0), new Vec3(0, 1, 0), (float) r).sprite(WaterVfx.SPRITE)
+                .ramp(VfxRamp.SWAMP).count(age < 12 ? 6 : 2).lifetime(16).scale(0.9f).speed(0.04f).emissive(0f).build());
         return b.build();
     }
 
-    /** Hold L: Huu's vine construct heaves itself up out of the ground. */
+    /** Hold L: Huu's vine construct heaves itself up out of the ground with a splash of mud and water. */
     public static VfxSpec rise(Vec3 at, double height) {
         VfxSpec.Builder b = VfxSpec.builder();
-        for (int k = 0; k < 4; k++) {
-            double phase = k * Math.PI / 2;
-            b.ribbon(new VfxSpec.Ribbon(HealingVfx.helix(at, 0.9, 0, height, phase, 1.2, 16), 0.2f, 30,
-                    VfxRamp.SWAMP, 1.6f));
+        // Dark thick strands (0.3 block) writhing up the whole body: no glow.
+        for (int k = 0; k < 5; k++) {
+            double phase = k * Math.PI * 2 / 5;
+            b.ribbon(new VfxSpec.Ribbon(HealingVfx.helix(at, 1.0 + 0.1 * (k % 2), 0, height * 0.9, phase, 1.6, 24),
+                    0.3f, 30, VfxRamp.SWAMP, VINE_BRIGHTNESS));
         }
         b.emitter(VfxSpec.Emitter.cone(at, new Vec3(0, 1, 0), 30f).sprite(WaterVfx.SPRITE).ramp(VfxRamp.SWAMP)
-                .count(60).lifetime(24).scale(1.2f).speed(0.25f).emissive(0f).build());
-        b.emitter(VfxSpec.Emitter.ring(at.add(0, 0.1, 0), new Vec3(0, 1, 0), 1.4f).sprite(WaterVfx.SPRITE)
-                .ramp(VfxRamp.WATER).count(40).lifetime(16).scale(1f).speed(0.12f).emissive(0f).build());
-        b.emitter(VfxSpec.Emitter.sphere(at.add(0, height * 0.5, 0), 1.2f).sprite(SPORES).ramp(VfxRamp.SWAMP)
+                .count(90).lifetime(26).scale(1.3f).speed(0.3f).emissive(0f).build());
+        // Splash burst ring (water) and mud / debris ring (dark) at the base.
+        b.emitter(VfxSpec.Emitter.ring(at.add(0, 0.1, 0), new Vec3(0, 1, 0), 2.2f).sprite(WaterVfx.SPRITE)
+                .ramp(VfxRamp.WATER).count(90).lifetime(18).scale(1.1f).speed(0.22f).emissive(0f).build());
+        b.emitter(VfxSpec.Emitter.ring(at.add(0, 0.2, 0), new Vec3(0, 1, 0), 1.6f).sprite(WaterVfx.SPRITE)
+                .ramp(VfxRamp.SWAMP).count(80).lifetime(22).scale(1.4f).speed(0.16f).emissive(0f).build());
+        b.emitter(VfxSpec.Emitter.sphere(at.add(0, height * 0.5, 0), 1.6f).sprite(SPORES).ramp(VfxRamp.SWAMP)
                 .count(30).lifetime(40).scale(1f).speed(0.02f).emissive(0f).build());
         return b.build();
     }

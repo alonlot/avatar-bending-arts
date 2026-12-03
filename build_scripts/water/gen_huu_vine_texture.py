@@ -15,13 +15,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'avatarbending',
                    'textures', 'entity', 'water', 'huu_vine.png')
 SIZE = 128
-MOSS = [(58, 92, 34), (74, 110, 40), (92, 126, 48), (50, 78, 30), (66, 100, 38)]
+MOSS = [(37, 47, 29), (48, 58, 36), (58, 70, 46), (34, 44, 26), (44, 54, 34)]
 BARK = [(84, 62, 38), (98, 74, 46), (70, 52, 32)]
-VINE = (36, 66, 26)
-VINE_HI = (64, 104, 40)
+VINE = (30, 40, 24)
+VINE_HI = (52, 64, 40)
 SWAMP_WATER = (60, 96, 70)
-EYE = (214, 236, 120)
-EYE_CORE = (250, 255, 200)
+EYE = (40, 48, 30)
+EYE_CORE = (52, 62, 40)
 HOLLOW = (22, 30, 16)
 FLOWER = [(220, 200, 90), (230, 150, 170), (240, 240, 230)]
 
