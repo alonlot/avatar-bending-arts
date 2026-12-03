@@ -6,7 +6,7 @@ Writes FlyingBisonCalfModelGeometry.java, FlyingBisonCalfAnimations.java and fly
 The calf is not the adult scaled down: a baby sky bison has a big, broad, flat face with wide-set
 dark eyes on raised brows, a small dark nose pad low in the middle, horn buds, a ruff of shaggy
 fur cards round the face, a round chunky barrel built from three overlapping boxes under a coat of
-overlapping shag cards, six short thick legs with fur cuffs and dark foot pads, and a flat beaver
+overlapping shag cards, six short thick legs with fur cuffs and dark foot pads, and a broad furry paddle
 tail held up behind. No arrow. The model is built at twice the size it is drawn
 (FlyingBisonRenderer scales it by 0.5) so the face detail has enough texels.
 """
@@ -43,12 +43,23 @@ def shag(parent, name, centre, size, tag="shag", rot=None, spread=7.0):
     M.box(name, (-size[0] / 2, -size[1] / 2, -size[2] / 2), size, tag=tag)
 
 
-# flanks: two staggered rows of cards on each side
+# flanks: staggered cards of varied length, tilt and hang, plus a few upright tufts, so the side reads as fluffy fur
 for side, sx in (("l", 1), ("r", -1)):
     for i, z in enumerate((-13.5, -4.5, 4.5, 13.5)):
-        shag("body", f"flank_a_{side}{i}", (sx * 14.5, -4, z), (4, 9, 10))
+        h = 7.5 + 4.5 * hash_noise(i, 1 if sx > 0 else 2, seed=31)
+        cy = -7 + 0.5 * h + 3.0 * hash_noise(i, 3 if sx > 0 else 4, seed=32)
+        zz = z + jit(f"fa{side}{i}", 7, 1.5)
+        shag("body", f"flank_a_{side}{i}", (sx * 14.5, cy, zz), (4, h, 8 + 3 * hash_noise(i, 5, seed=33)),
+             rot=(jit(f"fa{side}{i}", 1, 7), jit(f"fa{side}{i}", 2, 6), sx * jit(f"fa{side}{i}", 3, 11) + sx * 4))
     for i, z in enumerate((-9, 0, 9)):
-        shag("body", f"flank_b_{side}{i}", (sx * 14.7, 4, z), (4, 8, 10))
+        h = 6 + 5.5 * hash_noise(i, 6 if sx > 0 else 7, seed=34)
+        cy = 1.5 + 0.5 * h + 2.5 * hash_noise(i, 8, seed=35)
+        zz = z + jit(f"fb{side}{i}", 7, 2.0)
+        shag("body", f"flank_b_{side}{i}", (sx * 14.7, cy, zz), (4, h, 7 + 4 * hash_noise(i, 9, seed=36)),
+             rot=(jit(f"fb{side}{i}", 1, 8), jit(f"fb{side}{i}", 2, 7), sx * jit(f"fb{side}{i}", 3, 12) - sx * 3))
+    for i, (z, y) in enumerate(((-15, 0), (-6.5, 2), (2, -2), (10, 3), (15.5, -1))):
+        shag("body", f"flank_t_{side}{i}", (sx * 15.2, y, z), (3, 11 + 2 * (i % 2), 3.5),
+             rot=(jit(f"ft{side}{i}", 1, 6), jit(f"ft{side}{i}", 2, 10), sx * (8 + jit(f"ft{side}{i}", 3, 8))))
 # the back: a shaggy saddle of cards along the crown
 for i, z in enumerate((-12, -2, 8)):
     for j, x in enumerate((-6, 6)):
@@ -92,11 +103,18 @@ for side, sx in (("l", 1), ("r", -1)):
 for i, x in enumerate((-11.5, -4, 4, 11.5)):
     shag("head", f"ruff_{i}", (x, 10, -11), (8, 5, 4))
 
-# the flat beaver tail: a short stem and a broad paddle, held up about 25 degrees behind
-M.bone("tail", "body", pivot=(0, -4, 17), rot=(25, 0, 0))
+# the broad furry paddle tail: a short stem and three stacked plates (narrow root, wide middle, rounded tip) with a
+# fringe of short shag on the edges, held up about 15 degrees behind
+M.bone("tail", "body", pivot=(0, -4, 17), rot=(15, 0, 0))
 M.box("tail", (-5, -2.5, -1), (10, 5, 8), tag="stem")
 M.bone("tail_fin", "tail", pivot=(0, 0, 6))
-M.box("tail_fin", (-16, -1.5, 0), (32, 3, 20), tag="tail")
+M.box("tail_fin", (-9, -2.25, 0), (18, 4.5, 7), tag="tail")
+M.box("tail_fin", (-14, -2.25, 6), (28, 4.5, 8), tag="tail")
+M.box("tail_fin", (-11, -2.25, 13), (22, 4.5, 6), tag="tail")
+for i, (x, z, rz) in enumerate(((-15, 9, -14), (-14.5, 14, -20), (15, 9, 14), (14.5, 14, 20))):
+    shag("tail_fin", f"tail_edge_{i}", (x, 0, z), (4, 3.5, 6), rot=(jit("te", i, 6), 0, rz))
+for i, x in enumerate((-9, -3, 3, 9)):
+    shag("tail_fin", f"tail_tip_{i}", (x, 0, 19.5 - 0.8 * abs(x) / 3), (7, 3.5, 4), rot=(-8 + jit("tt", i, 5), jit("tt", i + 9, 8), 0))
 
 # ---------------------------------------------------------------- texture
 FUR = hexc("f0e4cc")
@@ -111,8 +129,6 @@ PAD = hexc("4b3123")
 EYE = hexc("14100e")
 EYE_RING = hexc("8a755f")
 MOUTH = hexc("6b4a3a")
-TAIL_BASE = hexc("d9c7a6")
-TAIL_DARK = hexc("a78f6c")
 
 
 def gy(p):
@@ -207,25 +223,15 @@ def painter(p, n, box, face, s, t):
         if face in ("west", "east"):
             c = mix(c, hexc("c9a38a"), 0.5)
         return c + (255,)
-    if tag == "stem":
-        return mix(TAIL_BASE, shade(TAIL_BASE, 0.9), 0.5 * t) + (255,)
-    if tag == "tail":
-        if face in ("top", "bottom"):
-            u = s * w
-            v = (1 - t) * d      # 0 at the root .. d at the tip
-            rx, ry = w / 2 - 6, d - 7
-            if abs(u - w / 2) > rx and v > ry and ((abs(u - w / 2) - rx) / 6.0) ** 2 + ((v - ry) / 7.0) ** 2 > 1:
-                return (0, 0, 0, 0)
-            # a beaver-tail scale pattern: staggered diamonds of darker fur over a warm base
-            a, b = (u / 3.0), (v / 3.0)
-            cell = (int(math.floor(a + b)) + int(math.floor(a - b))) % 2
-            edge = (abs((a + b) % 1.0 - 0.5) < 0.12) or (abs((a - b) % 1.0 - 0.5) < 0.12)
-            c = mix(TAIL_BASE, TAIL_DARK, 0.18 + (0.25 if edge else 0.0) + 0.1 * cell)
-            c = shade(c, 0.92 + 0.12 * smooth_noise3(p, 3.0, seed=13))
+    if tag in ("stem", "tail"):
+        c = fur_colour(p, n)
+        if tag == "tail":
+            # fur strands streaming from the root to the tip
+            strand = smooth_noise3((p[0] * 2.2, 0.0, p[2] * 0.35), 1.1, seed=19)
+            c = shade(c, 0.9 + 0.2 * strand)
             if face == "bottom":
-                c = shade(mix(c, FUR_SHADOW, 0.5), 0.9)
-            return c + (255,)
-        return shade(mix(TAIL_BASE, TAIL_DARK, 0.4), 0.92) + (255,)
+                c = shade(mix(c, FUR_SHADOW, 0.35), 0.92)
+        return c + (255,)
     return (255, 0, 255, 255)
 
 
