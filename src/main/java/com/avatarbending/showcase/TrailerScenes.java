@@ -36,8 +36,8 @@ final class TrailerScenes {
 
     static void register() {
         // Omashu (124 x 125 x 124): rim at template y 20, the bridge and gate 1 on the north side.
-        hero("omashu", "earth/omashu", -19, new double[]{62, 0, 62}, 38, 104, 40, 52, 52, 700, 12, false);
-        hero("omashu_close", "earth/omashu", -19, new double[]{62, 0, 24}, 18, 36, 6, 33, 62, 500, 12, false);
+        hero("omashu", "earth/omashu", -3, new double[]{62, 0, 62}, 38, 150, 40, 55, 56, 700, 12, true);
+        hero("omashu_close", "earth/omashu", -3, new double[]{62, 0, 24}, 18, 36, 21, 36, 62, 500, 12, true);
         // Summit air temple (148 x 146 x 160): mountain on a 12-deep apron, spires on the terraces.
         hero("summit_temple", "air/summit_temple", -11, new double[]{74, 0, 80}, 205, 150, 55, 60, 56, 700, 12, false);
         hero("summit_temple_close", "air/summit_temple", -11, new double[]{74, 0, 80}, 205, 60, 8, 75, 62, 600, 12, false);
