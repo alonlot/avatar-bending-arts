@@ -78,6 +78,8 @@ class AirClipsTest {
             assertEquals(Math.round(sec * 20f), sec * 20f, 1e-4f, name + " must be whole ticks");
             if (AirClips.LOOPING.contains(name)) {
                 assertTrue(sec >= AirClips.LOOP_MIN_SECONDS && sec <= AirClips.MAX_SECONDS, name + " loop " + sec);
+            } else if (AirClips.LIGHT_RELEASES.contains(name)) {
+                assertTrue(sec < AirClips.LIGHT_RELEASE_MAX_SECONDS && sec >= 0.6f, name + " light release " + sec);
             } else if (releases.contains(name)) {
                 assertTrue(sec >= AirClips.RELEASE_MIN_SECONDS && sec <= AirClips.MAX_SECONDS, name + " release " + sec);
             } else {
@@ -112,8 +114,25 @@ class AirClipsTest {
             assertTrue(strike <= length * AirClips.STRIKE_MAX_FRACTION, clip + " strike " + strike + " of " + length);
             assertEquals(Math.round(strike * 20f), strike * 20f, 1e-4f, clip + " strike is not a whole tick");
         }
-        assertEquals(0.35f, AirClips.strikeSeconds("avatarbending:air_blast_kick_release"));
+        assertEquals(0.2f, AirClips.strikeSeconds("avatarbending:air_blast_kick_release"));
         assertThrows(IllegalArgumentException.class, () -> AirClips.strikeSeconds("air_blast_windup"));
+    }
+
+    @Test
+    void theCountersLandTwoToFourTicksAfterTheInput() {
+        // fight feel 2.4: swipe redirect, stunning stance and aircupressure catch strike 3 ticks after the input
+        for (String clip : new String[] {"air_swipe_redirect_release", "air_shield_stance_release", "air_acu_catch_release"}) {
+            int ticks = Math.round(AirClips.strikeSeconds("avatarbending:" + clip) * 20f);
+            assertTrue(ticks >= AirClips.COUNTER_STRIKE_MIN_TICKS && ticks <= AirClips.COUNTER_STRIKE_MAX_TICKS, clip + " strikes at " + ticks);
+        }
+    }
+
+    @Test
+    void everyLightReleaseIsUnderOneSecond() {
+        for (String clip : AirClips.LIGHT_RELEASES) {
+            assertTrue(AirClips.seconds("avatarbending:" + clip) < 1.0f, clip);
+            assertTrue(AirClips.clipNames().contains("avatarbending:" + clip), clip + " is bound");
+        }
     }
 
     private static String strip(String clip) {

@@ -390,7 +390,7 @@ public final class AirVfx {
     /** CONSTANTS: the impact fan: curled streak ribbons thrown back along the heading, their count, length and life (ticks). */
     static final int FAN_STREAKS = 3;
     static final float FAN_LENGTH = 1.0f;
-    static final int FAN_LIFE = 6;
+    static final int FAN_LIFE = 6; // package-visible for the tests
 
     /**
      * Where a current spends itself, with the heading it struck along: a splash of {@link #FAN_STREAKS} short curled
@@ -995,14 +995,14 @@ public final class AirVfx {
         Vec3 d = safe(heading);
         VfxSpec.Builder b = VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.sphere(at, 0.08f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .count(6).speed(0.22f).scale(0.45f).lifetime(5))
+                        .count(2).speed(0.22f).scale(0.45f).lifetime(5))
                 .emitter(VfxSpec.Emitter.cone(at, d, 25f).sprite(WISP).ramp(VfxRamp.AIR).radius(0.05f)
-                        .count(3).speed(0.06f).scale(0.5f).lifetime(8))
-                .emitter(VfxSpec.Emitter.sphere(at, 0.1f).sprite(CRIT).count(4).speed(0.15f).lifetime(6));
+                        .count(1).speed(0.06f).scale(0.5f).lifetime(8))
+                .emitter(VfxSpec.Emitter.sphere(at, 0.1f).sprite(CRIT).count(2).speed(0.15f).lifetime(6));
         AirLook.compressedRing(b, at, d, 0.5f, 0.1f, 7);
         AirLook.shockRing(b, at, d, 0.9f, 8, 1f); // the pressure ripple where it lands
         AirLook.puff(b, at, 0.35f, 6);
-        return swirlRing(b, at, 0.25f, 4, 6).build();
+        return swirlRing(b, at, 0.25f, 1, 6).build();
     }
 
     /**

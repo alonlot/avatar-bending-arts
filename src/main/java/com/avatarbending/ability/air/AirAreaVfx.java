@@ -61,7 +61,7 @@ public final class AirAreaVfx {
      *  that in 14 ticks, ~3.6 blocks up), scale, life (ticks), jet count, ring radius round the caster, horizontal part of the jet. */
     static final float BOMB_PUFF_RISE = 0.55f;
     static final float BOMB_PUFF_SCALE = 1.7f;
-    static final int BOMB_PUFF_LIFE = 18;
+    static final int BOMB_PUFF_LIFE = 14;
     static final int BOMB_JETS = 6;
     static final float BOMB_RING_R = 1.2f;
     static final float BOMB_JET_OUT = 0.6f;

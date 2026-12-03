@@ -17,11 +17,12 @@ class AirBladeBodyTest {
     }
 
     @Test
-    void theHandBladeIsAboutTwoBlocksAcross() {
+    void theHandBladeIsAboutAMetreAcross() {
         VfxSpec.Mesh m = AirLook.bladeBody(Z, false);
         assertEquals(MeshKind.CRESCENT, m.kind());
         assertEquals(AirLook.BLADE_HAND_CHORD, chord(m), 1e-3);
-        assertTrue(chord(m) >= 1.5 && chord(m) <= 2.0, "1.5 to 2 blocks, " + chord(m));
+        assertTrue(chord(m) >= 0.9 - 1e-3 && chord(m) <= 1.3 + 1e-3, "fight feel 2.4: 0.9 to 1.3 blocks, " + chord(m));
+        assertTrue(m.lifetimeTicks() >= 3 && m.lifetimeTicks() <= 5, "lives 3-5 ticks, " + m.lifetimeTicks());
         assertTrue(m.length() >= 0.4, "a bold body, not a razor line");
     }
 

@@ -169,6 +169,8 @@ class AirClipJsonTest {
                         clip + " windup " + s);
             } else if (AirClips.LOOPING.contains(clip)) {
                 assertTrue(s >= AirClips.LOOP_MIN_SECONDS - 1e-6f, clip + " loop cycle " + s);
+            } else if (AirClips.LIGHT_RELEASES.contains(clip)) {
+                assertTrue(s < AirClips.LIGHT_RELEASE_MAX_SECONDS, clip + " light release " + s);
             } else {
                 assertTrue(s >= AirClips.RELEASE_MIN_SECONDS - 1e-6f, clip + " release " + s);
             }
