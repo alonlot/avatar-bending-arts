@@ -72,6 +72,13 @@ public final class IceSpear extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.8f);
+        // Where the ice's water comes from (a held mass is the water itself; the spike needs none): to the hands by the strike.
+        boolean takesWater = switch (variant()) {
+            case PRIMARY -> !held(ctx);
+            case MODIFIER -> true;
+            case SHIFT -> Targeting.surfacePick(player, IceSpearRules.ANCHOR_REACH) != null;
+        };
+        if (takesWater && WaterConstructs.heldMass(player) == null) WaterSourceDraw.playFor(this, player);
         switch (variant()) {
             // The spear, the spike and the discs leave on the clip's strike beat (the heel kick), not the press.
             case PRIMARY -> WaterStrikes.onStrike(player, id(), () -> {
@@ -90,7 +97,6 @@ public final class IceSpear extends WaterAbility {
     private static float takeWater(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        Vec3 hands = WaterProjectileConstruct.muzzle(player, player.getLookAngle());
         WaterMassConstruct held = WaterConstructs.heldMass(player);
         if (held != null) {
             float size = held.size();
@@ -98,9 +104,9 @@ public final class IceSpear extends WaterAbility {
             return size;
         }
         BlockPos source = WaterSources.nearestDrawable(player, WaterSources.DRAW_RADIUS);
-        if (source != null && WaterWorldEdit.drawSource(level, player, source,
-                StreamTheWater.faceToward(player, source), WaterWorldEdit.budget(1))) {
-            ctx.vfx().play(StreamTheWaterVfx.draw(Vec3.atCenterOf(source), hands, 0.6f));
+        if (source != null) { // the ribbon from it was drawn during the windup (WaterSourceDraw)
+            WaterWorldEdit.drawSource(level, player, source, StreamTheWater.faceToward(player, source),
+                    WaterWorldEdit.budget(1));
         }
         return Float.NaN;
     }

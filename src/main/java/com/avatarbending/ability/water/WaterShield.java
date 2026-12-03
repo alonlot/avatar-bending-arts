@@ -78,6 +78,11 @@ public final class WaterShield extends WaterAbility {
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
         // Spec 7: the freeze is audible on every R press.
         if (variant() == AbilityVariant.MODIFIER) WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 1f);
+        // Where the shield's water comes from: the disc (and the curtain next to a lake) and the sphere draw it during
+        // the windup, to the hands, arriving on the strike beat. A second cast that topples a curtain draws nothing.
+        if (variant() == AbilityVariant.SHIFT || (variant() == AbilityVariant.PRIMARY && !toppling(player))) {
+            WaterSourceDraw.playFor(this, player);
+        }
         // The ward rises (or the wall sets) on the Ward-off's strike beat, not before the arm moves.
         WaterStrikes.onStrike(player, id(), () -> {
             switch (variant()) {
@@ -86,6 +91,13 @@ public final class WaterShield extends WaterAbility {
                 case SHIFT -> sphere(ctx, power);
             }
         }, refundOnDrop(ctx));
+    }
+
+    private static boolean toppling(ServerPlayer player) {
+        for (WaterWardConstruct w : WaterConstructs.ownedBy(player, WaterWardConstruct.class)) {
+            if (w.isStanding()) return true;
+        }
+        return false;
     }
 
     private static void disc(AbilityContext ctx, WaterCast.Power power) {

@@ -69,6 +69,12 @@ public final class WaterBullet extends WaterAbility {
         if (variant() == AbilityVariant.MODIFIER) {
             WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.8f); // spec 7: every R press
         }
+        // Where the water comes from (not for the snowball, a held mass or a spent ring): the draw runs through the
+        // windup and reaches the hands on the strike beat. The charged blast next to a lake draws from it as well.
+        if (variant() != AbilityVariant.SHIFT && WaterConstructs.heldMass(player) == null
+                && !WaterRings.isFiringPlatform(player, "water_bullet", 0f)) {
+            WaterSourceDraw.playFor(this, player);
+        }
         // The palms draw in and press out: the shot leaves on the clip's strike beat, not at the key
         // press (ruling T9-5 applied to the bullet).
         WaterStrikes.onStrike(player, id(), () -> shoot(ctx, power), refundOnDrop(ctx));
@@ -94,9 +100,9 @@ public final class WaterBullet extends WaterAbility {
                 held.discard(); // compressed into the shot
             } else if (!spendRing(player)) { // #12: a ring of water is a firing platform - no source drawn
                 BlockPos source = WaterSources.nearestDrawable(player, WaterSources.DRAW_RADIUS);
-                if (source != null && WaterWorldEdit.drawSource(level, player, source,
-                        StreamTheWater.faceToward(player, source), WaterWorldEdit.budget(1))) {
-                    ctx.vfx().play(StreamTheWaterVfx.draw(Vec3.atCenterOf(source), hands, 0.6f));
+                if (source != null) { // the ribbon from it was drawn during the windup (WaterSourceDraw)
+                    WaterWorldEdit.drawSource(level, player, source, StreamTheWater.faceToward(player, source),
+                            WaterWorldEdit.budget(1));
                 }
             }
         }
