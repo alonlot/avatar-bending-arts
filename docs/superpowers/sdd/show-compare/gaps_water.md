@@ -45,6 +45,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - `client/water/HuuVineRenderer.java`: scale the model about 1.8x in `scale()` or `render`, or replace the golem model with a hunched vine-heap model with dangling strand tentacles.
   - `ability/water/PlantbendingVfx.java` (vine construct method near line 62-75): drop the glowing helix ribbon, or set brightness to at most 1.0 and use a dark SWAMP ramp. Add a splash, mud and water burst ring at the base.
 - Priority: M (signature of the Foggy Swamp, shown in one episode).
+- FIXED d9267c4e (with a26a5999): HUU_VINE sized 2.4x5.0; the golem model is no longer drawn (AI, hurt hooks and box unchanged); the renderer draws a procedural heap of 40 matte dark-moss strands (0.2-0.4 block) about 5 tall and 3-4 wide, with a dark face opening, two tentacle arms (4 strands each) that sway and lash on the attack timer, and 12 dangling strands. It rises out of the ground over about 0.6-1 s with a splash ring and mud/leaf burst. No glow (the lime helix is now dark strands at brightness 0.9; SWAMP ramp darkened; RibbonRenderer has a matte renderVine path). Seen in evidence/water/final/plantbending_primary_full_10fps.jpg (rise and strand heap). Limits: the heap reads as an upright egg of strands more than a hunched creature; the face and arms are not visible from the recorder camera behind the caster.
 
 ## 02 Water whip (overhead lash from a source)
 
@@ -119,6 +120,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Start the helices at the feet with growth from the ground.
   - Add leaf and dirt debris at the base, which already exists.
 - Priority: M.
+- FIXED a26a5999: four 0.25-block and two 0.15-block dark matte strands grow up from under the victim's feet to 0.92 of its height in 1 s, plus up to 3 vines from nearby plants and a dirt/leaf ring; brightness 0.9 on a dark SWAMP ramp (max channel ~0.30). Seen in evidence/water/final/plantbending_primary_tap_10fps.jpg (dark coils from the legs up, no glow). Limit: the zombie is small at recorder distance and grass hides the base.
 
 ## 06 Whirlpool
 

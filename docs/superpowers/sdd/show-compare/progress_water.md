@@ -20,6 +20,8 @@ max 3 record-judge-fix rounds per move. The lane session judges every contact sh
 - Parallel mode: up to 2 sub-agents (one in a worktree), all Gradle via flock /tmp/avatar-gradle.lock.
 - 12/16 charged blast FIXED (2 rounds), 8ac9941e. 15 (wave/curtain from a big source) is superseded by round-2 item 13/02 (UPDATES round-1 item 15).
 - Merged origin/dev (round 2 lists).
+- 05 vines and 01 Huu FIXED (2 rounds, lane-show-water-plant merged). The agent did not copy its last take; the lane session built the evidence from run/showcase in its worktree.
+- OPEN: GameTest bloodbendingseizesliftsanddragsatargetunderthefullmoon fails ('the victim is lifted off the ground') after LIFT 0.6 -> -0.4 (fefa5f68). Must fix before READY.
 
 ## Resume point
 In progress: 12/16/15 charged blast (main checkout). Next: 05/01 vines dark + Huu, 07 fog, 09 drain ring, 14 shield.
