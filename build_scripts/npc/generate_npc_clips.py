@@ -175,7 +175,12 @@ def main():
         'right_arm': {'rotation': kf((0, (0, 0, 0)), (0.4, (-70, 0, 35)), (0.8, (-70, 0, 35)), (1.4, (-60, 0, -70)))},
         'head': {'rotation': kf((0, (0, 0, 0)), (0.4, (20, 0, 0)), (0.8, (20, 0, 0)), (1.4, (-5, 0, 0)))},
         'torso': {'rotation': kf((0, (0, 0, 0)), (0.4, (15, 0, 0)), (0.8, (15, 0, 0)), (1.4, (0, 0, 0)))}})
-    print('wrote 18 clips')
+    # WATER healer, hands laid on a kneeling ally's back: both arms reach forward and down, head bowed, slow breathing loop
+    clip('npc_water_heal_hands', 2.0, {
+        'left_arm': {'rotation': kf((0, (-48, 0, -6)), (1.0, (-52, 0, -6)), (2.0, (-48, 0, -6)))},
+        'right_arm': {'rotation': kf((0, (-48, 0, 6)), (1.0, (-52, 0, 6)), (2.0, (-48, 0, 6)))},
+        'head': {'rotation': kf((0, (20, 0, 0)), (1.0, (24, 0, 0)), (2.0, (20, 0, 0)))}}, loop=True)
+    print('wrote 19 clips')
 
 
 if __name__ == '__main__':

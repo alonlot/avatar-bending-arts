@@ -5,9 +5,28 @@ package com.avatarbending.npc;
  * resource test can check every combination resolves to a shipped file.
  */
 public final class NpcSkins {
+    /** Civilian skins: 0 plain tunic, 1 merchant/elder robe, 2 child; fire and earth also have 3, a second child. */
+    public static int civilianVariants(NpcNation nation) {
+        return nation == NpcNation.FIRE_NATION || nation == NpcNation.EARTH_KINGDOM ? 4 : 3;
+    }
+
+    /** True for the child civilian skins (the selector reaches them from every skin value, one in three or four). */
+    public static boolean isChildSkin(NpcNation nation, int skin) {
+        return Math.floorMod(skin, civilianVariants(nation)) >= 2;
+    }
+
     private NpcSkins() {}
 
     public static String textureName(NpcNation nation, NpcRole role, NpcRank rank, int skin) {
+        if (role == NpcRole.CIVILIAN) {
+            String prefix = switch (nation) {
+                case FIRE_NATION -> "fire";
+                case WATER_TRIBE -> "water";
+                case EARTH_KINGDOM -> "earth";
+                default -> "air";
+            };
+            return prefix + "_civilian_" + Math.floorMod(skin, civilianVariants(nation));
+        }
         boolean master = rank == NpcRank.MASTER || rank == NpcRank.NAMED_MASTER;
         String base;
         int variants;

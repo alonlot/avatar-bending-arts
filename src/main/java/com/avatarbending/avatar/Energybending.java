@@ -189,8 +189,8 @@ public final class Energybending {
     }
 
     private static final ResourceLocation VFX_ID = new ResourceLocation(AvatarBending.MODID, "energybending");
-    private static final double COLUMN_BASE = 1.95;
-    private static final double COLUMN_LEN = 1.7;
+    private static final double COLUMN_BASE = 2.2;
+    private static final double COLUMN_LEN = 1.5;
     private static final int PULSE_EVERY = 3;
     private static final int PULSE_LIFE = 7;
 
@@ -222,11 +222,11 @@ public final class Energybending {
         return pts;
     }
 
-    /** A bright thin core inside a soft wide glow. */
+    /** A bright thin core inside a soft wide glow; the target's light is a true orange-red with an amber edge. */
     private static void beam(VfxSpec.Builder b, Vec3 from, Vec3 to, boolean blue, float width, RandomSource r) {
         if (from.distanceToSqr(to) < 1.0e-4) return;
         b.ribbon(new VfxSpec.Ribbon(line(from, to, 4, 0.05, r), width * 2.6f, PULSE_LIFE,
-                blue ? VfxRamp.ENERGY_BLUE : VfxRamp.WHIP_OUTER, 1.0f));
+                blue ? VfxRamp.ENERGY_BLUE : VfxRamp.WHIP_BODY, 1.0f));
         b.ribbon(new VfxSpec.Ribbon(line(from, to, 4, 0.02, r), width, PULSE_LIFE,
                 blue ? VfxRamp.BLUE_FIRE : VfxRamp.WHIP_CORE, 1.6f));
     }
@@ -254,22 +254,26 @@ public final class Energybending {
             Vec3 aBase = new Vec3(c.x, c.y + COLUMN_BASE, c.z);
             Vec3 tBase = new Vec3(g.x, g.y + COLUMN_BASE, g.z);
             // The Avatar's column: orange from the bottom up to where the target's light has climbed, blue above.
-            beam(b, aBase, aBase.add(0, orangeA, 0), false, 0.13f, r);
-            beam(b, aBase.add(0, orangeA, 0), aBase.add(0, len, 0), true, 0.13f, r);
+            beam(b, aBase, aBase.add(0, orangeA, 0), false, 0.09f, r);
+            beam(b, aBase.add(0, orangeA, 0), aBase.add(0, len, 0), true, 0.09f, r);
             // The target's column: blue from the bottom up to where it has overtaken, orange above.
-            beam(b, tBase, tBase.add(0, blueT, 0), true, 0.13f, r);
-            beam(b, tBase.add(0, blueT, 0), tBase.add(0, len, 0), false, 0.13f, r);
+            beam(b, tBase, tBase.add(0, blueT, 0), true, 0.09f, r);
+            beam(b, tBase.add(0, blueT, 0), tBase.add(0, len, 0), false, 0.09f, r);
             // The arm links: right shoulder to the forehead, left shoulder to the chest.
             double split = 0.3 + 0.65 * progress;
-            Vec3 forehead = g.add(f.scale(-0.28)).add(0, 1.66, 0);
+            Vec3 forehead = g.add(f.scale(-0.28)).add(0, 1.72, 0);
             Vec3 chest = g.add(f.scale(-0.18)).add(0, 1.1, 0);
             Vec3 rShoulder = c.add(f.scale(0.1)).add(right.scale(0.3)).add(0, 1.4, 0);
             Vec3 lShoulder = c.add(f.scale(0.1)).add(right.scale(-0.3)).add(0, 1.4, 0);
             for (Vec3[] link : new Vec3[][]{{rShoulder, forehead}, {lShoulder, chest}}) {
                 Vec3 mid = link[0].lerp(link[1], split);
-                beam(b, link[0], mid, true, 0.08f, r);
-                beam(b, mid, link[1], false, 0.08f, r);
+                beam(b, link[0], mid, true, 0.05f, r);
+                beam(b, mid, link[1], false, 0.05f, r);
             }
+            // A small bright contact flare where the Avatar's hand meets the forehead, pulsing with the channel.
+            float pulse = 0.5f + 0.5f * (float) Math.sin(tick * 0.9);
+            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, forehead).radius(0.28f + 0.12f * pulse).lifetime(PULSE_LIFE)
+                    .ramp(VfxRamp.BLUE_FIRE).intensity(2.2f));
             new ServerVfxEmitter(caster, VFX_ID).play(b.build());
         }
         // Sparse accents only: a few white motes rising off the columns.
@@ -312,6 +316,8 @@ public final class Energybending {
             ts.forceElement(back);
             ts.avatar().setTaken(Element.NONE);
         }
+        // The target slumps at the end: knees give, head drops.
+        if (target instanceof NpcBenderEntity npc) com.avatarbending.npc.NpcAnimations.send(npc, "avatarbending:energy_slump");
         cs.avatar().setEnergyReadyAt(caster.level().getGameTime() + AvatarRules.ENERGY_COOLDOWN);
         if (caster.level() instanceof ServerLevel sl) {
             // The final flash: both columns burst white and the light is gone.

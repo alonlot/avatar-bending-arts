@@ -22,6 +22,11 @@ public final class NpcClientSetup {
     }
 
     @SubscribeEvent
+    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(DaiLiHatLayer.LAYER, DaiLiHatLayer::definition);
+    }
+
+    @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent e) -> {
             if (e.phase == TickEvent.Phase.END) NpcAnimDriver.tick();
