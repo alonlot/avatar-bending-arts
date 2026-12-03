@@ -10,9 +10,8 @@ Writes data/avatarbending/structures/earth/badgermole_cavern.nbt (layout A baked
 badgermole_maze_{a,b,c}.nbt (33x4x33, maze positions only: never the chamber), plus the creature
 and NPC spawn markers under docs/superpowers/sdd/earth-world/.
 
-Material language (the show): rough grey rock caves (stone, andesite, tuff, deepslate, calcite),
-the badgermoles' smooth round-bored tunnels (polished-andesite lining, stairs and slabs rounding the
-corners), and the glowing green crystals of the Cave of Two Lovers (green and lime glass, emerald).
+Material language (the show): rough grey rock caves (stone, andesite, tuff, deepslate),
+the badgermoles' round-bored tunnels (swept circular tubes along curved centrelines, claw rings), and the glowing green crystals of the Cave of Two Lovers (green and lime glass, emerald).
 
 Lightless by design inside the dark trial zone: no light emitter in the three maze templates nor in
 the sweep box the trial controller clears (x 1..34, i.e. everything up to the threshold, the den and
@@ -77,10 +76,10 @@ CONTROLLER = 'avatarbending:badgermole_trial_controller'
 
 # --- palettes (each within ~40 luma, one hue family) ----------------------------------------
 ZONES = [
-    [('minecraft:stone', 5), ('minecraft:andesite', 3), ('minecraft:cobbled_deepslate', 2), ('minecraft:calcite', 1)],
+    [('minecraft:stone', 5), ('minecraft:andesite', 3), ('minecraft:cobbled_deepslate', 2), ('minecraft:tuff', 1)],
     [('minecraft:tuff', 5), ('minecraft:stone', 2), ('minecraft:andesite', 2), ('minecraft:deepslate', 1)],
     [('minecraft:deepslate', 5), ('minecraft:cobbled_deepslate', 4), ('minecraft:tuff', 1)],
-    [('minecraft:andesite', 4), ('minecraft:tuff', 4), ('minecraft:calcite', 1)],
+    [('minecraft:andesite', 4), ('minecraft:tuff', 4), ('minecraft:tuff', 1)],
 ]
 CLAW = ['minecraft:cobbled_deepslate', 'minecraft:deepslate', 'minecraft:stone',
         'minecraft:packed_mud']
@@ -92,13 +91,12 @@ FLOOR = [  # earthy tunnel floor (the dug-earth maze): darker and greyer than th
 ]
 # den walls: one grey rock family, one block per horizontal band (thickness = weight)
 STRATA = [('minecraft:stone', 3), ('minecraft:andesite', 2), ('minecraft:cobbled_deepslate', 2),
-          ('minecraft:tuff', 2), ('minecraft:deepslate', 3), ('minecraft:calcite', 1),
+          ('minecraft:tuff', 2), ('minecraft:deepslate', 3), ('minecraft:andesite', 1),
           ('minecraft:stone', 2), ('minecraft:tuff', 3),
           ('minecraft:deepslate', 2)]
 CRYSTAL = [('minecraft:green_stained_glass', 4), ('minecraft:lime_stained_glass', 3),
            ('minecraft:emerald_block', 3)]
 CRYSTAL_NAMES = {n for n, _ in CRYSTAL}
-LINING = 'minecraft:polished_andesite'            # the bored tunnels' smooth uniform lining
 # blocks that emit light: none may appear in the dark trial zone (the dark strips night vision)
 LIGHT_EMITTERS = ('amethyst_cluster', 'amethyst_bud', 'glow_lichen', 'shroomlight', 'crying_obsidian',
                   'sea_lantern', 'glowstone', 'magma', 'lava', 'lantern', 'torch', 'candle', 'froglight',
@@ -113,32 +111,43 @@ BOULDER = [('minecraft:andesite', 4), ('minecraft:stone', 3), ('minecraft:cobble
            ('minecraft:tuff', 1)]
 
 
+def _solid(b, p):
+    return is_solid(b.get(p, (AIR,))[0])
+
+
 def _spire(b, x, y, z, d, h, core=None):
-    """One spire of h blocks growing up (d=1) or hanging down (d=-1) from (x, y); stops at solid."""
-    for k in range(h):
+    """One spire grown out of the rock: starts at (x, y) on a solid block behind it (below for d=1,
+    above for d=-1), h = 1..3 blocks, an emerald (or glowing core) base, green glass tapering out."""
+    if h < 1 or b.get((x, y, z), (AIR,))[0] != AIR or not _solid(b, (x, y - d, z)):
+        return False
+    for k in range(min(3, h)):
         p = (x, y + d * k, z)
         if b.get(p, (AIR,))[0] != AIR:
             break
-        if core and k == h - 1 and b.get((x, y + d * (k + 1), z), (AIR,))[0] == AIR \
-                and b.get((x + 1, p[1], z), (AIR,))[0] == AIR:
-            b[p] = (core, {'axis': 'y'} if 'froglight' in core else None, None)
+        if k == 0:
+            if core:
+                b[p] = (core, {'axis': 'y'} if 'froglight' in core else None, None)
+            else:
+                b[p] = ('minecraft:emerald_block', None, None)
         else:
-            b[p] = (tex(CRYSTAL, p[0], p[1], p[2], 206), None, None)
+            b[p] = ('minecraft:lime_stained_glass' if k == 1 and noise(x, y, z, 208) < 0.4
+                    else 'minecraft:green_stained_glass', None, None)
+    return True
 
 
 def crystal_cluster(b, x, y, z, d, tall, salt, glow=False):
-    """A tall central spire ringed by shorter ones (2..6 tall). glow: the root of the centre
-    spire ends in a froglight / sea-lantern core (exposed, so it is not sealed in glass) (grotto only)."""
-    core = None
-    if glow:
-        core = 'minecraft:verdant_froglight' if noise(x, y, z, salt) < 0.7 else 'minecraft:sea_lantern'
-    _spire(b, x, y, z, d, tall, core)
+    """A grounded cluster: a centre spire 2..3 tall with 2-4 shorter (1..2) spires on solid rock
+    beside it, all growing out of one rock face. glow: grotto only, froglight base."""
+    core = 'minecraft:verdant_froglight' if glow else None   # a 1-high stub: its top face stays exposed
+    _spire(b, x, y, z, d, 3 if tall >= 4 else 2)
     ring = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]
-    for i, (ox, oz) in enumerate(ring):
-        if noise(x + ox, y, z + oz, salt + 1) < 0.5:
+    n = 0
+    for ox, oz in ring:
+        if n >= 3 or noise(x + ox, y, z + oz, salt + 1) < 0.5:
             continue
-        h = max(2, tall - 1 - int(noise(x + ox, y + 1, z + oz, salt + 2) * 3) - (1 if ox and oz else 0))
-        _spire(b, x + ox, y, z + oz, d, h)
+        h = 1 + int(noise(x + ox, y + 1, z + oz, salt + 2) * 2.2)
+        if _spire(b, x + ox, y, z + oz, d, h, core if glow and h == 1 else None):
+            n += 1
 
 
 def zone(x, z):
@@ -204,104 +213,165 @@ def in_chamber_xz(x, z):
     return CH_LO <= x <= CH_HI and CH_LO <= z <= CH_HI
 
 
-# Tunnels dug by the badgermoles. The 8x8 cell graph (perfect maze + doorways) stays the topology, but
-# every corridor is drawn as a smooth curve of varying radius between the cell edges (rounded
-# bends, 2-4 wide, a round-vaulted ceiling) instead of 3x3 cells with straight walls. Earthy blocks only,
-# and no light emitter: the trial is lightless and sweepLight() breaks any glow block in this volume.
-MAZE_ZONES = [
-    [('minecraft:packed_mud', 6), ('minecraft:dirt', 2), ('minecraft:coarse_dirt', 1)],
-    [('minecraft:tuff', 5), ('minecraft:packed_mud', 2), ('minecraft:dripstone_block', 1)],
-    [('minecraft:coarse_dirt', 5), ('minecraft:dirt', 3), ('minecraft:rooted_dirt', 1)],
-    [('minecraft:dripstone_block', 4), ('minecraft:tuff', 3), ('minecraft:packed_mud', 2)],
-]
-MAZE_CLAW = ['minecraft:coarse_dirt', 'minecraft:tuff', 'minecraft:packed_mud', 'minecraft:dirt']
+# --- swept-tube badgermole tunnels ----------------------------------------------------------
+# The 8x8 cell tree (perfect maze + doorways) stays the topology, but each path is a smooth
+# Hermite / Catmull-Rom curve through jittered cell centres with a little vertical undulation, and
+# the bore is voxelised by distance to that centreline: air where the (elliptical, wider than tall)
+# distance < 1, so the floor curves up into the walls and the ceiling down, no straight wall and no
+# right angle. A flat 1-2 wide walkway is forced along the bottom so it can be walked. One rough
+# natural rock palette (no polished or tiled blocks), with smooth-basalt / dripstone claw rings.
+import numpy as np
+
+MAZE_ROCK = [('minecraft:tuff', 4), ('minecraft:stone', 3), ('minecraft:andesite', 3),
+             ('minecraft:cobbled_deepslate', 1), ('minecraft:deepslate', 1)]
+RING_BLOCKS = [('minecraft:smooth_basalt', 5), ('minecraft:dripstone_block', 1)]
+TUBE_RY = 1.95                                    # vertical semi-axis (the template is 4 high)
 DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 
-# the burrow walls in three distinct bands so the vault reads in section: a dark earthen footing,
-# warm packed-mud walls, and a pale tuff / dripstone crown
-MAZE_BAND = [   # rough dark grey rock outside the smooth lining
-    [('minecraft:deepslate', 5), ('minecraft:cobbled_deepslate', 4)],
-    [('minecraft:deepslate', 4), ('minecraft:cobbled_deepslate', 4), ('minecraft:tuff', 1)],
-    [('minecraft:cobbled_deepslate', 4), ('minecraft:tuff', 3), ('minecraft:deepslate', 2)],
-    [('minecraft:tuff', 4), ('minecraft:cobbled_deepslate', 3), ('minecraft:andesite', 2), ('minecraft:calcite', 1)],
-]
-
-
 def maze_rock(x, y, z, salt=1):
-    return (tex(MAZE_BAND[max(0, min(3, y - MO[1]))], x, y, z, salt), None, None)
+    return (tex(MAZE_ROCK, x, y, z, salt), None, None)
 
 
-def _cell_centre(c, rng):
-    """Cell centre on the block-edge lattice (4i+2), nudged so no two corridors run dead straight."""
-    return (4 * c[0] + 2 + rng.uniform(-0.6, 0.6), 4 * c[1] + 2 + rng.uniform(-0.6, 0.6))
+def _hermite(p0, p1, m0, m1, t):
+    h00, h10, h01, h11 = 2*t**3 - 3*t**2 + 1, t**3 - 2*t**2 + t, -2*t**3 + 3*t**2, t**3 - t**2
+    return [h00*p0[i] + h10*m0[i] + h01*p1[i] + h11*m1[i] for i in range(len(p0))]
 
 
-def _tunnel_points(open_walls, doors, seed, radius):
-    """[(x, z, r)] samples along every corridor (block-edge coordinates), plus pinned openings."""
+def _tube_samples(open_walls, doors, seed, radius):
+    """Samples (x, z, cy, r, ring) along every tree edge, in voxel-centre coordinates."""
     rng = random.Random(seed * 7 + 3)
     cells = [(i, j) for i in range(MAZE_CELLS) for j in range(MAZE_CELLS) if (i, j) not in CENTER_CELLS]
-    centre = {c: _cell_centre(c, rng) for c in cells}
-    conns = {c: [] for c in cells}           # direction -> neighbour (None = outside / chamber)
+    cen = {c: (4 * c[0] + 2.5 + rng.uniform(-0.4, 0.4), 4 * c[1] + 2.5 + rng.uniform(-0.4, 0.4),
+               rng.uniform(1.8, 2.0)) for c in cells}
+    adj = {c: [] for c in cells}
     for w in open_walls:
         a, b = tuple(w)
-        conns[a].append(((b[0] - a[0], b[1] - a[1]), b))
-        conns[b].append(((a[0] - b[0], a[1] - b[1]), a))
+        adj[a].append(b)
+        adj[b].append(a)
+    virt = {}
     for d in doors:
         for dx, dz in DIRS:
             if (d[0] + dx, d[1] + dz) in CENTER_CELLS:
-                conns[d].append(((dx, dz), None))
-    conns[ENTRY_CELL].append(((1, 0), None))
-    pts = []
+                v = ('door', d)
+                cen[v] = (4 * (d[0] + dx) + 2.5, 4 * (d[1] + dz) + 2.5, 1.95)
+                adj[d].append(v)
+                adj[v] = [d]
+    v = ('entry',)
+    cen[v] = (MAZE_SIZE + 3.0, 14.5, 1.95)
+    cen[ENTRY_CELL] = (4 * 7 + 2.5, 14.5, 1.95)
+    adj[ENTRY_CELL].append(v)
+    adj[v] = [ENTRY_CELL]
+    rad = dict(radius)
+    for k in cen:
+        rad.setdefault(k, 1.5)
+    ends = {c for c in adj if len(adj[c]) == 1 and c in radius}
+    for c in ends:
+        rad[c] = min(2.2, rad[c] + 0.35)                   # a dead end opens into a small burrow
 
-    def seg_r(c, nb):
-        return (radius[c] + radius[nb]) / 2 if nb is not None else max(radius[c], 1.5)
+    def onward(a, b):
+        """Tangent at a for the edge a -> b (Catmull-Rom through a's other neighbour)."""
+        if len(adj[a]) == 2:
+            other = adj[a][0] if adj[a][1] == b else adj[a][1]
+            return [(cen[b][i] - cen[other][i]) * 0.4 for i in range(3)]
+        return [(cen[b][i] - cen[a][i]) * 0.45 for i in range(3)]
 
-    for c in cells:
-        cx, cz = centre[c]
-        rc = radius[c]
-        mids = []
-        for (dx, dz), nb in conns[c]:
-            mids.append(((4 * c[0] + 2 + 2 * dx, 4 * c[1] + 2 + 2 * dz), seg_r(c, nb), (dx, dz)))
-        if len(mids) == 1:
-            rc = min(2.2, rc + 0.5)                      # a dead end opens into a small burrow
-        pairs = []
-        if len(mids) == 2:
-            pairs = [(mids[0], mids[1])]
-        else:
-            pairs = [(m, None) for m in mids]
-        for m0, m1 in pairs:
-            n = 14
+    out, done = [], set()
+    for a in adj:
+        for b in adj[a]:
+            if frozenset((a, b)) in done:
+                continue
+            done.add(frozenset((a, b)))
+            m0 = onward(a, b)
+            m1 = onward(b, a)
+            m1 = [-x for x in m1]
+            phase = rng.uniform(0, 6.28)
+            n = 20
             for k in range(n + 1):
                 t = k / n
-                if m1 is None:                           # edge midpoint -> centre
-                    x = m0[0][0] + (cx - m0[0][0]) * t
-                    z = m0[0][1] + (cz - m0[0][1]) * t
-                    r = m0[1] + (rc - m0[1]) * t
-                else:                                    # bend: quadratic curve edge -> edge through the centre
-                    x = (1 - t) ** 2 * m0[0][0] + 2 * t * (1 - t) * cx + t * t * m1[0][0]
-                    z = (1 - t) ** 2 * m0[0][1] + 2 * t * (1 - t) * cz + t * t * m1[0][1]
-                    r = m0[1] + (m1[1] - m0[1]) * t + (rc - (m0[1] + m1[1]) / 2) * 4 * t * (1 - t)
-                pts.append((x, z, r))
-        if not mids:
-            pts.append((cx, cz, rc))
-    return pts
+                x, z, cy = _hermite(cen[a], cen[b], m0, m1, t)
+                s = t * t * (3 - 2 * t)
+                r = rad[a] + (rad[b] - rad[a]) * s
+                r *= 1.0 + 0.09 * math.sin(phase + t * 5.0) + 0.04 * math.sin(phase * 2 + t * 11.0)
+                out.append((x, z, cy, max(0.7, r), abs(t - 0.5) < 0.075, a if t < 0.5 else b))
+    return out
 
 
-def _air_columns(pts):
-    """{(x, z): ceiling height 0..4} from the sampled tunnel curves."""
-    best = {}
-    for px, pz, r in pts:
-        reach = int(r) + 2
-        for x in range(int(px) - reach, int(px) + reach + 1):
-            for z in range(int(pz) - reach, int(pz) + reach + 1):
-                d = math.hypot(x + 0.5 - px, z + 0.5 - pz)
-                if d <= r:
-                    s = d / (r + 0.1)
-                    h = int(0.65 + 3.4 * math.sqrt(max(0.0, 1 - s * s)))
-                    if h > best.get((x, z), 0):
-                        best[(x, z)] = min(4, max(2, h))
-    return best
+def _voxelise(samples, seed):
+    """-> (air[x, z, y] bool, nearest-sample index, ring flag per voxel)."""
+    S = np.array([s[:4] for s in samples], dtype=np.float32)
+    owner = [s[5] for s in samples]
+    rings = np.array([s[4] for s in samples])
+    xs = np.arange(MAZE_SIZE, dtype=np.float32) + 0.5
+    ys = np.arange(MAZE_HEIGHT, dtype=np.float32) + 0.5
+    X, Z, Y = np.meshgrid(xs, xs, ys, indexing='ij')
+    nz = np.zeros(X.shape, dtype=np.float32)
+    for i in range(MAZE_SIZE):
+        for j in range(MAZE_SIZE):
+            for k in range(MAZE_HEIGHT):
+                nz[i, j, k] = noise(i, k, j, 71 + seed)
+    best = np.full(X.shape, 9e9, dtype=np.float32)
+    arg = np.zeros(X.shape, dtype=np.int32)
+    walk = np.zeros(X.shape[:2], dtype=bool)
+    for n0 in range(0, len(S), 120):
+        ch = S[n0:n0 + 120]
+        dx2 = (X[..., None] - ch[:, 0]) ** 2 + (Z[..., None] - ch[:, 1]) ** 2
+        m = dx2 / ch[:, 3] ** 2 + (Y[..., None] - ch[:, 2]) ** 2 / TUBE_RY ** 2
+        a = m.argmin(-1)
+        v = np.take_along_axis(m, a[..., None], -1)[..., 0]
+        better = v < best
+        best = np.where(better, v, best)
+        arg = np.where(better, a + n0, arg)
+        wk = (dx2[:, :, 0, :] < np.minimum(ch[:, 3], 1.0) ** 2 * 0.81).any(-1)
+        walk |= wk
+    air = best < 1.0 + 0.3 * (nz - 0.5)
+    air[:, :, 0] |= walk
+    air[:, :, 1] |= walk
+    return air, arg, rings[arg], owner
+
+
+def tunnel_columns(seed, open_walls, doors):
+    """Voxelise the swept tubes; shrinks the radii of any cell whose bore breaches a wall the maze
+    keeps closed (so the maze graph, not the curves, decides the routes). -> (air, ring, pins)."""
+    allowed = {frozenset((a, b)) for a, b in (tuple(w) for w in open_walls)}
+    for d in doors:
+        for dx, dz in DIRS:
+            if (d[0] + dx, d[1] + dz) in CENTER_CELLS:
+                allowed.add(frozenset((d, (d[0] + dx, d[1] + dz))))
+    cells = [(i, j) for i in range(MAZE_CELLS) for j in range(MAZE_CELLS) if (i, j) not in CENTER_CELLS]
+    rng = random.Random(seed * 13 + 5)
+    radius = {c: rng.choice((1.5, 1.6, 1.7, 1.8)) for c in cells}
+    pins = set(_door_pins(doors))
+    for x in range(MAZE_SIZE - 4, MAZE_SIZE):                       # the east entrance: 3 wide, 4 high
+        for z in range(13, 16):
+            pins.add((x, z))
+    for _ in range(60):
+        air, arg, ring, owner = _voxelise(_tube_samples(open_walls, doors, seed, radius), seed)
+        for x in range(MAZE_SIZE):
+            for z in range(MAZE_SIZE):
+                if not (1 <= x <= MAZE_SIZE - 2 and 1 <= z <= MAZE_SIZE - 2) or in_chamber_xz(x, z) \
+                        or (x in (CH_LO - 1, CH_HI + 1) and CH_LO - 1 <= z <= CH_HI + 1) \
+                        or (z in (CH_LO - 1, CH_HI + 1) and CH_LO - 1 <= x <= CH_HI + 1):
+                    air[x, z, :] = False
+        for (x, z) in pins:
+            air[x, z, :] = True
+        breach = set()
+        for x in range(1, MAZE_SIZE - 1):
+            for z in range(1, MAZE_SIZE - 1):
+                if not air[x, z, :].any() or (x, z) in pins:
+                    continue
+                wx, wz = x % 4 == 0, z % 4 == 0
+                bad = (wx and wz) or (wx and frozenset((_cell_of(x - 1, z), _cell_of(x + 1, z))) not in allowed) \
+                    or (wz and frozenset((_cell_of(x, z - 1), _cell_of(x, z + 1))) not in allowed)
+                if bad:
+                    ys = [y for y in range(MAZE_HEIGHT) if air[x, z, y]]
+                    breach.add(owner[int(arg[x, z, ys[0]])])
+        if not breach:
+            return air, ring, arg
+        for c in breach:
+            if c in radius:
+                radius[c] = max(0.7, radius[c] - 0.1)
+    raise AssertionError('seed %d: tunnel curves still breach a wall' % seed)
 
 
 def _cell_of(x, z):
@@ -310,7 +380,7 @@ def _cell_of(x, z):
 
 def _door_pins(doors):
     """Doorway openings into the den: 3 wide, full height, through the wall line next to the chamber."""
-    pins = {}
+    pins = []
     for d in doors:
         for dx, dz in DIRS:
             if (d[0] + dx, d[1] + dz) in CENTER_CELLS:
@@ -318,124 +388,50 @@ def _door_pins(doors):
                     for depth in (0, 1):
                         if dx:
                             x = (4 * d[0] + 3 + depth) if dx > 0 else (4 * d[0] + 1 - depth)
-                            pins[(x, 4 * d[1] + k)] = 4
+                            pins.append((x, 4 * d[1] + k))
                         else:
                             z = (4 * d[1] + 3 + depth) if dz > 0 else (4 * d[1] + 1 - depth)
-                            pins[(4 * d[0] + k, z)] = 4
+                            pins.append((4 * d[0] + k, z))
     return pins
 
 
-def tunnel_columns(seed, open_walls, doors):
-    """Air columns for one layout; shrinks corridor radii until no wall between two cells that the
-    maze keeps apart is breached (so the maze graph, not the curves, decides the routes)."""
-    allowed = {frozenset((a, b)) for a, b in (tuple(w) for w in open_walls)}
-    for d in doors:
-        for dx, dz in DIRS:
-            if (d[0] + dx, d[1] + dz) in CENTER_CELLS:
-                allowed.add(frozenset((d, (d[0] + dx, d[1] + dz))))
-    cells = [(i, j) for i in range(MAZE_CELLS) for j in range(MAZE_CELLS) if (i, j) not in CENTER_CELLS]
-    rng = random.Random(seed * 13 + 5)
-    radius = {c: rng.choice((1.0, 1.0, 1.0, 1.3, 1.7, 1.95)) for c in cells}
-    pins = _door_pins(doors)
-    for x in range(MAZE_SIZE - 4, MAZE_SIZE):                       # the east entrance: 3 wide, 4 high
-        for z in range(13, 16):
-            pins[(x, z)] = 4
-    for _ in range(40):
-        cols = _air_columns(_tunnel_points(open_walls, doors, seed, radius))
-        cols = {k: v for k, v in cols.items()
-                if 1 <= k[0] <= MAZE_SIZE - 2 and 1 <= k[1] <= MAZE_SIZE - 2
-                and not (k[0] in (CH_LO - 1, CH_HI + 1) and CH_LO - 1 <= k[1] <= CH_HI + 1)
-                and not (k[1] in (CH_LO - 1, CH_HI + 1) and CH_LO - 1 <= k[0] <= CH_HI + 1)
-                and not in_chamber_xz(*k)}
-        cols.update(pins)
-        breach = set()
-        for (x, z) in cols:
-            for dx, dz in ((1, 0), (0, 1)):
-                n = (x + dx, z + dz)
-                if n in cols:
-                    ca, cb = _cell_of(x, z), _cell_of(*n)
-                    if ca != cb and frozenset((ca, cb)) not in allowed:
-                        breach.update((ca, cb))
-        if not breach:
-            return cols
-        for c in breach:
-            if c in radius:
-                radius[c] = max(0.9, radius[c] - 0.2)
-    raise AssertionError('seed %d: tunnel curves still breach a wall' % seed)
-
-
-def _stair_block(name, facing, half):
-    return (name, {'facing': facing, 'half': half, 'shape': 'straight', 'waterlogged': 'false'}, None)
-
-
-FACING = {(1, 0): 'east', (-1, 0): 'west', (0, 1): 'south', (0, -1): 'north'}
-
-
-def bore(b, cols):
-    """The badgermoles' bored tube: every rock block touching the tunnel becomes one smooth lining
-    (LINING), the upper corners are chamfered with upside-down stairs, the 4-high crown is a top
-    slab, and where a tunnel is 3+ wide the lower corners get bottom stairs, so a cut shows a round
-    tube. Rough rock stays outside the lining. Everything stays inside the 4-high template."""
-    soft = (AIR, 'minecraft:pointed_dripstone', 'minecraft:hanging_roots')
-    lined = set()
-    for (x, y, z), v in list(b.items()):
-        if v[0] in soft:
-            continue
-        for ox, oy, oz in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-            n = b.get((x + ox, y + oy, z + oz))
-            if n is not None and n[0] in soft and not in_chamber_xz(x, z):
-                lined.add((x, y, z))
-                break
-    for p in lined:
-        b[p] = (LINING, None, None)
-    for (x, z), h in sorted(cols.items()):
-        walls = [(dx, dz) for dx, dz in DIRS if (x + dx, z + dz) not in cols
-                 and 0 <= x + dx < MAZE_SIZE and 0 <= z + dz < MAZE_SIZE and not in_chamber_xz(x + dx, z + dz)]
-        top = h - 1
-        if h >= 3 and walls and b.get((x, top, z), (None,))[0] in soft:
-            dx, dz = walls[0]
-            b[(x, top, z)] = _stair_block('minecraft:polished_andesite_stairs', FACING[(dx, dz)], 'top')
-        elif h == 4 and b.get((x, 3, z), (None,))[0] in soft:
-            b[(x, 3, z)] = ('minecraft:polished_andesite_slab',
-                            {'type': 'top', 'waterlogged': 'false'}, None)
-        if h == 3 and len(walls) == 1:
-            dx, dz = walls[0]
-            if (x - dx, z - dz) in cols and (x - 2 * dx, z - 2 * dz) in cols and \
-                    b.get((x, 0, z), (None,))[0] == AIR and b.get((x, 1, z), (None,))[0] == AIR:
-                b[(x, 0, z)] = _stair_block('minecraft:polished_andesite_stairs', FACING[(dx, dz)], 'bottom')
-
-
 def maze_blocks(seed):
-    """Template-local: x/z 0..32, y 0..3 (= 1..4 above the controller's floor). Dug earth tunnels:
-    curved, 2-4 wide, a round bore lined in smooth stone, with hanging roots and dripstone, the odd
-    stalagmite in a corner. Nothing here ever touches the chamber interior."""
+    """Template-local: x/z 0..32, y 0..3 (= 1..4 above the controller's floor). Round bored tunnels
+    (swept tubes, see above) in one rough rock palette with claw rings; nothing here ever touches
+    the chamber interior."""
     open_walls, doors = carve(seed)
-    cols = tunnel_columns(seed, open_walls, doors)
+    air, ring, _ = tunnel_columns(seed, open_walls, doors)
+    pins = set(_door_pins(doors))
     b = {}
     for x in range(MAZE_SIZE):
         for z in range(MAZE_SIZE):
             if in_chamber_xz(x, z):
                 continue
-            h = cols.get((x, z), 0)
             for y in range(MAZE_HEIGHT):
-                # the world position is used for texture, so a layout is continuous with the shell
-                b[(x, y, z)] = (AIR, None, None) if y < h else maze_rock(x + MO[0], y + MO[1], z + MO[2], 1)
-    # ceiling and floor dressing
-    for (x, z), h in sorted(cols.items()):
-        walls = sum(((x + dx, z + dz) not in cols) for dx, dz in DIRS)
-        r = noise(x, 0, z, 53 + seed)
-        top = h - 1
-        if h >= 3 and top >= 2:
-            if r < 0.07:
-                b[(x, top, z)] = roots()
-            elif r < 0.18:
-                b[(x, top, z)] = drip('down')
-            elif r < 0.14 and top >= 3:
-                b[(x, top, z)] = drip('down', 'frustum')
-                b[(x, top - 1, z)] = drip('down')
-        if r > 0.95 and walls >= 2 and h >= 4:
-            b[(x, 0, z)] = drip('up')                    # a stalagmite tucked into a corner
-    bore(b, cols)
+                if air[x, z, y]:
+                    b[(x, y, z)] = (AIR, None, None)
+                else:
+                    b[(x, y, z)] = maze_rock(x + MO[0], y + MO[1], z + MO[2], 1)
+    # a floor cell with no headroom is rock, not a dead step
+    for x in range(MAZE_SIZE):
+        for z in range(MAZE_SIZE):
+            if (x, 0, z) in b and b[(x, 0, z)][0] == AIR and b[(x, 1, z)][0] != AIR:
+                b[(x, 0, z)] = maze_rock(x + MO[0], MO[1], z + MO[2], 1)
+    # claw rings: smooth basalt / dripstone bands round the bore every few blocks
+    for (x, y, z), v in list(b.items()):
+        if v[0] == AIR or not ring[x, z, y]:
+            continue
+        if any(b.get((x + ox, y + oy, z + oz), (None,))[0] == AIR
+               for ox, oy, oz in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))):
+            b[(x, y, z)] = (tex(RING_BLOCKS, x, y, z, 77), None, None)
+    # the odd stalactite
+    for x in range(MAZE_SIZE):
+        for z in range(MAZE_SIZE):
+            for y in range(3, 1, -1):
+                if b.get((x, y, z), (None,))[0] == AIR and b.get((x, y + 1, z), (AIR,))[0] != AIR \
+                        and b[(x, y - 1, z)][0] == AIR and (x, z) not in pins and noise(x, y, z, 53 + seed) < 0.06:
+                    b[(x, y, z)] = drip('down')
+                    break
     return b, doors
 
 
@@ -594,50 +590,7 @@ def den(b):
                 drip_column(b, x, cy + top, z, 2 + int(noise(x, 3, z, 68) * 3))   # 2..4 long
             elif r < 0.10 and top >= 8:
                 drip_column(b, x, cy + top, z, 1)
-    # green crystal veins set into the walls: irregular emerald / green-glass pockets with a thin
-    # partial calcite rim (never emitting: the cavern is lightless)
-    wall = {p: d for p, d in skin.items() if d[1] >= 5 and b[p][0] != AIR}
-    centres = []
-    for p in sorted(wall, key=lambda q: noise(q[0], q[1], q[2], 203)):
-        if len(centres) >= 22:
-            break
-        if all(max(abs(p[i] - c[i]) for i in range(3)) > 5 for c in centres) and noise(p[0], p[1], p[2], 204) < 0.6:
-            centres.append(p)
     pockets = 0
-    for c in centres:
-        want = 3 + int(noise(c[0], c[1], c[2], 205) * 6)
-        pocket = [c]
-        step = 0
-        while len(pocket) < want and step < 40:
-            step += 1
-            q = pocket[int(noise(c[0], step, c[2], 213) * len(pocket)) % len(pocket)]
-            o = nbrs[int(noise(q[0], q[1] + step, q[2], 214) * 6) % 6]
-            n = (q[0] + o[0], q[1] + o[1], q[2] + o[2])
-            if n in wall and n not in pocket:
-                pocket.append(n)
-        for p in pocket:
-            b[p] = (tex(CRYSTAL, p[0], p[1], p[2], 206), None, None)
-        rim = []
-        for p in pocket:
-            for o in nbrs:
-                n = (p[0] + o[0], p[1] + o[1], p[2] + o[2])
-                if n in wall and n not in pocket and b[n][0] not in CRYSTAL_NAMES and \
-                        noise(n[0], n[1], n[2], 215) < 0.35 and n not in rim:
-                    rim.append(n)
-        for n in rim[:3]:
-            b[n] = ('minecraft:calcite', None, None)
-        jut = 0
-        for p in pocket:
-            d = wall[p]
-            if jut >= 2 or d[1] < 7 or max(abs(d[0]), abs(d[2])) <= CHAMBER_HALF:
-                continue
-            outs = [(p[0] + o[0], p[1] + o[1], p[2] + o[2]) for o in nbrs
-                    if o[1] >= 0 and b.get((p[0] + o[0], p[1] + o[1], p[2] + o[2]), (None,))[0] == AIR]
-            if outs and noise(p[0], p[1], p[2], 216) < 0.6:
-                q = outs[int(noise(p[0], p[1], p[2], 217) * len(outs)) % len(outs)]
-                b[q] = (tex(CRYSTAL, q[0], q[1], q[2], 206), None, None)
-                jut += 1
-        pockets += 1
 
     def clear_above(x, y, z, n):
         return all(b.get((x, y + k, z), (None,))[0] == AIR for k in range(n))
@@ -650,7 +603,7 @@ def den(b):
              if max(abs(dx), abs(dz)) > CHAMBER_HALF and ledge_ok(cx + dx, cz + dz)]
     spires = []
     for dx, dz in sorted(cands, key=lambda q: noise(q[0], 0, q[1], 207)):
-        if len(spires) >= 12:
+        if len(spires) >= 16:
             break
         if all((dx - s[0]) ** 2 + (dz - s[1]) ** 2 > 20 for s in spires):
             spires.append((dx, dz))
@@ -860,7 +813,7 @@ def grotto(b):
         crystal_cluster(b, x, top, z, -1, 5 if i % 2 == 0 else 3, 440 + i, glow=True)
     # single glowing spires in the hall's floor corners (they stay clear of the mural figures)
     for x, z in ((GAL_X0 + 1, GAL_Z0), (GAL_X0 + 1, GAL_Z1), (GAL_X1 - 1, GAL_Z0), (GAL_X1 - 1, GAL_Z1)):
-        _spire(b, x, FLOOR_Y + 1, z, 1, 3, 'minecraft:verdant_froglight')
+        crystal_cluster(b, x, FLOOR_Y + 1, z, 1, 4, 470 + x + z, glow=True)
     # glow lichen on the ledge floors
     lichen = {'up': 'false', 'down': 'true', 'north': 'false', 'south': 'false', 'east': 'false',
               'west': 'false', 'waterlogged': 'false'}
@@ -1073,7 +1026,7 @@ def build():
     # corridor floor and ceiling textures
     for x in range(MO[0], MO[0] + MAZE_SIZE):
         for z in range(MO[2], MO[2] + MAZE_SIZE):
-            b[(x, FLOOR_Y, z)] = (LINING, None, None)     # the bored tunnels' smooth floor
+            b[(x, FLOOR_Y, z)] = (tex(MAZE_ROCK, x, FLOOR_Y, z, 79), None, None)   # rough tunnel floor
     for (x, y, z), v in layouts['badgermole_maze_a'].items():
         b[(x + MO[0], y + MO[1], z + MO[2])] = v
     den(b)
