@@ -8,8 +8,11 @@ package com.avatarbending.core.earth;
  * table and {@code den_hollow}): change both together. The script places the controller at
  * structure-local (17, 1, 17).
  *
- * <p>An 8x8-cell labyrinth (3-wide corridors, 1-thick walls, pitch 4: 33x33 blocks, 4 tall) in the
- * manner of the Cave of Two Lovers, whose centre 4x4 cells are the den: a 15x15 footprint for
+ * <p>A 33x33-block, 4-tall bored-tunnel labyrinth in the manner of the Cave of Two Lovers: the
+ * generator lays a 4x4 grid of bore cells (pitch 8; the centre 2x2 cells are the den) and sweeps
+ * smooth round tubes (about 5 wide, 4 high, stair-rounded corners) through the 12 ring cells. The
+ * constants below (MAZE_CELLS 8, CELL_PITCH 4) only define the 33-block template size. The den is
+ * a 15x15 footprint for
  * dy 1..6 that flares above the corridor ceiling into a tall earthen vault (dome top dy 17). The
  * dark zone ("cavern") is the maze, the den and the threshold line east of the maze (dx 17,
  * smooth basalt). Pure: no Minecraft types.
