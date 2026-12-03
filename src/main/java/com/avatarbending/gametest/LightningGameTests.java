@@ -34,9 +34,11 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
@@ -405,13 +407,12 @@ public class LightningGameTests {
             log.close();
             throw e;
         }
-        helper.runAfterDelay(LightningCurve.REDIRECT_DELAY_TICKS - 2, () -> helper.assertTrue(boltsOf(helper, bender).isEmpty(),
-                "two ticks before the delay ends the out-bolt has not left yet"));
-        helper.runAfterDelay(LightningCurve.REDIRECT_DELAY_TICKS + 2, () -> {
-            List<LightningBoltConstruct> back = boltsOf(helper, bender);
-            helper.assertTrue(back.size() == 1, "exactly one bolt must be sent back after the delay, found " + back.size());
-            helper.assertTrue(back.get(0).generation() == 1, "the return bolt is generation 1");
-        });
+        // The bolt flies 4 blocks a tick into the husk and is gone the tick after it leaves, so the timing is read
+        // off the husk: unhurt just before the delay ends, hurt just after it.
+        helper.runAfterDelay(LightningCurve.REDIRECT_DELAY_TICKS - 3, () -> helper.assertTrue(
+                target.getHealth() == start && log.sources.isEmpty(), "before the delay ends the out-bolt has not hit anything"));
+        helper.runAfterDelay(LightningCurve.REDIRECT_DELAY_TICKS + 3, () -> helper.assertTrue(
+                !log.sources.isEmpty(), "the out-bolt has left and hit within a few ticks of the delay's end"));
         helper.runAfterDelay(LightningCurve.REDIRECT_DELAY_TICKS + 8, () -> {
             try {
                 helper.assertTrue(target.getHealth() < start, "the return bolt must hurt what the bender is looking at");
@@ -571,6 +572,8 @@ public class LightningGameTests {
         LightningBolt flashing = vanillaBolt(helper);
         helper.assertTrue(struck(bender, flashing), "setup: the first flash is absorbed");
         helper.assertTrue(boltsOf(helper, bender).isEmpty(), "setup: the bolt leaves after the delay");
+        Set<UUID> sentBackIds = new HashSet<>();
+        helper.onEachTick(() -> boltsOf(helper, bender).forEach(bolt -> sentBackIds.add(bolt.getUUID())));
 
         MinecraftForge.EVENT_BUS.post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, bender));
         helper.assertTrue(LightningRedirectHandler.effectRunning(bender), "a tick inside the stance must not stop its effect");
@@ -584,7 +587,7 @@ public class LightningGameTests {
             helper.assertFalse(LightningRedirectHandler.isActive(bender), "and the stance is over");
 
             int sentBack = boltsOf(helper, bender).size();
-            helper.assertTrue(sentBack == 1, "the one absorbed bolt sent exactly one back, found " + sentBack);
+            helper.assertTrue(sentBackIds.size() == 1, "the one absorbed bolt sent exactly one back, found " + sentBackIds.size());
             helper.assertTrue(struck(bender, flashing), "the absorbed bolt's late flash is still cancelled");
             helper.assertTrue(boltsOf(helper, bender).size() == sentBack, "and it is not reflected a second time");
             helper.assertFalse(struck(bender, vanillaBolt(helper)), "a bolt the stance never absorbed lands");

@@ -164,9 +164,9 @@ public final class ShowcaseDirector {
             // Side-on from the caster's right: the wall is a thin slab beyond the runner, never in front of it.
             ShowcaseCamera.frame(new double[]{4.0, 2.2, 0.2, 0.0, 2.0, 0.9, 52.0});
         } else if (ShowcaseRoster.PROFILE_LIGHTNING_INCOMING.equals(roster.get(index).profile())) {
-            // 3/4 front from the caster's right: the hurler stands to the caster's left, the bolt out goes
-            // forward past the camera (a high front view, so the plan angle between the bolt in and the bolt out reads).
-            ShowcaseCamera.frame(new double[]{3.0, 4.6, 4.4, -1.4, 0.8, 0.4, 62.0});
+            // High 3/4 front from the caster's left (so the bolt in from the right and the bolt out along the look make a clear angle): the hurler stands 7 blocks to the caster's right (the catch arm's
+            // side), so the bolt in, the catch arm, the path through the body and the out-arm all show in one frame.
+            ShowcaseCamera.frame(new double[]{-3.0, 4.6, 4.4, 1.4, 0.8, 0.4, 62.0});
         } else if (ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(roster.get(index).profile())) {
             // Straight down over the text (the aim point is 6 ahead, the text reaches back 1.3): the top row
             // is the top of the frame, so the letters read as written.

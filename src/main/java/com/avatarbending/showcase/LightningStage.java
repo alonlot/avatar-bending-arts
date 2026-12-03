@@ -35,8 +35,8 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class LightningStage {
-    /** Lateral (caster's left) and forward distance of the hurler from the caster, blocks. */
-    private static final double SIDE = 4.5, FORWARD = 0.8;
+    /** Lateral (caster's left; negative = right, the catch arm side) and forward distance of the hurler from the caster, blocks. */
+    private static final double SIDE = -7.0, FORWARD = 0.8;
     /** Ticks after the stance goes up that the bolt is loosed (the arms are up by then). */
     private static final int LOOSE_AFTER = 8;
     /** Flight speed of the staged bolt, blocks per tick (a real cast is 4). */

@@ -115,7 +115,7 @@ public final class ChargeEmberCue {
                 double a1 = a0 + (rnd.nextDouble() - 0.5) * 1.6;
                 net.minecraft.world.phys.Vec3 to = ringPoint(player, a1, Math.max(0.1, y0 + (rnd.nextDouble() - 0.4) * 1.6), reach);
                 net.minecraft.world.phys.Vec3 mid = from.add(to.subtract(from).scale(0.5)).add(jitter(rnd, 0.25));
-                float lw = 0.06f + 0.04f * f;
+                float lw = 0.045f + 0.035f * f;
                 want.add(arc(from, mid, lw));
                 want.add(arc(mid, to, lw * 0.8f));
             }
@@ -124,7 +124,7 @@ public final class ChargeEmberCue {
             if (heldTicks < RING_DRAW_TICKS + RING_HOLD_TICKS) {
                 double sweep = Math.min(1.0, heldTicks / (double) RING_DRAW_TICKS);
                 int segs = Math.max(1, (int) Math.round(sweep * RING_SEGMENTS));
-                float rw = heldTicks < RING_DRAW_TICKS ? 0.07f : 0.07f * Math.max(0.3f,
+                float rw = heldTicks < RING_DRAW_TICKS ? 0.1f : 0.1f * Math.max(0.3f,
                         1f - (heldTicks - RING_DRAW_TICKS) / (float) RING_HOLD_TICKS);
                 for (int k = 0; k < segs; k++) {
                     double t0 = Math.PI * 2 * k / RING_SEGMENTS - Math.PI / 2, t1 = Math.PI * 2 * (k + 1) / RING_SEGMENTS - Math.PI / 2;

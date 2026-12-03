@@ -82,6 +82,11 @@ public final class LightningVfx {
     }
 
     public static VfxSpec flight(float power) {
+        return flight(power, 1f);
+    }
+
+    /** {@link #flight(float)} with the sprites scaled (a redirected bolt leaves with small ones: the flash is {@link #release}'s). */
+    public static VfxSpec flight(float power, float size) {
         float p = clamp(power);
         return VfxSpec.builder()
                 // The bolt is instant: the full channel is drawn by {@link #channel} when it resolves.
@@ -89,7 +94,7 @@ public final class LightningVfx {
                         .radius(0.04f)
                         .count(2)
                         .speed(0f)
-                        .scale(1.2f + p * 0.6f)
+                        .scale((1.2f + p * 0.6f) * size)
                         .lifetime(4)
                         .ramp(VfxRamp.LIGHTNING))
                 .emitter(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.25f)
@@ -109,6 +114,11 @@ public final class LightningVfx {
      * branches, a white core in a cyan rim, and a white flash across the fingers.
      */
     public static VfxSpec channel(Vec3 hand, Vec3 end, float power) {
+        return channel(hand, end, power, 1f);
+    }
+
+    /** {@link #channel(Vec3, Vec3, float)} with the flash at the fingers scaled (a redirected bolt leaves with a small one). */
+    public static VfxSpec channel(Vec3 hand, Vec3 end, float power, float flashScale) {
         float p = clamp(power);
         Vec3 d = end.subtract(hand);
         float len = (float) Math.min(127.0, d.length());
@@ -117,7 +127,7 @@ public final class LightningVfx {
         return VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.BOLT, hand).axis(d).length(len).radius(0.09f + p * 0.05f)
                         .lifetime(CHANNEL_TICKS).ramp(VfxRamp.LIGHTNING).intensity(2f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, hand).radius(0.9f + p * 0.3f).lifetime(6).ramp(VfxRamp.LIGHTNING))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, hand).radius((0.9f + p * 0.3f) * flashScale).lifetime(6).ramp(VfxRamp.LIGHTNING))
                 .build();
     }
 
@@ -196,12 +206,12 @@ public final class LightningVfx {
         Vec3 torso = new Vec3(0, 1.0, 0);
         return VfxSpec.builder()
                 // A charge held in the body, ready to be guided through: a small crackling orb.
-                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, torso).radius(0.3f).lifetime(6).ramp(VfxRamp.LIGHTNING)
-                        .intensity(0.8f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, torso).radius(0.15f).lifetime(6).ramp(VfxRamp.LIGHTNING)
+                        .intensity(0.6f))
                 .emitter(VfxSpec.Emitter.ring(torso, new Vec3(0, 1, 0), 0.8f)
-                        .count(4)
+                        .count(3)
                         .speed(0.03f)
-                        .scale(0.7f)
+                        .scale(0.4f)
                         .lifetime(SPARK_LIFE_TICKS)
                         .ramp(VfxRamp.LIGHTNING))
                 .emitter(VfxSpec.Emitter.point(torso)
@@ -220,9 +230,9 @@ public final class LightningVfx {
     public static VfxSpec stanceCast(Vec3 center) {
         return VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.ring(center, new Vec3(0, 1, 0), 0.9f)
-                        .count(20)
+                        .count(14)
                         .speed(0.05f)
-                        .scale(0.9f)
+                        .scale(0.45f)
                         .lifetime(10)
                         .ramp(VfxRamp.LIGHTNING))
                 .emitter(VfxSpec.Emitter.sphere(center, 0.4f)
@@ -277,7 +287,7 @@ public final class LightningVfx {
     public static VfxSpec release(Vec3 tip, Vec3 forward) {
         Vec3 dir = unit(forward);
         return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius(1.0f).lifetime(5).ramp(VfxRamp.LIGHTNING))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius(0.45f).lifetime(4).ramp(VfxRamp.LIGHTNING))
                 .emitter(VfxSpec.Emitter.cone(tip, dir, 30f).count(10).speed(0.3f).scale(0.7f)
                         .lifetime(SPARK_LIFE_TICKS).ramp(VfxRamp.LIGHTNING))
                 .shake(tip, 0.15f, 8f)
@@ -316,17 +326,24 @@ public final class LightningVfx {
         float swell = Math.max(0f, (tick - LightningCurve.ARC_TRAVEL_TICKS) / (float) (LightningCurve.ARC_TICKS - LightningCurve.ARC_TRAVEL_TICKS));
         VfxSpec.Builder spec = VfxSpec.builder()
                 .ribbon(new VfxSpec.Ribbon(pts, ARC_WIDTH, 3, VfxRamp.LIGHTNING, 3.5f))
-                .ribbon(new VfxSpec.Ribbon(pts, ARC_WIDTH * 2.2f, 3, VfxRamp.LIGHTNING, 1.4f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, head).radius(0.4f).lifetime(3).ramp(VfxRamp.LIGHTNING))
+                .ribbon(new VfxSpec.Ribbon(pts, ARC_WIDTH * 1.8f, 3, VfxRamp.LIGHTNING, 0.9f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, head).radius(0.22f).lifetime(3).ramp(VfxRamp.LIGHTNING))
                 .emitter(VfxSpec.Emitter.sphere(head, 0.06f).count(3).speed(0.08f).scale(0.5f)
                         .lifetime(SPARK_LIFE_TICKS).ramp(VfxRamp.LIGHTNING));
-        if (swell > 0f) spec.mesh(VfxSpec.Mesh.of(MeshKind.ORB, outTip).radius(0.15f + 0.35f * swell).lifetime(3)
-                .ramp(VfxRamp.LIGHTNING).intensity(1.5f + swell));
+        // Crackling bolt strokes along the lit path (6 spans), so it reads as lightning running along the body.
+        for (int a = 0; a + 3 < ARC_SAMPLES; a += 3) {
+            Vec3 from = pts.get(a), to = pts.get(a + 3);
+            if (to.distanceToSqr(from) < 1e-4) continue;
+            spec.mesh(VfxSpec.Mesh.of(MeshKind.BOLT, from).axis(to.subtract(from)).length((float) from.distanceTo(to))
+                    .radius(0.05f).lifetime(3).ramp(VfxRamp.LIGHTNING).intensity(2.5f));
+        }
+        if (swell > 0f) spec.mesh(VfxSpec.Mesh.of(MeshKind.ORB, outTip).radius(0.1f + 0.15f * swell).lifetime(3)
+                .ramp(VfxRamp.LIGHTNING).intensity(1.0f + 0.5f * swell));
         return spec.build();
     }
 
     /** Width of the arc's bright core, blocks (the show's arc is a thick white line, about a fifth of a block). */
-    public static final float ARC_WIDTH = 0.2f;
+    public static final float ARC_WIDTH = 0.16f;
 
     private static Vec3 world(double[] local, Vec3 feet, float yaw) {
         double[] w = LightningCurve.toWorld(local, feet.x, feet.y, feet.z, yaw);

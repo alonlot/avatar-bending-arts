@@ -136,7 +136,7 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
                     ? LightningVfx.outTip(owner.position(), owner.getYRot())
                     : origin.add(0, HAND_DROP, 0);
         }
-        return LightningVfx.flight(params().power());
+        return LightningVfx.flight(params().power(), generation > 0 ? 0.35f : 1f);
     }
 
     @Override
@@ -161,7 +161,7 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
     private VfxSpec withChannel(VfxSpec spec, Vec3 end) {
         if (origin == null || params() == null) return spec;
         return spec.and(LightningVfx.channel(channelStart != null ? channelStart : origin.add(0, HAND_DROP, 0), end,
-                params().power()));
+                params().power(), generation > 0 ? 0.4f : 1f));
     }
 
     @Override
