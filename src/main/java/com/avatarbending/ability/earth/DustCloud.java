@@ -70,6 +70,7 @@ public class DustCloud extends EarthAbility {
             EarthScheduler.schedule(level, STAMP_TICKS[i], () -> {
                 if (player.isRemoved()) return;
                 DustCloudVfx.stamp(level, stampAt, dust, n);
+                if (n == 0) DustCloudVfx.burst(level, foot, dust, radius, player.position()); // full-size look at once
                 EarthSoundCues.play(level, stampAt, familyPath(), "impact", 0.8f, 0.75f + 0.08f * n);
                 if (n == CLOUD_RISES_ON_STAMP) {
                     DustCloudConstruct.raise(level, EarthEntities.DUST_CLOUD.get(), player, id(), foot, dust, radius, life);

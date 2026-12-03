@@ -132,6 +132,7 @@ public final class ShowcaseStage {
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
         if (take.abilityId().equals("avatarbending:mire_thick_mud")) thickMudWalker(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
+        if (take.abilityId().equals("avatarbending:dust_cloud_summon_the_storm")) sandArena(level, y0); // the big sand storm
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(player, level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
         if (take.family().equals("avatarbending:earth_gauntlet")) earthGauntletStage(level, y0, take);
@@ -974,6 +975,17 @@ public final class ShowcaseStage {
         }
         // the 6-block landmark on the camera's side would stand between it and the ride's far end
         pillar(level, p, CASTER_X - 9, CASTER_Z + 14, y0, 6, Blocks.AIR);
+    }
+
+    /** Sand all round the caster (the sand storm reaches 5.5 blocks): the arena floor under it becomes sand. */
+    private static void sandArena(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 8; x <= CASTER_X + 8; x++) {
+            for (int z = CASTER_Z - 8; z <= CASTER_Z + 8; z++) {
+                set(level, p.set(x, y0, z), Blocks.SAND.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.SANDSTONE.defaultBlockState());
+            }
+        }
     }
 
     /** Blocks ahead of the caster (+Z) the sand patch of the sand spout stage runs to. */

@@ -44,7 +44,7 @@ public class DustCloudSummonTheStorm extends EarthAbility {
         float release = EarthCastContext.release(player);
         EarthStatuses.apply(player, EarthStatus.SUMMON_THE_STORM, EarthRules.scaledTicks(DURATION, release, MAX_DURATION),
                 EarthRules.clampRelease(release));
-        DustCloudVfx.stormRise(level, player.position(), grit, 2.5);
+        DustCloudVfx.stormRise(level, player.position(), grit, com.avatarbending.world.earth.SummonTheStormBehaviour.radius(grit));
         EarthSoundCues.hero(level, player.position(), "sand_hiss", 1.0f, 0.85f);
         EarthSoundCues.play(level, player.position(), familyPath(), "release", 0.8f, 1.1f);
     }

@@ -8,7 +8,7 @@ package com.avatarbending.core.earth;
  */
 public final class DustCloudLookMath {
     /** The visible body of the cloud stands this tall (the gameplay cylinder is taller). */
-    public static final double VISUAL_HEIGHT = 2.6;
+    public static final double VISUAL_HEIGHT = 4.4;
     /** The cloud thins out over its last this many ticks. */
     public static final int THIN_OUT_TICKS = 60;
     /** Near the bender only this fraction of the cloud's dust is drawn (a thin haze). */
