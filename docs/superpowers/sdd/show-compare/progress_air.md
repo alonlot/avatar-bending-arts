@@ -20,21 +20,11 @@ Branch `lane-show-air` from origin/dev 275bc0a6. Source: `gaps_air.md` (show com
   step 3 (incl. Avatar State orbiting element rings R2-09, air jump, seated scooter).
 - KEEP OURS (coordinator): bold air blades crescent (add the rock-split-to-dust beat); energybending 55 ticks.
 
-## Resume point
-- Step 1: scooter, kick, Avatar State glow/sphere/hover done. Gust round 2 (blast R2-05, push R2-06, bomb,
-  tornado, cyan AIR, glow R2-10) with a sub-agent in the main tree.
-- Step 2: cocoon, wind run wisps, glider, red particles with a sub-agent in worktree branch lane-show-air-close.
-
-## Judgements (lead, from images)
-- 11 Avatar State round 1 (scene avatar_state_air, front camera): state starts on an air Avatar after the scene
-  opened a second element (b28f1532). Eyes flat white: OK. Still wrong: white diamond/star particles all state long,
-  teal "+" particles, pixel puffs, no warm halo visible, arrow tattoo stays blue, a translucent blue box round the head.
-  Round 2 given to a sub-agent together with 12 (sphere + levitation).
-- 01 scooter round 1 (54cdd4ac): crouched ride pose reads well (body ~30 deg forward, knees bent, arms back); teal ball,
-  dark shadow and tan dust trail visible. FAIL: ball is a clear glass bubble round the shins, rider's feet at its
-  bottom (not standing on it). Round 2 sent.
-- 04 blast round 1 (54cdd4ac): a ~3.5-block band of white lines leaves the hand and stays ~0.3 s; it ends ~2 blocks
-  short of the target and is line art, not a filled band. Round 2 pending.
-
-- Coordinator rule (2026-12-03 17:43): keep our version where it is clearly cooler and still recognisable; mark it "KEPT OURS: <why>" in the gap list.
-- Coordinator correction (18:06): Avatar State glow near-white core with faint cyan edge (not yellow), no blue outer sprites; big gusts pale cyan-grey ~#D4E8E8 (not neutral grey). Sent to the gust sub-agent round 2.
+## Resume point (19:50)
+- Done and seen: round-1 01-15 except 01 (reopened: evidence framing), 10 (not ours / deferred); gust round 2; glow R2-10.
+- In flight after a container restart (all resumed):
+  - main tree: round-2 R2-01/02/03/04/07/08 (commits up to c092d91a); recording + gap lines pending.
+  - worktree branch lane-show-air-new: wind_run_leap (09), seated scooter (03), scooter framing + dismount (01/02).
+  - worktree branch lane-show-air-avs2: energybending scale (R2-11), Avatar State element rings (R2-09),
+    scene avatar_state_all; ENERGY_ORANGE_* ids 32/33.
+- Then: merge both branches, merge origin/dev, full test + GameTest server, READY message.
