@@ -133,6 +133,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - The show whirlpool is a sunken funnel with a dark centre and foam spiral lines, on open water away from the bender. Ours is a raised disc with no depression in the middle.
 - Suggested fix: in `ability/water/WaterSpoutVfx.java` (maelstrom), lower the centre about 0.5-1 block below the rim (cone mesh) and darken the core. Add 3-4 white foam spiral ribbons.
 - Priority: L.
+- FIXED (partly) 1f14eaba: the maelstrom funnel is sunken (eye 0.85 block below a 0.45 rim, cone wall), the inner wall is a deep-blue core, and 4 white foam spiral arms turn inward. Seen in evidence/water/final/water_spout_shift_tap_10fps.jpg (5 fps). Limits: the foam reads as thin jagged white wire lines, the dark core is hard to see, and the depth is modest because the staged pool is a pit. Still CLOSE, not a match. Round-2 item 15 (travelling Avatar-State water tornado) is separate.
 
 ## 07 Waterbent fog bank (Painted Lady)
 
@@ -216,6 +217,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Our splash is spread-out droplets rather than a burst of radial spikes.
 - Suggested fix: optional. Lengthen the water trail in `ability/water/WaterProjectileVfx.flight` (TRAIL_TICKS, about +50%). Add a radial spike burst mesh to `WaterLook.splash` for liquid hits.
 - Priority: L.
+- FIXED 1f14eaba: tap bullet trail history 3 -> 5 ticks (Kind.BULLET only; the torrent is unchanged) and 8 radial water-spike ribbons added to the tap splash. Seen in evidence/water/final/water_bullet_primary_tap_10fps.jpg (clearly longer streak). Limit: at recorder distance the spikes are hard to tell apart from the droplet spray.
 
 ## 12 Hama's twin rings into a torrent (big water blast)
 
