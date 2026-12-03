@@ -49,7 +49,7 @@ LOOP = Clip("fire_stream_charge_loop", 1.6, [
 THRUST = Pose(ra=(-90, 0, 0), la=(-76, 44, 0), torso=(20, -42, 0), head=(22, 0, 0), **lunge(42, 36, 15))
 # The strike beat of the release (seconds): the server resolves the jet here (FireStream.STRIKE_SECONDS),
 # on the key where the punch lands at full extension. Before it, 0.3 s of cock-back (both hands drawn to the hip).
-RELEASE = Clip("fire_stream_release", 1.4, [
+RELEASE = Clip("fire_stream_release", 2.9, [
     # anticipation: the palms draw back to the hip with the torso wound (Northern Shaolin: cock, then explode)
     (0.0, HOLD, ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
     (0.3, GATHER, ease("easeOutExpo", "easeOutExpo", "easeOutExpo")),
@@ -61,9 +61,14 @@ RELEASE = Clip("fire_stream_release", 1.4, [
     # steady forward pressure: the line is held and leans back in
     (0.8, THRUST.but(ra=(-92, 0, 0), torso=(18, -38, 0), head=(18, 0, 0)),
      ease("easeInOutCubic", "easeInOutSine", "easeInOutSine")),
-    (1.1, Pose(ra=(-30, 0, 4), la=(-20, 15, -4), torso=(6, -12, 0), head=(6, 0, 0), **lunge(16, 14, 5)),
+    # the torrent keeps flowing for the whole hold (FireStreamCurve.FULL_FLOW_TICKS): the line is held, pressing in
+    (1.6, THRUST.but(ra=(-96, 0, 0), torso=(16, -40, 0), head=(16, 0, 0)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
-    (1.4, NEUTRAL, None),
+    (2.3, THRUST.but(ra=(-92, 0, 0), torso=(18, -38, 0), head=(18, 0, 0)),
+     ease("easeInOutCubic", "easeInOutSine", "easeInOutSine")),
+    (2.6, Pose(ra=(-30, 0, 4), la=(-20, 15, -4), torso=(6, -12, 0), head=(6, 0, 0), **lunge(16, 14, 5)),
+     ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
+    (2.9, NEUTRAL, None),
 ])
 
 CHAINS = [{"windup": WINDUP, "loop": LOOP, "releases": [RELEASE], "signature": False}]
