@@ -431,3 +431,6 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Batch 34 verified 2026-12-03 06:28Z: lane-gear-mixed-c 4cee5125 (Hama scroll and Avatar relic PASS; Southern warrior, Fire Army light WEAK near PASS), lane-settlements-c 7dfa9594 (raided village, Sun Warrior ruins, badgermole cavern WEAK; small changes). Unit green, GameTest 1571/1571.
 
 - Batch 35 verified 2026-12-03 06:43Z: lane-creatures-c abbd865e (bison flight, polar bear dog PASS; calf, lemur glide, eel hound WEAK; coordinator checked bison flight sheet: PASS stands), lane-npc-c bd4ce461 (Air Nomad fight, energybending WEAK after 2 rounds). Unit green, GameTest 1571/1571.
+
+- Batch 36 verified 2026-12-03 06:58Z: lane-gear-air-c 1b236736 (monk, nun, mechanist glider, metal fans PASS; anointing robe, air small items WEAK). Unit green, GameTest 1571/1571. Final counts: fire 30/0/0, water 47/0/0, earth 37/0/0, air 43/0/0, world 90/12/0. Last-WEAK round done; only the trailer session (lane-trailer) is still working.
+- RESUME POINT 5: dev at the batch36 head. Waiting for lane-trailer READY. Safety stop trig_01XbS5DKtSSimasjJ88AWY6S at 08:47Z.
