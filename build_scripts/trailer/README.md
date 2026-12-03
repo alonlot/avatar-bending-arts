@@ -1,10 +1,11 @@
 # Trailer pipeline
 
-1. Record takes (in-game, lockstep): `/bending showcase` writes `run/showcase/<family>/<variant>/frame_*.png` + `meta.json`.
+1. Record takes: `build_scripts/trailer/record_takes.sh` (trailer meadow, 1920x1080; about 45 min).
+   Under the hood (in-game, lockstep): `/bending showcase` writes `run/showcase/<family>/<variant>/frame_*.png` + `meta.json`.
    (See `build_scripts/showcase/make_media.py` for the take format.)
-2. Edit `shotlist.json`. Shot times (`in`/`out`, sound `at`) are seconds relative to the take's release tick.
+2. `python3 build_scripts/trailer/make_shotlist.py` writes `shotlist.json` (edit the generator, not the JSON). Shot times (`in`/`out`, sound `at`) are seconds relative to the take's release tick.
    `python3 build_scripts/trailer/find_sounds.py <ability_id>` lists candidate OGGs for an ability.
-3. Build: `python3 build_scripts/trailer/build_trailer.py [--root run/showcase] [--out-dir run/trailer]`
+3. Build: `python3 build_scripts/trailer/build_trailer.py [--root run/showcase] [--out-dir "$PWD/run/trailer"]` (pass an absolute --out-dir)
    -> `run/trailer/trailer.mp4` (1080p30 H.264 + AAC 192k, mix normalised to -16 LUFS) and `trailer_720p.mp4`.
    Needs Pillow and ffmpeg/ffprobe. `--no-grade` skips the colour grade; `--keep-work` keeps intermediates.
 4. Smoke test without takes: `python3 build_scripts/trailer/build_trailer.py --selftest` (writes to /tmp/trailer_selftest).

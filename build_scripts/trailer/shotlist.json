@@ -590,8 +590,8 @@
   },
   {
    "take": "air_spout/primary_full",
-   "in": 0.3,
-   "out": 2.2,
+   "in": 0.8,
+   "out": 2.7,
    "crop": {
     "cx": 0.48,
     "cy": 0.42,
@@ -605,12 +605,12 @@
    "sounds": [
     {
      "file": "air/air_spout_start",
-     "at": 0.3,
+     "at": 0.8,
      "gain_db": -2
     },
     {
      "file": "air/air_spout_loop",
-     "at": 0.8,
+     "at": 1.0,
      "gain_db": -9
     }
    ],
@@ -676,27 +676,27 @@
   },
   {
    "take": "gear_air/primary_glider",
-   "in": -6.4,
-   "out": -4.8,
+   "in": -5.7,
+   "out": -4.1,
    "crop": {
-    "cx": 0.55,
-    "cy": 0.42,
+    "cx": 0.58,
+    "cy": 0.4,
     "w": 0.5
    },
    "crop_end": {
-    "cx": 0.6,
-    "cy": 0.42,
+    "cx": 0.62,
+    "cy": 0.4,
     "w": 0.45
    },
    "sounds": [
     {
      "file": "air/glider_snap_open",
-     "at": -6.6,
+     "at": -5.7,
      "gain_db": -3
     },
     {
      "file": "air/glider_flight_loop",
-     "at": -6.4,
+     "at": -5.6,
      "gain_db": -9
     }
    ],
