@@ -11,5 +11,6 @@ Branch `lane-trailer-v2`. v2 READY sent (75ba4860). v3 = v2 made cinematic (coor
   air blast), Avatar State climax.
 - T5 record, cut 90-120 s, 10 fps check, at most 3 render rounds, READY.
 
-## Resume point
+## Resume point (2026-12-03 18:42Z)
 T1 + T2/T3 started.
+v3 rendered (2 rounds): 105.3 s, 1080p 53.9 MB, 720p 30.7 MB, -16.0 LUFS. Weak spots listed in docs/trailer/SHOTLIST.md. Next if wanted: re-record maelstrom, earth framing, glider, Avatar face close-up; wipe air-set peaks before the world views.
