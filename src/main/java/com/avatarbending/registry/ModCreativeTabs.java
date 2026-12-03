@@ -61,54 +61,55 @@ public final class ModCreativeTabs {
     public static final RegistryObject<CreativeModeTab> FIRE_NATION = TABS.register("fire_nation",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avatarbending.fire_nation"))
+                    .withTabsBefore(net.minecraft.world.item.CreativeModeTabs.SPAWN_EGGS)
+                    .withTabsAfter(WATER_KEY)
                     .icon(() -> new ItemStack(ForgeRegistries.ITEMS.getValue(
                             new ResourceLocation(AvatarBending.MODID, "imperial_firebender_chestplate"))))
-                    .withTabsBefore(WATER_KEY)
                     .displayItems((params, output) -> fill(Tab.FIRE, output::accept))
                     .build());
 
     public static final RegistryObject<CreativeModeTab> WATER_TRIBES = TABS.register("water_tribes",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avatarbending.water_tribes"))
+                    .withTabsBefore(FIRE_KEY)
+                    .withTabsAfter(EARTH_KEY)
                     .icon(() -> com.avatarbending.item.water.WaterSkinItem.full())
-                    .withTabsAfter(FIRE_KEY)
-                    .withTabsBefore(EARTH_KEY)
                     .displayItems((params, output) -> fill(Tab.WATER, output::accept))
                     .build());
 
     public static final RegistryObject<CreativeModeTab> EARTH_KINGDOM = TABS.register("earth_kingdom",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avatarbending.earth_kingdom"))
+                    .withTabsBefore(WATER_KEY)
+                    .withTabsAfter(AIR_KEY)
                     .icon(() -> new ItemStack(ForgeRegistries.ITEMS.getValue(
                             new ResourceLocation(AvatarBending.MODID, "earth_officer_chestplate"))))
-                    .withTabsAfter(WATER_KEY)
-                    .withTabsBefore(AIR_KEY)
                     .displayItems((params, output) -> fill(Tab.EARTH, output::accept))
                     .build());
 
     public static final RegistryObject<CreativeModeTab> AIR_NOMADS = TABS.register("air_nomads",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avatarbending.air_nomads"))
+                    .withTabsBefore(EARTH_KEY)
+                    .withTabsAfter(CREATURES_KEY)
                     .icon(() -> new ItemStack(AirItems.AIRBENDER_STAFF.get()))
-                    .withTabsAfter(EARTH_KEY)
-                    .withTabsBefore(CREATURES_KEY)
                     .displayItems((params, output) -> fill(Tab.AIR, output::accept))
                     .build());
 
     public static final RegistryObject<CreativeModeTab> CREATURES = TABS.register("creatures",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avatarbending.creatures"))
+                    .withTabsBefore(AIR_KEY)
+                    .withTabsAfter(WORLD_KEY)
                     .icon(() -> new ItemStack(CreatureItems.BISON_FUR.get()))
-                    .withTabsAfter(AIR_KEY)
-                    .withTabsBefore(WORLD_KEY)
                     .displayItems((params, output) -> fill(Tab.CREATURES, output::accept))
                     .build());
 
     public static final RegistryObject<CreativeModeTab> AVATAR_WORLD = TABS.register("avatar_world",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avatarbending.avatar_world"))
+                    .withTabsBefore(CREATURES_KEY)
                     .icon(() -> new ItemStack(AvatarItems.AVATAR_RELIC.get()))
-                    .withTabsAfter(CREATURES_KEY)
                     .displayItems((params, output) -> fill(Tab.WORLD, output::accept))
                     .build());
 
