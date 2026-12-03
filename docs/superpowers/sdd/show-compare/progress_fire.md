@@ -28,3 +28,4 @@ Batch A + B done. Next: Batch C (07, 11, 10, 05), then step 2 (02, 04, 09, 12), 
 - Coordinator review (19:16): lightning ACCEPTED; fireball REOPENED (no ball at the front in flight) -> added to D1 as E1; Energybending must keep the old orange look -> ENERGY_ORANGE_BODY/CORE ramps (E2).
 - D1 (e549c50a, 5d995c75, 4f8c74f0->90b24aaf wire ids 32/33, e8438d23): charged orb + horse stance + big comet ACCEPTED (ff_flight2 tiles). Tap fireball: in flight the ball IS at the front (tap3 tiles); the "headless streak" the coordinator saw is the tail left after impact -> D1b F1. Stream full: lasts about 2.5 s but swells to about 3 blocks and hides both targets the whole time (FAIL) -> D1b F2. Tests 2826 green, GameTests 1584 pass.
 - D1b bf5bc774 accepted (t2 tap impact tiles, s1 stream tiles). Tests 2826, GameTests 1584.
+- D2 aec5161d accepted (fs_tiles3, jet_propulsion_primary_full). Tests 2829, GameTests 1584. STEP 2 DONE.
