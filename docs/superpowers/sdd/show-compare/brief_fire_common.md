@@ -14,8 +14,9 @@ Rules:
 - At most ONE Gradle process at a time (the recorder counts as one). Run long commands with the Bash tool's
   run_in_background option, never with an inner `&`. Compile check: `./gradlew compileJava -q`.
   Unit tests for what you touched: `./gradlew test --max-workers=2 -q --tests '<pattern>'`.
-- Record: `build_scripts/showcase/run_showcase.sh <ability>:<variant>` (for example `lightning:primary_full`,
-  `fire_fists:primary_tap`); output in `run/showcase/<ability>/<variant>/` (contact.png, take mp4).
+- Record: `build_scripts/showcase/run_showcase.sh <id>` where id is an ability id (`lightning`, records all its
+  takes) or a variant id (`lightning_redirect`, only that variant). `lightning:primary_full` does NOT work.
+  Output in `run/showcase/<ability>/<take>/` (contact.png, take mp4), e.g. `run/showcase/lightning/primary_full/`.
   For frames at 10 fps around release/impact use ffmpeg on the take mp4 (60 fps real time), e.g.
   `ffmpeg -loglevel error -ss <s> -t 1.2 -i take.mp4 -vf "fps=10,scale=640:-1,tile=4x3" out.png`.
 - READ the contact sheet and the 10 fps tiles with the Read tool and judge strictly: "would a viewer of the show
