@@ -252,7 +252,7 @@ PASS. A row like "PASS (elevator); stairs take WEAK" counts as PASS (the second 
 | earth.md | 37 | 37 | 0 | 0 | 0 | After the final polish round (lane-earth 028b8da1): ground shift, mire, thick mud and tunnelling fixed. |
 | fire.md | 30 | 30 | 0 | 0 | 0 | Matches: "30 PASS / 0 WEAK / 0 FAIL" after group 2. |
 | water.md | 47 | 32 | 15 | 0 | 0 | Matches the last line "47 PASS (15 of them weak) / 0 WEAK / 0 FAIL" (Group 3). The line headed "Totals" at the top says 20/18/9: that is the original review. |
-| world.md | 102 | 94 | 0 | 8 | 0 | After the Opus WEAK round (dev, 2026-12-03 10:06Z). The Totals table at the top of the file is the original review; table rows are newer. |
+| world.md | 102 | 98 | 0 | 4 | 0 | After Opus WEAK round 2 (dev, 2026-12-03 12:16Z). The Totals table at the top of the file is the original review; table rows are newer. |
 
 World rows by part (same counting method):
 
@@ -385,3 +385,8 @@ raided Southern village (full Fire Navy ship through the wall), Air Nomad bender
 scene's fire_fists tap replaced energybend_pose), eel hound (borderline). The 8 WEAK rows: Sun Warrior ruins (near
 PASS), badgermole cavern, bison calf (near PASS), lemur glide, Southern warrior kit, Fire Army light set (near PASS),
 anointing robe, air small items (near PASS). The trailer is in docs/trailer/ (build: build_scripts/trailer/).
+
+Update 2026-12-03 12:16Z: head-detach bug fixed (RigAttachment post-pass, guard RigAttachmentTest over all 308
+clips). Opus WEAK round 2: Sun Warrior ruins, Southern warrior kit, Fire Army light set, anointing robe PASS.
+world.md is 98 PASS / 4 WEAK / 0 FAIL. The 4 WEAK rows (all near PASS after 3 rounds): badgermole cavern, bison
+calf, lemur glide, air small items. Trailer v2 (lane-trailer-v2) in progress.
