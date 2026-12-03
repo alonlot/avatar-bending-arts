@@ -11,6 +11,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import java.util.Map;
 
 /** Guard: every avatarbending item is in exactly one of the six mod creative tabs. */
 @GameTestHolder(AvatarBending.MODID)
+@PrefixGameTestTemplate(false)
 public class CreativeTabsGameTests {
     private CreativeTabsGameTests() {}
 
