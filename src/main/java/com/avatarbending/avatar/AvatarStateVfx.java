@@ -28,10 +28,10 @@ public final class AvatarStateVfx {
     /** Radius of the wind sphere round the Avatar (about 3x body height across the diameter in the show). */
     public static final float SHELL_RADIUS = 2.6f;
     private static final Map<UUID, VfxHandle> AURAS = new HashMap<>();
-    /** Fire ring (show: a flat ring of fire round the equator): waist height, radius 1.8, 0.3 thick, tilted a little. */
+    /** Fire ring (show: a flat ring of fire round the equator): hip height (0.55, so the camera at chest height does not see it across the torso), radius 1.8, 0.3 thick, tilted a little. */
     public static final float FIRE_RING_RADIUS = 1.8f;
     public static final float FIRE_RING_THICKNESS = 0.3f;
-    public static final double FIRE_RING_Y = 1.0;
+    public static final double FIRE_RING_Y = 0.55;
     /** Orbiting rocks and fire blobs: radius, tilt of their orbit plane (30 degrees) and the number of rocks. */
     public static final double ORBIT_RADIUS = 1.6;
     public static final double ORBIT_TILT = Math.toRadians(30);
@@ -86,12 +86,12 @@ public final class AvatarStateVfx {
         BenderData.of(player).ifPresent(d -> {
             BenderState st = d.state();
             if (st.bends(Element.FIRE)) {
-                aura.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, FIRE_RING_Y, 0)).axis(new Vec3(0.12, 1, 0.08).normalize())
+                aura.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, FIRE_RING_Y, 0)).axis(new Vec3(0.22, 1, 0.1).normalize())
                         .radius(FIRE_RING_RADIUS).length(FIRE_RING_THICKNESS).spin(1.5f)
                         .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.FIRE).intensity(0.9f));
             }
             if (st.bends(Element.WATER)) {
-                aura.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 1.25, 0)).axis(new Vec3(-0.3, 1, 0.12).normalize())
+                aura.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 2.15, 0)).axis(new Vec3(-0.3, 1, 0.12).normalize())
                         .radius(1.45f).length(0.14f).spin(-1.1f)
                         .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.WATER).intensity(0.9f));
             }

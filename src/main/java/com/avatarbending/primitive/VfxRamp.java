@@ -90,7 +90,11 @@ public enum VfxRamp {
     WHIP_BODY(24, solid(1.00f, 0.416f, 0.10f)),
     WHIP_OUTER(25, solid(0.847f, 0.188f, 0.059f)),
     WHIP_LICKS(26, solid(0.93f, 0.26f, 0.07f)),
-    WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f));
+    WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f)),
+
+    /** Energybending's orange (the target's light), kept apart from the fire whip: same values as WHIP_BODY / WHIP_CORE. */
+    ENERGY_ORANGE_BODY(32, solid(1.00f, 0.416f, 0.10f)),
+    ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f));
 
     private final int wireId;
     private final ColorRamp ramp;
