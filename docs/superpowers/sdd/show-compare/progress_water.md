@@ -27,5 +27,10 @@ max 3 record-judge-fix rounds per move. The lane session judges every contact sh
 - Step 1 done (round-1 top fixes 1-10 except 03 = step 3).
 - Coordinator review 19:23: whip ACCEPTED; daggers PARTLY: make shards larger (0.3-0.4 block) and clearly blue (#4d8fd8..#9cd0ff, white glint), hang 1-1.5 s in a loose cloud, show at 10 fps. Queued as the next task.
 
+- Step 2 done (2d709b21): 04 radius, 06 partly, 09, 10, 11, 14. Status sent to the coordinator.
+
 ## Resume point
-In progress: step 2 CLOSE items: 06 maelstrom + 11 bullet (worktree lane-show-water-close). Next: 10 grass streaks, 04 razor radius (with 03 crescent in step 3), then round-2 GAP/CLOSE.
+Running: dagger follow-up (worktree branch lane-show-water-daggers), round-2 07 twin whips (main checkout).
+Next round-2 GAP/CLOSE in this order: 08 octopus arms (WaterCloakVfx), 04 iceberg spire (IceSpear), 05 creeping ice spikes (IcePrisonVfx), 02/13 ground wave + big-source curtain (also round-1 15), 03 encase needles (CLOSE), 10 spout column look (CLOSE), 12 whips flip a tank, 15 Avatar-State spout + travelling tornado. 06 ice dome: KEEP OURS (coordinator).
+Then step 3 MISSING: round-1 03 crescent blade (+ razor ring throw), round-2 01 snare ring, 09 crash ring, 11 vessel jet, 13 curtain, 14 joint freeze, 16 spirit tendril.
+Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.
