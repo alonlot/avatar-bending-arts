@@ -241,7 +241,8 @@ public final class SeismicOverlayRenderer {
             bodies.flatColour(tint, 0.3f);
             dispatcher.render(e, x, y, z, yaw, partial, pose, bodies, FULL_BRIGHT);
             pose.popPose();
-            bodies.banded(y - cam.y, Math.max(0.1f, e.getBbHeight()), ticks, partial, Math.min(1f, 0.75f + 0.25f * glow));
+            bodies.banded(new Matrix4f(pose.last().pose()).invert(), y, Math.max(0.1f, e.getBbHeight()), ticks, partial,
+                    Math.min(1f, 0.75f + 0.25f * glow));
             dispatcher.render(e, x, y, z, yaw, partial, pose, bodies, FULL_BRIGHT);
             return true;
         } catch (RuntimeException ex) {
@@ -339,8 +340,9 @@ public final class SeismicOverlayRenderer {
             flat.a = Math.max(0f, Math.min(1f, alpha));
         }
 
-        void banded(double baseY, float height, int ticks, float partial, float alpha) {
+        void banded(Matrix4f viewToWorld, double baseY, float height, int ticks, float partial, float alpha) {
             flat.mode = FlatColour.BANDED;
+            flat.viewToWorld = viewToWorld;
             flat.baseY = baseY;
             flat.height = height;
             flat.ticks = ticks;
@@ -358,7 +360,7 @@ public final class SeismicOverlayRenderer {
     /**
      * Keeps each vertex's position; replaces its colour (flat, or grey with bright bands by height: each
      * quad is cut into thin horizontal strips so a band stays crisp on a tall face); drops uv, overlay,
-     * light and normal. Vertex y is camera-relative, so {@code baseY} is the body's feet minus the camera.
+     * light and normal. The vertex world y is recovered with the inverse view matrix, so {@code baseY} is the body's feet y.
      */
     private static final class FlatColour implements VertexConsumer {
         static final int FLAT = 0, BANDED = 1;
@@ -367,11 +369,13 @@ public final class SeismicOverlayRenderer {
         private final VertexConsumer target;
         int mode;
         float r, g, b, a;
+        Matrix4f viewToWorld;
         double baseY;
         float height;
         int ticks;
         float partial;
-        private final double[][] quad = new double[4][3];
+        private final double[][] quad = new double[4][4];
+        private final org.joml.Vector3f tmp = new org.joml.Vector3f();
         private int count;
         private double px, py, pz;
 
@@ -397,6 +401,7 @@ public final class SeismicOverlayRenderer {
             quad[count][0] = px;
             quad[count][1] = py;
             quad[count][2] = pz;
+            quad[count][3] = viewToWorld.transformPosition(tmp.set((float) px, (float) py, (float) pz)).y; // world y, relative to the camera
             if (++count == 4) {
                 count = 0;
                 flushBanded();
@@ -413,17 +418,17 @@ public final class SeismicOverlayRenderer {
 
         private void flushBanded() {
             double[] p0 = quad[0], p1 = quad[1], p2 = quad[2], p3 = quad[3];
-            double spanA = Math.abs(p1[1] - p0[1]) + Math.abs(p2[1] - p3[1]);
-            double spanB = Math.abs(p2[1] - p1[1]) + Math.abs(p3[1] - p0[1]);
+            double spanA = Math.abs(p1[3] - p0[3]) + Math.abs(p2[3] - p3[3]);
+            double spanB = Math.abs(p2[3] - p1[3]) + Math.abs(p3[3] - p0[3]);
             boolean useA = spanA >= spanB;
             double span = Math.max(spanA, spanB) / 2.0;
             if (span < 0.02) {
-                float v = brightnessAt((p0[1] + p1[1] + p2[1] + p3[1]) / 4.0);
+                float v = brightnessAt((p0[3] + p1[3] + p2[3] + p3[3]) / 4.0);
                 for (double[] p : quad) put(p, v);
                 return;
             }
             int n = Math.max(1, Math.min(MAX_STRIPS, (int) Math.ceil(span / STRIP)));
-            double[] q0 = new double[3], q1 = new double[3], q2 = new double[3], q3 = new double[3];
+            double[] q0 = new double[4], q1 = new double[4], q2 = new double[4], q3 = new double[4];
             for (int s = 0; s < n; s++) {
                 double t0 = (double) s / n, t1 = (double) (s + 1) / n;
                 if (useA) {
@@ -431,7 +436,7 @@ public final class SeismicOverlayRenderer {
                 } else {
                     lerp(p0, p3, t0, q0); lerp(p1, p2, t0, q1); lerp(p1, p2, t1, q2); lerp(p0, p3, t1, q3);
                 }
-                float v = brightnessAt((q0[1] + q1[1] + q2[1] + q3[1]) / 4.0);
+                float v = brightnessAt((q0[3] + q1[3] + q2[3] + q3[3]) / 4.0);
                 put(q0, v); put(q1, v); put(q2, v); put(q3, v);
             }
         }
@@ -440,6 +445,7 @@ public final class SeismicOverlayRenderer {
             out[0] = a[0] + (b[0] - a[0]) * t;
             out[1] = a[1] + (b[1] - a[1]) * t;
             out[2] = a[2] + (b[2] - a[2]) * t;
+            out[3] = a[3] + (b[3] - a[3]) * t;
         }
     }
 
