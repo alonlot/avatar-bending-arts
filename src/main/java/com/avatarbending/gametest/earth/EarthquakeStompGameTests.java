@@ -6,6 +6,7 @@ import com.avatarbending.ability.earth.EarthquakeStomp;
 import com.avatarbending.ability.earth.EarthquakeStompEarthBomb;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.StompPlate;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.network.AnimationSync;
@@ -47,6 +48,12 @@ public class EarthquakeStompGameTests {
     private static final int STRUCK = EarthquakeStomp.STRIKE_TICKS + 1;
 
     private EarthquakeStompGameTests() {}
+
+    /** One tick after the dust line from the heel has run to {@code t} and the plate under it tipped. */
+    private static int arrived(ServerPlayer caster, LivingEntity t) {
+        return EarthquakeStomp.STRIKE_TICKS + StompPlate.travelTicks(
+                Math.hypot(t.getX() - caster.getX(), t.getZ() - caster.getZ())) + 1;
+    }
 
     private static ServerPlayer bender(GameTestHelper h, double x, double z, float pitch) {
         ServerPlayer caster = EarthTestSupport.caster(h, x, 5, z, 0f, pitch);
@@ -95,7 +102,11 @@ public class EarthquakeStompGameTests {
 
         h.runAtTickTime(EarthquakeStomp.STRIKE_TICKS - 1, () ->
                 h.assertTrue(near.getHealth() == nearStart, "nothing happens before the heel lands"));
-        h.runAtTickTime(STRUCK + 2, () -> {
+        h.runAtTickTime(STRUCK + 2, () ->
+                h.assertTrue(flying.getHealth() == flyStart, "a quake moves the ground, not the air"));
+        h.runAtTickTime(arrived(caster, near) - 3, () ->
+                h.assertTrue(near.getHealth() == nearStart, "the dust line is still running to them"));
+        h.runAtTickTime(arrived(caster, near) + 2, () -> {
             h.assertTrue(near.getHealth() < nearStart, "a grounded creature 3 blocks away must be hurt");
             h.assertTrue(near.getLastDamageSource().is(EarthDamage.EARTH_BENDING), "a blunt earth blow");
             h.assertTrue(near.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)
@@ -104,7 +115,6 @@ public class EarthquakeStompGameTests {
             h.assertTrue(near.getY() > y0 + 0.2, "and jolted up off the ground, y " + near.getY() + " from " + y0);
             h.assertTrue(far.getHealth() == farStart && !far.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
                     "6.5 blocks away is outside a plain stomp");
-            h.assertTrue(flying.getHealth() == flyStart, "a quake moves the ground, not the air");
             h.assertTrue(EarthTestSupport.count(h, Blocks.STONE, 4) == 256, "the floor is untouched");
             h.assertTrue(EarthTestSupport.newItemsNear(h, items, cells(5, 12, 4, 5, 10)) == 0, "nothing may drop");
             h.succeed();
@@ -136,6 +146,28 @@ public class EarthquakeStompGameTests {
         });
     }
 
+    /** The line runs to the target, the floor plate under it tips up about 30 degrees and it skids off sideways. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 80)
+    public static void earthquakeStompTipsAPlateUnderTheTargetAfterTheLineRuns(GameTestHelper h) {
+        floor(h, Blocks.DIRT, 4);
+        ServerPlayer caster = bender(h, 8.5, 4.5, LEVEL);
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
+        double x0 = husk.getX();
+
+        EarthTestSupport.cast(caster, "earthquake_stomp", 0f);
+        int at = arrived(caster, husk);
+        h.runAtTickTime(at - 2, () -> h.assertTrue(hops(h).stream().noneMatch(c -> c.getXRot() < -5f),
+                "no ramp before the line arrives"));
+        h.runAtTickTime(at + StompPlate.TIP_TICKS + 1, () -> {
+            h.assertTrue(hops(h).stream().anyMatch(c -> Math.abs(c.getXRot() + StompPlate.PITCH_DEG) < 1.0f
+                            && c.stretch().x > 1.2f),
+                    "a 3x3 plate is tipped " + StompPlate.PITCH_DEG + " degrees under the target: "
+                            + hops(h).stream().map(c -> c.getXRot() + "/" + c.stretch()).toList());
+            h.assertTrue(Math.abs(husk.getX() - x0) > 0.3, "the target skids off sideways, dx " + (husk.getX() - x0));
+            h.succeed();
+        });
+    }
+
     /** Looking at a wall (pitch 0, nothing to bend ahead) the quake still comes from the heel. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 60)
     public static void earthquakeStompAtAWallStillShakesTheFeet(GameTestHelper h) {
@@ -149,7 +181,7 @@ public class EarthquakeStompGameTests {
 
         EarthTestSupport.cast(caster, "earthquake_stomp", 0f);
 
-        h.runAtTickTime(STRUCK + 1, () -> {
+        h.runAtTickTime(arrived(caster, husk) + 1, () -> {
             h.assertTrue(husk.getHealth() < start, "the quake does not need anything in the aim");
             h.succeed();
         });
@@ -175,7 +207,7 @@ public class EarthquakeStompGameTests {
         h.assertTrue(AnimationSync.vfxEmissions(bare) == 0, "a bare heel leaves the engine's own release clip");
         h.runAtTickTime(EarthquakeStomp.HAMMER_STRIKE_TICKS - 1, () ->
                 h.assertTrue(b.getHealth() == bs, "the hammer lands on ITS beat, not the heel's"));
-        h.runAtTickTime(EarthquakeStomp.HAMMER_STRIKE_TICKS + 2, () -> {
+        h.runAtTickTime(EarthquakeStomp.HAMMER_STRIKE_TICKS + 3 + StompPlate.travelTicks(5.2), () -> {
             h.assertTrue(a.getHealth() == as, "6.5 blocks is beyond a bare-footed stomp");
             h.assertTrue(b.getHealth() < bs, "with a war hammer the strike reaches 6.5 blocks (Gow)");
             h.succeed();

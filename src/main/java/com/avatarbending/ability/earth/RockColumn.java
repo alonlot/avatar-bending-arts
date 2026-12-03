@@ -434,46 +434,36 @@ public class RockColumn extends EarthAbility {
         final Vec3 heading = dir;
         EarthSoundCues.play(level, start, familyPath(), "release", 1.0f, 1.15f);
         EarthSoundCues.play(level, start, familyPath(), "loop", 0.8f, 1.1f);
-        EarthEditSession session = EarthWorldEdit.begin(level, player, id(), 5 * steps);
         Set<UUID> struck = new HashSet<>();
         float damage = EarthRules.scaled(RUT_DAMAGE + 2f * Math.min(1f, charge), release);
         BlockPos[] last = {null};
         for (int i = 1; i <= steps; i++) {
             final int dist = i + 1;
             final boolean sound = i % 2 == 1;
-            // Ruts and protrusions: every other cell of the line is a rut (its surface block shoved
-            // aside onto the ground beside it, alternating sides); the rest push up as one-block
-            // protrusions. The cell under the target and the last cell always push up.
-            final boolean rut = i % 2 == 0 && i != steps && i != targetStep;
-            final Direction aside = (i / 2) % 2 == 0 ? Direction.fromYRot(yawOf(heading) + 90) : Direction.fromYRot(yawOf(heading) - 90);
+            // The head of the stream is a knee-high spray of chips running at STEP_TICKS a cell. Only every
+            // third cell (and the cell under the target, and the last) pushes a rock up, a visual that sinks
+            // back after about a second; the cells between are chip spray. Nothing is left standing: the
+            // run leaves a scar on the ground.
+            final boolean raised = i % 3 == 0 || i == steps || i == targetStep;
             EarthScheduler.schedule(level, STEP_TICKS * i, () -> {
                 BlockPos column = BlockPos.containing(start.x + heading.x * dist, start.y + 1.5,
                         start.z + heading.z * dist);
                 BlockPos ground = EarthTargets.groundBelow(level, column, 4);
                 if (ground == null) return;
                 BlockState state = level.getBlockState(ground);
-                int got;
-                if (rut) {
-                    got = 0;
-                    BlockPos lump = ground.relative(aside).above();
-                    if (session.move(ground, lump, Direction.UP) == EarthEditSession.Outcome.EDITED) {
-                        settle(level, session, lump, Direction.UP, 1);
-                    }
-                } else {
-                    got = session.raise(ground, Direction.UP, 1);
-                    if (got > 0) settle(level, session, ground, Direction.UP, got);
-                }
+                int got = raised && EarthTargets.bendableAt(level, ground) ? 1 : 0;
                 Vec3 mouth = Vec3.atBottomCenterOf(ground.above());
-                RockColumnVfx.rut(level, mouth, state, last[0] == null ? null : Vec3.atBottomCenterOf(last[0].above()),
-                        got > 0);
+                RockColumnVfx.rutHead(level, player, id(), mouth, heading,
+                        last[0] == null ? null : Vec3.atBottomCenterOf(last[0].above()), state, got > 0,
+                        EarthTargets.bendableAt(level, ground));
                 last[0] = ground;
                 if (sound) EarthSoundCues.play(level, mouth, familyPath(), "impact", 0.55f, 0.9f + 0.03f * dist);
                 AABB box = new AABB(ground.above()).inflate(0.35, 0.6, 0.35);
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box,
                         e -> e != player && e.isAlive())) {
                     if (!struck.add(e.getUUID())) continue;
-                    if (got > 0 && e.getY() < ground.getY() + 1.0 + got) {
-                        e.teleportTo(e.getX(), ground.getY() + 1.0 + got, e.getZ());
+                    if (got > 0 && e.getY() < ground.getY() + 1.0 + RockColumnVfx.RUT_ROCK_HEIGHT) {
+                        e.teleportTo(e.getX(), ground.getY() + 1.0 + RockColumnVfx.RUT_ROCK_HEIGHT, e.getZ());
                     }
                     e.hurt(EarthDamage.source(player), damage);
                     e.setDeltaMovement(e.getDeltaMovement().add(heading.scale(0.25)).add(0, LAUNCH_BASE, 0));
@@ -482,7 +472,6 @@ public class RockColumn extends EarthAbility {
                 }
             });
         }
-        EarthScheduler.schedule(level, STEP_TICKS * steps + 1, session::close);
     }
 
     private static float yawOf(Vec3 flat) {

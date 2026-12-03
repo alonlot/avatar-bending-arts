@@ -208,22 +208,23 @@ public class RockColumnGameTests {
 
         EarthTestSupport.cast(caster, "rock_column", 1f);
 
-        h.runAtTickTime(4, () -> {
-            h.assertTrue(EarthTestSupport.at(h, 8, 5, 4).is(Blocks.STONE), "the first protrusion is up (2 out)");
-            h.assertTrue(EarthTestSupport.at(h, 8, 5, 12).isAir(), "the stream races: far protrusions must not exist yet");
+        // The head is a spray: raised rocks are visuals (every third cell), nothing is left standing.
+        h.runAtTickTime(12, () -> {
+            var rocks = EarthTestSupport.entities(h, EarthBlockConstruct.class);
+            h.assertTrue(!rocks.isEmpty(), "the head of the stream is seen: chip lumps and raised rocks");
+            h.assertTrue(rocks.stream().allMatch(c -> !c.resolves()), "all of it is a visual only");
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 4).isAir() && EarthTestSupport.at(h, 8, 5, 6).isAir(),
+                    "no block is raised standing");
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 14).isAir(), "the stream races: far cells are not reached yet");
         });
-        h.runAtTickTime(40, () -> {
-            int bumps = 0, ruts = 0, lumps = 0;
+        h.runAtTickTime(70, () -> {
             for (int z = 4; z <= 15; z++) {
-                if (EarthTestSupport.at(h, 8, 5, z).is(Blocks.STONE)) bumps++;
-                if (EarthTestSupport.at(h, 8, 4, z).isAir()) ruts++;
-                if (EarthTestSupport.at(h, 7, 5, z).is(Blocks.STONE) || EarthTestSupport.at(h, 9, 5, z).is(Blocks.STONE)) lumps++;
+                h.assertTrue(EarthTestSupport.at(h, 8, 4, z).is(Blocks.STONE) && EarthTestSupport.at(h, 8, 5, z).isAir(),
+                        "afterwards the floor is flush, only a scar is left (z=" + z + ")");
+                h.assertTrue(EarthTestSupport.at(h, 7, 5, z).isAir() && EarthTestSupport.at(h, 9, 5, z).isAir(),
+                        "no lump beside it (z=" + z + ")");
             }
-            h.assertTrue(bumps >= 6, "a held Rock Column must leave a line of permanent protrusions, found " + bumps);
-            h.assertTrue(ruts >= 5, "and ruts between them, found " + ruts);
-            h.assertTrue(lumps >= 5 && EarthTestSupport.at(h, 7, 5, 7).is(Blocks.STONE) != EarthTestSupport.at(h, 7, 5, 9).is(Blocks.STONE),
-                    "each rut's earth is shoved aside, alternating sides, found " + lumps);
-            h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).isAir() && EarthTestSupport.at(h, 8, 6, 7).isAir(), "they are small: one block");
+            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "every raised rock has sunk back");
             h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 5, 4), new BlockPos(8, 5, 6), new BlockPos(8, 5, 8), new BlockPos(8, 5, 10), new BlockPos(8, 5, 12)) == 0, "nothing may drop");
             h.succeed();
         });
@@ -241,7 +242,7 @@ public class RockColumnGameTests {
         h.runAtTickTime(30, () -> {
             h.assertTrue(husk.getHealth() < start, "the stream must reach and strike the target");
             h.assertTrue(husk.getLastDamageSource().is(EarthDamage.EARTH_BENDING), "earth damage");
-            h.assertTrue(EarthTestSupport.at(h, 8, 5, 11).is(Blocks.DIRT), "a protrusion under the target");
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 11).isAir(), "and no block is left standing under it");
             h.succeed();
         });
     }
