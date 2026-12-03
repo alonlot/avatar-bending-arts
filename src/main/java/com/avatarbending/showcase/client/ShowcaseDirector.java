@@ -145,7 +145,8 @@ public final class ShowcaseDirector {
         creatureSpec = CreatureTakes.spec(roster.get(index)).orElse(null);
         gearSpec = GearTakes.spec(roster.get(index)).orElse(null);
         if (creatureSpec != null) {
-            if (creatureSpec.chase()) ShowcaseCamera.frameChase(creatureSpec.camera());
+            if (creatureSpec.rigid()) ShowcaseCamera.frameRigid(creatureSpec.camera(), 30.0, creatureSpec.ticks());
+            else if (creatureSpec.chase()) ShowcaseCamera.frameChase(creatureSpec.camera());
             else if (creatureSpec.fixed()) ShowcaseCamera.frameFixed(creatureSpec.camera());
             else ShowcaseCamera.frame(creatureSpec.camera());
         }
@@ -778,6 +779,10 @@ public final class ShowcaseDirector {
 
     /** A ridden take: hold the script's keys and turn the rider like a mouse would. */
     private static void driveCreature(Minecraft mc, CreatureTakes.Spec spec, int t) {
+        // the calf take's second camera phase: a high rear 3/4 view in the calf's body frame, so the flat top of the tail shows
+        if (spec.species().equals("flying_bison") && spec.action().equals("calf") && t == 100) {
+            ShowcaseCamera.frameRigid(new double[]{1.7, 2.3, -3.4, 0.0, 0.3, 0.0, 40}, 0.0, 1);
+        }
         if (!spec.ridden()) return;
         var keys = CreatureTakes.keysAt(spec, t);
         mc.options.keyUp.setDown(keys.contains("forward"));

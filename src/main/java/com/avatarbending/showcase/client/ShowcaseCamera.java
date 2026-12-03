@@ -116,8 +116,22 @@ public final class ShowcaseCamera {
         chase = true;
     }
 
+    /** A rigid framing: the camera is attached to the subject (offset in its body frame, no floor clamp) and looks at it. */
+    public static void frameRigid(double[] spec, double orbitDeg, int orbitTicks) {
+        frame(spec);
+        rigidOrbit = orbitDeg;
+        rigidTicks = Math.max(1, orbitTicks);
+        rigidStart = Double.NaN;
+        chase = true;
+        rigid = true;
+    }
+
     /** Set by {@link #frameChase}. */
     private static boolean chase;
+    private static double rigidOrbit, rigidStart;
+    private static int rigidTicks = 1;
+    /** Set by {@link #frameRigid}: no floor clamp. */
+    private static boolean rigid;
     /** A chase camera never goes lower than this above the staged floor (keeps it above a pool's surface). */
     private static final double CHASE_MIN_UP = 1.3;
 
@@ -125,8 +139,15 @@ public final class ShowcaseCamera {
         net.minecraft.world.entity.Entity s = followed();
         Vec3 pos = s.getPosition(partial);
         float yaw = s instanceof net.minecraft.world.entity.LivingEntity le ? Mth.rotLerp(partial, le.yBodyRotO, le.yBodyRot) : s.getYRot();
-        Vec3 e = pos.add(toWorld(eye, yaw));
-        if (e.y < anchor.y + CHASE_MIN_UP) e = new Vec3(e.x, anchor.y + CHASE_MIN_UP, e.z);
+        double[] off = eye;
+        if (rigid && rigidOrbit != 0.0) {
+            double now = s.tickCount + partial;
+            if (Double.isNaN(rigidStart)) rigidStart = now;
+            double a = Math.toRadians(rigidOrbit * Math.max(0.0, Math.min(1.0, (now - rigidStart) / rigidTicks)));
+            off = new double[]{eye[0] * Math.cos(a) + eye[2] * Math.sin(a), eye[1], -eye[0] * Math.sin(a) + eye[2] * Math.cos(a)};
+        }
+        Vec3 e = pos.add(toWorld(off, yaw));
+        if (!rigid && e.y < anchor.y + CHASE_MIN_UP) e = new Vec3(e.x, anchor.y + CHASE_MIN_UP, e.z);
         return new Vec3[]{e, pos.add(toWorld(look, yaw))};
     }
 
@@ -139,6 +160,7 @@ public final class ShowcaseCamera {
     public static void defaultFraming() {
         fixedFrame = false;
         chase = false;
+        rigid = false;
         fighters = false;
         fightTarget = null;
         followVertical = true;

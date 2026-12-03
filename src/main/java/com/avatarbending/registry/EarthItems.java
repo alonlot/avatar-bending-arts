@@ -197,6 +197,12 @@ public final class EarthItems {
             () -> new CoinPurseItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> JENNAMITE_CRYSTAL = ITEMS.register("jennamite_crystal",
             () -> new BlockItem(EarthBlocks.JENNAMITE_CRYSTAL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CAVE_CRYSTAL = ITEMS.register("cave_crystal",
+            () -> new BlockItem(EarthBlocks.CAVE_CRYSTAL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CAVE_CRYSTAL_DORMANT = ITEMS.register("cave_crystal_dormant",
+            () -> new BlockItem(EarthBlocks.CAVE_CRYSTAL_DORMANT.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CAVE_CRYSTAL_LARGE = ITEMS.register("cave_crystal_large",
+            () -> new BlockItem(EarthBlocks.CAVE_CRYSTAL_LARGE.get(), new Item.Properties()));
 
     // ---------------------------------------------------------------------------------------
     // Plan 3D Task 8 — the badgermole (P-7): never spawns naturally; the egg is for creative play.
