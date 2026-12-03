@@ -9,7 +9,7 @@ T1-T5 code done (unit 2889/0). T6 (UI screenshot mode `run_showcase.sh ui`) runn
 - T3 bending bar, fast switch, stance, toast, config, keys: DONE (b243856). Deviation: bar overlay registered above AIR_LEVEL so gui.leftHeight already includes hearts/hunger/chi rows. Its 2 new GameTests not yet run.
 - T4 icon wheel: DONE (6b40489). Radii 100 (one ring) / 96+140 (two rings, outer staggered) so the centre panel fits; scales down on small screens.
 - T5 loadout screen + categories: DONE (9459e78). 61 roots: 31 attack, 8 defence, 8 mobility, 14 utility by hand; MASTER computed from requiredTier (12 roots).
-- T6 UI screenshots: TODO
+- T6 UI screenshots: DONE (cba0fe9, 2 rounds). Lane viewed bar_cooldown, switch_toast, stance, wheel_fire, wheel_water, loadout, loadout_avatar.
 - Final: unit + GameTests green, merge origin/dev, READY
 
 ## Rulings
@@ -26,7 +26,11 @@ T1-T5 code done (unit 2889/0). T6 (UI screenshot mode `run_showcase.sh ui`) runn
 - T1 review finding (fixed in T3): ackSeq is persisted but the client seq counter restarts each session, so after a relog every prediction looks acked. Client seeds its counter from the synced ackSeq.
 - T1 review note: Avatar setBarElement to a bar whose active slot is empty leaves the old equipped; reconcile then moves the bar back. T3 makes the client skip such elements when cycling.
 
+- Logic review (Opus reviewer, read-only): 3 bugs + 1 server gap (active-slot clear refilled by reconcile; Avatar bar switch to an element whose same-index slot is empty; stale static prediction across worlds; equip/assign not refused while charging). Fix task running.
+
 ## Open findings
+- Assigning a card that is already in another slot onto an occupied slot moves it and drops the occupant (no swap). Seen in bar_cooldown.jpg (slot 3 empty after the shot driver put Lightning in slot 1). A swap would be friendlier.
+- Stance hotbar dim reads faint in stance.jpg; the Stance label and underline are clear.
 - Icons still soft at 16 px (lane review round 2): leg_forms (rough kick), ice_breath (thin snowflake), earth_armor (bands read as a striped shirt), air_shield (faint inner swirls).
 
 ## Evidence (T6)
