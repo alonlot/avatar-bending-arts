@@ -14,6 +14,7 @@ every contact sheet itself. At most 3 record-judge-fix rounds per move.
 5. MISSING: 13 combustion (new variant), 14 fire redirect (flame_shield variant).
 
 ## Resume point
-Batch A not started.
+Batch A done (08, 06, C1). Next: Batch B (01 fire punch, 03 fire jet, 16 barrage).
 
 ## Log
+- Batch A: ff85eb48, e93a7e82, 54f14571 accepted after reading lightning_primary_full/_tap sheets and 10 fps tiles; blue fire_fists sheet reads Azula cyan.

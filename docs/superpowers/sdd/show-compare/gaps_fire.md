@@ -346,3 +346,8 @@ Cross-cutting findings (they apply to most moves below):
 - fire_fists primary tap: confirm whether the ball truly fragments in flight (@19-26) or whether only the tiles sample that moment.
 - jet_propulsion primary tap from a side camera, to compare the takeoff burst with the show's two-foot bloom.
 - fire_stream primary tap with a side camera close to the caster, to measure the jet's thickness at the fist.
+
+## Lane results (lane-show-fire)
+- 08 Lightning: FIXED ff85eb48 + 54f14571: on resolve one jagged channel from the hand to the end point, held 28 ticks (visible 15 frames at 10 fps, about 1.5 s with fade), sideways stray capped at 8 % of the length (max 0.8 block), 3-5 branches 1.5-3 blocks, white core with cyan rim, no violet; release flash at the fingers; no sky stroke when a channel is drawn; white-cyan arcs along both arms and around the body through the windup. Seen in lightning_primary_full / _primary_tap sheets and 10 fps tiles.
+- 06 Blue fire ramp: FIXED ff85eb48: BLUE_FIRE stops (0.60,0.93,0.99) / (0.30,0.62,0.90) / (0.10,0.30,0.65). Measured body about #57c6ff (target #8aecfb), edge about #66bdf2 (target #559fe2): sky blue, not royal or navy; a little more saturated than the target. New sheets bluefire_fire_fists_primary_tap.jpg, bluefire_fire_stream_primary_tap.jpg.
+- C1 Flame saturation: FIXED ff85eb48: FIRE 0.10 stop blue 0.12, 0.55 stop (0.95,0.55,0.02). Mid-tone fire_fists #dbac3b -> #ffc400 (target #f4b81c), fire_whip #ef9e43 -> #ffc425, blazing_ring #f18d4f -> #ff964a (still orange). All fire abilities re-recorded once; none turned white, pink or invisible. RibbonRenderer white bleed not checked.
