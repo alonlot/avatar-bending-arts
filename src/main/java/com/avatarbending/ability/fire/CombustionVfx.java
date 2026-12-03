@@ -47,7 +47,7 @@ public final class CombustionVfx {
         VfxSpec.Builder b = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.ORB, forehead).radius(0.05f + 0.07f * g).lifetime(PULSE_LIFE)
                         .ramp(VfxRamp.COMBUSTION_CORE).intensity(1.6f + g))
-                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, forehead).radius(0.25f + 0.35f * g).lifetime(PULSE_LIFE)
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, forehead).radius(0.08f + 0.10f * g).lifetime(PULSE_LIFE)
                         .ramp(VfxRamp.COMBUSTION_BLAST));
         // Three thin, small rings round the head, in front of the face, facing the aim line.
         float[] radii = {0.35f, 0.55f, 0.75f};
