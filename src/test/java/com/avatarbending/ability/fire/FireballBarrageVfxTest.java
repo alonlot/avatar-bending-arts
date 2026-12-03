@@ -2,6 +2,7 @@ package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.primitive.EmitterShape;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,20 @@ class FireballBarrageVfxTest {
         int ballParticles = fireball.emitters().stream().mapToInt(VfxSpec.Emitter::baseCount).sum();
         assertTrue(dartParticles < ballParticles,
                 "up to nine darts fly at once: " + dartParticles + " vs " + ballParticles);
+    }
+
+    @Test
+    void theClawRodIsAnAnchoredLongRodWithARingAtItsHead() {
+        Vec3 dir = new Vec3(0, 0, 1);
+        VfxSpec rod = FireballBarrageVfx.clawFlight(VfxRamp.FIRE, 0.02f, dir);
+        assertTrue(rod.hasAnchorTrail(), "the ribbon follows the rod from the hand");
+        assertTrue(rod.ribbons().get(0).anchorTrailTicks() >= 6, "a long trail: the rod stays attached to the hand");
+        assertTrue(rod.meshes().stream().anyMatch(m -> m.kind() == MeshKind.RING), "a shock ring at the head");
+        assertTrue(rod.meshes().stream().anyMatch(m -> m.kind() == MeshKind.ORB && m.length() >= 3f), "a comet tail");
+        rod.emitters().forEach(e -> assertEquals(Vec3.ZERO, e.origin()));
+        assertDoesNotThrow(() -> FireballBarrageVfx.clawFlight(VfxRamp.FIRE, Float.NaN, Vec3.ZERO));
+        assertDoesNotThrow(() -> FireballBarrageVfx.clawFlight(VfxRamp.FIRE, 5f, null));
+        FireVfxAssert.followsRamp(FireballBarrageVfx.clawFlight(VfxRamp.BLUE_FIRE, 0.02f, dir), VfxRamp.BLUE_FIRE);
     }
 
     @Test

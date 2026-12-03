@@ -163,6 +163,15 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WALL_SIDE.equals(roster.get(index).profile())) {
             // Side-on from the caster's right: the wall is a thin slab beyond the runner, never in front of it.
             ShowcaseCamera.frame(new double[]{4.0, 2.2, 0.2, 0.0, 2.0, 0.9, 52.0});
+        } else if (ShowcaseRoster.PROFILE_TRACK_ASIDE.equals(roster.get(index).profile())) {
+            // High, behind the caster's right shoulder, looking down the line at the dummy 27 degrees to its left: the
+            // missile leaves along the look and the bend onto the target is seen from above, not end-on.
+            ShowcaseCamera.frame(new double[]{3.5, 4.4, -3.0, -2.4, 0.8, 7.0, 62.0});
+        } else if ("avatarbending:blazing_ring".equals(roster.get(index).abilityId())
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.PRIMARY) {
+            // High 3/4 front from the caster's right: the ring is seen from above, so the band rolling out to 5 blocks
+            // reads as a band on the floor and not an edge-on line.
+            ShowcaseCamera.frame(new double[]{3.6, 5.6, 5.4, 0.0, 0.3, 0.2, 68.0});
         } else if (ShowcaseRoster.PROFILE_LIGHTNING_INCOMING.equals(roster.get(index).profile())) {
             // High 3/4 front from the caster's left (so the bolt in from the right and the bolt out along the look make a clear angle): the hurler stands 7 blocks to the caster's right (the catch arm's
             // side), so the bolt in, the catch arm, the path through the body and the out-arm all show in one frame.

@@ -1,5 +1,6 @@
 package com.avatarbending.ability.fire;
 
+import com.avatarbending.network.ServerVfxEmitter;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityRegistry;
 import com.avatarbending.ability.ServerAbility;
@@ -175,6 +176,16 @@ public class BlazingRing implements ServerAbility {
         }
 
         igniteRing(level, player, centre, waist, flameDamage, ramp);
+
+        // The visible band rolls outward over the next ticks (the cast-time play drew its first radius).
+        var emitter = new ServerVfxEmitter(player, new ResourceLocation(ID));
+        for (int step = 1; step <= BlazingRingVfx.ROLL_STEPS; step++) {
+            int s = step;
+            DelayedCasts.schedule(player.server, s * BlazingRingVfx.ROLL_STEP_TICKS, player, () -> {
+                if (player.isRemoved() || player.serverLevel() != level) return;
+                emitter.playFollowUp(BlazingRingVfx.rollStep(centre, ramp, s));
+            });
+        }
 
         // Layered vanilla (fire spec section 7): a blaze shot at 0.7 pitch over a fire flare.
         FireCues.play(level, player, "blazing_ring.cast");

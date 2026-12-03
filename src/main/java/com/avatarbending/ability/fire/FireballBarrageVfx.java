@@ -37,6 +37,13 @@ public final class FireballBarrageVfx {
 
     private FireballBarrageVfx() {}
 
+    /** The claw hand (see {@link FireballBarrageCurve#handOrigin}) as a vector. */
+    public static Vec3 handAt(Vec3 eye, Vec3 look) {
+        double[] h = FireballBarrageCurve.handOrigin(new double[] {eye.x, eye.y, eye.z},
+                new double[] {look.x, look.y, look.z});
+        return new Vec3(h[0], h[1], h[2]);
+    }
+
     /** Sparks leaving the hand: a cone of {@code coneDegrees} half-angle about {@code forward}. */
     public static VfxSpec muzzle(Vec3 at, Vec3 forward, VfxRamp ramp, float coneDegrees) {
         float cone = Float.isNaN(coneDegrees) ? 10f : Math.max(1f, Math.min(60f, coneDegrees));
@@ -88,6 +95,37 @@ public final class FireballBarrageVfx {
                 .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.4f + p * 0.14f, RIBBON_LIFE_TICKS,
                         ramp, 0.7f))
                 .heat(Vec3.ZERO, 0.12f + p * 0.2f)
+                .build();
+    }
+
+    /** Ticks of path the claw rod's ribbon follows: at the scatter's speed, about nine blocks from the hand. */
+    static final int CLAW_TRAIL_TICKS = 7;
+
+    /**
+     * One rod of Ozai's five-finger claw (the scatter's dart): a thin fire rod along {@code direction}
+     * that stays joined to the hand while it grows (an orb with a long comet tail and an anchor ribbon
+     * over the last {@link #CLAW_TRAIL_TICKS} ticks), a small shock ring at the head and a thin sleeve
+     * of sparks round the rod where the shock rings sit. Deep orange layers
+     * (the whip's outer and the energy orange) with a thin yellow core; blue fire keeps its own ramp.
+     */
+    public static VfxSpec clawFlight(VfxRamp ramp, float power, Vec3 direction) {
+        float p = clamp(power);
+        Vec3 dir = direction == null || direction.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : direction.normalize();
+        boolean blue = ramp == VfxRamp.BLUE_FIRE;
+        VfxRamp body = blue ? ramp : VfxRamp.ENERGY_ORANGE_BODY;
+        VfxRamp outer = blue ? ramp : VfxRamp.WHIP_OUTER;
+        VfxRamp core = blue ? ramp : VfxRamp.WHIP_CORE;
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).axis(dir).length(3.2f)
+                        .radius(0.2f + p * 0.5f).lifetime(3).ramp(body).intensity(1.0f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, Vec3.ZERO).axis(dir).radius(0.3f).length(0.12f)
+                        .lifetime(4).ramp(outer).intensity(0.9f))
+                .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, dir, 0.27f)
+                        .count(3).speed(0f).scale(0.3f).lifetime(5).ramp(outer))
+                .emitter(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.03f).count(1).speed(0f)
+                        .scale(0.4f).lifetime(CORE_LIFE_TICKS).ramp(core))
+                .ribbon(VfxSpec.Ribbon.anchorTrail(CLAW_TRAIL_TICKS, 0.34f, RIBBON_LIFE_TICKS, outer, 0.9f))
+                .heat(Vec3.ZERO, 0.1f)
                 .build();
     }
 

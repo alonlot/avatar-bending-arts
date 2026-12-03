@@ -169,6 +169,11 @@ public final class ShowcaseRoster {
 
     /** A Fire Nation master hurls a real bolt at the caster once the redirection stance is up (fire lane). */
     public static final String PROFILE_LIGHTNING_INCOMING = "lightning_incoming";
+    /**
+     * Fire Stream's tracking missile (fire lane): the lock target stands about 27 degrees off the look line (inside the
+     * 30 degree lock cone), the other dummies outside it, so the missile has to curve onto it.
+     */
+    public static final String PROFILE_TRACK_ASIDE = "track_aside";
     /** A Fire Nation master hurls a real fireball at the caster's flame shield once the disc is up (fire lane). */
     public static final String PROFILE_FIREBALL_INCOMING = "fireball_incoming";
     /**
@@ -194,6 +199,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:lavabending_cool_to_stone", PROFILE_LAVA_COOL),
             Map.entry("avatarbending:lightning_redirect", PROFILE_LIGHTNING_INCOMING),
             Map.entry("avatarbending:flame_shield", PROFILE_FIREBALL_INCOMING),
+            Map.entry("avatarbending:fire_stream_track", PROFILE_TRACK_ASIDE),
             // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
             Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
             Map.entry("avatarbending:water_bullet_snowball", PROFILE_SNOW),

@@ -69,6 +69,8 @@ public final class ShowcaseStage {
 
     /** Dummies, relative to the caster block: (lateral x, forward z). +x is the caster's left. */
     private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
+    /** Fire Stream track: the first dummy 27 degrees to the caster's left (inside the 30 degree lock cone), the others outside it. */
+    private static final int[][] TRACK_ASIDE_DUMMIES = {{5, 10}, {10, 12}, {-9, 9}};
     /** Open-lane dummies: well off to the caster's left (+X), clear of a long flight or walk straight ahead. */
     private static final int[][] OPEN_LANE_DUMMIES = {{7, 12}, {9, 15}, {6, 17}};
     /** Air takes with a staged subject on the lane (levitation, stance, thrown volley): the dummies stand far down it, off to the left, out of the subject's line from the camera. */
@@ -128,6 +130,7 @@ public final class ShowcaseStage {
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0, ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()) ? OPEN_LANE_DUMMIES
+                : ShowcaseRoster.PROFILE_TRACK_ASIDE.equals(take.profile()) ? TRACK_ASIDE_DUMMIES
                 : AirStaging.clearLane(take.profile()) ? CLEAR_LANE_DUMMIES : DUMMIES);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
         if (take.abilityId().equals("avatarbending:mire_thick_mud")) thickMudWalker(level, y0);

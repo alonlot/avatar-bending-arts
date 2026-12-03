@@ -102,7 +102,24 @@ public final class JetPropulsionVfx {
                 addJet(b, hands.add(side.scale(2.6 * sign)), axis, FLIGHT_FIST_JET_LENGTH * scale, 0.32f * scale, ramp);
             }
         }
+        if (ramp == VfxRamp.BLUE_FIRE) addBlueClouds(b, sole, axis, scale);
         return b.heat(sole.add(axis.scale(0.8)), 0.4f).build();
+    }
+
+    /**
+     * Blue fire's exhaust is not a thin cone: it puffs into bulbous cloud masses behind the jet, 1-2
+     * blocks across with pale highlights (Azula's jets, final Agni Kai). Two soft cloud sprite emitters
+     * (scale 1.5 and 2.4, 14 to 18 ticks, low speed) and two glowing orbs, every part in the blue ramp.
+     */
+    private static void addBlueClouds(VfxSpec.Builder b, Vec3 sole, Vec3 axis, float scale) {
+        b.emitter(VfxSpec.Emitter.sphere(sole.add(axis.scale(1.4 * scale)), 0.45f)
+                .count(2).speed(0.03f).scale(2.4f).lifetime(18).turbulence(0.05f).ramp(VfxRamp.BLUE_FIRE));
+        b.emitter(VfxSpec.Emitter.sphere(sole.add(axis.scale(3.0 * scale)), 0.6f)
+                .count(2).speed(0.02f).scale(1.5f).lifetime(14).turbulence(0.05f).ramp(VfxRamp.BLUE_FIRE));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, sole.add(axis.scale(1.6 * scale))).radius(0.75f * scale)
+                .lifetime(8).ramp(VfxRamp.BLUE_FIRE).intensity(0.9f));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, sole.add(axis.scale(3.4 * scale))).radius(0.55f * scale)
+                .lifetime(8).ramp(VfxRamp.BLUE_FIRE).intensity(0.7f));
     }
 
     /** Length of the flight's jet trail behind the feet, blocks. */

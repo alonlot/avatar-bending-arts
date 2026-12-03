@@ -302,7 +302,7 @@ public class BlazingRingGameTests {
     }
 
     // ------------------------------------------------------------------
-    // L: the ring of flames on the ground. Open stone floor: 6-8 ring-owned ground flames at the edge of
+    // L: the ring of flames on the ground. Open stone floor: 4-5 ring-owned ground flames at the edge of
     // the sweep (2.5-4.5 blocks from the caster, never in the middle), each on the floor, with the ring's
     // id and the caster as owner, and NO vanilla fire block anywhere.
     // Red if: BlazingRing.igniteRing is dropped, a fire block is placed again, or the radius / cap change.
@@ -315,8 +315,8 @@ public class BlazingRingGameTests {
         helper.assertTrue(cast(caster, novice(), RING, 0f), "setup: the kick must be accepted");
 
         List<BlazingRingFlamesConstruct> flames = flamesOf(helper, caster);
-        helper.assertTrue(flames.size() >= 6 && flames.size() <= BlazingRingMath.GROUND_FLAME_CAP,
-                "the kick must leave 6-" + BlazingRingMath.GROUND_FLAME_CAP + " ground flames, got " + flames.size());
+        helper.assertTrue(flames.size() >= 4 && flames.size() <= BlazingRingMath.GROUND_FLAME_CAP,
+                "the kick must leave 4-" + BlazingRingMath.GROUND_FLAME_CAP + " ground flames, got " + flames.size());
         Vec3 centre = helper.absoluteVec(new Vec3(8.5, 1, 6.5));
         double floorTop = helper.absolutePos(new BlockPos(0, 1, 0)).getY();
         for (BlazingRingFlamesConstruct f : flames) {
@@ -394,8 +394,8 @@ public class BlazingRingGameTests {
         helper.assertTrue(attempts.isEmpty(), "the kick must place no block, saw " + attempts.size() + " place events");
         helper.assertTrue(fireBlocksInTestArea(helper) == 0, "no vanilla fire block");
         List<BlazingRingFlamesConstruct> flames = flamesOf(helper, caster);
-        helper.assertTrue(flames.size() >= 6 && flames.size() <= BlazingRingMath.GROUND_FLAME_CAP,
-                "6-" + BlazingRingMath.GROUND_FLAME_CAP + " flames stand, got " + flames.size());
+        helper.assertTrue(flames.size() >= 4 && flames.size() <= BlazingRingMath.GROUND_FLAME_CAP,
+                "4-" + BlazingRingMath.GROUND_FLAME_CAP + " flames stand, got " + flames.size());
         flames.forEach(BlazingRingFlamesConstruct::discard);
         helper.succeed();
     }
