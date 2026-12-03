@@ -69,6 +69,13 @@ public final class WaterProjectileVfx {
                 VfxRamp.WATER, 1f)).build();
     }
 
+    /** An ice dart in flight: the dagger mesh is the body; only a few tiny faint flakes behind it, no streak. */
+    public static VfxSpec dartFlight() {
+        return VfxSpec.builder()
+                .emitter(WaterLook.spray(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.05f), VfxRamp.ICE, 0.35f)
+                        .count(1).speed(0.004f).lifetime(6)).build();
+    }
+
     /** An ice disc in flight: a short, soft pale trail (about one disc long, fading fast) and a few frost flakes behind the spinning body (the body is the mesh). */
     public static VfxSpec discFlight() {
         return VfxSpec.builder()

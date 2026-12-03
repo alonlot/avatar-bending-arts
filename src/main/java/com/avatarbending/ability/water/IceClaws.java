@@ -130,9 +130,12 @@ public final class IceClaws extends WaterAbility {
         WaterProjectileConstruct.Kind kind = WaterProjectileConstruct.Kind.ICE_DART;
         // The three real darts hang in the cloud with the rest and leave with it, so the hit lands as the swarm arrives.
         for (int i = 0; i < CondensationRules.DART_COUNT; i++) {
-            Vec3 dir = aim.yRot((float) Math.toRadians(CondensationRules.dartYawOffset(i)));
             int slot = i * CondensationRules.SHARD_COUNT / CondensationRules.DART_COUNT;
             Vec3 cloud = slotPoint(hands, fwd, right, up, slot);
+            // From its cloud slot each real dart is aimed at the creature the fan would have reached.
+            Vec3 base = marks.isEmpty() ? aim : marks.get(0).getBoundingBox().getCenter().subtract(cloud);
+            if (base.lengthSqr() < 1e-6) base = aim;
+            Vec3 dir = base.normalize().yRot((float) Math.toRadians(CondensationRules.dartYawOffset(i)));
             WaterProjectileConstruct dart = WaterConstruct.spawnFor(level, WaterEntities.WATER_PROJECTILE.get(), player,
                     ctx.abilityId(), hands, WaterProjectileConstruct.LIFE_TICKS,
                     WaterPhase.ICE, DART_SIZE);

@@ -380,6 +380,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
         if (flight == null && kind != Kind.ICE_SHARD) {
             flight = vfx().startAnchored(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowFlight(size())
                     : kind == Kind.ICE_DISC ? WaterProjectileVfx.discFlight()
+                    : kind == Kind.ICE_DART ? WaterProjectileVfx.dartFlight()
                     : WaterProjectileVfx.flight(phase(), size()));
             // the spear's whistling flight, once at launch (its flight is shorter than the 3 s clip)
             if (kind == Kind.ICE_SPEAR) WaterSoundCues.playFamily(level, position(), "ice_spear", "loop", 0.5f);
@@ -516,6 +517,12 @@ public class WaterProjectileConstruct extends WaterConstruct {
     private void conclude(ServerLevel level, Vec3 at, Vec3 away) {
         setPos(at);
         stopFlight();
+        if (kind == Kind.ICE_DART) { // small chips, not a haze: the struck creature stays visible
+            vfx().play(com.avatarbending.ability.water.IceClawsVfx.shardBurst(at, away));
+            playImpact(level, at);
+            discard();
+            return;
+        }
         if (kind == Kind.ICE_SHARD) { // a chip burst, no sound
             vfx().play(com.avatarbending.ability.water.IceClawsVfx.shardBurst(at, away));
             discard();
