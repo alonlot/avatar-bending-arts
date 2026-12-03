@@ -50,8 +50,8 @@ public final class AvatarStateVfx {
         // centred on the chest so the body stays clearly visible inside; the body is levitated by AvatarState.
         aura.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, new Vec3(0, 1.1, 0)).axis(UP).radius(SHELL_RADIUS).arc(180f).spin(0.08f)
                 .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.AIR).intensity(0.45f));
-        // Sandy motes orbiting just outside the shell, and a few short ribbons of dust-wind round it.
-        aura.emitter(VfxSpec.Emitter.ring(new Vec3(0, 1.1, 0), UP, SHELL_RADIUS + 0.3f)
+        // Sandy motes orbit low (round the feet): a mote drifting between the camera and the face would hide the eye glow (depth). Just outside the shell, and a few short ribbons of dust-wind round it.
+        aura.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.25, 0), UP, SHELL_RADIUS + 0.4f)
                 .sprite(com.avatarbending.ability.air.AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
                 .count(1).speed(0.05f).scale(0.6f).lifetime(18));
         for (int k = 0; k < 3; k++) {
