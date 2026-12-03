@@ -55,6 +55,7 @@ Catalogue corrections found while extracting:
   at the standing wall turns its blocks into one slab construct (non-uniform scale, see round-1 item 03) that
   falls forward 90 degrees in 0.4 s and slides 3 to 4 blocks, damaging what it lands on.
 - Priority: H for height and speed (two constants; the wall is the top NEW earth move), L for the topple.
+- FIXED 4c6a8329, 8d777b0e (gaps 1-3): tapped wall 3 high (EarthRules.wallHeight), STAGGER_TICKS 2 to 1 (3-wide wall stands in 1 tick after the bridge beat), ground-coloured base burst on the first ring (EarthLook.wallBurst). earth_wall_tap.jpg @23.67 full-height wall in chips and dust, @26-33 it stands taller than the caster. NOT FIXED gap 4: no topple (priority L, skipped). Left: the base burst reads more as flying chips than a big plume.
 
 ## 02 Sinking a target into the ground (General Fong vs Katara)  ->  slab_shackles, primary full (earth sinking); also mire, primary full
 - Show: part4_2 6:49.0 to 6:52.2. 6:49.4 to 6:50.1: close-up of Fong's fist pressing down flat onto the ground
@@ -101,6 +102,7 @@ Catalogue corrections found while extracting:
   into the real blocks. Add a base billow ring in `EarthWallVfx.shelterHeave` on the first ring. Camera: see
   "Re-record wanted".
 - Priority: M (the dome is the whole point of the move; the box reads only as "blocks appeared").
+- FIXED (partly) 4c6a8329, 8d777b0e: the shell above the ground ring is now inward-facing bottom-half stairs in the ground's rock look (dirt to mud brick, stone to cobblestone) with a full cap, plus a base dust ring (EarthLook.billowRing). earth_wall_earth_shelter_tap_high.jpg @16.67-21 dust ring, @26.33-33 a stepped mound. Left: it reads as a stepped brick pyramid with a flat 3x3 cap, not a smooth cobble dome; the 3/4 camera sits inside it.
 
 ## 04 Rock shackles pin a downed target (Aang on Ozai)  ->  slab_shackles_slab_shackles, modifier tap (and slab_shackles primary tap cuffs)
 - Show: part13_1 7:55.1 to 7:56.7 and 8:14.0 to 8:23.5. Ozai lies on his back, arms spread wide; flat rock bands

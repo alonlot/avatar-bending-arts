@@ -20,7 +20,7 @@ Facts checked at start:
 | H | 12b sand sailing (new variant) | todo |
 
 ## Resume point
-Step 1 done. Step 2: earth fists done (943ec4cd); Step 2 done. Next: round-2 01 wall, 02 sinking, 03 dome; then step 3 MISSING (sand sailing, flying island, mud surge). Queued after the lane steps: fight-feel SPEC section 2.3 (dev 41fe07fe).
+Step 1 done. Step 2: earth fists done (943ec4cd); Step 2 done. Round-2 01 wall and 03 dome done (4c6a8329, unit 2835 and GameTests 1584 green per agent). Next: round-2 02 sinking; then step 3 MISSING (sand sailing, flying island, mud surge). Queued after the lane steps: fight-feel SPEC section 2.3 (dev 41fe07fe).
 
 ## Rulings
 - Owner rule (coordinator 17:43): KEEP our version where it is clearly cooler and still recognisable; mark "KEPT OURS: <why>" in the gap list.
