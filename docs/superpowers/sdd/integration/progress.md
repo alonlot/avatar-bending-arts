@@ -483,3 +483,13 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   ever caught it. Every jarJar jar built before this batch is broken outside the dev environment.
 - Fix: `jarJar` finalizedBy `reobfJarJar` plus `reobf { jarJar { } }`. Checked: EarthArmorMaterials now references
   SRG names (f_11677_ ...) instead of ARMOR_EQUIP_*.
+
+## Batch 50: creative tabs per nation (2026-12-03 ~20:55Z)
+- Owner saw only 2 mod tabs in a real client (Water Tribes, Creatures); fire/earth/air/scroll/Avatar/festival items were in vanilla tabs.
+- Merged lane-creative-tabs 8a4359d4 (session_01RfGAouhyNKU1WzTTpueLvX): registry/ModCreativeTabs.java with 6 tabs (Fire Nation,
+  Water Tribes, Earth Kingdom, Air Nomads, Spirits & Creatures, Avatar & World); spawn eggs also in vanilla Spawn Eggs. Guard
+  CreativeTabsGameTests: every avatarbending item in exactly one tab, hidden list empty.
+- Coordinator checked docs/superpowers/evidence/creative-tabs/contact.jpg: all 6 tabs, textures present, names translated. Fire Nation
+  sits on creative page 1 (Forge fills the free slot); the other 5 on page 2. Accepted.
+- Tests on the merge: unit exit 0; GameTests 1574/1574.
+- Also: owner request "each water ability shows where it takes the water from, animated to the caster" sent to lane-show-water as top priority.
