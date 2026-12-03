@@ -137,6 +137,13 @@ class ShowcaseRosterTest {
         Set<String> trailer = TrailerScenes.NAMES;
         assertTrue(Collections.disjoint(expected, trailer), "water and trailer names must not overlap");
         registered.removeAll(trailer);
+        // Trailer story scenes (StoryScenes) register through the same hook; each is one staged take too.
+        Set<String> story = new HashSet<>();
+        for (String n : registered) if (n.startsWith("story_")) story.add(n);
+        assertEquals(Set.of("story_dawn", "story_raid", "story_defend_earth", "story_defend_water",
+                "story_defend_air", "story_avatar"), story);
+        for (String name : story) assertOneStagedTake(name);
+        registered.removeAll(story);
         assertEquals(expected, registered);
         for (String name : expected) assertOneStagedTake(name);
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "scene:water_nope").isEmpty());

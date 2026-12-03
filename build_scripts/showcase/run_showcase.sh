@@ -25,6 +25,8 @@
 #                         min(it, 12) when it is above 6, else stays 5 (scenes may still raise it themselves)
 #   AVATARBENDING_SHOWCASE_TRAILER=1  trailer look: grass meadow arena with plants and trees instead of the
 #                         test lab (scale marks, rim, pillars); AVATARBENDING_SHOWCASE_NIGHT=1 stages midnight
+#   AVATARBENDING_SHOWCASE_SET=element  (with TRAILER=1) per-element sets and light: fire dusk, water snow, earth canyon, air temple
+#   AVATARBENDING_SHOWCASE_CAMPATH=file.json  keyframed camera per take, see build_scripts/trailer/campaths_example.json
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

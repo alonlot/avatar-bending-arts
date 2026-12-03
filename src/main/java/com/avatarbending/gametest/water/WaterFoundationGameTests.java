@@ -2,7 +2,7 @@ package com.avatarbending.gametest.water;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.config.WaterConfig;
-import com.avatarbending.registry.WaterCreativeTab;
+import com.avatarbending.registry.ModCreativeTabs;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -20,7 +20,7 @@ public class WaterFoundationGameTests {
 
     @GameTest(template = "empty")
     public static void waterRegistriesAndConfigLoad(GameTestHelper helper) {
-        helper.assertTrue(WaterCreativeTab.WATER_TRIBES.isPresent(),
+        helper.assertTrue(ModCreativeTabs.WATER_TRIBES.isPresent(),
                 "the avatarbending:water_tribes creative tab must be registered "
                         + "(WaterRegistries.register must run from the mod constructor)");
         helper.assertTrue(WaterConfig.SPEC.isLoaded(),

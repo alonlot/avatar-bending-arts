@@ -472,6 +472,15 @@ tasks.named('jar', Jar).configure {
 // harness either.
 tasks.named('jarJar').configure {
     exclude(gameTestOnlyPatterns)
+    // The distributed jar MUST be reobfuscated to SRG names like the plain jar (reobfJar above):
+    // without this, Mojang-named field/method references (e.g. SoundEvents.ARMOR_EQUIP_IRON) crash
+    // a real Forge client at mod construction with NoSuchFieldError. The dev runs and GameTests use
+    // named mappings, so they never saw this.
+    finalizedBy 'reobfJarJar'
+}
+
+reobf {
+    jarJar { }
 }
 
 // However if you are in a multi-project build, dev time needs unobfed jar files, so you can delay the obfuscation until publishing by doing:

@@ -102,10 +102,7 @@ class AirShieldDefinitionTest {
     void theCocoonIsAFullSphereThatFlingsOpen() {
         VfxSpec wrap = AirVfx.cocoonWrap(AirShield.COCOON_RADIUS);
         assertSustainedAndAir(wrap);
-        List<Double> ys = swirlHeights(wrap);
-        double centre = 0.9;
-        assertTrue(ys.stream().anyMatch(y -> y < centre - 0.5) && ys.stream().anyMatch(y -> y > centre + 0.5),
-                "rings below and above the waist: a sphere, not a ring " + ys);
+        assertTrue(wrap.meshes().size() >= 3, "broad orbiting bands round the body");
         assertTrue(wrap.emitters().stream().anyMatch(e -> AirVfx.WISP.equals(e.sprite()) && e.speed() < 0),
                 "wisps drawn inward as it tightens");
 

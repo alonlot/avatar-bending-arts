@@ -56,8 +56,8 @@ public final class ShowcaseStage {
     /** Half-size of the platform (blocks): x and z in [-HALF, HALF). */
     public static final int HALF = 20;
     /** Extra cleared margin around the platform and clear height above the floor. */
-    private static final int MARGIN = 6;
-    private static final int CLEAR_HEIGHT = 34;
+    static final int MARGIN = 6;
+    static final int CLEAR_HEIGHT = 34;
 
     /** Caster block (x, z) relative to the origin; the caster faces +Z (yaw 0). */
     public static final int CASTER_X = 0;
@@ -109,12 +109,14 @@ public final class ShowcaseStage {
         ShowcaseMobilityStage.resetCaster(player); // air mobility: no ride or hover carried into the next take
         NpcScenes.cleanup(level); // the air fight's darkened floor goes back before anything else is staged
         environment(level);
+        if (TrailerSets.enabled(take)) TrailerSets.environment(level, take); // trailer element set: its own light and weather
         lavaWorldRules(level, take);
         if (take.abilityId().endsWith("water_rings_suspend_rain")
                 || WaterSourceDrawStaging.mode() == WaterSourceDrawStaging.Mode.RAIN) rain(level); // the cast is refused without rain; source-draw rain take
         clearEntities(level, y0);
         CreatureStage.restoreOcean(level, y0); // a Lion Turtle take's sea
-        buildArena(level, y0, !ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()));
+        if (TrailerSets.enabled(take)) TrailerSets.build(level, y0, take.element()); // trailer element set (env SET=element)
+        else buildArena(level, y0, !ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()));
         // Creature takes (creatures lane): no dummies, the creature is the subject.
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         // Air gear takes (append-only): no dummies, the gear is the subject.
@@ -179,6 +181,7 @@ public final class ShowcaseStage {
         WaterScenes.cleanup(level); // water lane: restores the footprint of the last template
         clearEntities(level, y0);
         buildArena(level, y0, true);
+        TrailerSets.restore(level); // the water set's snowy biome goes back
         com.avatarbending.world.earth.EarthConfig.overrideWorldEdits(null); // the lava takes' staging override
     }
 
@@ -210,7 +213,7 @@ public final class ShowcaseStage {
         broadcastWeather(level, 0f);
     }
 
-    private static void broadcastWeather(ServerLevel level, float rain) {
+    static void broadcastWeather(ServerLevel level, float rain) {
         net.minecraft.server.level.ServerPlayer[] players = level.players().toArray(new net.minecraft.server.level.ServerPlayer[0]);
         for (net.minecraft.server.level.ServerPlayer p : players) {
             if (rain <= 0f) p.connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(

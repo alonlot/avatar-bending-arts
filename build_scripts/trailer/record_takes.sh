@@ -5,6 +5,10 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 export AVATARBENDING_SHOWCASE_TRAILER=1 SHOWCASE_WIDTH=1920 SHOWCASE_HEIGHT=1080
+# v3 (cinematic): TRAILER_V3=1 adds the per-element sets and the keyframed camera paths.
+if [ "${TRAILER_V3:-0}" = "1" ]; then
+  export AVATARBENDING_SHOWCASE_SET=element AVATARBENDING_SHOWCASE_CAMPATH="$PWD/build_scripts/trailer/campaths.json"
+fi
 REC=build_scripts/showcase/run_showcase.sh
 # Ability takes: only the variants the shot list cuts from (family/variant_hold).
 ONLY=""
