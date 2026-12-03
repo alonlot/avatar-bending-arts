@@ -247,6 +247,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Use the ICE ramp at alpha about 0.6 with a glint per shard.
   - In `client/water/WaterConstructRenderer` ICE_DART `crystal(seed, 4, 1.6f, 0.9f, 0.16f, 0.16f)`: make the shard tapered at both ends (dagger), about 0.35 block long.
 - Priority: H (ice daggers recur for Hama and Katara, and ours reads as one streak).
+- FIXED ff9512fb (with 1b23b859): 24 visual-only daggers (0.35 block, tapered both ends, steel-blue alpha 0.6 with rim glints) spread from the hands into a cloud of radius 1.4 about 2.2 blocks ahead, hang about 0.8 s with 0-5 tick stagger, then fly at about 12 blocks/s; the 3 real darts (DART_COUNT unchanged) hang and fly with the swarm and render the same, and arrivals are small chip bursts instead of haze. Seen in evidence/water/final/ice_claws_modifier_tap_10fps.jpg: separate daggers in the hang and in flight, no white bar, targets visible on impact. Limit: daggers are small at recorder distance; some pass through the staged pillar.
 
 ## 14 Water wall / sheet shield
 
