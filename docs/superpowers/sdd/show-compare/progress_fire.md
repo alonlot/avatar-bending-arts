@@ -7,7 +7,7 @@ Process: coding by sub-agents (sonnet), one Gradle build at a time; the lane ses
 every contact sheet itself. At most 3 record-judge-fix rounds per move.
 
 ## Plan (updated 18:10 for round 2, coordinator order)
-Step 1 (round-1 top fixes): A done, B done, C1 (07 kick wave, 11 crescent: now near-vertical travelling, 2-3 parallel arcs per round-2 item 10) in progress, C2 (10 continuous wall, 05 two-arm whips).
+Step 1 DONE (A, B, C1, C2).
 Step 2 (round-1 CLOSE/GAP rest): 02 charged blast; 04 reduced to round-2 08 (stream re-emits for the whole hold, one arm, no smoke); 09 reduced to round-2 11 (keep prone flight, one thick continuous saturated jet trail, no hanging embers); 12 deflect arcs; 15 NOT FIXED (earth lane owns lavabending).
 Step 2b (round-2 GAP/CLOSE, gaps_fire_2.md): 01 redirect catch-through-stomach-out (out-bolt 12-16 tick delay) TOP; 02 windup arcs 1-2 bodies around the whole body + fingertip ring, channel hold 30-40 ticks; 13 Ozai claw on scatter; 06 expanding blazing ring (keep body motion); 09 blue jet exhaust + blue re-records; 12 fire_stream_track re-record vs off-axis target.
 Step 3 (MISSING, both rounds): r1-13 combustion third-eye blast, r1-14 fire redirection (Iroh), r2-07 fire pillar (fire_stream shift), r2-05 camp ring (blazing_ring full hold), r2-03 wrist-grab lightning deflection.
@@ -23,3 +23,5 @@ Batch A + B done. Next: Batch C (07, 11, 10, 05), then step 2 (02, 04, 09, 12), 
 - Ruling: FireFistsCurve.TAP_SPEED 2.5 -> 1.2 b/t (the fireball must be seen in flight, show 0.75-1.5 s on screen) - cost if wrong: tap fireballs are easier to dodge at long range; revert to about 1.8 if playtests say so.
 - Next: Batch C (07 kick wave, 11 thrown horizontal crescent, 10 continuous wall, 05 two-arm whips). fire_fists_primary_full sheet is from an earlier build: re-record with item 02.
 - Batch C1: feb229da, 4e7cdbf2, 7f4124b3, 08f29269 accepted after reading the leg_forms 10 fps tiles and the fire_blade contact sheet + 10 fps tiles. ./gradlew test 2819 green; GameTests 1584 pass (rerun). Note: feb229da/4e7cdbf2 carry a different Co-Authored-By trailer line (sub-agent error; not rewritten). Merged origin/dev (ee3a73a9).
+- Batch C2: 0858b1ab, 49708662 accepted after reading the flame_shield wall and fire_whip barrage 10 fps tiles. Tests 2822 green, GameTests 1584 pass. STEP 1 DONE.
+- Open finding: several flames now read yellow rather than amber-orange (wall #ffd847 vs #fb9923; crescent #f2b32f vs #f8a945). Candidate follow-up: pull the FIRE ramp 0.10 stop green down a little (0.85 -> about 0.75). Not done yet.
