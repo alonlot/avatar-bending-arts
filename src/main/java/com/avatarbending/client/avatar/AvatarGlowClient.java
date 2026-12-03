@@ -98,8 +98,8 @@ public final class AvatarGlowClient {
             double x = pos.x + fx * 0.27 + rx * 0.075 * side;
             double y = eyeY + fy * 0.27;
             double z = pos.z + fz * 0.27 + rz * 0.075 * side;
-            com.avatarbending.primitive.vfx.Billboards.quad(core, view, x, y, z, 0.12, 0, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 1f);
-            com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(x, y, z, 0.45, 0.98f, 0.86f, 0.62f, pulse);
+            com.avatarbending.primitive.vfx.Billboards.quad(core, view, x, y, z, 0.09, 0, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 1f);
+            com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(x, y, z, 0.3, 0.98f, 0.86f, 0.62f, 0.5f * pulse);
         }
         // Visible warm halo round the head (about 1.5x head size, steady): additive GLOW quad centred on the head,
         // nudged toward the view so the face and hood are tinted rather than hidden inside the head.
@@ -107,8 +107,8 @@ public final class AvatarGlowClient {
         double hx = pos.x, hy = eyeY + 0.02, hz = pos.z;
         double dx = cam.x - hx, dy = cam.y - hy, dz = cam.z - hz;
         double dl = Math.max(1e-3, Math.sqrt(dx * dx + dy * dy + dz * dz));
-        hx += dx / dl * 0.3; hy += dy / dl * 0.3; hz += dz / dl * 0.3;
-        com.avatarbending.primitive.vfx.Billboards.quad(core, view, hx, hy, hz, 0.4, 0, 0f, 0f, 1f, 1f, 0.98f, 0.86f, 0.62f, 0.55f);
+        hx += dx / dl * 0.35; hy += dy / dl * 0.35; hz += dz / dl * 0.35;
+        com.avatarbending.primitive.vfx.Billboards.quad(core, view, hx, hy, hz, 0.5, 0, 0f, 0f, 1f, 1f, 0.98f, 0.86f, 0.62f, 0.55f);
         com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, eyeY, pos.z, 0.9, 0.98f, 0.86f, 0.62f, 0.55f * pulse);
         com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, pos.y + 1.0, pos.z, 1.5, 0.98f, 0.86f, 0.62f, 0.35f * pulse);
         if (tattoos) {
