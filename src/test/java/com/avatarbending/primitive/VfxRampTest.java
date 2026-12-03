@@ -84,4 +84,16 @@ class VfxRampTest {
         assertNull(VfxRamp.byWireId(9999));
         assertNull(VfxRamp.byWireId(-1));
     }
+
+    @Test
+    void energyOrangeKeepsTheOldWhipColours() {
+        float[] body = VfxRamp.ENERGY_ORANGE_BODY.ramp().sample(0.5f);
+        float[] core = VfxRamp.ENERGY_ORANGE_CORE.ramp().sample(0.5f);
+        assertEquals(1.00f, body[0], 1e-4f);
+        assertEquals(0.416f, body[1], 1e-4f);
+        assertEquals(0.10f, body[2], 1e-4f);
+        assertEquals(0.93f, core[1], 1e-4f);
+        assertEquals(30, VfxRamp.ENERGY_ORANGE_BODY.wireId());
+        assertEquals(31, VfxRamp.ENERGY_ORANGE_CORE.wireId());
+    }
 }
