@@ -19,13 +19,13 @@ class CondensationRulesTest {
     @Test
     void theSwarmIsManySmallDaggersThatHangThenFlyAtTwelveBlocksASecond() {
         assertTrue(CondensationRules.SHARD_COUNT >= 15 && CondensationRules.SHARD_COUNT <= 30);
-        assertTrue(CondensationRules.SHARD_LENGTH >= 0.25f && CondensationRules.SHARD_LENGTH <= 0.35f);
+        assertTrue(CondensationRules.SHARD_LENGTH >= 0.35f && CondensationRules.SHARD_LENGTH <= 0.45f);
         assertEquals(0.6, CondensationRules.shardBlocksPerTick(), 1e-9, "12 blocks a second");
         assertEquals(0.6, com.avatarbending.entity.water.WaterProjectileConstruct.Kind.ICE_DART.speed(), 1e-9);
         assertEquals(0.6, com.avatarbending.entity.water.WaterProjectileConstruct.Kind.ICE_SHARD.speed(), 1e-9);
         assertEquals(0f, com.avatarbending.entity.water.WaterProjectileConstruct.Kind.ICE_SHARD.baseDamage(), 0f);
-        // the hang is half a second to a second before the first piece leaves
-        assertTrue(CondensationRules.SHARD_HANG_TICKS >= 10 && CondensationRules.SHARD_HANG_TICKS <= 20);
+        // the hang is one to one and a half seconds before the first piece leaves
+        assertTrue(CondensationRules.SHARD_HANG_TICKS >= 20 && CondensationRules.SHARD_HANG_TICKS <= 30);
         int min = Integer.MAX_VALUE, max = 0;
         double maxR = 0;
         java.util.Set<Integer> staggers = new java.util.HashSet<>();

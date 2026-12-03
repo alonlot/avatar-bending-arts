@@ -338,10 +338,10 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             return;
         }
         if (phase == WaterPhase.ICE) {
-            float s = 0.6f * size;
+            float s = (kind == Kind.ICE_SHARD || kind == Kind.ICE_DART ? 0.667f : 0.6f) * size;
             WaterMeshes.Mesh mesh = switch (kind) {
                 // A dagger, tapered at both ends: about 0.35 block long at the dart size (1.95 units x 0.18).
-                case ICE_DART, ICE_SHARD -> WaterMeshes.crystal(seed, 4, 1.15f, 0.8f, 0.42f, 0.28f);
+                case ICE_DART, ICE_SHARD -> WaterMeshes.crystal(seed, 4, 1.15f, 0.85f, 0.75f, 0.5f);
                 case ICE_SPEAR -> WaterMeshes.crystal(seed, 6, 2.6f, 2.0f, 0.26f, 0.26f);
                 case ICE_DISC -> DISC; // a flat disc, built round the +X axis so a vertical heading lays it flat
                 case BLAST -> WaterMeshes.merge(java.util.List.of(
@@ -370,7 +370,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 // Translucent steel-blue (#7e93ab) at alpha 0.6 with a white glint; pointing along the aim (the
                 // entity's rotation) so the hanging cloud reads as a swarm of daggers aimed at the target.
                 Vec3 aimDir = Vec3.directionFromRotation(-shot.getXRot(), shot.getYRot());
-                WaterBodyRenderer.iceTinted(pose, buffers, light, c, mesh, s, aimDir, seed * 0.9f, cam, DAGGER_RGB, 0.6f);
+                WaterBodyRenderer.iceTinted(pose, buffers, light, c, mesh, s, aimDir, time * 0.07f + seed * 0.9f, cam, DAGGER_RGB, 0.72f);
                 return;
             }
             float spin = time * 0.12f;
@@ -394,7 +394,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
     }
 
     /** Steel blue #7e93ab, lifted a little for the facet shading. */
-    private static final float[] DAGGER_RGB = {0.55f, 0.66f, 0.80f};
+    private static final float[] DAGGER_RGB = {0.36f, 0.62f, 1.0f};
 
     @Override
     public ResourceLocation getTextureLocation(T entity) { return InventoryMenu.BLOCK_ATLAS; }

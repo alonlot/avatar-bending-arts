@@ -30,13 +30,13 @@ public final class CondensationRules {
     /** Visual-only daggers that fly with the three real darts. */
     public static final int SHARD_COUNT = 24;
     /** Length of one dagger (blocks). */
-    public static final float SHARD_LENGTH = 0.35f;
+    public static final float SHARD_LENGTH = 0.4f;
     /** Flight speed of every dagger and dart: about 12 blocks a second. */
     public static final double SHARD_BLOCKS_PER_SECOND = 12.0;
     /** Ticks the daggers take to spread from the hands into the cloud. */
-    public static final int SHARD_GATHER_TICKS = 6;
+    public static final int SHARD_GATHER_TICKS = 8;
     /** Ticks the whole cloud hangs (counted from the launch, gather included) before the first release. */
-    public static final int SHARD_HANG_TICKS = 16;
+    public static final int SHARD_HANG_TICKS = 24;
     /** The latest per-piece release offset, so the swarm leaves ragged, not as one volley. */
     public static final int SHARD_STAGGER_TICKS = 5;
     /** Cloud radius (blocks): the cloud is about 2.4 across. */
