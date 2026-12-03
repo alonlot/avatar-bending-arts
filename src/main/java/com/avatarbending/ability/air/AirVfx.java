@@ -3,6 +3,7 @@ package com.avatarbending.ability.air;
 import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.entity.air.AirProjectileConstruct;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.vfx.air.AirSprite;
 import net.minecraft.resources.ResourceLocation;
@@ -41,6 +42,7 @@ public final class AirVfx {
     public static final ResourceLocation STREAK = AirSprite.STREAK.id();
     public static final ResourceLocation SWIRL = AirSprite.SWIRL.id();
     public static final ResourceLocation DUST = AirSprite.DUST.id();
+    public static final ResourceLocation CLOUD = AirSprite.CLOUD.id();
     public static final ResourceLocation POOF = new ResourceLocation("minecraft", "poof");
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
@@ -102,6 +104,29 @@ public final class AirVfx {
                         .count(1 + Math.round(p)).speed(0.03f).scale(0.35f + 0.25f * p).lifetime(12));
     }
 
+    /** CONSTANT: the packet stream's ribbon width (blocks), its history (ticks: the whole flight) and life (ticks). */
+    public static final float STREAM_WIDTH = 0.7f;   // the head's width; the live tube tapers up to it from 0.25 at the hand
+    public static final float STREAM_EDGE_WIDTH = 0.12f;
+    public static final int STREAM_HISTORY = 14;
+    public static final int STREAM_LIFE = 18;   // the trail fades out over its second half: ~9 ticks after the packet is gone
+    /** CONSTANT: how far the release band reaches from the limb (blocks): a typical target distance. */
+    public static final double STREAM_BAND_LEN = 9.0;
+
+    /**
+     * ANCHORED, sustained: the air blast's stream. A broad tapered neutral off-white ribbon follows the
+     * packet's real path from the release point to where it is now (the show's compressed-air band, a
+     * torso wide, 60-80 % opaque) with a darker grey line down it, and curled wisps shed from the head.
+     * It stays on screen for {@link #STREAM_LIFE} ticks after the packet has passed.
+     */
+    static VfxSpec.Builder streamTrail(VfxSpec.Builder b, float jitter, float power) {
+        float p = clamp(power);
+        return b
+                .ribbon(VfxSpec.Ribbon.anchorTrail(STREAM_HISTORY, STREAM_WIDTH, STREAM_LIFE, VfxRamp.AIR_CYAN, 1.0f))
+                .ribbon(VfxSpec.Ribbon.anchorTrail(STREAM_HISTORY, STREAM_EDGE_WIDTH, STREAM_LIFE, VfxRamp.AIR_GREY, 1.0f))
+                .emitter(VfxSpec.Emitter.point(Vec3.ZERO).sprite(WISP).ramp(VfxRamp.AIR).radius(Math.max(0f, Math.min(2f, jitter)))
+                        .count(1 + Math.round(p)).speed(0.03f).scale(0.35f + 0.25f * p).lifetime(12));
+    }
+
     /** The streak trail's ribbon width for a current of this size (the band of wind lines it draws). */
     static float trailWidth(float width) {
         return Math.max(0.06f, Math.min(0.3f, 0.06f + 0.08f * width));
@@ -143,6 +168,40 @@ public final class AirVfx {
         swirlRing(b, new Vec3(0, -r * 0.55, 0), r * 0.8f, 1, 10);
         return b.emitter(VfxSpec.Emitter.sphere(Vec3.ZERO, r).sprite(WISP).ramp(VfxRamp.AIR)
                 .count(1).speed(-0.04f).scale(0.6f + 0.3f * r).lifetime(8));
+    }
+
+    // ------------------------------------------------------------------ billow puffs (the show's filled cloud gusts)
+
+    /** CONSTANT: the narrow spread (degrees) of a single directed billow puff. */
+    static final float BILLOW_SPREAD = 10f;
+
+    /**
+     * One directed billow puff per call: a soft, lumpy, cel-shaded cloud ({@link AirSprite#CLOUD} tinted by
+     * {@link VfxRamp#AIR_BILLOW}, 85 % opaque at peak) leaving {@code pos} along {@code velocity} (blocks per tick;
+     * the puff slows to a stop, travelling about 7 times its speed). {@code scale} 1.0 is a puff a block wide;
+     * {@code life} in ticks. Per tick when sustained (the builder's usual 1..6 per emitter).
+     */
+    public static VfxSpec.Builder billowPuff(VfxSpec.Builder b, Vec3 pos, Vec3 velocity, float scale, int life) {
+        float speed = (float) Math.min(2.0, velocity.length());
+        Vec3 d = velocity.lengthSqr() < 1e-8 ? UP : velocity.normalize();
+        return billowBurst(b, pos, d, BILLOW_SPREAD, 0f, 1, speed, scale, life);
+    }
+
+    /**
+     * A spray of billow puffs: {@code count} puffs from a {@code jitter}-sized box round {@code origin}, thrown along
+     * {@code axis} within {@code halfAngle} degrees at {@code speed}. The workhorse for walls, plumes and column bases.
+     */
+    public static VfxSpec.Builder billowBurst(VfxSpec.Builder b, Vec3 origin, Vec3 axis, float halfAngle, float jitter,
+                                              int count, float speed, float scale, int life) {
+        return b.emitter(VfxSpec.Emitter.cone(origin, safe(axis), halfAngle).sprite(CLOUD).ramp(VfxRamp.AIR_BILLOW)
+                .radius(Math.max(0f, jitter)).count(count).speed(speed).scale(scale).lifetime(life));
+    }
+
+    /** A ring of billow puffs thrown straight out from {@code centre} (in the plane normal to {@code normal}). */
+    public static VfxSpec.Builder billowRing(VfxSpec.Builder b, Vec3 centre, Vec3 normal, float radius, int count,
+                                             float speed, float scale, int life) {
+        return b.emitter(VfxSpec.Emitter.ring(centre, safe(normal), radius).sprite(CLOUD).ramp(VfxRamp.AIR_BILLOW)
+                .count(count).speed(speed).scale(scale).lifetime(life));
     }
 
     /** Sandy grit spiralling outward from the feet. {@code count} per tick when sustained. */
@@ -194,6 +253,14 @@ public final class AirVfx {
         b.emitter(VfxSpec.Emitter.sphere(limb.add(d.scale(0.3)), heavy ? 0.3f : 0.2f).sprite(WISP).ramp(VfxRamp.AIR)
                 .count(heavy ? 8 : 6).speed(0.02f).scale(heavy ? 0.9f : 0.55f).lifetime(16));
         swirlRing(b, limb, heavy ? 0.35f : 0.22f, heavy ? 6 : 4, 8);
+        // the head of the stream: a broad tapered band from the limb along the strike, with a darker grey edge line
+        // beside it, standing for the first blocks of the packet's flight until its own trail takes over
+        float sw = heavy ? 0.8f : STREAM_WIDTH;
+        Vec3 sideV = side(d);
+        List<Vec3> band = VfxSpec.Ribbon.arc(limb, limb.add(d.scale(STREAM_BAND_LEN)), 0.0, 8);
+        b.ribbon(new VfxSpec.Ribbon(band, sw, STREAM_LIFE, VfxRamp.AIR_CYAN, 1.0f));
+        List<Vec3> edge = VfxSpec.Ribbon.arc(limb.add(sideV.scale(sw * 0.4)), limb.add(d.scale(STREAM_BAND_LEN)).add(sideV.scale(sw * 0.4)), 0.0, 8);
+        b.ribbon(new VfxSpec.Ribbon(edge, STREAM_EDGE_WIDTH, STREAM_LIFE, VfxRamp.AIR_GREY, 1.0f));
         // the ring of compressed air the packet punches through, square to the strike
         b.emitter(VfxSpec.Emitter.ring(limb.add(d.scale(0.35)), d, heavy ? 0.3f : 0.18f).sprite(WISP).ramp(VfxRamp.AIR)
                 .count(heavy ? 12 : 8).speed(heavy ? 0.09f : 0.06f).scale(heavy ? 0.45f : 0.32f).lifetime(10));
@@ -231,6 +298,23 @@ public final class AirVfx {
                 .build();
     }
 
+    /** CONSTANTS: the kick's dust trail: history (ticks of the packet's real path, 2 x 1.8 blocks = about 3 blocks), width, life. */
+    static final int SWEEP_TRAIL_TICKS = 2;
+    static final float SWEEP_TRAIL_WIDTH = 0.55f;
+    static final int SWEEP_TRAIL_LIFE = 12;
+
+    /**
+     * The ground sweep's trail, ANCHORED to the low packet: a broad tan ribbon on its own path (2-3 blocks behind it) and
+     * grit and tan puffs raked up along the floor every tick (the show's dust trail, #CDBF98-ish).
+     */
+    static void sweepDust(VfxSpec.Builder b, Vec3 heading) {
+        b.ribbon(VfxSpec.Ribbon.anchorTrail(SWEEP_TRAIL_TICKS, SWEEP_TRAIL_WIDTH, SWEEP_TRAIL_LIFE, VfxRamp.AIR_DUST, 1.2f))
+                .emitter(VfxSpec.Emitter.point(new Vec3(0, -0.15, 0)).sprite(DUST).ramp(VfxRamp.AIR_DUST).radius(0.25f)
+                        .count(5).speed(0.04f).scale(2.2f).lifetime(14))
+                .emitter(VfxSpec.Emitter.cone(new Vec3(0, -0.1, 0), heading.scale(-1), 25f).sprite(DUST).ramp(VfxRamp.AIR_DUST)
+                        .radius(0.3f).count(3).speed(0.12f).scale(1.6f).lifetime(12));
+    }
+
     /**
      * A travelling current's body, ANCHORED and sustained (offsets from the construct): a visible,
      * swirling packet of wind. The {@link #streakTrail} ribbon follows its real path and sheds curled
@@ -245,8 +329,9 @@ public final class AirVfx {
         float hw = Math.max(0f, Math.min(4f, halfWidth));
         Vec3 d = safe(heading);
         // The packet is fast (2-3 ticks of flight): a wider, brighter, longer-lived trail so the flight still reads.
-        VfxSpec.Builder b = shape == AirProjectileConstruct.Shape.PACKET
-                ? streakTrail(VfxSpec.builder(), 0.5f + hw + 0.2f * p, 0.1f + 0.5f * hw, p, 10, 18, 1.2f)
+        boolean sweep = shape == AirProjectileConstruct.Shape.SWEEP;
+        VfxSpec.Builder b = shape == AirProjectileConstruct.Shape.PACKET || sweep
+                ? streamTrail(VfxSpec.builder(), 0.1f + 0.5f * hw, p)
                 : streakTrail(VfxSpec.builder(), 0.2f + hw + 0.2f * p, 0.1f + 0.5f * hw, p);
         float core;
         int arcs;
@@ -258,6 +343,7 @@ public final class AirVfx {
             default -> { core = 0.35f + 0.15f * p; arcs = 1; }
         }
         swirlRing(b, Vec3.ZERO, core, arcs, 8);
+        if (sweep) sweepDust(b, d);   // no standing crescents: the packet skims the floor
         if (shape == AirProjectileConstruct.Shape.PACKET) {
             // A white crescent of compressed air leading the packet, square to the heading, so it reads at a distance.
             float cw = 1.0f + hw + 0.4f * p;
@@ -285,9 +371,36 @@ public final class AirVfx {
 
     /** Where a current spends itself. One-shot. */
     public static VfxSpec impact(Vec3 at, float power) {
+        return impact(at, power, null);
+    }
+
+    /** CONSTANTS: the impact fan: curled streak ribbons thrown back along the heading, their count, length and life (ticks). */
+    static final int FAN_STREAKS = 7;
+    static final float FAN_LENGTH = 1.0f;
+    static final int FAN_LIFE = 8;
+
+    /**
+     * Where a current spends itself, with the heading it struck along: a splash of {@link #FAN_STREAKS} short curled
+     * streak ribbons in a half fan facing back toward the caster (the show's cyan curls), plus the burst and grit.
+     * {@code heading} null (no direction known) leaves out the fan. One-shot.
+     */
+    public static VfxSpec impact(Vec3 at, float power, Vec3 heading) {
         VfxSpec.Builder b = burst(VfxSpec.builder(), at, power);
         // grit blown out in a ring on the ground under the struck body (the centre is about a body's half-height up)
         AirLook.shockRing(b, at.add(0, -0.8, 0), UP, 2.6f + clamp(power), 12, 1f);
+        if (heading != null) {
+            Vec3 d = safe(heading);
+            Vec3 sideV = side(d);
+            for (int k = 0; k < FAN_STREAKS; k++) {
+                double f = k / (double) (FAN_STREAKS - 1);              // 0 = low, 1 = straight up
+                double th = Math.toRadians(-5 + 85 * f);
+                double sw = (k % 2 == 0 ? 1 : -1) * 0.35 * Math.sin(Math.PI * f);
+                Vec3 dir = d.scale(-Math.cos(th)).add(UP.scale(Math.sin(th))).add(sideV.scale(sw)).normalize();
+                float len = FAN_LENGTH * (0.8f + 0.4f * (float) Math.sin(Math.PI * f));
+                Vec3 end = at.add(dir.scale(len));
+                b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(at, end, 0.25 * len, 6), 0.12f, FAN_LIFE, VfxRamp.AIR_STREAK, 1.2f));
+            }
+        }
         return dustSwirl(b, at.add(0, -0.85, 0), 2.0f + clamp(power), 20 + Math.round(clamp(power) * 10f)).build();
     }
 
@@ -378,34 +491,65 @@ public final class AirVfx {
         return swirlRing(b, head, 0.45f, 6, 16).build();
     }
 
+    /** CONSTANTS: the push's one rolling billow wave: puff launch speeds (a puff coasts about 5.7 times its speed in 8 ticks
+     *  and 8 times in 11), half height of the spawn box (spans 0.3 to 3.5 blocks), puff scale, life (ticks). */
+    static final float[] PUSH_WAVE_SPEEDS = {0.9f, 1.2f, 1.5f};
+    static final float PUSH_WAVE_HALF_HEIGHT = 1.6f;
+    static final float PUSH_WAVE_SCALE = 2.4f;
+    static final int PUSH_WAVE_LIFE = 11;
+
     /**
-     * The sustained push, ANCHORED to the bender and re-aimed with update(): the {@link #stream} of
-     * streaks and wisps from both palms, and grit dragged round the feet as the bender walks
-     * sideways round the target.
+     * The push's single rolling wave, ONE-SHOT at the release (world space): a wall of opaque billow puffs thrown fast
+     * along {@code dir} from just in front of the palms, three speed bands so it rolls out in depth; it passes the
+     * targets within about 0.4 s and is gone by about 0.6 s. The sustained {@link #push} then keeps only streaks.
+     */
+    public static VfxSpec pushWave(Vec3 origin, Vec3 dir, float range) {
+        Vec3 d = safe(dir);
+        VfxSpec.Builder b = VfxSpec.builder();
+        Vec3 at = origin.add(0, 0.3 + PUSH_WAVE_HALF_HEIGHT, 0).add(d.scale(1.0));
+        float reachScale = Math.max(0.5f, Math.min(1.2f, range / 10f));
+        for (float v : PUSH_WAVE_SPEEDS) {
+            billowBurst(b, at, d, 5f, PUSH_WAVE_HALF_HEIGHT, 6, v * reachScale, PUSH_WAVE_SCALE, PUSH_WAVE_LIFE);
+        }
+        return b.build();
+    }
+
+    /** CONSTANTS: the push jet's cone: the joined palms' height above the feet and how far ahead of the body, the half angle
+     *  (degrees) it is clamped to near, and its longest visible length (blocks; ~3 blocks wide over ~5-6). */
+    static final float PUSH_PALM_HEIGHT = 1.55f;
+    static final float PUSH_PALM_AHEAD = 0.55f;
+    static final float PUSH_JET_HALF_ANGLE = 16f;
+    static final float PUSH_JET_LENGTH = 6.0f;
+
+    /**
+     * The sustained push, ANCHORED to the bender and re-aimed with update(): a dense two-palm jet. The cone starts at the
+     * JOINED palms (face height, just ahead of the body) as wide as the hands and opens at {@link #PUSH_JET_HALF_ANGLE}
+     * degrees to about 3 blocks across over 5-6 blocks (the show's Roku jet): nested spinning cones all wound the same
+     * way and rings widening along it, streaks racing down it, wisps curling off the rim, and grit dragged along the
+     * ground. The rolling billow wave is the one-shot {@link #pushWave}.
      */
     public static VfxSpec push(Vec3 dir, float range, float halfAngle) {
         Vec3 d = safe(dir);
-        Vec3 side = side(d);
         float r = Math.max(1f, Math.min(16f, range));
-        float half = Math.max(2f, Math.min(60f, halfAngle));
-        VfxSpec.Builder b = AirLook.gustCone(VfxSpec.builder(), new Vec3(0, 1.25, 0).add(d.scale(0.6)), d, r * 0.85f,
-                (float) Math.min(6, Math.tan(Math.toRadians(half)) * r * 0.85 + 0.3), 1.0f, 8, 0.8f);
-        // both palms out at chest height: each streams wind lines and curls down the cone
-        for (int s = -1; s <= 1; s += 2) {
-            Vec3 palm = new Vec3(0, 1.25, 0).add(d.scale(0.55)).add(side.scale(0.22 * s));
-            b.emitter(VfxSpec.Emitter.cone(palm, d, half * 0.6f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.08f)
-                            .count(4).speed(Math.min(1.6f, r / 8f)).scale(1.3f).lifetime(12))
-                    .emitter(VfxSpec.Emitter.cone(palm, d, half * 0.8f).sprite(WISP).ramp(VfxRamp.AIR).radius(0.1f)
-                            .count(3).speed(Math.min(0.9f, r / 12f)).scale(0.6f).lifetime(16));
+        float half = Math.min(PUSH_JET_HALF_ANGLE, Math.max(2f, Math.min(60f, halfAngle)));
+        Vec3 palms = new Vec3(0, PUSH_PALM_HEIGHT, 0).add(d.scale(PUSH_PALM_AHEAD));
+        float len = Math.min(PUSH_JET_LENGTH, r * 0.6f);
+        float far = (float) (Math.tan(Math.toRadians(half)) * len);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, palms).axis(d).length(len).radius(far).arc(360f * 0.12f)
+                        .spin(2.2f).lifetime(8).ramp(VfxRamp.AIR).intensity(1.3f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, palms).axis(d).length(len * 0.9f).radius(far * 0.65f).arc(360f * 0.12f)
+                        .spin(3.0f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.2f));
+        for (int i = 1; i <= 3; i++) {
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, palms.add(d.scale(len * 0.22 * i))).axis(d)
+                    .radius(0.15f + far * 0.2f * i).length(0.22f).spin(2.6f + 0.4f * i).lifetime(8)
+                    .ramp(VfxRamp.AIR_STREAK).intensity(1.0f));
         }
-        // the cone's far half: wider curls and lines already out in the stream, so it reads to its end
-        Vec3 mid = new Vec3(0, 1.1, 0).add(d.scale(r * 0.4));
-        b.emitter(VfxSpec.Emitter.cone(mid, d, half).sprite(WISP).ramp(VfxRamp.AIR).radius((float) (r * 0.4 * Math.tan(Math.toRadians(half))))
-                        .count(2).speed(Math.min(0.8f, r / 14f)).scale(0.8f).lifetime(14))
-                .emitter(VfxSpec.Emitter.cone(mid, d, half * 0.5f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius((float) (r * 0.4 * Math.tan(Math.toRadians(half)))).count(2).speed(Math.min(1.4f, r / 8f))
-                        .scale(1.3f).lifetime(10));
-        // grit dragged along the ground down the cone, and spun round the feet as the bender circles
+        b.emitter(VfxSpec.Emitter.cone(palms, d, half * 0.7f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.08f)
+                        .count(6).speed(Math.min(1.6f, r / 8f)).scale(1.3f).lifetime(10))
+                .emitter(VfxSpec.Emitter.cone(palms, d, half).sprite(WISP).ramp(VfxRamp.AIR).radius(0.1f)
+                        .count(4).speed(Math.min(0.9f, r / 12f)).scale(0.9f).lifetime(14));
+        // grit dragged along the ground down the cone, and spun round the feet
         Vec3 flat = new Vec3(d.x, 0, d.z).lengthSqr() < 1e-6 ? d : new Vec3(d.x, 0, d.z).normalize();
         b.emitter(VfxSpec.Emitter.cone(new Vec3(0, 0.15, 0).add(flat.scale(1.2)), flat, half).sprite(DUST)
                 .ramp(VfxRamp.AIR_DUST).radius(0.4f).count(3).speed(Math.min(0.8f, r / 14f)).scale(1.1f).lifetime(16));
@@ -505,26 +649,65 @@ public final class AirVfx {
         return dustSwirl(b, feet, 1.6f, 12).build();
     }
 
-    /**
-     * The air cocoon, ANCHORED to the bender: a full sphere of wind round the body (centre at the
-     * waist) - five swirl rings from below the feet to above the head, the widest at the equator, all
-     * spinning fast, and wisps drawn inward as it tightens. Per tick: 1-2 each.
-     */
+    /** CONSTANT: the cocoon's band count, band width (blocks), arc (degrees) and spin (turns per second). */
+    public static final int COCOON_BANDS = 3;
+    public static final float COCOON_BAND_WIDTH = 0.45f;
+    static final float COCOON_BAND_ARC = 80f;
+    static final float COCOON_SPIN = 1.6f;
+    /** How far (radians) each standing band's axis leans from the vertical. */
+    static final double COCOON_TILT = Math.toRadians(38);
+    /** Horizontal speed (blocks per tick) above which the cocoon's axis turns along the motion (the drilling corkscrew). */
+    public static final double COCOON_DRILL_SPEED = 0.4;
+
+    /** The cocoon standing still: bands orbit about the vertical axis. */
     public static VfxSpec cocoonWrap(float radius) {
-        float r = Math.max(0.8f, Math.min(3f, radius));
-        Vec3 c = new Vec3(0, 0.9, 0);
-        // A whole sphere of wind bands spinning fast round the bender, still see-through.
-        VfxSpec.Builder b = AirLook.vortexShell(VfxSpec.builder(), c, UP, r, 180f, 1.1f, 8, 1f);
-        for (double s : COCOON_RINGS) {
-            float ringR = (float) Math.max(0.3, r * Math.sqrt(1.0 - s * s));
-            swirlRing(b, c.add(0, r * s, 0), ringR, Math.abs(s) < 0.5 ? 2 : 1, 10);
-        }
-        return b.emitter(VfxSpec.Emitter.sphere(c, r + 0.2f).sprite(WISP).ramp(VfxRamp.AIR)
-                .count(2).speed(-0.06f).scale(0.8f).lifetime(10)).build();
+        return cocoonWrap(radius, Vec3.ZERO);
     }
 
-    /** Heights (as a fraction of the radius) of the cocoon's swirl rings, below and above its centre. */
-    private static final double[] COCOON_RINGS = {-0.8, -0.4, 0.0, 0.4, 0.8};
+    /**
+     * The air cocoon, ANCHORED to the bender: three broad neutral off-white bands orbit the body in a
+     * ring about twice the caster's width, each with a darker grey edge band just behind it and open
+     * gaps between, so the caster stays visible (show: two or three grey-white swirl bands). When the
+     * caster's horizontal speed in {@code motion} (blocks per tick) passes {@link #COCOON_DRILL_SPEED}
+     * the bands' axis turns along the motion: a drilling corkscrew. Re-send with {@code update}.
+     */
+    public static VfxSpec cocoonWrap(float radius, Vec3 motion) {
+        float r = Math.max(0.6f, Math.min(1.1f, radius * 0.55f));
+        Vec3 c = new Vec3(0, 0.9, 0);
+        double horizontal = Math.sqrt(motion.x * motion.x + motion.z * motion.z);
+        boolean drill = horizontal > COCOON_DRILL_SPEED;
+        Vec3 axis = drill ? new Vec3(motion.x, 0, motion.z).normalize() : UP;
+        Vec3 ref = drill ? UP : new Vec3(0, 0, 1);
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int i = 0; i < COCOON_BANDS; i++) {
+            double ang = Math.toRadians(360.0 * i / COCOON_BANDS);
+            Vec3 bandAxis = axis;
+            Vec3 side;
+            Vec3 behind;
+            if (drill) { // corkscrew: the bands wind round the line of travel
+                Vec3 across = ref.cross(axis);
+                side = across.scale(Math.sin(ang)).add(ref.scale(Math.cos(ang)));
+                behind = across.scale(Math.sin(ang - 0.35)).add(ref.scale(Math.cos(ang - 0.35)));
+            } else { // standing: each band is tilted a different way, so a side-on camera sees a broad loop, not an edge
+                Vec3 out = new Vec3(Math.sin(ang), 0, Math.cos(ang));
+                Vec3 around = new Vec3(Math.cos(ang), 0, -Math.sin(ang));
+                bandAxis = UP.scale(Math.cos(COCOON_TILT)).add(out.scale(Math.sin(COCOON_TILT)));
+                side = around;
+                behind = around.scale(Math.cos(0.35)).add(out.scale(-Math.sin(0.35)));
+            }
+            double lift = (i - 1) * 0.28; // the bands climb the body in a loose spiral
+            Vec3 origin = c.add(UP.scale(drill ? 0 : lift)).add(drill ? axis.scale(lift) : Vec3.ZERO);
+            // the darker grey edge, a little wider and turned back along the orbit, drawn first
+            b.mesh(VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.CRESCENT, origin).axis(bandAxis).side(behind).radius(r + 0.05f)
+                    .length(COCOON_BAND_WIDTH + 0.08f).arc(COCOON_BAND_ARC + 10f).spin(COCOON_SPIN)
+                    .lifetime(10).ramp(VfxRamp.AIR_GREY).intensity(1.0f));
+            b.mesh(VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.CRESCENT, origin).axis(bandAxis).side(side).radius(r)
+                    .length(COCOON_BAND_WIDTH).arc(COCOON_BAND_ARC).spin(COCOON_SPIN)
+                    .lifetime(10).ramp(VfxRamp.AIR).intensity(1.3f));
+        }
+        return b.emitter(VfxSpec.Emitter.sphere(c, r + 0.3f).sprite(WISP).ramp(VfxRamp.AIR)
+                .count(1).speed(-0.05f).scale(0.7f).lifetime(10)).build();
+    }
 
     /** The cocoon's release, one-shot, cast-moment: the arms wrapping inward - wisps drawn to the chest, a tight orbit. */
     public static VfxSpec cocoonGather(Vec3 chest, Vec3 feet) {
@@ -609,9 +792,13 @@ public final class AirVfx {
         Vec3 d = safe(heading);
         float w = Math.max(0.3f, Math.min(4f, halfWidth));
         List<Vec3> edge = crescentEdge(Vec3.ZERO, d, w, 11);
+        // The show's slice is ONE solid lens band (cyan, about half opaque) with a bright core line and a couple of thin
+        // edge lines, not a fan of thin lines: a filled AIR_CYAN ribbon along the chord, the white core over it.
         VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.3f + 0.4f * w, 0.2f + 0.2f * w, p)
-                .ribbon(new VfxSpec.Ribbon(edge, 0.35f + 0.25f * p, 6, VfxRamp.AIR, 1.1f))
-                .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 0.85f, 9), 0.2f, 6, VfxRamp.AIR, 0.55f));
+                .ribbon(new VfxSpec.Ribbon(edge, 0.5f + 0.2f * p, 6, VfxRamp.AIR_CYAN, 1.1f))
+                .ribbon(new VfxSpec.Ribbon(edge, 0.09f, 6, VfxRamp.AIR_STREAK, 1.6f))
+                .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.3), d, w * 0.9f, 9), 0.12f, 6, VfxRamp.AIR, 0.7f))
+                .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.55), d, w * 0.8f, 9), 0.1f, 6, VfxRamp.AIR, 0.5f));
         // No streak sprites off the blade: they read as thin vertical forks cluttering its centre (the crescent
         // ribbon, its echo and the trail already carry the motion). Only curls at the two horns.
         for (Vec3 tip : new Vec3[] {edge.get(0), edge.get(edge.size() - 1)}) {
@@ -939,6 +1126,28 @@ public final class AirVfx {
             b.emitter(VfxSpec.Emitter.cone(tip, d, 4f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.03f)
                     .count(staff ? 3 : 2).speed(0.3f).scale((staff ? 0.8f : 0.6f) + 0.2f * p).lifetime(staff ? 8 : 6));
         }
+        return b.build();
+    }
+
+    /** Where a swept crescent turns lava to stone, one-shot: a dust billow and a few gritty specks thrown up. */
+    public static VfxSpec lavaCooled(Vec3 at, Vec3 heading) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        billowBurst(b, at, UP.add(safe(heading).scale(0.4)), 30f, 0.2f, 1, 0.1f, 1.4f, 14);
+        return b.emitter(VfxSpec.Emitter.sphere(at, 0.3f).sprite(DUST).ramp(VfxRamp.AIR_DUST).count(3).speed(0.12f).scale(0.8f).lifetime(12)).build();
+    }
+
+    /**
+     * A thrown rock cut in two by a crescent, one-shot: the boulder bursts into a cloud of tan dust puffs about
+     * twice its size (12 billow puffs thrown out in a ball, a few carried on along {@code heading}) with gritty
+     * specks and a thin cut ring, all gone in 14 ticks.
+     */
+    public static VfxSpec rockSplit(Vec3 at, Vec3 heading) {
+        Vec3 d = safe(heading);
+        VfxSpec.Builder b = VfxSpec.builder();
+        Vec3[] axes = {UP, UP.scale(-0.4).add(d), side(d), side(d).scale(-1), d.add(0, 0.4, 0), d.scale(-1).add(0, 0.3, 0)};
+        for (Vec3 axis : axes) billowBurst(b, at, axis, 38f, 0.3f, 2, 0.13f, 1.7f, 12);
+        b.emitter(VfxSpec.Emitter.sphere(at, 0.4f).sprite(DUST).ramp(VfxRamp.AIR_DUST).count(14).speed(0.2f).scale(1.0f).lifetime(12));
+        AirLook.compressedRing(b, at, d, 0.9f, 0.05f, 6);
         return b.build();
     }
 

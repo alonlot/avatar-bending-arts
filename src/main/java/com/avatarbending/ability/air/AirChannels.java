@@ -205,9 +205,11 @@ public final class AirChannels {
                 AirMotion.forget(player);
             }
             AirFlight.forget(player);
+            AirLeap.forget(player);
             return;
         }
         AirFlight.tick(player);
+        AirLeap.tick(player);
         EnumMap<AirChannel.Slot, Running> mine = RUNNING.get(id);
         if (mine == null) return;
         boolean creative = player.getAbilities().instabuild;

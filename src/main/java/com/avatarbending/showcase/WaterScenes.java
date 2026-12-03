@@ -65,7 +65,7 @@ import java.util.Set;
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class WaterScenes {
-    private enum Kind { HEALING, DRILL, RITE, LOCK, VIEW }
+    private enum Kind { HEALING, DRILL, RITE, LOCK, VIEW, STORY }
 
     /**
      * One scene. Template coordinates are the template's own (x east, y up, z south); the template is
@@ -129,8 +129,25 @@ public final class WaterScenes {
         if (keepTerrain) KEEP_TERRAIN.add(name);
     }
 
+    /** Story scenes (StoryScenes): their actors' hooks by scene name. */
+    private static final Map<String, StoryScenes.Hook> STORY_HOOKS = new HashMap<>();
+
+    /** Hook for {@link StoryScenes}: a town template with a caster, a camera and a script of its own. */
+    static void addStory(String name, String template, double[] caster, float yaw, double[] eye, double[] look, double fov,
+                         int settle, int ticks, int render, StoryScenes.Hook hook) {
+        DEFS.put(name, new Def(Kind.STORY, template, 0, caster, yaw, eye, look, fov, settle, ticks, render, false));
+        STORY_HOOKS.put(name, hook);
+    }
+
+    /** Schedules a step on the capture clock (see {@link #captureElapsed}); it runs every tick from {@code due} until it returns true. */
+    static void schedule(long due, java.util.function.LongPredicate step) { TASKS.add(new Task(due, step::test)); }
+
+    /** Capture ticks since lockstep went active (-1 before). */
+    static long captureElapsed() { return elapsed(); }
+
     static {
         TrailerScenes.register();
+        StoryScenes.register();
     }
 
     public static final Set<String> NAMES = Set.copyOf(DEFS.keySet());
@@ -289,6 +306,10 @@ public final class WaterScenes {
                 lock(level, player, origin, start);
             }
             case VIEW -> casterState(player, Element.NONE, MasteryTier.NOVICE);
+            case STORY -> {
+                casterState(player, Element.NONE, MasteryTier.NOVICE);
+                STORY_HOOKS.get(take.profile().substring(NpcScenes.PREFIX.length())).run(level, player, origin);
+            }
         }
         return new ShowcaseStage.Placement(cx, cy, cz, d.yaw(), 0f);
     }
@@ -296,6 +317,7 @@ public final class WaterScenes {
     /** Clears the last placed template and its entities back to the flat world's own column. */
     public static void cleanup(ServerLevel level) {
         TASKS.clear();
+        StoryScenes.cleanup(level);
         level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS).set(true, level.getServer());
         Box b = lastBox;
         if (b == null || refColumn == null) return;

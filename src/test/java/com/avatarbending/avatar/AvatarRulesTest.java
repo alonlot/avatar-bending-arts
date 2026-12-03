@@ -153,4 +153,22 @@ class AvatarRulesTest {
         assertFalse(old.containsKey(BenderCodec.AVATAR), "a non-Avatar writes no avatar key");
         assertFalse(BenderCodec.read(old).avatar().isAvatar());
     }
+
+    @Test
+    void hoverRuleHoldsAnIdleAirAvatarAboutOneBlockUp() {
+        assertTrue(AvatarRules.shouldHover(true, true, 0.0, 0.0));
+        assertTrue(AvatarRules.shouldHover(true, true, 0.0, 1.2));
+        assertFalse(AvatarRules.shouldHover(true, true, 0.0, 1.3), "no hover above 1.2 blocks");
+        assertFalse(AvatarRules.shouldHover(true, true, 0.2, 0.0), "moving: no hover");
+        assertFalse(AvatarRules.shouldHover(true, false, 0.0, 0.0), "non-air Avatar: no hover");
+        assertFalse(AvatarRules.shouldHover(false, true, 0.0, 0.0), "outside the state: no hover");
+        assertTrue(AvatarRules.hoverVelocityY(0.0, 1.0) > 0, "below the target: climb");
+        assertTrue(AvatarRules.hoverVelocityY(0.0, 1.0) <= 0.12, "climb is gentle");
+        assertTrue(AvatarRules.hoverVelocityY(1.1, 1.0) < 0, "above the target: ease down");
+        assertEquals(0.0, AvatarRules.hoverVelocityY(1.0, 1.0), 1e-9);
+        for (long t = 0; t < 200; t++) {
+            double h = AvatarRules.hoverTarget(t);
+            assertTrue(h > 0.9 && h < 1.1 && h <= AvatarRules.HOVER_MAX);
+        }
+    }
 }

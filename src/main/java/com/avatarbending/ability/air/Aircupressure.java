@@ -170,7 +170,8 @@ public final class Aircupressure {
 
     /** A palm catches air bullets and small packets, never a ball, a crescent, a blade or a wake. */
     static boolean catchable(AirProjectileConstruct.Shape shape) {
-        return shape == AirProjectileConstruct.Shape.BULLET || shape == AirProjectileConstruct.Shape.PACKET;
+        return shape == AirProjectileConstruct.Shape.BULLET || shape == AirProjectileConstruct.Shape.PACKET
+                || shape == AirProjectileConstruct.Shape.SWEEP;
     }
 
     /** Swallows every rival air current in front of the palm within {@code reach}; returns how many. */

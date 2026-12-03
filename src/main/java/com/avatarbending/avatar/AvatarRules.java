@@ -22,6 +22,29 @@ public final class AvatarRules {
     public static final float INVOLUNTARY_HEALTH_FRACTION = 0.2f;
     public static final float DAMAGE_MULTIPLIER = 1.5f;
 
+    /** Avatar State levitation (air Avatar, idle): hover height above the ground, gentle bob and the ceiling of the hold. */
+    public static final double HOVER_HEIGHT = 1.0;
+    public static final double HOVER_BOB = 0.06;
+    public static final double HOVER_MAX = 1.2;
+    /** Horizontal blocks per tick under which the Avatar counts as "not pressing movement keys". */
+    public static final double HOVER_IDLE_SPEED = 0.03;
+
+    /** Hover target height at {@code tick}: one block with a slow gentle bob (never above {@link #HOVER_MAX}). */
+    public static double hoverTarget(long tick) {
+        return HOVER_HEIGHT + HOVER_BOB * Math.sin(tick * 0.12);
+    }
+
+    /** May the hover hold act? Only an idle air Avatar in the state, at most {@link #HOVER_MAX} above the ground. */
+    public static boolean shouldHover(boolean inAvatarState, boolean bendsAir, double horizontalSpeed, double heightAboveGround) {
+        return inAvatarState && bendsAir && horizontalSpeed < HOVER_IDLE_SPEED
+                && heightAboveGround >= 0 && heightAboveGround <= HOVER_MAX;
+    }
+
+    /** Vertical velocity (blocks/tick) that eases {@code height} to {@code target}: gravity cancelled, a small climb when below. */
+    public static double hoverVelocityY(double height, double target) {
+        return Math.max(-0.08, Math.min(0.12, (target - height) * 0.3));
+    }
+
     public enum Recognition { OK, NOT_A_BENDER, NOT_MASTER, ALREADY_AVATAR, ANOTHER_AVATAR_LIVES }
 
     public static Recognition recognise(BenderState s, boolean anotherAvatarLives) {

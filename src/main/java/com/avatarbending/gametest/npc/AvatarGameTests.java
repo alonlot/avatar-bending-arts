@@ -157,6 +157,44 @@ public class AvatarGameTests {
         helper.succeed();
     }
 
+    /** Runs the Avatar State tick plus a crude gravity/move step so a detached player shows the hover. */
+    private static double hoverHeightAfter(ServerPlayer p, int ticks) {
+        double y0 = p.getY();
+        for (int i = 0; i < ticks; i++) {
+            AvatarState.tickPlayer(p);
+            p.move(net.minecraft.world.entity.MoverType.SELF, p.getDeltaMovement());
+            Vec3 v = p.getDeltaMovement();
+            p.setDeltaMovement(0, (v.y - 0.08) * 0.98, 0);
+        }
+        return p.getY() - y0;
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void anAirAvatarInTheStateHoversAboutOneBlockAndANonAirAvatarDoesNot(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer air = player(helper, Element.AIR, MasteryTier.MASTER, 2, 2);
+        state(air).avatar().setAvatar(true);
+        state(air).avatar().setStateTicks(400);
+        double rose = hoverHeightAfter(air, 60);
+        helper.assertTrue(rose > 0.85 && rose < 1.2, "air Avatar should hover about 1 block up, rose " + rose);
+        air.setPos(air.getX(), air.getY(), air.getZ());
+        helper.assertTrue(air.fallDistance == 0f, "hover must not build fall damage");
+
+        ServerPlayer fire = player(helper, Element.FIRE, MasteryTier.MASTER, 5, 5);
+        state(fire).avatar().setAvatar(true);
+        state(fire).avatar().setStateTicks(400);
+        double fireRise = hoverHeightAfter(fire, 60);
+        helper.assertTrue(fireRise < 0.2, "a fire Avatar with no air must not hover, rose " + fireRise);
+
+        ServerPlayer opened = player(helper, Element.FIRE, MasteryTier.MASTER, 8, 2);
+        state(opened).avatar().setAvatar(true);
+        state(opened).avatar().openElement(Element.AIR);
+        state(opened).avatar().setStateTicks(400);
+        double openedRise = hoverHeightAfter(opened, 60);
+        helper.assertTrue(openedRise > 0.85 && openedRise < 1.2, "an Avatar who opened air hovers, rose " + openedRise);
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", batch = BATCH)
     public static void dyingInTheAvatarStateEndsTheCycleButKeepsTheBirthElement(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);

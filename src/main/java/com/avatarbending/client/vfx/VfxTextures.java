@@ -43,6 +43,8 @@ public final class VfxTextures {
     public static final ResourceLocation WIND_CRESCENT = tex("wind_crescent");
     public static final ResourceLocation WIND_RING = tex("wind_ring");
     public static final ResourceLocation WIND_SWIRL = tex("wind_swirl");
+    /** A solid soft band (build_scripts/air/gen_wind_fill.py) for broad air ribbons: no line gaps. */
+    public static final ResourceLocation WIND_FILL = tex("wind_fill");
 
     /** hot, body, rim: rgb triples per ramp. */
     public record Palette(float[] hot, float[] body, float[] rim) {}

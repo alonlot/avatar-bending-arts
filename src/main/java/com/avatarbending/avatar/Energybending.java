@@ -189,8 +189,19 @@ public final class Energybending {
     }
 
     private static final ResourceLocation VFX_ID = new ResourceLocation(AvatarBending.MODID, "energybending");
-    private static final double COLUMN_BASE = 2.2;
-    private static final double COLUMN_LEN = 1.5;
+    /** Eye height: the show's light pours out of the eyes and mouth, not from above the head. */
+    static final double COLUMN_BASE = 1.7;
+    /** Height of the beams (about 7 body heights, grown over the first {@link #GROW_TICKS} ticks). */
+    static final double COLUMN_LEN = 12.0;
+    static final int GROW_TICKS = 10;
+    /** Core width of the main beam; its glow is {@link #GLOW_SCALE} times wider (about 0.9 blocks). */
+    static final float CORE_WIDTH = 0.35f;
+    static final float GLOW_SCALE = 2.6f;
+    /** Tilt of the fanned side beams from vertical, in radians (about 10 degrees). */
+    static final double FAN_TILT = Math.toRadians(10);
+    /** Body tint: caster cyan (#62C7EE), target orange-red (#FD5405), as a vertical glow over the whole body. */
+    static final float TINT_ALPHA = 0.55f;
+    private static final double BODY_TOP = 1.9;
     private static final int PULSE_EVERY = 3;
     private static final int PULSE_LIFE = 7;
 
@@ -224,11 +235,58 @@ public final class Energybending {
 
     /** A bright thin core inside a soft wide glow; the target's light is a true orange-red with an amber edge. */
     private static void beam(VfxSpec.Builder b, Vec3 from, Vec3 to, boolean blue, float width, RandomSource r) {
+        beam(b, from, to, blue, width, 1.0f, r);
+    }
+
+    private static void beam(VfxSpec.Builder b, Vec3 from, Vec3 to, boolean blue, float width, float glow, RandomSource r) {
         if (from.distanceToSqr(to) < 1.0e-4) return;
-        b.ribbon(new VfxSpec.Ribbon(line(from, to, 4, 0.05, r), width * 2.6f, PULSE_LIFE,
-                blue ? VfxRamp.ENERGY_BLUE : VfxRamp.WHIP_BODY, 1.0f));
-        b.ribbon(new VfxSpec.Ribbon(line(from, to, 4, 0.02, r), width, PULSE_LIFE,
-                blue ? VfxRamp.BLUE_FIRE : VfxRamp.WHIP_CORE, 1.6f));
+        int n = Math.max(4, (int) (from.distanceTo(to) / 1.5));
+        double wob = Math.min(0.05, 0.05 * width / 0.1);
+        b.ribbon(new VfxSpec.Ribbon(line(from, to, n, wob, r), width * GLOW_SCALE, PULSE_LIFE,
+                blue ? VfxRamp.ENERGY_BLUE : VfxRamp.ENERGY_ORANGE_BODY, glow));
+        b.ribbon(new VfxSpec.Ribbon(line(from, to, n, wob * 0.4, r), width, PULSE_LIFE,
+                blue ? VfxRamp.BLUE_FIRE : VfxRamp.ENERGY_ORANGE_CORE, 1.6f * glow));
+    }
+
+    /** Unit directions of the beams of one body: straight up and a fan tilted sideways and back by {@link #FAN_TILT}. */
+    static Vec3[] fanDirs(Vec3 right, Vec3 fwd) {
+        Vec3 up = new Vec3(0, 1, 0);
+        double s = Math.sin(FAN_TILT), c = Math.cos(FAN_TILT);
+        return new Vec3[]{up, up.scale(c).add(right.scale(s)), up.scale(c).add(right.scale(-s)),
+                up.scale(c).add(fwd.scale(-s)).normalize()};
+    }
+
+    /** One body's light: eye column and fan, a face-wide mouth beam, and the full-body tint (cyan or orange). */
+    private static void bodyLight(VfxSpec.Builder b, Vec3 pos, Vec3 right, Vec3 fwd, boolean casterSide, double split,
+                                  double len, RandomSource r) {
+        Vec3 base = pos.add(0, COLUMN_BASE, 0);
+        Vec3[] dirs = fanDirs(right, fwd);
+        for (int i = 0; i < dirs.length; i++) {
+            double l = i == 0 ? len : len * 0.85;
+            float w = i == 0 ? CORE_WIDTH : CORE_WIDTH * 0.55f;
+            float glow = i == 0 ? 0.75f : 0.55f;
+            if (i > 0) { // side beams of the fan keep their own colour (a spec holds at most 16 ribbons)
+                beam(b, base, base.add(dirs[i].scale(l)), casterSide, w, glow, r);
+                continue;
+            }
+            Vec3 start = base;
+            Vec3 mid = base.add(dirs[i].scale(split * l));
+            Vec3 end = base.add(dirs[i].scale(l));
+            // The caster's beam is cyan from the foot, then the target's orange climbs in; the target's is the reverse.
+            beam(b, start, mid, casterSide ? false : true, w, glow, r);
+            beam(b, mid, end, casterSide, w, glow, r);
+        }
+        // Mouth: a short beam forward and up, and two thin eye ribbons.
+        Vec3 mouth = pos.add(fwd.scale(0.2)).add(0, 1.45, 0);
+        beam(b, mouth, mouth.add(fwd.scale(0.5)).add(0, 0.55, 0), casterSide, 0.14f, 0.7f, r);
+        for (int side : new int[]{-1, 1}) {
+            Vec3 eye = pos.add(fwd.scale(0.25)).add(right.scale(0.1 * side)).add(0, 1.65, 0);
+            b.ribbon(new VfxSpec.Ribbon(line(eye, eye.add(fwd.scale(0.4)).add(right.scale(0.1 * side)).add(0, 0.5, 0), 3, 0.01, r),
+                    0.2f, PULSE_LIFE, casterSide ? VfxRamp.ENERGY_BLUE : VfxRamp.ENERGY_ORANGE_BODY, 0.9f));
+        }
+        // The whole body glows with its own colour (a vertical glow behind and through the silhouette).
+        b.ribbon(new VfxSpec.Ribbon(java.util.List.of(pos.add(0, 0.05, 0), pos.add(0, BODY_TOP, 0)), 1.1f, PULSE_LIFE,
+                casterSide ? VfxRamp.ENERGY_BLUE : VfxRamp.ENERGY_ORANGE_BODY, TINT_ALPHA));
     }
 
     /**
@@ -245,20 +303,20 @@ public final class Energybending {
         Vec3 f = new Vec3(g.x - c.x, 0, g.z - c.z);
         f = f.lengthSqr() < 1.0e-4 ? new Vec3(0, 0, 1) : f.normalize();
         Vec3 right = new Vec3(-f.z, 0, f.x);
-        double grow = Math.min(1.0, progress * 10);
+        double grow = Math.min(1.0, progress * (CHANNEL_TICKS / (double) GROW_TICKS));
         double len = COLUMN_LEN * grow;
-        double orangeA = orangeInAvatar(progress) * len;
-        double blueT = blueInTarget(progress) * len;
         if (tick % PULSE_EVERY == 1) {
+            // One spec per body and one for the links: a spec holds at most 16 ribbons.
+            var emitter = new ServerVfxEmitter(caster, VFX_ID);
             var b = VfxSpec.builder();
-            Vec3 aBase = new Vec3(c.x, c.y + COLUMN_BASE, c.z);
-            Vec3 tBase = new Vec3(g.x, g.y + COLUMN_BASE, g.z);
-            // The Avatar's column: orange from the bottom up to where the target's light has climbed, blue above.
-            beam(b, aBase, aBase.add(0, orangeA, 0), false, 0.09f, r);
-            beam(b, aBase.add(0, orangeA, 0), aBase.add(0, len, 0), true, 0.09f, r);
-            // The target's column: blue from the bottom up to where it has overtaken, orange above.
-            beam(b, tBase, tBase.add(0, blueT, 0), true, 0.09f, r);
-            beam(b, tBase.add(0, blueT, 0), tBase.add(0, len, 0), false, 0.09f, r);
+            // Where the colours meet along each beam: the Avatar's column is orange up to where the target's light has
+            // climbed (orangeInAvatar), the target's column is blue up to where the Avatar's light has overtaken.
+            bodyLight(b, c, right, f, true, orangeInAvatar(progress), len, r);
+            emitter.play(b.build());
+            b = VfxSpec.builder();
+            bodyLight(b, g, right, f.scale(-1), false, blueInTarget(progress), len, r);
+            emitter.play(b.build());
+            b = VfxSpec.builder();
             // The arm links: right shoulder to the forehead, left shoulder to the chest.
             double split = 0.3 + 0.65 * progress;
             Vec3 forehead = g.add(f.scale(-0.28)).add(0, 1.72, 0);
@@ -274,7 +332,7 @@ public final class Energybending {
             float pulse = 0.5f + 0.5f * (float) Math.sin(tick * 0.9);
             b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, forehead).radius(0.15f + 0.06f * pulse).lifetime(PULSE_LIFE)
                     .ramp(VfxRamp.BLUE_FIRE).intensity(2.2f));
-            new ServerVfxEmitter(caster, VFX_ID).play(b.build());
+            emitter.play(b.build());
         }
         // Sparse accents only: a few white motes rising off the columns.
         if (r.nextInt(3) == 0) {

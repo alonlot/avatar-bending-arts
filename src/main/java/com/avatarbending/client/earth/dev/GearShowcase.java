@@ -199,11 +199,42 @@ public final class GearShowcase {
                     ticks = 0;
                     return;
                 }
+                case "creative" -> openCreativeTab(mc, arg);
                 case "quit" -> { finish(mc); return; }
                 default -> LOG.warn(TAG + "unknown directive: {}", raw);
             }
         }
         finish(mc);
+    }
+
+    /** Opens the creative inventory on the tab with this registry id (e.g. avatarbending:fire_nation). */
+    private static void openCreativeTab(Minecraft mc, String id) {
+        if (mc.player == null) return;
+        var tab = net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB
+                .get(new net.minecraft.resources.ResourceLocation(id));
+        if (tab == null) {
+            LOG.warn(TAG + "no creative tab {}", id);
+            return;
+        }
+        var features = mc.player.connection.enabledFeatures();
+        boolean op = mc.options.operatorItemsTab().get();
+        var screen = new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, features, op);
+        mc.setScreen(screen);
+        // selectTab is private: find it by signature so the harness survives name mappings.
+        for (var m : net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.class.getDeclaredMethods()) {
+            var p = m.getParameterTypes();
+            if (p.length == 1 && p[0] == net.minecraft.world.item.CreativeModeTab.class && m.getReturnType() == void.class
+                    && java.lang.reflect.Modifier.isPrivate(m.getModifiers())) {
+                try {
+                    m.setAccessible(true);
+                    m.invoke(screen, tab);
+                    return;
+                } catch (ReflectiveOperationException e) {
+                    LOG.warn(TAG + "selectTab failed", e);
+                }
+            }
+        }
+        LOG.warn(TAG + "selectTab not found");
     }
 
     private static void command(Minecraft mc, String command) {

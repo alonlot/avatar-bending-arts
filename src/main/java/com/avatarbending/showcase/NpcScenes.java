@@ -36,7 +36,7 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class NpcScenes {
     public static final String PREFIX = "scene:";
-    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "npc_teach", "energybend", "npc_clips", "npc_dai_li", "npc_heal", NpcCivilianScene.NAME, AvatarAwakenScene.NAME);
+    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "avatar_state_air", "avatar_state_all", "npc_teach", "energybend", "npc_clips", "npc_dai_li", "npc_heal", NpcCivilianScene.NAME, AvatarAwakenScene.NAME);
     /** Ticks a scene records after the take's release (the recorder's default follow is for one cast). */
     public static final int SCENE_TICKS = 180;
 
@@ -156,6 +156,29 @@ public final class NpcScenes {
                 // its own view rotation): SHOWCASE_CAMERA="1.4,1.9,4.2,0,1.55,0,46" (see progress.md).
                 // Settle (20 client ticks) then pre-roll: awaken a few ticks into capture.
                 AVATAR_STATE.add(new Pending(player, level.getGameTime() + 40)); // inside the capture, after the bend press
+            }
+            case "avatar_state_air", "avatar_state_all" -> {
+                // An air master Avatar with the arrow tattoos and the shaved head, for the Avatar State glow close-up.
+                ShowcaseStage.dressTrailerMonk(player);
+                com.avatarbending.command.air.AirCommand.setTattooed(player, true);
+                com.avatarbending.command.air.AirCommand.setHeadStyle(player, "shaved");
+                BenderData.of(player).ifPresent(d -> {
+                    var s = d.state();
+                    s.forceElement(Element.AIR);
+                    s.setTier(MasteryTier.MASTER);
+                    s.restoreLearned(Set.of("avatarbending:air_blast"));
+                    s.equip("avatarbending:air_blast");
+                    s.avatar().setAvatar(true);
+                    s.avatar().openElement(Element.WATER); // the Avatar State needs a second element (spec 3.2)
+                    if (scene.equals("avatar_state_all")) {
+                        s.avatar().openElement(Element.EARTH);
+                        s.avatar().openElement(Element.FIRE);
+                    }
+                    s.avatar().setStateTicks(0);
+                    s.avatar().setStateReadyAt(0);
+                });
+                BenderCapability.sync(player);
+                AVATAR_STATE.add(new Pending(player, level.getGameTime() + 40));
             }
             case "energybend" -> {
                 // The Avatar (all four mastered, blessed) energybends a subdued Fire Nation soldier at arm's reach.

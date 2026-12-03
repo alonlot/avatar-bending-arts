@@ -204,13 +204,17 @@ public final class WindRun {
             lastX = p.getX();
             lastZ = p.getZ();
             if (trail != null && age % REAIM_TICKS == 0) {
-                trail.update(look(p, onWater, climbing)); // also renews the lease
+                trail.update(look(p, onWater, climbing, age / REAIM_TICKS)); // also renews the lease
             }
             return true;
         }
 
         private com.avatarbending.ability.VfxSpec look(ServerPlayer p, boolean water, boolean wall) {
-            return AirMobilityVfx.windRunTrail(p.getLookAngle(), water, wall);
+            return look(p, water, wall, 0);
+        }
+
+        private com.avatarbending.ability.VfxSpec look(ServerPlayer p, boolean water, boolean wall, int step) {
+            return AirMobilityVfx.windRunTrail(p.getLookAngle(), water, wall, step);
         }
 
         @Override

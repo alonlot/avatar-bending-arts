@@ -49,6 +49,7 @@ public class AvatarBending {
         com.avatarbending.registry.AvatarItems.register(modBus);
         com.avatarbending.registry.ElementScrolls.register(modBus);
         com.avatarbending.registry.CreatureRegistries.register(modBus); // creatures lane (wildlife, mounts)
+        com.avatarbending.registry.ModCreativeTabs.register(modBus);    // every creative tab, registered once
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
