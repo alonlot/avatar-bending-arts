@@ -3,6 +3,7 @@ package com.avatarbending.registry;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.block.earth.QuicksandBlock;
 import com.avatarbending.block.earth.ThickMudBlock;
+import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -92,4 +93,23 @@ public final class EarthBlocks {
     public static final RegistryObject<Block> JENNAMITE_CRYSTAL = BLOCKS.register("jennamite_crystal",
             () -> new JennamiteCrystalBlock(Block.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN)
                     .strength(1.5f, 3.0f).sound(SoundType.AMETHYST).randomTicks()));
+
+    /** The Cave of Two Lovers' glowing green crystal: grows out of any rock face like an amethyst cluster
+     *  (facing + waterlogged, vanilla cluster behaviour), light 7, drops itself. */
+    public static final RegistryObject<Block> CAVE_CRYSTAL = BLOCKS.register("cave_crystal",
+            () -> new AmethystClusterBlock(7, 3, caveCrystalProperties()));
+    /** The larger shard of the same crystal (taller hitbox, bigger texture). */
+    public static final RegistryObject<Block> CAVE_CRYSTAL_LARGE = BLOCKS.register("cave_crystal_large",
+            () -> new AmethystClusterBlock(10, 2, caveCrystalProperties()));
+
+    /** The same crystal without its glow: the den lies in the lightless trial zone, where every
+     *  light-emitting block is snuffed (BadgermoleCavern.sweepLight), so its crystals do not shine. */
+    public static final RegistryObject<Block> CAVE_CRYSTAL_DORMANT = BLOCKS.register("cave_crystal_dormant",
+            () -> new AmethystClusterBlock(7, 3, caveCrystalProperties().lightLevel(state -> 0)));
+
+    private static BlockBehaviour.Properties caveCrystalProperties() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).forceSolidOn().noOcclusion()
+                .sound(SoundType.AMETHYST_CLUSTER).strength(1.5F).lightLevel(state -> 7)
+                .pushReaction(PushReaction.DESTROY);
+    }
 }

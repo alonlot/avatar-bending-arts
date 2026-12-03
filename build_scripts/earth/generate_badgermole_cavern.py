@@ -99,7 +99,13 @@ CRYSTAL_NAMES = {n for n, _ in CRYSTAL}
 LIGHT_EMITTERS = ('amethyst_cluster', 'amethyst_bud', 'glow_lichen', 'shroomlight', 'crying_obsidian',
                   'sea_lantern', 'glowstone', 'magma', 'lava', 'lantern', 'torch', 'candle', 'froglight',
                   'campfire', 'fire', 'end_rod', 'redstone_lamp', 'beacon', 'conduit', 'sculk_catalyst',
-                  'respawn_anchor', 'jack_o', 'ochre', 'verdant', 'pearlescent')
+                  'respawn_anchor', 'jack_o', 'ochre', 'verdant', 'pearlescent', 'cave_crystal')
+
+
+def _emits(name):
+    """Does this block shine? (the dormant cave crystal, light 0, is the one that does not)"""
+    return 'cave_crystal_dormant' not in name and any(k in name for k in LIGHT_EMITTERS)
+
 SHAFT = [('minecraft:stone', 4), ('minecraft:andesite', 3), ('minecraft:tuff', 2),
          ('minecraft:cobblestone', 1)]
 WEATHERED = [('minecraft:stone_bricks', 4), ('minecraft:cracked_stone_bricks', 3),
@@ -109,46 +115,54 @@ BOULDER = [('minecraft:andesite', 4), ('minecraft:stone', 3), ('minecraft:cobble
            ('minecraft:tuff', 1)]
 
 
-def _solid(b, p):
-    return is_solid(b.get(p, (AIR,))[0])
+def _rock_face(b, p):
+    """Rock a crystal can grow from (not air, a plant, a crystal or glass)."""
+    n = b.get(p, (AIR,))[0]
+    return is_solid(n) and 'crystal' not in n and 'glass' not in n and 'froglight' not in n
 
 
-def _solid(b, p):
-    return is_solid(b.get(p, (AIR,))[0])
-
-
-def _put_crystal(b, p, name, axis=False):
-    if b.get(p, (AIR,))[0] != AIR:
-        return False
-    b[p] = (name, {'axis': 'y'} if axis else None, None)
-    return True
+FACE_DIR = {(0, 1, 0): 'up', (0, -1, 0): 'down', (1, 0, 0): 'east', (-1, 0, 0): 'west',
+            (0, 0, 1): 'south', (0, 0, -1): 'north'}
 
 
 def crystal_cluster(b, x, y, z, d, tall, salt, glow=False):
-    """A grounded, tapering crystal spire growing out of rock (d=1 up from a floor, d=-1 down from a
-    ceiling), anchored at (x, y): a 2x2 base of emerald block (verdant froglight in one exposed
-    cell when glow, grotto only), then two 1x1 levels of green glass, each shifted one block along a
-    random lean, and a lime glass tip. Base cells need rock behind them; cells without are skipped."""
-    lean = DIRS[int(noise(x, y, z, salt) * 4) % 4]
-    sx, sz = (1 if noise(x, y, z, salt + 5) < 0.5 else -1), (1 if noise(x, y, z, salt + 6) < 0.5 else -1)
-    base = [(x, z), (x + sx, z), (x, z + sz), (x + sx, z + sz)]
-    ok = [c for c in base if _solid(b, (c[0], y - d, c[1])) and b.get((c[0], y, c[1]), (AIR,))[0] == AIR]
-    if (x, z) not in ok or len(ok) < 3:
-        return False
-    far = (x + sx, z + sz)
-    for c in ok:
-        if glow and c == far:
-            _put_crystal(b, (c[0], y, c[1]), 'minecraft:verdant_froglight', axis=True)
-        else:
-            _put_crystal(b, (c[0], y, c[1]), 'minecraft:emerald_block')
-    px, pz = x, z
-    for k, name in ((1, 'minecraft:green_stained_glass'), (2, 'minecraft:green_stained_glass'),
-                    (3, 'minecraft:lime_stained_glass')):
-        if k == 2:
-            px, pz = px + lean[0], pz + lean[1]
-        if not _put_crystal(b, (px, y + d * k, pz), name):
+    """A patch of 3-7 cave crystals (avatarbending:cave_crystal / _large, vanilla-cluster blocks that
+    grow out of a rock face, `facing` = away from it) round the floor (d=1) or ceiling (d=-1) spot (x, y),
+    on floor, wall and ceiling faces, a big floor patch standing on one emerald block. glow=False places the
+    dormant block (light 0) for the lightless den, glow=True the glowing one (grotto)."""
+    small = 'avatarbending:cave_crystal' if glow else 'avatarbending:cave_crystal_dormant'
+    large = 'avatarbending:cave_crystal_large' if glow else small
+    cands = []
+    for dx in range(-2, 3):
+        for dz in range(-2, 3):
+            for dy in range(0, 3):
+                p = (x + dx, y + d * dy, z + dz)
+                if b.get(p, (None,))[0] != AIR or (glow and p[0] <= THRESH_X + 1):
+                    continue
+                faces = [(o, FACE_DIR[o]) for o in ((0, d, 0), (0, -d, 0), (1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1))
+                         if _rock_face(b, (p[0] - o[0], p[1] - o[1], p[2] - o[2]))]
+                # prefer the floor/ceiling face of the patch, else a wall face
+                faces.sort(key=lambda f: (f[0] != (0, d, 0), noise(p[0], p[1], p[2], salt + 7)))
+                if faces:
+                    cands.append((noise(p[0], p[1], p[2], salt + 3) + 0.15 * dy, p, faces[0]))
+    cands.sort(key=lambda c: c[0])
+    want = 3 + int(noise(x, y, z, salt + 4) * 5)                 # 3..7
+    placed = []
+    for _, p, (o, name) in cands:
+        if len(placed) >= want:
             break
-    return True
+        if b.get(p, (None,))[0] != AIR:
+            continue
+        big = glow and len(placed) == 0 and want >= 5
+        b[p] = (large if big else small, {'facing': name, 'waterlogged': 'false'}, None)
+        placed.append((p, o))
+    # big patches stand on 1-2 emerald blocks (a vein of the stone they grew from)
+    if want >= 6 and d == 1:
+        for p, o in placed[:1]:
+            q = (p[0] - o[0], p[1] - o[1], p[2] - o[2])
+            if _rock_face(b, q) and o[1] == d:
+                b[q] = ('minecraft:emerald_block', None, None)
+    return bool(placed)
 
 
 def zone(x, z):
@@ -186,7 +200,7 @@ BORE_CENTER = {(1, 1), (1, 2), (2, 1), (2, 2)}
 BORE_ENTRY = (3, 1)                               # its east border is always open (entry at z 13..15)
 MAZE_ROCK = [('minecraft:tuff', 4), ('minecraft:stone', 3), ('minecraft:andesite', 3),
              ('minecraft:cobbled_deepslate', 1), ('minecraft:deepslate', 1)]
-STAIR_ROCK = [('minecraft:tuff_stairs', 4), ('minecraft:stone_stairs', 3), ('minecraft:andesite_stairs', 3)]
+STAIR_ROCK = [('minecraft:stone_stairs', 4), ('minecraft:andesite_stairs', 4), ('minecraft:cobbled_deepslate_stairs', 1)]   # no tuff stairs in 1.20.1
 RING_BLOCK = 'minecraft:smooth_basalt'
 TUBE_RY = 2.0                                     # vertical semi-axis: rows ~3, 5, 5, 3 wide
 RING_EVERY = 6.0
@@ -603,9 +617,9 @@ def den(b):
              if max(abs(dx), abs(dz)) > CHAMBER_HALF and ledge_ok(cx + dx, cz + dz)]
     spires = []
     for dx, dz in sorted(cands, key=lambda q: noise(q[0], 0, q[1], 207)):
-        if len(spires) >= 16:
+        if len(spires) >= 22:
             break
-        if all((dx - s[0]) ** 2 + (dz - s[1]) ** 2 > 20 for s in spires):
+        if all((dx - s[0]) ** 2 + (dz - s[1]) ** 2 > 9 for s in spires):
             spires.append((dx, dz))
     for i, (dx, dz) in enumerate(spires):
         crystal_cluster(b, cx + dx, cy + 7, cz + dz, 1, 6 if i % 3 == 0 else 5 if i % 3 == 1 else 4, 300 + i)
@@ -613,7 +627,7 @@ def den(b):
     low = []
     for dx, dz in sorted([q for q in cands if max(abs(q[0]), abs(q[1])) <= CHAMBER_HALF + 3],
                          key=lambda q: noise(q[0], 5, q[1], 219)):
-        if len(low) >= 4:
+        if len(low) >= 8:
             break
         if all((dx - s[0]) ** 2 + (dz - s[1]) ** 2 > 12 for s in spires + low) and \
                 b.get((cx + dx, cy + 7, cz + dz), (None,))[0] == AIR:
@@ -632,9 +646,9 @@ def den(b):
                     break
     chosen = []
     for q in sorted(hang, key=lambda q: noise(q[0], q[1], q[2], 211)):
-        if len(chosen) >= 9:
+        if len(chosen) >= 16:
             break
-        if all((q[0] - s[0]) ** 2 + (q[2] - s[2]) ** 2 > 14 for s in chosen):
+        if all((q[0] - s[0]) ** 2 + (q[2] - s[2]) ** 2 > 9 for s in chosen):
             chosen.append(q)
     for i, (dx, top, dz) in enumerate(chosen):
         crystal_cluster(b, cx + dx, cy + top, cz + dz, -1, 5 if i % 2 == 0 else 3, 360 + i)
@@ -1042,7 +1056,7 @@ def check(b, layouts, doors):
         size = [max(p[i] for p in blocks) + 1 for i in range(3)]
         assert size == [MAZE_SIZE, MAZE_HEIGHT, MAZE_SIZE], (name, size)
         assert not any(in_chamber_xz(p[0], p[2]) for p in blocks), name
-        assert not any(any(k in v[0] for k in LIGHT_EMITTERS) for v in blocks.values()), name
+        assert not any(_emits(v[0]) for v in blocks.values()), name
         seen, hits = maze_cells_reachable(blocks)
         assert hits, '%s: the chamber is not reachable from the east entrance' % name
         free = sum(1 for p, v in blocks.items() if p[1] == 0 and v[0] == AIR)
@@ -1052,13 +1066,13 @@ def check(b, layouts, doors):
     # the threshold (x >= THRESH_X + 1) is allowed to glow.
     dark = [(p, v[0]) for p, v in b.items()
             if cx - 16 <= p[0] <= cx + 17 and cz - 16 <= p[2] <= cz + 16 and cy + 1 <= p[1] <= cy + 17
-            and any(k in v[0] for k in LIGHT_EMITTERS)]
+            and _emits(v[0])]
     assert not dark, ('light emitter in the dark zone', dark[:5])
     below = [(p, v[0]) for p, v in b.items() if p[0] <= THRESH_X and p[1] < SURFACE_Y
-             and any(k in v[0] for k in LIGHT_EMITTERS)]
+             and _emits(v[0])]
     assert not below, ('light emitter west of the threshold', below[:5])
     glow = sum(1 for p, v in b.items() if p[0] > THRESH_X and p[1] < SURFACE_Y
-               and any(k in v[0] for k in ('froglight', 'sea_lantern', 'glow_lichen')))
+               and any(k in v[0] for k in ('froglight', 'sea_lantern', 'glow_lichen', 'cave_crystal')))
     assert glow > 20, 'the grotto should glow'
     # the flare never opens into the maze: two solid layers (dy 5, 6) over every corridor cell
     for x in range(MO[0], MO[0] + MAZE_SIZE):
