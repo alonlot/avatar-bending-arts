@@ -81,9 +81,9 @@ public final class CreatureTakes {
         add(new Spec("flying_bison", "idle", 160, bisonSide, false, List.of()));
         // chase: 12 blocks behind and 4 above, a little to the right so the tail stroke and the tucked legs read
         double[] bisonChase = {5.5, 3.2, -8.5, 0.0, 1.2, 1.5, 50};
-        // the calf, filmed from a fixed spot 3.4 blocks ahead of where it stands: first front 3/4 (face, eyes, nose, near legs,
+        // the calf, filmed from a fixed spot 4.2 blocks ahead of where it stands: first front 3/4 (face, eyes, nose, near legs,
         // one groan), then it turns and walks across the frame so all six legs and the raised flat tail show side-on
-        add(new Spec("flying_bison", "calf", 160, new double[]{-1.3, 0.9, 3.4, -1.3, 0.5, 0.0, 40}, false, List.of(), FOLLOW_FIXED));
+        add(new Spec("flying_bison", "calf", 160, new double[]{-0.9, 1.0, 4.2, -0.9, 0.55, 0.0, 38}, false, List.of(), FOLLOW_FIXED));
         // front 3/4 chase: the camera leads the bison, so the face, the arrow and the tucked legs show
         double[] bisonFront = {5.0, 2.4, 8.0, 0.0, 1.0, 0.0, 52};
         add(new Spec("flying_bison", "move", 140, bisonFront, false, List.of(), FOLLOW_CHASE));
@@ -149,8 +149,8 @@ public final class CreatureTakes {
         // ------------------------------------------------ winged lemur (spec 3.2): a small animal, framed close
         add(new Spec("winged_lemur", "idle", 140, new double[]{1.0, 0.55, 1.3, 0.0, 0.3, 0.0, 38}, false, List.of()));
         add(new Spec("winged_lemur", "move", 150, new double[]{2.6, 2.4, 2.6, 0.0, 0.0, 1.0, 52}, false, List.of()));
-        // a chase from below and to the side, 3/4: the flat flank skin (wrist to ankle) is seen face-on as a kite against the sky (the chase camera never sinks below 1.3 blocks above the floor)
-        add(new Spec("winged_lemur", "glide", 125, new double[]{1.0, -0.85, 0.35, 0.0, 0.25, 0.0, 55}, false, List.of(), FOLLOW_CHASE));
+        // a chase from below, the side and a little behind (about 2.4 blocks, 45 degrees up): the spread flank skins read as a flat kite against the sky (the chase camera never sinks below 1.3 blocks above the floor)
+        add(new Spec("winged_lemur", "glide", 125, new double[]{1.7, -1.5, -0.8, 0.0, 0.2, 0.0, 55}, false, List.of(), FOLLOW_CHASE));
         // the fetch is filmed at about four blocks, chasing the lemur from behind and to the side
         add(new Spec("winged_lemur", "fetch", 240, new double[]{1.7, 0.4, 1.7, 0.0, 0.3, 0.0, 50}, false, List.of(), FOLLOW_CHASE));
         // the subject is the player: the lemur rides as shoulder data, not as an entity

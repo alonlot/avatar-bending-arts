@@ -22,7 +22,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from creature_model import Model, hexc, mix, shade, smooth_noise3, edge_factor  # noqa: E402
 
-M = Model("winged_lemur", "WingedLemur", (128, 160))
+M = Model("winged_lemur", "WingedLemur", (128, 192))
 
 # ---------------------------------------------------------------- geometry (units, +y down)
 # base space: ground at y = 0, up is negative, the lemur faces -z
@@ -60,16 +60,44 @@ for side, sx in (("left", 1), ("right", -1)):
     M.bone(w, n, pivot=(sx * 1.6, 0.5, 1.0))
     M.box(w, (-0.5, 0, 0), (1, WING_H, WING_D), tag="wing")
 
+# Glide pose numbers (degrees / model units). Rotations are added to the bone's rest rotation and applied
+# as Rz*Ry*Rx about the pivot, +y down: a limb hanging along +y turns out to the side with z = -90 on the
+# left (+x) side, and swings back (+z) with a positive x rotation, forward with a negative one.
+GLIDE_PITCH = 8.0                     # the whole animal, nose down (base bone x rotation)
+ARM_POSE = (-15.0, 0.0, -90.0)        # horizontal, straight out sideways and a little forward
+LEG_POSE = (35.0, 0.0, -100.0)        # out sideways and back, the tip a little above the hip
+ARM_REACH, LEG_REACH = 1.35, 1.8      # length scales (the legs are stretched most: a long hind-leg spar)
+
+
+def _rot(r):
+    rx, ry, rz = (math.radians(a) for a in r)
+    from creature_model import _rot_x, _rot_y, _rot_z
+    return _rot_z(rz) @ _rot_y(ry) @ _rot_x(rx)
+
+
+def _tip(pivot, rot, length, scale):
+    """Body/base-space point at `length` down a limb bone from its pivot, in the glide pose."""
+    return np.array(pivot) + _rot(rot) @ np.array([0.0, length * scale, 0.0])
+
+
+ARM_PIVOT = (4.5, 2.0, -4.5)          # body space
+LEG_PIVOT = (4.0, -8.0, 4.0)          # base space
+_wrist = _tip(ARM_PIVOT, ARM_POSE, ARM_LEN + 1, ARM_REACH)
+_ankle = _tip(LEG_PIVOT, LEG_POSE, 8, LEG_REACH)
+
 # gliding membrane: a flat skin sheet anchored on the BODY flank, shown only when gliding or flapping.
-# Trapezoid in the horizontal plane (body space, x absolute): shoulder (5,-5.5) to hip (5,7) on the
-# body, the outer edge from the wrist (17.5,-7.5) to the ankle (12,10.5) of the glide pose.
-MEM_X0, MEM_W = 5.0, 13
-MEM_Z0, MEM_D = -8, 19
-MEM_POLY = [(5.0, -5.5), (17.5, -7.5), (12.0, 10.5), (5.0, 7.0)]
+# A quad in the horizontal plane (body space, x absolute): the front edge runs along the outstretched arm to
+# the wrist, the outer edge from the wrist to the ankle, the rear edge back along the leg to the hip.
+MEM_POLY = [(5.5, -5.5), (float(_wrist[0]), float(_wrist[2]) - 1.0),
+            (float(_ankle[0]) + 1.5, float(_ankle[2]) + 1.5), (5.5, 8.5)]
+MEM_X0 = 5.0
+MEM_W = 15
+MEM_Z0 = -10
+MEM_D = 27
 for side, sx in (("left", 1), ("right", -1)):
     n = f"membrane_{side}"
-    M.bone(n, "body", pivot=(sx * MEM_X0, 4.0, 0))
-    M.box(n, (0 if sx > 0 else -MEM_W, 0, MEM_Z0), (MEM_W, 1, MEM_D), tag="membrane")
+    M.bone(n, "body", pivot=(sx * MEM_X0, 2.0, 0))
+    M.box(n, (0 if sx > 0 else -MEM_W, -0.5, MEM_Z0), (MEM_W, 1, MEM_D), tag="membrane")
 
 # hind legs: big haunches for leaping
 for side, sx in (("left", 1), ("right", -1)):
@@ -367,56 +395,60 @@ M.anim("walk", 0.5, True, hop(0.5))
 def spread(sx):
     """Arm, membrane and leg rotations of the open glide pose for one side."""
     return {
-        f"arm_{sx[0]}": (-12, 0, -82 * sx[1]),
+        f"arm_{sx[0]}": (ARM_POSE[0], 0, ARM_POSE[2] * sx[1]),
         f"wing_{sx[0]}": (0, 0, 0),
-        f"leg_{sx[0]}": (35, 0, -70 * sx[1]),
+        f"leg_{sx[0]}": (LEG_POSE[0], 0, LEG_POSE[2] * sx[1]),
     }
 
 
 SIDES = (("left", 1), ("right", -1))
 
-GLIDE_REACH = 1.3
 GLIDE = {}
 for side in SIDES:
     for bone, rot in spread(side).items():
         GLIDE[bone] = rot
 glide_ch = {bone: {"rotation": loop_channel(1.6, 8, lambda ph, r=rot, b=bone: (
     r[0] + (3 * SIN(ph) if b.startswith("arm") else 0), r[1],
-    r[2] + (4 * SIN(ph, 1, 0.2) * (1 if "left" in b else -1) if b.startswith("arm") else 0)))}
+    r[2] + (3 * SIN(ph, 1, 0.2) * (1 if "left" in b else -1) if b.startswith("arm") else 0)))}
     for bone, rot in GLIDE.items()}
 for side, sx in SIDES:
-    # the limbs reach further in the glide so the skin spans about 3x the body width
-    glide_ch[f"arm_{side}"]["scale"] = const(1.6, (1, GLIDE_REACH, 1))
-    glide_ch[f"leg_{side}"]["scale"] = const(1.6, (1, GLIDE_REACH, 1))
-    glide_ch[f"membrane_{side}"] = {"rotation": loop_channel(1.6, 8, lambda ph, k=sx: (0, 0, 2 * SIN(ph, 1, 0.2) * k))}
-glide_ch["body"] = {"rotation": loop_channel(1.6, 8, lambda ph: (0, 0, 4 * SIN(ph)))}
-glide_ch["head"] = {"rotation": const(1.6, (-14, 0, 0))}
+    # the limbs are stretched in the glide so the skin spans about 3x the body width
+    glide_ch[f"arm_{side}"]["scale"] = const(1.6, (1, ARM_REACH, 1))
+    glide_ch[f"leg_{side}"]["scale"] = const(1.6, (1, LEG_REACH, 1))
+    glide_ch[f"membrane_{side}"] = {"rotation": loop_channel(1.6, 8, lambda ph, k=sx: (0, 0, 1.5 * SIN(ph, 1, 0.2) * k))}
+# the whole animal is a near-level kite, nose a little down; the tail trails straight back
+glide_ch["base"] = {"rotation": const(1.6, (GLIDE_PITCH, 0, 0))}
+glide_ch["body"] = {"rotation": loop_channel(1.6, 8, lambda ph: (0, 0, 3 * SIN(ph)))}
+glide_ch["head"] = {"rotation": const(1.6, (-10, 0, 0))}
 glide_ch["ear_left"] = {"rotation": const(1.6, (0, -22, 10))}
 glide_ch["ear_right"] = {"rotation": const(1.6, (0, 22, -10))}
-glide_ch["tail_1"] = {"rotation": loop_channel(1.6, 8, lambda ph: (-22, 6 * SIN(ph), 0))}
-glide_ch["tail_2"] = {"rotation": loop_channel(1.6, 8, lambda ph: (-22, 5 * SIN(ph, 1, -0.15), 0))}
-glide_ch["tail_3"] = {"rotation": loop_channel(1.6, 8, lambda ph: (-30, 5 * SIN(ph, 1, -0.3), 0))}
-glide_ch["tail_4"] = {"rotation": loop_channel(1.6, 8, lambda ph: (-40, 4 * SIN(ph, 1, -0.45), 0))}
+glide_ch["tail_1"] = {"rotation": loop_channel(1.6, 8, lambda ph: (-20, 6 * SIN(ph), 0))}
+glide_ch["tail_2"] = {"rotation": loop_channel(1.6, 8, lambda ph: (-24, 5 * SIN(ph, 1, -0.15), 0))}
+glide_ch["tail_3"] = {"rotation": loop_channel(1.6, 8, lambda ph: (-34, 5 * SIN(ph, 1, -0.3), 0))}
+glide_ch["tail_4"] = {"rotation": loop_channel(1.6, 8, lambda ph: (-44, 4 * SIN(ph, 1, -0.45), 0))}
 M.anim("glide", 1.6, True, glide_ch)
 
 # flap: two quick strong beats of the spread arms (one-shot, absolute: replaces the glide pose)
 flap_ch = {}
+AZ = ARM_POSE[2]
+FLAP_T = (0.0, 0.1, 0.22, 0.34, 0.46, 0.6)
+FLAP_AZ = (AZ, AZ + 42, AZ - 30, AZ + 42, AZ - 30, AZ)   # down-stroke toward the belly, up-stroke above the back
 for side, sx in SIDES:
-    flap_ch[f"arm_{side}"] = {"rotation": [
-        kf(0.0, (-12, 0, -82 * sx)), kf(0.1, (-20, 0, -40 * sx)), kf(0.22, (-6, 0, -112 * sx)),
-        kf(0.34, (-20, 0, -40 * sx)), kf(0.46, (-6, 0, -112 * sx)), kf(0.6, (-12, 0, -82 * sx))]}
-    flap_ch[f"arm_{side}"]["scale"] = const(0.6, (1, GLIDE_REACH, 1))
-    flap_ch[f"leg_{side}"] = {"rotation": const(0.6, (35, 0, -70 * sx)), "scale": const(0.6, (1, GLIDE_REACH, 1))}
+    flap_ch[f"arm_{side}"] = {
+        "rotation": [kf(t, (ARM_POSE[0], 0, az * sx)) for t, az in zip(FLAP_T, FLAP_AZ)],
+        "scale": const(0.6, (1, ARM_REACH, 1))}
+    flap_ch[f"leg_{side}"] = {"rotation": const(0.6, (LEG_POSE[0], 0, LEG_POSE[2] * sx)),
+                              "scale": const(0.6, (1, LEG_REACH, 1))}
     # the skin follows the beat at half the arm's swing
-    flap_ch[f"membrane_{side}"] = {"rotation": [kf(t, (0, 0, (az + 82 * sx) * 0.5)) for t, az in (
-        (0.0, -82 * sx), (0.1, -40 * sx), (0.22, -112 * sx), (0.34, -40 * sx), (0.46, -112 * sx), (0.6, -82 * sx))]}
+    flap_ch[f"membrane_{side}"] = {"rotation": [kf(t, (0, 0, (az - AZ) * sx * 0.5)) for t, az in zip(FLAP_T, FLAP_AZ)]}
+flap_ch["base"] = {"rotation": const(0.6, (GLIDE_PITCH, 0, 0))}
 flap_ch["body"] = {"position": [kf(0, (0, 0, 0)), kf(0.22, (0, 1.2, 0)), kf(0.34, (0, 0, 0)), kf(0.46, (0, 1.2, 0)),
                                 kf(0.6, (0, 0, 0))]}
-flap_ch["head"] = {"rotation": const(0.6, (-14, 0, 0))}
-flap_ch["tail_1"] = {"rotation": const(0.6, (-22, 0, 0))}
-flap_ch["tail_2"] = {"rotation": const(0.6, (-22, 0, 0))}
-flap_ch["tail_3"] = {"rotation": const(0.6, (-30, 0, 0))}
-flap_ch["tail_4"] = {"rotation": const(0.6, (-40, 0, 0))}
+flap_ch["head"] = {"rotation": const(0.6, (-10, 0, 0))}
+flap_ch["tail_1"] = {"rotation": const(0.6, (-20, 0, 0))}
+flap_ch["tail_2"] = {"rotation": const(0.6, (-24, 0, 0))}
+flap_ch["tail_3"] = {"rotation": const(0.6, (-34, 0, 0))}
+flap_ch["tail_4"] = {"rotation": const(0.6, (-44, 0, 0))}
 M.anim("flap", 0.6, False, flap_ch)
 
 # sit: up on the haunches, paws together, the tail wrapped around to the front

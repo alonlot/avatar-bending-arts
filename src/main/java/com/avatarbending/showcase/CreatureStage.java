@@ -217,7 +217,7 @@ public final class CreatureStage {
                 b.moveTo(x, y, z, 14f, 0f);
                 b.setYHeadRot(14f);
                 b.setYBodyRot(14f);
-                FlyingBisonEntity mother = spawn(level, CreatureEntities.FLYING_BISON.get(), x - 4.5, y, z - 8.0, 270f);
+                FlyingBisonEntity mother = spawn(level, CreatureEntities.FLYING_BISON.get(), x - 5.0, y, z - 9.0, 270f);
                 mother.setAge(0);
                 mother.goalSelector.removeAllGoals(g -> true);
                 run(b, t -> {
@@ -227,8 +227,8 @@ public final class CreatureStage {
                         b.setYRot(14f);
                         b.setYBodyRot(14f);
                     } else if (t < 150) {
-                        // turn slowly and walk a few blocks across the camera's view, then stop
-                        b.getMoveControl().setWantedPosition(x + 2.6, y, z, 0.9);
+                        // turn slowly and walk a few blocks across the camera's view (about two blocks), then stop
+                        b.getMoveControl().setWantedPosition(x + 1.8, y, z, 0.9);
                     }
                 });
             }
