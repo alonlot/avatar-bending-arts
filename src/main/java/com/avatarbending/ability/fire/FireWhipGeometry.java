@@ -41,6 +41,15 @@ public final class FireWhipGeometry {
                 eye[2] + right[2] * FireWhipCurve.SHOULDER_RIGHT * side};
     }
 
+    /**
+     * The side a barrage lash bows to as {@link #arc} takes it ({@code +1} the left of its heading, {@code -1}
+     * the right): the OUTSIDE of the hand that throws it, so the right hand's lash (even throw index) bows to the
+     * right of the body and the left hand's to the left.
+     */
+    public static double barrageSide(int throwIndex) {
+        return throwIndex % 2 == 0 ? -1.0 : 1.0;
+    }
+
     /** The horizontal unit vector to the caster's right for a look direction. */
     public static double[] rightOf(double[] look) {
         double h = Math.hypot(look[0], look[2]);
@@ -124,6 +133,21 @@ public final class FireWhipGeometry {
      * Endpoints are exact; a degenerate chord returns a copy.
      */
     public static double[][] swingArc(double[][] arc, double fraction) {
+        return swingArc(arc, fraction, false);
+    }
+
+    /** Weight of the sideways part of a barrage lash's bow (the plain lash uses 0.8). */
+    public static final double SWEEP_LATERAL = 1.0;
+    /** Weight of the upward part of a barrage lash's bow (the plain lash uses 0.55). */
+    public static final double SWEEP_RISE = 0.2;
+
+    /**
+     * As {@link #swingArc(double[][], double)}; {@code sweep} bows the lash mostly SIDEWAYS (to the side
+     * its gameplay curve bulges, which the barrage sets to the throwing hand's outside) with little rise, so
+     * a right-hand lash swirls round the right of the body and a left-hand one round the left before both
+     * come in to the target (the show's two whips).
+     */
+    public static double[][] swingArc(double[][] arc, double fraction, boolean sweep) {
         int n = arc.length;
         double[][] out = new double[n][];
         for (int i = 0; i < n; i++) out[i] = arc[i].clone();
@@ -145,9 +169,10 @@ public final class FireWhipGeometry {
             double f = i / (double) (n - 1);
             double belly = Math.sin(Math.PI * Math.pow(f, 0.9)); // peaks a little past mid, 0 at both ends
             double o = bow * belly;
-            out[i][0] += (perp[0] * side * 0.8) * o;
-            out[i][1] += 0.55 * o * rise;
-            out[i][2] += (perp[2] * side * 0.8) * o;
+            double lat = sweep ? SWEEP_LATERAL : 0.8, up = sweep ? SWEEP_RISE : 0.55;
+            out[i][0] += (perp[0] * side * lat) * o;
+            out[i][1] += up * o * rise;
+            out[i][2] += (perp[2] * side * lat) * o;
         }
         return out;
     }

@@ -83,9 +83,9 @@ public enum VfxRamp {
 
     // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
     // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.
-    WHIP_BODY(24, solid(1.00f, 0.416f, 0.10f)),
-    WHIP_OUTER(25, solid(0.847f, 0.188f, 0.059f)),
-    WHIP_LICKS(26, solid(0.93f, 0.26f, 0.07f)),
+    WHIP_BODY(24, solid(0.95f, 0.62f, 0.12f)),
+    WHIP_OUTER(25, solid(0.84f, 0.38f, 0.0f)),
+    WHIP_LICKS(26, solid(0.92f, 0.5f, 0.05f)),
     WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f));
 
     private final int wireId;
