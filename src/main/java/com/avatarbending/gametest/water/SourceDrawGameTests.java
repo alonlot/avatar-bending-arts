@@ -153,18 +153,28 @@ public class SourceDrawGameTests {
         pondCase(h, "phase_change", "phase_change", MasteryTier.MASTER, 20f);
     }
 
-    /** Ice and snow blocks are drawn as ICE / SNOW (the melt look), not as water. */
+    /**
+     * Ice, snow and cauldron blocks keep their own kind (the melt look), and a cast next to ice sends the kind of whatever
+     * block the server picked. (A neighbouring plot's pond may be nearer, so the picked block is read back, not assumed.)
+     */
     @GameTest(template = TEMPLATE, batch = BATCH)
     public static void iceAndSnowSourcesKeepTheirKind(GameTestHelper h) {
+        h.assertTrue(WaterSourceDraw.kindOf(Blocks.ICE.defaultBlockState()) == SourceKind.ICE, "ice is ICE");
+        h.assertTrue(WaterSourceDraw.kindOf(Blocks.PACKED_ICE.defaultBlockState()) == SourceKind.ICE, "packed ice is ICE");
+        h.assertTrue(WaterSourceDraw.kindOf(Blocks.SNOW_BLOCK.defaultBlockState()) == SourceKind.SNOW, "a snow block is SNOW");
+        h.assertTrue(WaterSourceDraw.kindOf(Blocks.POWDER_SNOW.defaultBlockState()) == SourceKind.SNOW, "powder snow is SNOW");
+        h.assertTrue(WaterSourceDraw.kindOf(Blocks.WATER_CAULDRON.defaultBlockState()) == SourceKind.CAULDRON, "a cauldron is CAULDRON");
+        h.assertTrue(WaterSourceDraw.kindOf(Blocks.WATER.defaultBlockState()) == SourceKind.WATER_SOURCE, "water is WATER_SOURCE");
         arena(h);
-        h.setBlock(3, 1, 4, Blocks.ICE); // 1.5 blocks away: nearer than anything a neighbouring plot has
+        h.setBlock(3, 1, 3, Blocks.ICE);
         ServerPlayer caster = caster(h, 3, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
         BlockPos expected = WaterSources.nearestDrawable(caster, WaterSources.DRAW_RADIUS);
-        h.assertTrue(expected != null && h.getBlockState(h.relativePos(expected)).is(Blocks.ICE), "setup: the ice block is the source");
-        WaterSourceDraw.Sent ice = castAndRead(h, caster, state, "water_whip").get(0);
-        h.assertTrue(ice.source().kind() == SourceKind.ICE, "ice must be drawn as ICE, got " + ice.source().kind());
-        h.assertTrue(ice.source().pos().distanceTo(Vec3.atCenterOf(expected)) < 1e-6, "from the ice block");
+        h.assertTrue(expected != null, "setup: something is drawable");
+        WaterSourceDraw.Sent sent = castAndRead(h, caster, state, "water_whip").get(0);
+        SourceKind want = WaterSourceDraw.kindOf(caster.serverLevel().getBlockState(expected));
+        h.assertTrue(sent.source().kind() == want, "the kind follows the block drawn, " + want + " but was " + sent.source().kind());
+        h.assertTrue(sent.source().pos().distanceTo(Vec3.atCenterOf(expected)) < 1e-6, "from the block drawn");
         h.succeed();
     }
 
