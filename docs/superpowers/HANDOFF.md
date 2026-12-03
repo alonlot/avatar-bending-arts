@@ -252,7 +252,7 @@ PASS. A row like "PASS (elevator); stairs take WEAK" counts as PASS (the second 
 | earth.md | 37 | 37 | 0 | 0 | 0 | After the final polish round (lane-earth 028b8da1): ground shift, mire, thick mud and tunnelling fixed. |
 | fire.md | 30 | 30 | 0 | 0 | 0 | Matches: "30 PASS / 0 WEAK / 0 FAIL" after group 2. |
 | water.md | 47 | 32 | 15 | 0 | 0 | Matches the last line "47 PASS (15 of them weak) / 0 WEAK / 0 FAIL" (Group 3). The line headed "Totals" at the top says 20/18/9: that is the original review. |
-| world.md | 102 | 83 | 0 | 19 | 0 | After the final polish round (dev, 2026-12-03). The Totals table at the top of the file is the original review; table rows are newer. |
+| world.md | 102 | 90 | 0 | 12 | 0 | After the last-WEAK round (dev, 2026-12-03 07:00Z). The Totals table at the top of the file is the original review; table rows are newer. |
 
 World rows by part (same counting method):
 
@@ -373,3 +373,9 @@ Remote `origin` has 68 branches (checked with `git ls-remote --heads origin`). S
 - Docs and commit messages: plain English, no model names. All art and audio original.
 - Old plans and specs: `docs/superpowers/plans/` and `docs/superpowers/specs/` (nation designs, creatures,
   NPC and Avatar, animation pose reference `2026-10-02-animation-pose-reference.md`).
+
+Update 2026-12-03 07:00Z (after the last-WEAK round, 5 Sonnet sessions): world.md is 90 PASS / 12 WEAK / 0 FAIL.
+The 12 WEAK rows (each names its next fix in world.md): raided Southern village, Sun Warrior ruins, badgermole
+cavern; bison calf, lemur glide, eel hound; Air Nomad bender fight, energybending; Southern warrior kit, Fire
+Army light set, anointing robe, air small items. Coordinator note: the monk and nun pendant is a 7x7 chest-wide
+swirl; it reads as an air symbol but is larger than the show's pendant.

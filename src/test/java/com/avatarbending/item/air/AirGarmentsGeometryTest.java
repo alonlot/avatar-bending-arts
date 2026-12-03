@@ -79,38 +79,40 @@ class AirGarmentsGeometryTest {
                 if (n.equals("pendant")) pendant = b;
             }
             assertNotNull(pendant, style + " pendant");
-            assertEquals(5, (int) pendant.getAsJsonArray("size").get(0).getAsFloat(), "5x5 disc");
-            assertEquals(5, (int) pendant.getAsJsonArray("size").get(1).getAsFloat());
+            assertEquals(7, (int) pendant.getAsJsonArray("size").get(0).getAsFloat(), "7x7 medallion");
+            assertEquals(7, (int) pendant.getAsJsonArray("size").get(1).getAsFloat());
             assertEquals(1, (int) pendant.getAsJsonArray("size").get(2).getAsFloat());
-            assertTrue(pendant.getAsJsonArray("origin").get(1).getAsFloat() >= 1.0f, "disc hangs on the chest, below the collar");
+            assertTrue(pendant.getAsJsonArray("origin").get(1).getAsFloat() >= 0.5f, "disc hangs on the chest, below the collar");
             BufferedImage img;
             try (InputStream in = getClass().getResourceAsStream(ASSETS + "textures/models/armor/garments/" + style + ".png")) {
                 img = ImageIO.read(in);
             }
-            // pendant front face: uv (8,44), 5x5x1 -> front at x 9..14, y 45..50; corners clear, spiral dark on tan
+            // pendant front face: uv (8,44), 7x7x1 -> front at x 9..15, y 45..51; corners clear, cream spiral on dark wood
             int px = pendant.getAsJsonArray("uv").get(0).getAsInt() + 1;
             int py = pendant.getAsJsonArray("uv").get(1).getAsInt() + 1;
             assertEquals(0, img.getRGB(px, py) >>> 24, style + " disc corner clear (round)");
-            assertEquals(0, img.getRGB(px + 4, py + 4) >>> 24, style + " disc corner clear (round)");
+            assertEquals(0, img.getRGB(px + 6, py + 6) >>> 24, style + " disc corner clear (round)");
             int dark = 0, light = 0;
-            for (int y = 0; y < 5; y++) for (int x = 0; x < 5; x++) {
+            for (int y = 0; y < 7; y++) for (int x = 0; x < 7; x++) {
                 if (img.getRGB(px + x, py + y) >>> 24 == 0) continue;
-                boolean isDark = lum(img.getRGB(px + x, py + y)) < 100;
+                boolean isDark = lum(img.getRGB(px + x, py + y)) < 120;
                 if (isDark) dark++; else light++;
             }
-            assertTrue(dark >= 10 && light >= 7, style + " disc: thin dark spiral on a tan face, dark=" + dark + " light=" + light);
+            assertTrue(dark >= 14 && light >= 12, style + " disc: cream spiral on a dark wood face, dark=" + dark + " light=" + light);
             // the spiral starts at the centre and leaves tan between its turns
-            assertTrue(lum(img.getRGB(px + 2, py + 2)) < lum(img.getRGB(px + 1, py + 2)) - 40, style + " swirl centre dark, tan gap beside it");
-            assertTrue(lum(img.getRGB(px + 1, py + 1)) > lum(img.getRGB(px + 2, py + 2)) + 40, style + " tan between the turns");
+            assertTrue(lum(img.getRGB(px + 3, py + 3)) < lum(img.getRGB(px + 2, py + 3)) - 40, style + " swirl centre dark, cream turn beside it");
+            assertTrue(lum(img.getRGB(px + 1, py + 1)) > lum(img.getRGB(px + 2, py + 1)) + 40, style + " cream turn between dark gaps");
             // transparent pixels around the disc carry tan, not black, so mip-mapping cannot darken the edge
-            assertEquals(0, img.getRGB(px + 6, py) >>> 24, style + " pendant side faces clear");
-            assertTrue(lum(img.getRGB(px + 6, py)) > 100, style + " clear texels are tan, not black");
+            assertEquals(0, img.getRGB(px + 7, py) >>> 24, style + " pendant side faces clear");
+            assertTrue(lum(img.getRGB(px + 7, py)) > 100, style + " clear texels are tan, not black");
             // cord pixels painted on the torso front: collar sides (monk) or strands below the mantle (nun)
-            int cordRow = style.equals("nun_robe") ? 8 : 5;
-            int cordL = style.equals("nun_robe") ? 5 : 6;
-            assertTrue(lum(img.getRGB(cordL, cordRow)) < lum(img.getRGB(cordL - 1, cordRow)) - 5, style + " cord left");
-            int cordR = style.equals("nun_robe") ? 10 : 9;
-            assertTrue(lum(img.getRGB(cordR, cordRow)) < lum(img.getRGB(cordR + 1, cordRow)) - 5, style + " cord right");
+            // painted 1 px cord: monk at the collar (x 5 and 10, row 4), nun at the torso edge below the mantle (x 4 and 11, row 7)
+            boolean nun = style.equals("nun_robe");
+            int cordRow = nun ? 7 : 4;
+            int cordL = nun ? 4 : 5;
+            int cordR = nun ? 11 : 10;
+            assertTrue(lum(img.getRGB(cordL, cordRow)) < lum(img.getRGB(cordL + 1, cordRow)) - 5, style + " cord left");
+            assertTrue(lum(img.getRGB(cordR, cordRow)) < lum(img.getRGB(cordR - 1, cordRow)) - 5, style + " cord right");
         }
     }
 

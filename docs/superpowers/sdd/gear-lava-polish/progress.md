@@ -66,3 +66,11 @@ Both groups done; session stops after the second READY. Open findings, in order 
 3. Lava disc: chips crisper (sharper rock texture), disc larger in sheet cells; consider letting the top plank
    row fall or burn so the hole reads as a clean see-through opening.
 No WIP branches. The gear worktree branch `worktree-agent-a2df214a83b03fce0` is merged.
+
+## lane-gear-air-c (2026-12-03, 2 rounds per row)
+- Evidence: evidence/gear/air_robes_c_r2.jpg, air_items_c_r2.jpg. Scene build_scripts/air/scenes/air_gear_c_r1.txt
+  (white concrete wall with item_display entities, stands, first-person hold).
+- Monk/nun: PASS (7x7 medallion, cream open spiral). Metal fans: PASS (steel plates, brass band). Glider: PASS (blue
+  rectangular wings, evidence added). Anointing robe: WEAK (front is still a box with a window). Air small items: WEAK
+  (bison whistle reads as a drumstick).
+- Next: anointing hood as two stepped boxes; a better whistle silhouette (show whistle).

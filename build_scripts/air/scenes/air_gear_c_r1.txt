@@ -1,0 +1,114 @@
+# Air lane C round 1: glider, metal fans, small items. Frames in two rows, stands holding gear, player hold.
+/difficulty easy
+/time set 6000
+/gamerule sendCommandFeedback false
+/kill @e[type=!player]
+/fill -14 -61 -14 26 -61 26 minecraft:grass_block
+/fill -14 -60 -14 26 -50 26 minecraft:air
+/effect give @s minecraft:night_vision 99999 0 true
+/summon armor_stand -3 -60 0.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],HandItems:[{id:"avatarbending:mechanist_glider",Count:1b,tag:{Open:1b}},{}],ArmorItems:[{},{},{id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:9127187}}},{}]}
+/summon armor_stand -6 -60 0.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],HandItems:[{id:"avatarbending:mechanist_glider",Count:1b},{}],ArmorItems:[{},{},{id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:9127187}}},{}]}
+/summon armor_stand -9 -60 0.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],HandItems:[{id:"avatarbending:metal_fans",Count:1b},{id:"avatarbending:metal_fans",Count:1b}],ArmorItems:[{},{},{id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:9127187}}},{}]}
+/summon armor_stand 0.5 -60 12.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],ArmorItems:[{},{id:"avatarbending:monk_trousers",Count:1b},{id:"avatarbending:monk_robe",Count:1b},{}]}
+/summon armor_stand 2.5 -60 12.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],ArmorItems:[{},{id:"avatarbending:nun_trousers",Count:1b},{id:"avatarbending:nun_robe",Count:1b},{}]}
+/summon armor_stand 4.5 -60 12.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],ArmorItems:[{},{},{id:"avatarbending:anointing_robe",Count:1b},{id:"avatarbending:anointing_hood",Count:1b}]}
+/fill -1 -60 3 12 -56 3 minecraft:white_concrete
+/summon item_display 0.8 -58.0 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:prayer_beads",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 2.2 -58.0 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:air_nomad_necklace",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 3.6 -58.0 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:bison_whistle",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 5.0 -58.0 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:airball",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 6.4 -58.0 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:sand_vial_red",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 7.8 -58.0 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:sand_vial_yellow",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 9.2 -58.0 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:sand_vial_blue",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 10.6 -58.0 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:sand_vial_green",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 0.8 -59.3 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:fruit_pie_orange",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 2.2 -59.3 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:fruit_pie_purple",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 3.6 -59.3 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:fruit_pie_red",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 5.0 -59.3 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:fruit_pie_yellow",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 6.4 -59.3 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:egg_custard_tart",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 7.8 -59.3 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:moon_peach",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 9.2 -59.3 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:raised_fruit_pie_orange",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+/summon item_display 10.6 -59.3 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:metal_fans",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.0f,1.0f,1.0f],translation:[0f,0f,0f]}}
+hud off
+view first
+/tp @s 2.5 -60 18 180 5
+wait 100
+shot robes_lineup
+/tp @s 0.5 -59.3 13.7 180 15
+wait 30
+shot robes_monk_chest
+/tp @s 2.5 -59.3 13.7 180 15
+wait 30
+shot robes_nun_chest
+/tp @s 4.5 -60 14.2 180 0
+wait 30
+shot robes_hood_front
+/tp @s 5.7 -60 14.4 140 0
+wait 30
+shot robes_hood_side
+/tp @s 4.5 -60 10.6 0 0
+wait 30
+shot robes_hood_back
+/tp @s 7.5 -60 17 150 5
+wait 30
+shot robes_lineup_34
+/tp @s 5.5 -60 -6 0 0
+wait 40
+shot small_wall_wide
+/tp @s 2.5 -60 -0.2 0 0
+wait 30
+shot small_wall_left
+/tp @s 7.5 -60 -0.2 0 0
+wait 30
+shot small_wall_right
+/tp @s -3 -60 -3 0 0
+wait 30
+shot glider_open_stand
+/tp @s -3 -59.4 -1.2 -20 10
+wait 30
+shot glider_open_close
+/tp @s -9 -60 -3 0 0
+wait 30
+shot fans_stand
+/tp @s -9 -59.2 -0.8 -35 20
+wait 30
+shot fans_stand_close
+/tp @s 20 -60 0 90 0
+hud on
+/item replace entity @s weapon.mainhand with avatarbending:mechanist_glider{Open:1b}
+wait 20
+shot hand_glider_open
+/item replace entity @s weapon.mainhand with avatarbending:metal_fans
+wait 12
+shot hand_metal_fans
+/item replace entity @s weapon.mainhand with avatarbending:prayer_beads
+wait 12
+shot hand_prayer_beads
+/item replace entity @s weapon.mainhand with avatarbending:air_nomad_necklace
+wait 12
+shot hand_air_nomad_necklace
+/item replace entity @s weapon.mainhand with avatarbending:bison_whistle
+wait 12
+shot hand_bison_whistle
+/item replace entity @s weapon.mainhand with avatarbending:airball
+wait 12
+shot hand_airball
+/item replace entity @s weapon.mainhand with avatarbending:sand_vial_red
+wait 12
+shot hand_sand_vial_red
+/item replace entity @s weapon.mainhand with avatarbending:fruit_pie_orange
+wait 12
+shot hand_fruit_pie_orange
+/item replace entity @s weapon.mainhand with avatarbending:egg_custard_tart
+wait 12
+shot hand_egg_custard_tart
+/item replace entity @s weapon.mainhand with avatarbending:moon_peach
+wait 12
+shot hand_moon_peach
+/item replace entity @s weapon.mainhand with avatarbending:raised_fruit_pie_orange
+wait 12
+shot hand_raised_fruit_pie_orange
+/item replace entity @s weapon.mainhand with avatarbending:mechanist_glider
+wait 12
+shot hand_mechanist_glider
+quit
