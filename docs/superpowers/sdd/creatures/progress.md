@@ -4,18 +4,22 @@ Branch `lane-creatures` from `origin/dev` c747596 (2026-11-30, cloud session, Li
 Spec: `docs/superpowers/specs/2026-11-30-creatures-design.md`.
 Plan: `docs/superpowers/plans/2026-11-30-creatures.md`.
 
-## Resume point (2026-12-02, session_01RfGAowVHRcJnCsKS8vA87n, STOPPED after READY 3)
-State: lane-creatures = origin/dev 76039e4a + group 3: hog monkey wander GameTest deterministic (dcdf6b2b),
-hog monkey monkey body (PASS, 00911cc2), Lion Turtle island scale (PASS, ac50f28f + 0ab68ae3), energybending
-crisp blue/orange columns (still WEAK, 7ea900fb), koi pale-water pond biome (still WEAK, aa050a62). Rows
-updated in final-review/world.md. ./gradlew test and runGameTestServer (1559/1559) green on aa050a62.
-Next (fresh session): energybending thumb-to-forehead must read (camera at head height, shorter columns that
-start above the heads, target slump); koi still dim (stage koi half out of the water or a clear-water block);
-Lion Turtle island hidden behind the head (higher camera from the side, or a 3/4 rear take); then the older
-WEAK rows: bison fly/walk chase camera; bison calf; ostrich horse jump take; polar bear dog snow/swim takes;
-eel hound ride camera; Water Tribe and Air Nomad NPC fights; teaching; Becoming the Avatar; guard/hit/bark
-clips. Note: the local branch name in this container was `creatures-work` (tracks origin/lane-creatures);
-a stale local `lane-creatures` from 2026-11-30 was left untouched.
+## Resume point (2026-12-03, session_01RfGAoupDeimeWtFKV74td8, FINAL polish round, STOPPED after READY)
+State: lane-creatures = origin/dev (batch 28) + final-round rows (8 commits 41b536dd..4f2d78d9): chase/fixed
+follow camera for creature takes (CreatureTakes.Spec.follow, ShowcaseCamera.frameChase); bison fly/move chase
+(WEAK: low altitude, rear only); bison calf 1.6x head, no arrow (PASS); ostrich horse move + jump-over-wall
+(PASS); polar bear dog snow spray + SwimLift buoyancy, snow and swim takes (WEAK: snow take); eel hound head +
+ride chase (WEAK: dives at t65); winged lemur translucent membranes, glide take, fetch framing (WEAK: small
+glide, no apple visible); badgermole (earth entity) big round head, cream muzzle/chest, idle/calm/attack takes
+(PASS; it has no dig); koi saturated patterns, top-down surface take (PASS). Rows updated in
+final-review/world.md. ./gradlew test (2754, 0 failures) and runGameTestServer (1570/1570) green on 4f2d78d9,
+no flakes seen.
+Open findings (next session, if any): bison fly at 20+ blocks with a 3/4 front chase; polar bear dog snow take
+from 3/4 front on snow only; eel hound ridden at the surface (SwimLift) and a turn before the wall, red flash at
+spawn; lemur glide chase at 2 blocks and a visible apple in the fetch; older items from the previous resume
+point (energybending, Lion Turtle camera) belong to other lanes now.
+Note: in this container the work branch was `lane-creatures-final` (pushed to origin/lane-creatures); a stale
+local `lane-creatures` was left untouched.
 
 ## How to work on a creature
 - Model/texture/animations: `python3 build_scripts/creatures/<species>.py` (uses `creature_model.py`);

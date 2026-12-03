@@ -138,7 +138,10 @@ public class PolarBearDogEntity extends CreatureMount {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide) return;
+        if (level().isClientSide) {
+            sprayPaws();
+            return;
+        }
         if (defendCooldown > 0) defendCooldown--;
         // bite whatever hurts the rider
         if (getControllingPassenger() instanceof Player rider && defendCooldown == 0) {
@@ -150,7 +153,31 @@ public class PolarBearDogEntity extends CreatureMount {
         }
         if (isInWater() && getControllingPassenger() != null) {
             // a strong swimmer: keep its head (and the rider) above water
-            setDeltaMovement(getDeltaMovement().add(0, 0.03, 0));
+            var v = getDeltaMovement();
+            setDeltaMovement(v.x, SwimLift.verticalSpeed(v.y, getFluidHeight(net.minecraft.tags.FluidTags.WATER)), v.z);
+        }
+    }
+
+    /** Snow and ice spray at the paws while it runs over them (client side: particles are not simulated on the server). */
+    private void sprayPaws() {
+        double speed = Math.max(Math.hypot(getX() - xo, getZ() - zo), getDeltaMovement().horizontalDistance());
+        int puffs = SnowSpray.puffsPerPaw(onGround() && onSnowOrIce(), speed);
+        if (puffs == 0) return;
+        double yaw = Math.toRadians(yBodyRot);
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        double rx = -fz, rz = fx;
+        var block = new net.minecraft.core.particles.BlockParticleOption(
+                net.minecraft.core.particles.ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState());
+        for (double[] paw : SnowSpray.PAWS) {
+            double px = getX() + rx * paw[0] + fx * paw[1], pz = getZ() + rz * paw[0] + fz * paw[1];
+            for (int i = 0; i < puffs; i++) {
+                double vx = -fx * (0.12 + random.nextDouble() * 0.12) + rx * (random.nextDouble() - 0.5) * 0.2;
+                double vz = -fz * (0.12 + random.nextDouble() * 0.12) + rz * (random.nextDouble() - 0.5) * 0.2;
+                double vy = 0.12 + random.nextDouble() * 0.12;
+                level().addParticle(block, px, getY() + 0.1, pz, vx, vy, vz);
+                level().addParticle(net.minecraft.core.particles.ParticleTypes.ITEM_SNOWBALL, px, getY() + 0.15, pz,
+                        vx * 0.6, vy * 0.8, vz * 0.6);
+            }
         }
     }
 

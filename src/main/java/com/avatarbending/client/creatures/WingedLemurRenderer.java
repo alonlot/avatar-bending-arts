@@ -35,6 +35,16 @@ public class WingedLemurRenderer extends MobRenderer<WingedLemurEntity, WingedLe
         return TEXTURE;
     }
 
+    /** Translucent, so the gliding membrane (about 60 % opaque in the texture) reads as a thin skin, not a solid sheet. */
+    @Override
+    protected net.minecraft.client.renderer.RenderType getRenderType(WingedLemurEntity entity, boolean bodyVisible,
+                                                                     boolean translucent, boolean glowing) {
+        if (bodyVisible && !translucent && !glowing) {
+            return net.minecraft.client.renderer.RenderType.entityTranslucent(TEXTURE);
+        }
+        return super.getRenderType(entity, bodyVisible, translucent, glowing);
+    }
+
     @Override
     protected void scale(WingedLemurEntity entity, PoseStack pose, float partialTick) {
         float s = MODEL_SCALE * (entity.isBaby() ? 0.6f : 1.0f);

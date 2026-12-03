@@ -65,8 +65,8 @@ public class WingedLemurModel extends HierarchicalModel<WingedLemurEntity> {
 
     private void foldWings(boolean folded) {
         // gathered against the flank when folded; stretched wide when spread
-        float z = folded ? 0.5f : 1.25f;
-        float y = folded ? 0.72f : 1.3f;
+        float z = folded ? 0.3f : 1.0f;
+        float y = folded ? 0.45f : 1.0f;
         wingLeft.zScale = wingRight.zScale = z;
         wingLeft.yScale = wingRight.yScale = y;
     }

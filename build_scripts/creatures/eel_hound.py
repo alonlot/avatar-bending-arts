@@ -25,12 +25,14 @@ M.bone("neck", "body", pivot=(0, -1, -8))
 M.box("neck", (-5, -4.5, -8), (10, 9, 8), tag="skin")
 M.box("neck", (-0.5, -7, -7), (1, 3, 6), tag="fin")
 M.bone("head", "neck", pivot=(0, -1, -8))
-M.box("head", (-6, -3.5, -9), (12, 7, 9), tag="skin")
-M.box("head", (-5, -2, -13), (10, 5, 4), tag="skin")
+M.box("head", (-7, -4.5, -10), (14, 9, 10), tag="skin")          # broad skull
+M.box("head", (-5.5, -2.5, -15), (11, 6, 5), tag="skin")          # blunt hound muzzle
+M.box("head", (-7.4, -5.2, -9), (14.8, 1.2, 4), tag="brow")       # heavy brow over the eyes
 for side, sx in (("left", 1), ("right", -1)):
-    M.box("head", (sx * 5 - (0 if sx > 0 else 4), 0.5, -12.5), (4, 0, 1), tag="whisker")
-M.bone("jaw", "head", pivot=(0, 2.5, -4))
-M.box("jaw", (-4.5, 0, -9), (9, 2, 9), tag="belly")
+    M.box("head", (sx * 5.5 - (0 if sx > 0 else 4), 1.5, -14.5), (4, 0, 1), tag="whisker")
+    M.box("head", (7.0 if sx > 0 else -8.6, -3.5, -4.5), (1.6, 6, 3.5), tag="ear")   # a drooping hound ear
+M.bone("jaw", "head", pivot=(0, 3.5, -5))
+M.box("jaw", (-5, 0, -10), (10, 2.5, 10), tag="belly")
 M.bone("body_mid", "body", pivot=(0, 0, 8))
 M.box("body_mid", (-5.5, -4.5, 0), (11, 9, 12), tag="skin")
 M.box("body_mid", (-0.5, -7.5, 1), (1, 3, 10), tag="fin")
@@ -88,18 +90,35 @@ def painter(p, n, box, face, s, t):
     tag = box.tag
     if tag == "skin":
         c = skin(p, n)
-        if box.bone.name == "head" and box.size == (12, 7, 9) and face in ("west", "east"):
+        if box.bone.name == "head" and box.size == (14, 9, 10) and face in ("west", "east"):
+            # a clear round eye with a bright highlight, set just behind the muzzle
             ss = s if face == "east" else 1 - s
-            if 0.12 < ss < 0.3 and 0.2 < t < 0.5:
-                c = EYE if not (0.15 < ss < 0.19 and 0.25 < t < 0.32) else hexc("e8f4f8")
-        if box.bone.name == "head" and box.size == (10, 5, 4) and face == "north":
-            for nx in (-2.0, 2.0):
-                if abs(p[0] - nx) < 0.7 and 0.2 < t < 0.45:
-                    c = EYE
+            ring = ((ss - 0.2) / 0.1) ** 2 + ((t - 0.36) / 0.17) ** 2
+            if ring < 1.0:
+                c = EYE
+                if (ss - 0.17) ** 2 + (t - 0.3) ** 2 < 0.0016:
+                    c = hexc("f4fbfd")
+            elif ring < 1.8:
+                c = hexc("e9f1f3")  # pale lid ring round the eye
+        if box.bone.name == "head" and box.size == (11, 6, 5):
+            if face in ("west", "east") and t > 0.78:
+                c = hexc("3a2428")  # the mouth line along the muzzle
+            if face == "north":
+                if t > 0.82:
+                    c = hexc("3a2428")
+                for nx in (-2.2, 2.2):
+                    if abs(p[0] - nx) < 0.9 and 0.15 < t < 0.4:
+                        c = EYE  # nostrils
         return c + (255,)
+    if tag == "brow":
+        return mix(BACK_DARK, BACK, 0.3) + (255,)
+    if tag == "ear":
+        return mix(FIN_DARK, BACK_DARK, 0.5) + (255,)
     if tag == "belly":
         c = mix(BELLY, skin(p, n), 0.3)
-        if face == "north" and t < 0.35:
+        if face in ("west", "east") and t < 0.22:
+            c = hexc("3a2428")  # the jaw line, a dark edge where the lips meet
+        if face == "north" and t < 0.5:
             c = hexc("6a3036")
         return c + (255,)
     if tag == "fin":

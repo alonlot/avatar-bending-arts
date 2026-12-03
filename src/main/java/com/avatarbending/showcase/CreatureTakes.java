@@ -39,9 +39,22 @@ public final class CreatureTakes {
      * @param ticks   length of the performance (the director then records {@link #TAIL} more ticks)
      * @param camera  rx, uy, fz, lookRx, lookUy, lookFz, vfov in the subject's staged frame
      * @param ridden  true: the player rides the creature and the director plays {@code script}
+     * @param follow  {@link #FOLLOW_CHASE}: the camera offsets turn with the subject's body yaw and travel with it;
+     *                {@link #FOLLOW_FIXED}: the camera stays where it is staged
      */
     public record Spec(String species, String action, int ticks, double[] camera, boolean ridden,
-                       List<Segment> script) {}
+                       List<Segment> script, String follow) {
+        public Spec(String species, String action, int ticks, double[] camera, boolean ridden, List<Segment> script) {
+            this(species, action, ticks, camera, ridden, script, FOLLOW_STAGE);
+        }
+
+        public boolean chase() { return FOLLOW_CHASE.equals(follow); }
+
+        public boolean fixed() { return FOLLOW_FIXED.equals(follow); }
+    }
+
+    /** Camera follow modes: the default drift-follow of the ability camera, a chase behind the subject, or no follow at all. */
+    public static final String FOLLOW_STAGE = "", FOLLOW_CHASE = "chase", FOLLOW_FIXED = "fixed";
 
     /** Ticks recorded after the performance ends. */
     public static final int TAIL = 20;
@@ -57,11 +70,12 @@ public final class CreatureTakes {
     static {
         // ------------------------------------------------ flying bison (spec 3.1)
         double[] bisonSide = {10.0, 6.5, 6.0, 0.0, 1.4, -1.0, 52};
-        double[] bisonWide = {17.0, 6.0, 4.0, 0.0, 3.0, 4.0, 60};
         add(new Spec("flying_bison", "idle", 160, bisonSide, false, List.of()));
-        add(new Spec("flying_bison", "calf", 140, new double[]{11.0, 4.5, 4.0, -1.5, 1.0, 2.0, 55}, false, List.of()));
-        add(new Spec("flying_bison", "move", 140, bisonWide, false, List.of()));
-        add(new Spec("flying_bison", "fly", 320, bisonWide, false, List.of()));
+        // chase: 12 blocks behind and 4 above, a little to the right so the tail stroke and the tucked legs read
+        double[] bisonChase = {5.5, 3.2, -8.5, 0.0, 1.2, 1.5, 50};
+        add(new Spec("flying_bison", "calf", 140, new double[]{2.3, 1.3, -2.2, 0.0, 0.7, 0.8, 55}, false, List.of(), FOLLOW_CHASE));
+        add(new Spec("flying_bison", "move", 140, bisonChase, false, List.of(), FOLLOW_CHASE));
+        add(new Spec("flying_bison", "fly", 320, bisonChase, false, List.of(), FOLLOW_CHASE));
         add(new Spec("flying_bison", "attack", 70, new double[]{10.5, 4.0, -3.0, 0.0, 1.2, -4.0, 60}, false, List.of()));
         add(new Spec("flying_bison", "ride", 300, new double[]{12.0, 5.0, -6.0, 0.0, 2.0, 2.0, 58}, true, List.of(
                 seg(15, 60, 0f, -20f, "forward", "jump"),
@@ -74,7 +88,8 @@ public final class CreatureTakes {
     static {
         // ------------------------------------------------ the nation mounts (spec 3.4, 3.5, 3.7)
         double[] mountSide = {6.0, 3.2, 6.0, 0.0, 1.2, 0.0, 52};
-        double[] mountWide = {9.0, 7.5, 3.0, 0.0, 0.5, 3.0, 60};
+        // the open side of the arena (+x, the landmark pillars are cleared for the travelling takes): the whole walk in frame
+        double[] mountWide = {-5.5, 2.3, 0.5, 0.0, 1.1, 0.5, 50};
         double[] mountRide = {7.0, 3.5, -3.0, 0.0, 1.5, 2.0, 56};
         for (String m : new String[]{"ostrich_horse", "polar_bear_dog", "komodo_rhino"}) {
             add(new Spec(m, "idle", 140, m.equals("komodo_rhino") ? new double[]{-6.0, 1.4, 0.5, 0.0, 0.7, 0.8, 48} : mountSide, false, List.of()));
@@ -84,32 +99,44 @@ public final class CreatureTakes {
                     seg(120, 132, 0f, 10f, "forward", "jump"),
                     seg(132, 180, -0.6f, 10f, "forward"))));
         }
+        // the ostrich horse clears a 3-block wall: side-on, the run-up, the arc and the landing in frame
+        add(new Spec("ostrich_horse", "jump", 80, new double[]{17.0, 3.2, 3.3, 0.0, 2.4, 3.3, 50}, true, List.of(
+                seg(8, 10, 0f, 5f, "forward"),
+                seg(10, 22, 0f, 5f, "forward", "jump"),
+                seg(22, 48, 0f, 5f, "forward")), FOLLOW_FIXED));
+        // the polar bear dog on a snow and packed-ice strip (spray at the paws) and swimming across a pool with its rider
+        add(new Spec("polar_bear_dog", "snow", 85, new double[]{4.5, 1.8, -4.5, 0.0, 1.0, 0.8, 50}, true, List.of(
+                seg(8, 62, 0f, 5f, "forward")), FOLLOW_CHASE));
+        add(new Spec("polar_bear_dog", "swim", 130, new double[]{5.5, 2.6, -4.0, 0.0, 1.3, 0.8, 52}, true, List.of(
+                seg(8, 120, 0f, 5f, "forward")), FOLLOW_CHASE));
         add(new Spec("komodo_rhino", "charge", 100, new double[]{8.0, 3.0, 1.5, 0.0, 0.9, 4.5, 62}, true, List.of(
                 seg(10, 56, 0f, 10f, "forward", "sprint"))));
     }
 
     static {
         // ------------------------------------------------ eel hound (spec 3.6): the stage gets a pool
-        add(new Spec("eel_hound", "swim", 160, new double[]{7.0, 4.5, 4.0, 0.0, -0.5, 2.0, 56}, false, List.of()));
+        add(new Spec("eel_hound", "swim", 160, new double[]{2.6, 2.4, -3.2, 0.0, -0.7, 1.2, 55}, false, List.of(), FOLLOW_CHASE));
         add(new Spec("eel_hound", "idle", 120, new double[]{5.5, 2.5, 4.5, 0.0, 0.6, 0.0, 52}, false, List.of()));
-        add(new Spec("eel_hound", "ride", 150, new double[]{8.0, 5.0, 2.0, 0.0, 0.0, 4.0, 60}, true, List.of(
+        add(new Spec("eel_hound", "ride", 100, new double[]{2.5, 3.2, -5.5, 0.0, 0.4, 1.5, 58}, true, List.of(
                 seg(10, 30, 0f, 0f, "forward"),
                 seg(30, 34, 0f, 0f, "forward", "jump"),
-                seg(34, 60, 0f, 0f),
-                seg(60, 90, 6f, 0f, "forward"),
-                seg(90, 112, 0f, 20f, "forward", "descend"),
-                seg(112, 140, 0f, -15f, "forward"))));
+                seg(34, 55, 0f, 0f, "forward"),
+                seg(55, 70, 0f, 20f, "forward", "descend"),
+                seg(70, 88, 0f, -15f, "forward")), FOLLOW_CHASE));
     }
 
     static {
         // ------------------------------------------------ pond fauna (spec 3.9, 3.10): the stage gets a pool
         add(new Spec("turtle_duck", "swim", 160, new double[]{4.0, 2.4, 3.0, 0.0, -0.6, 0.5, 50}, false, List.of()));
         add(new Spec("turtle_duck", "idle", 120, new double[]{2.6, 1.2, 2.2, 0.0, 0.3, 0.0, 48}, false, List.of()));
-        add(new Spec("koi", "swim", 160, new double[]{0.0, 4.4, 0.95, 0.0, -0.6, 1.0, 44}, false, List.of()));
+        add(new Spec("koi", "swim", 160, new double[]{0.0, 2.7, 1.0, 0.0, -0.6, 1.0, 50}, false, List.of()));
         // ------------------------------------------------ winged lemur (spec 3.2): a small animal, framed close
         add(new Spec("winged_lemur", "idle", 140, new double[]{1.0, 0.55, 1.3, 0.0, 0.3, 0.0, 38}, false, List.of()));
         add(new Spec("winged_lemur", "move", 150, new double[]{2.6, 2.4, 2.6, 0.0, 0.0, 1.0, 52}, false, List.of()));
-        add(new Spec("winged_lemur", "fetch", 240, new double[]{1.6, 2.6, 7.0, -0.6, 0.2, 1.5, 56}, false, List.of()));
+        // a chase from ahead of the lemur, 3/4 and below it (the leap and the glide down), looking up at the lemur's pass under the pillar top: the spread wings show their underside
+        add(new Spec("winged_lemur", "glide", 150, new double[]{1.7, -1.2, 2.5, 0.0, 0.2, 0.0, 55}, false, List.of(), FOLLOW_CHASE));
+        // the fetch is filmed at about four blocks, chasing the lemur from behind and to the side
+        add(new Spec("winged_lemur", "fetch", 240, new double[]{-1.8, 2.0, -3.0, 0.0, 0.4, 0.4, 50}, false, List.of(), FOLLOW_CHASE));
         // the subject is the player: the lemur rides as shoulder data, not as an entity
         add(new Spec("winged_lemur", "shoulder", 120, new double[]{-1.5, 1.9, 2.4, -0.25, 1.55, 0.0, 40}, false, List.of()));
     }
@@ -134,6 +161,16 @@ public final class CreatureTakes {
         // ------------------------------------------------ Tui and La (the water lane's spirit koi): the stage gets a pond
         // high and close, looking down on the pond centre
         add(new Spec("spirit_koi", "circle", 220, new double[]{0.0, 9.0, -1.2, 0.0, -0.5, 0.2, 52}, false, List.of()));
+    }
+
+    static {
+        // ------------------------------------------------ the earth lane's badgermole (ruling C-16: the one badgermole)
+        // 3/4 front, close: the broad head and the pale muzzle
+        add(new Spec("badgermole", "idle", 150, new double[]{3.6, 1.7, 6.2, 0.0, 1.0, 0.6, 48}, false, List.of()));
+        // pacified by music: the calm-sit (it does not dig; its attack is the stamp)
+        add(new Spec("badgermole", "calm", 150, new double[]{3.4, 1.2, 5.6, 0.0, 0.7, 0.3, 48}, false, List.of()));
+        // side-on: it rears up and slams its forepaws down in front of a target two stamps in a row
+        add(new Spec("badgermole", "attack", 110, new double[]{5.8, 1.7, 1.4, 0.0, 1.1, 1.2, 52}, false, List.of()));
     }
 
     private CreatureTakes() {}

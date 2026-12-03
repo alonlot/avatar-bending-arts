@@ -153,8 +153,11 @@ def arrow_colour(p):
     return mix(ARROW, ARROW_DARK, 0.4 * smooth_noise3(p, 3.0, seed=11))
 
 
+CALF = False  # the calf texture has no arrow: calves are born without one
+
+
 def on_arrow(p, n):
-    if n[1] > -0.35:
+    if CALF or n[1] > -0.35:
         return False
     hw = arrow_halfwidth(p[2])
     return hw > 0 and abs(p[0]) <= hw
@@ -182,7 +185,7 @@ def painter(p, n, box, face, s, t):
         if box.bone.name == "head" and face == "north" and tag == "fur":
             yb = gy(p)
             depth = yb - HEAD_TOP_Y - 3  # below the crown's front edge
-            if -3 <= depth <= 6 and abs(p[0]) <= 7.5 * (1 - (depth + 3) / 9.5):
+            if not CALF and -3 <= depth <= 6 and abs(p[0]) <= 7.5 * (1 - (depth + 3) / 9.5):
                 c = arrow_colour(p)  # the arrow's point on the forehead
             for ex in (-8.5, 8.5):
                 dx, dy = p[0] - ex, yb - (HEAD_TOP_Y + 8.5)
@@ -224,7 +227,7 @@ def painter(p, n, box, face, s, t):
         if ragged(s, t, 28, 21, 0.45, 0.95):
             return (0, 0, 0, 0)
         c = fur_colour(p, n)
-        if abs(p[0]) <= 7.5 * (1 - t * 0.8):
+        if not CALF and abs(p[0]) <= 7.5 * (1 - t * 0.8):
             c = arrow_colour(p)
         return c + (255,)
     if tag == "leg":
@@ -405,3 +408,5 @@ if __name__ == "__main__":
     print(M.write_java_geometry())
     print(M.write_java_animations())
     print(M.paint(painter, uvmap="--uvmap" in sys.argv))
+    CALF = True
+    print(M.paint(painter, out_name="flying_bison_calf"))

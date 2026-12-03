@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 public class FlyingBisonModel extends HierarchicalModel<FlyingBisonEntity> {
     private final ModelPart root;
     private final ModelPart head;
+    private final ModelPart tail;
     private final ModelPart saddle;
     private final ModelPart reins;
 
@@ -22,6 +23,7 @@ public class FlyingBisonModel extends HierarchicalModel<FlyingBisonEntity> {
         ModelPart base = root.getChild("base");
         ModelPart body = base.getChild("body");
         this.head = body.getChild("head");
+        this.tail = body.getChild("tail");
         this.saddle = body.getChild("saddle");
         this.reins = head.getChild("reins");
     }
@@ -59,8 +61,11 @@ public class FlyingBisonModel extends HierarchicalModel<FlyingBisonEntity> {
         animate(bison.groanState, FlyingBisonAnimations.GROAN, ageInTicks);
 
         if (bison.isBaby()) {
-            // a calf: big head, short legs, round body
-            head.xScale = head.yScale = head.zScale = 1.35f;
+            // a calf: a head 1.6 times the adult's against the body, a short round tail stub
+            head.xScale = head.yScale = head.zScale = 1.6f;
+            tail.xScale = 0.55f;
+            tail.yScale = 1.25f;
+            tail.zScale = 0.4f;
         }
     }
 }

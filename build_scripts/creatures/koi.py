@@ -33,9 +33,9 @@ M.bone("tail_fin", "tail", pivot=(0, 0, 3))
 M.box("tail_fin", (0, -2.5, 0), (0, 5, 4), tag="tailfin")
 
 PATTERNS = {
-    "red_white": dict(base=hexc("f6f2ea"), patch=hexc("d8401e"), patch2=None),
-    "gold": dict(base=hexc("f0b43a"), patch=hexc("f8d878"), patch2=None),
-    "black_white": dict(base=hexc("1c1c22"), patch=hexc("f2f0ea"), patch2=None),
+    "red_white": dict(base=hexc("fffaf0"), patch=hexc("ff4a12"), patch2=None),
+    "gold": dict(base=hexc("ffc20a"), patch=hexc("fff0a0"), patch2=None),
+    "black_white": dict(base=hexc("0e0e14"), patch=hexc("ffffff"), patch2=None),
     "white_crown": dict(base=hexc("f8f6f0"), patch=None, patch2=hexc("141418")),
 }
 
@@ -56,7 +56,7 @@ def make_painter(name):
             if name == "black_white" and tag == "head" and n[1] < -0.5 and (p[0] ** 2 + (p[2] + 4.0) ** 2) < 1.2:
                 c = hexc("f2f0ea")  # the black-white koi's white forehead mark
             if n[1] > 0.5:
-                c = mix(c, hexc("fffaf2"), 0.5)
+                c = mix(c, hexc("fffaf2"), 0.12)
             # scale shimmer
             if (int((p[2] + 10) * 2) + int((p[1] + 10) * 2)) % 2 == 0:
                 c = shade(c, 0.94)

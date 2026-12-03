@@ -97,6 +97,7 @@ public final class CreatureStage {
             case "hog_monkey" -> hogMonkey(level, spec, x, y, z);
             case "cat_owl" -> catOwl(level, spec, x, y, z);
             case "lion_turtle" -> lionTurtle(level, x, y, z);
+            case "badgermole" -> badgermole(level, spec, x, y, z);
             default -> throw new IllegalArgumentException("no staging for " + spec.species());
         };
         AvatarBending.LOGGER.info("Showcase staged creature take {} ({}) at {},{},{}", take.label(),
@@ -260,9 +261,35 @@ public final class CreatureStage {
 
     // ------------------------------------------------------------------ the nation mounts
 
+    /** The arena's landmark pillars and low back wall out of a travelling take's way and background. */
+    private static void openArena(ServerLevel level, int floorY) {
+        net.minecraft.core.BlockPos.MutableBlockPos q = new net.minecraft.core.BlockPos.MutableBlockPos();
+        int[][] pillars = {{5, 3}, {9, 6}, {-9, 14}};
+        for (int[] p : pillars) for (int dy = 1; dy <= 6; dy++) {
+            level.setBlock(q.set(ShowcaseStage.CASTER_X + p[0], floorY + dy, ShowcaseStage.CASTER_Z + p[1]), Blocks.AIR.defaultBlockState(), 2);
+        }
+        for (int x = -5; x <= 5; x++) for (int dy = 1; dy <= 3; dy++) {
+            level.setBlock(q.set(ShowcaseStage.CASTER_X + x, floorY + dy, ShowcaseStage.CASTER_Z + 15), Blocks.AIR.defaultBlockState(), 2);
+        }
+    }
+
+    /** A strip of snow blocks then packed ice, x -4..4, z -19..18, level with the arena floor. */
+    private static void snowStrip(ServerLevel level, int floorY) {
+        net.minecraft.core.BlockPos.MutableBlockPos q = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int dx = -4; dx <= 4; dx++) for (int z = -19; z <= 18; z++) {
+            level.setBlock(q.set(ShowcaseStage.CASTER_X + dx, floorY, z),
+                    (z < -2 ? Blocks.SNOW_BLOCK : Blocks.PACKED_ICE).defaultBlockState(), 2);
+        }
+    }
+
     private static <T extends com.avatarbending.entity.creatures.CreatureMount> T mount(ServerLevel level,
             ServerPlayer player, CreatureTakes.Spec spec, EntityType<T> type, double x, double y, double z) {
-        T m = spawn(level, type, x, y, z, 0f);
+        int floorY = (int) Math.floor(y) - 1;
+        if (!spec.action().equals("idle") && !spec.action().equals("ride")) openArena(level, floorY);
+        if (spec.action().equals("swim")) pool(level, x, y, z);
+        if (spec.action().equals("snow")) snowStrip(level, floorY);
+        boolean runUp = spec.action().equals("jump") || spec.action().equals("snow") || spec.action().equals("swim");
+        T m = spawn(level, type, x, y, runUp ? z - (spec.action().equals("swim") ? 9 : 8) : z, 0f);
         m.setAge(0);
         m.goalSelector.removeAllGoals(g -> true);
         m.targetSelector.removeAllGoals(g -> true);
@@ -277,7 +304,15 @@ public final class CreatureStage {
                     if (t > 10) m.getMoveControl().setWantedPosition(x, y, z + 8, 1.0);
                 });
             }
-            case "ride", "charge" -> {
+            case "ride", "charge", "jump", "snow", "swim" -> {
+                if (spec.action().equals("jump")) {
+                    // a 3-block wall across the run, 5 blocks wide (x -2..2), one thick
+                    net.minecraft.core.BlockPos.MutableBlockPos w = new net.minecraft.core.BlockPos.MutableBlockPos();
+                    for (int dx = -2; dx <= 2; dx++) for (int dy = 1; dy <= 3; dy++) {
+                        level.setBlock(w.set(ShowcaseStage.CASTER_X + dx, floorY + dy, ShowcaseStage.CASTER_Z + 8),
+                                Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                    }
+                }
                 if (spec.action().equals("charge")) {
                     // open ground ahead: take the arena's low back wall out of the run
                     net.minecraft.core.BlockPos.MutableBlockPos q = new net.minecraft.core.BlockPos.MutableBlockPos();
@@ -328,7 +363,7 @@ public final class CreatureStage {
     private static com.avatarbending.entity.creatures.EelHoundEntity eelHound(ServerLevel level, ServerPlayer player,
             CreatureTakes.Spec spec, double x, double y, double z) {
         pool(level, x, y, z);
-        var h = spawn(level, CreatureEntities.EEL_HOUND.get(), x, y - 1.4, z, 0f);
+        var h = spawn(level, CreatureEntities.EEL_HOUND.get(), x, y - 1.4, spec.action().equals("ride") ? z - 11 : z, 0f);
         h.setAge(0);
         switch (spec.action()) {
             case "idle" -> {
@@ -431,14 +466,23 @@ public final class CreatureStage {
     private static com.avatarbending.entity.creatures.KoiEntity koi(ServerLevel level, double x, double y, double z) {
         shallowPond(level, x, y, z);
         com.avatarbending.entity.creatures.KoiEntity first = null;
+        java.util.List<com.avatarbending.entity.creatures.KoiEntity> school = new ArrayList<>();
         var patterns = com.avatarbending.entity.creatures.KoiEntity.Pattern.values();
         for (int i = 0; i < patterns.length; i++) {
-            var k = spawn(level, CreatureEntities.KOI.get(), x + 0.8 * i - 1.2, y - 0.3, z + (i % 2), 0f);
+            var k = spawn(level, CreatureEntities.KOI.get(), x + 0.6 * i - 0.9, y - 0.22, z + (i % 2), 0f);
             k.setPattern(patterns[i]);
-            k.setCirclingAnchor(net.minecraft.core.BlockPos.containing(x, y - 0.3, z + 1), 0.8 + 0.35 * i);
+            k.setCirclingAnchor(net.minecraft.core.BlockPos.containing(x, y - 0.5, z + 1), 0.6 + 0.28 * i);
+            school.add(k);
             if (first == null) first = k;
         }
-        run(first, t -> { });
+        // they swim with their backs at the surface (half out of the water), so the water does not wash the patterns out
+        run(first, t -> {
+            for (var k : school) {
+                k.setPos(k.getX(), y - 0.22, k.getZ());
+                net.minecraft.world.phys.Vec3 v = k.getDeltaMovement();
+                k.setDeltaMovement(v.x, 0, v.z);
+            }
+        });
         return first;
     }
 
@@ -489,7 +533,7 @@ public final class CreatureStage {
             case "idle" -> run(l, t -> {
                 if (t == 95) level.broadcastEntityEvent(l, WingedLemurEntity.EVENT_EAT);
             });
-            case "move" -> {
+            case "move", "glide" -> {
                 // a six-block pillar: the lemur leaps off the top and glides down across the arena
                 int bx = net.minecraft.util.Mth.floor(x), bz = net.minecraft.util.Mth.floor(z) - 2;
                 for (int i = 0; i < 6; i++) {
@@ -551,6 +595,37 @@ public final class CreatureStage {
     /** The lemur's real fetch goal, re-added after the stage clears its goals. */
     private static net.minecraft.world.entity.ai.goal.Goal newFetchGoal(WingedLemurEntity l) {
         return WingedLemurEntity.fetchGoal(l);
+    }
+
+    // ------------------------------------------------------------------ the earth lane's badgermole (ruling C-16)
+
+    private static com.avatarbending.entity.earth.BadgermoleEntity badgermole(ServerLevel level,
+            CreatureTakes.Spec spec, double x, double y, double z) {
+        var mole = spawn(level, com.avatarbending.registry.EarthEntities.BADGERMOLE.get(), x, y, z, 0f);
+        mole.goalSelector.removeAllGoals(g -> true);
+        mole.targetSelector.removeAllGoals(g -> true);
+        switch (spec.action()) {
+            case "idle" -> run(mole, t -> { });
+            case "calm" -> {
+                // PacifiedUntil far in the future: the same state the music sets
+                mole.pacify(level.getGameTime() + 1_000_000L);
+                run(mole, t -> { });
+            }
+            case "attack" -> {
+                // the badgermole does not dig on its own: its attack is the stamp, aimed at a target standing in front of it
+                var husk = spawn(level, EntityType.HUSK, x, y, z + 3.4, 180f);
+                husk.setNoAi(true);
+                husk.setSilent(true);
+                husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(80.0);
+                husk.setHealth(80f);
+                mole.setTarget(husk);
+                run(mole, t -> {
+                    if (t == 30 || t == 80) mole.doHurtTarget(husk);
+                });
+            }
+            default -> throw new IllegalArgumentException("no badgermole action " + spec.action());
+        }
+        return mole;
     }
 
     // ------------------------------------------------------------------ wild creatures (spec 3.8, 3.11)
