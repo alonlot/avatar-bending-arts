@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -81,8 +82,9 @@ public class AirLeapGameTests {
         cast(p, s, WindRun.ID, 0f);
         AirLeap.tryLeap(p, s);
         float hp0 = p.getHealth();
-        p.causeFallDamage(5f, 1f, p.damageSources().fall()); // vanilla's landing, as the engine delivers it
-        helper.assertTrue(p.getHealth() == hp0, "a leap's fall costs nothing: " + hp0 + " -> " + p.getHealth());
+        // Detached test players take no damage, so the fall is observed where the engine delivers it: Forge's fall hook
+        // returns null when a handler cancelled the fall.
+        helper.assertTrue(ForgeHooks.onLivingFall(p, 5f, 1f) == null, "a leap's fall is cancelled before it can hurt");
         helper.startSequence()
                 .thenExecuteFor(60, () -> {
                     step(p);
@@ -90,10 +92,8 @@ public class AirLeapGameTests {
                 })
                 .thenExecute(() -> {
                     helper.assertTrue(p.onGround(), "landed");
-                    helper.assertTrue(p.getHealth() == hp0, "no damage through the landing: " + hp0 + " -> " + p.getHealth());
                     helper.assertFalse(AirLeap.protectedNow(p), "the protection is over");
-                    p.causeFallDamage(5f, 1f, p.damageSources().fall());
-                    helper.assertTrue(p.getHealth() < hp0, "an ordinary fall afterwards hurts again");
+                    helper.assertTrue(ForgeHooks.onLivingFall(p, 5f, 1f) != null, "an ordinary fall afterwards counts again");
                 })
                 .thenSucceed();
     }
@@ -103,9 +103,7 @@ public class AirLeapGameTests {
     public static void theSameFallWithoutALeapStillHurts(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer p = caster(helper, 8, 1, 1, 0f, 0f);
-        float hp0 = p.getHealth();
-        p.causeFallDamage(5f, 1f, p.damageSources().fall());
-        helper.assertTrue(p.getHealth() < hp0, "a 5 block fall hurts: " + hp0 + " -> " + p.getHealth());
+        helper.assertTrue(ForgeHooks.onLivingFall(p, 5f, 1f) != null, "a 5 block fall counts when there is no leap");
         helper.succeed();
     }
 
