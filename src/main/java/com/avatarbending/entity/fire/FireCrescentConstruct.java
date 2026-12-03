@@ -6,9 +6,15 @@ import com.avatarbending.ability.fire.FireSheetVfx;
 import com.avatarbending.registry.FireEntities;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Fire Blade's thrown crescent (canon: Zuko's two-arm swing in a horse stance throws a broad flat
@@ -21,6 +27,26 @@ public class FireCrescentConstruct extends FireSheetConstruct {
 
     public FireCrescentConstruct(EntityType<? extends FireCrescentConstruct> type, Level level) {
         super(type, level);
+    }
+
+    /** Creatures any arc of the same volley has already cut: a creature is cut once by the whole volley. */
+    private transient Set<UUID> volleyHits;
+
+    /** Shares one hit set between the arcs of a volley. */
+    public void shareHits(Set<UUID> shared) {
+        this.volleyHits = shared;
+    }
+
+    @Override
+    public boolean markHit(UUID id) {
+        if (volleyHits != null && !volleyHits.add(id)) return false;
+        return super.markHit(id);
+    }
+
+    @Override
+    protected boolean damageOnce(LivingEntity target, Entity struck, float damage, DamageSource source) {
+        if (volleyHits != null && !volleyHits.add(target.getUUID())) return false;
+        return super.damageOnce(target, struck, damage, source);
     }
 
     /** Throws a crescent from the owner's waist, {@link FireSheetMath#CRESCENT_FORE_REACH} ahead. */

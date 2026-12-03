@@ -137,8 +137,8 @@ public class FireBlade implements ServerAbility {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip. The
-        // client holds it to the strike beat: the crescent wrapping round the waist, and the close slash.
-        Vec3 waist = player.position().add(0, FireSheetMath.CRESCENT_RISE, 0);
+        // client holds it to the strike beat: the close slash and a small ring of flame at the waist.
+        Vec3 waist = player.position().add(0, 1.0, 0);
         ctx.vfx().play(FireBladeVfx.slash(eye, look, ramp).and(FireSheetVfx.wrap(waist, look, ramp)));
     }
 
@@ -164,8 +164,18 @@ public class FireBlade implements ServerAbility {
                 0,
                 ramp,
                 1f);
-        FireCrescentConstruct crescent = FireCrescentConstruct.throwCrescent(player, abilityId, params,
-                FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED));
+        int life = FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED);
+        // A volley of claw arcs on ticks 0, 2, 4; they share one hit set so each creature is cut once in all.
+        java.util.Set<java.util.UUID> volleyHits = new java.util.HashSet<>();
+        FireCrescentConstruct crescent = FireCrescentConstruct.throwCrescent(player, abilityId, params, life);
+        crescent.shareHits(volleyHits);
+        for (int k = 1; k < FireSheetMath.CRESCENT_ARCS; k++) {
+            DelayedCasts.schedule(player.server, k * FireSheetMath.CRESCENT_ARC_STAGGER_TICKS, player, () -> {
+                if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+                FireCrescentConstruct next = FireCrescentConstruct.throwCrescent(player, abilityId, params, life);
+                next.shareHits(volleyHits);
+            });
+        }
 
         AABB reach = new AABB(eye, eye).inflate(FireBladeCurve.ARC_RANGE);
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, reach,

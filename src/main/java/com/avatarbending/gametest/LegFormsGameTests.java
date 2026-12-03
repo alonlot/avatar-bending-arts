@@ -489,7 +489,11 @@ public class LegFormsGameTests {
         float[] start = {ahead.getHealth(), edge.getHealth(), behind.getHealth(), beside.getHealth()};
         AttackLog log = logAttacksOn(ahead);
         double[] peakShove = {0};
-        helper.onEachTick(() -> peakShove[0] = Math.max(peakShove[0], ahead.getDeltaMovement().z));
+        double[] peakLift = {0};
+        helper.onEachTick(() -> {
+            peakShove[0] = Math.max(peakShove[0], ahead.getDeltaMovement().z);
+            peakLift[0] = Math.max(peakLift[0], ahead.getDeltaMovement().y);
+        });
 
         helper.assertTrue(cast(caster, adept(), ROOT, 0f), "setup: the cast must be accepted");
         helper.assertTrue(waves(helper, caster).size() == 1, "the grounded cast must send exactly one wave");
@@ -501,13 +505,17 @@ public class LegFormsGameTests {
                 helper.assertTrue(ahead.isOnFire(), "the wave burns what it hits");
                 helper.assertTrue(peakShove[0] > FireSheetMath.WAVE_KNOCKBACK * 0.5,
                         "the wave shoves along its travel, peak speed along it " + peakShove[0]);
+                helper.assertTrue(peakLift[0] <= FireSheetMath.WAVE_LIFT + 0.01,
+                        "the shove is mostly horizontal: peak upward speed " + peakLift[0]);
                 helper.assertTrue(edge.getHealth() < start[1], "a creature 1 block off the line is inside the 3 block width");
                 helper.assertTrue(behind.getHealth() == start[2], "a creature behind the caster must not be hurt");
                 helper.assertTrue(beside.getHealth() == start[3], "a creature 3.5 blocks beside the path must not be hurt");
-                helper.assertTrue(log.sources.size() == 1 && log.sources.get(0).is(FireDamage.FIRE_BENDING)
-                                && log.sources.get(0).is(DamageTypeTags.IS_FIRE)
-                                && log.sources.get(0).getEntity() == caster
-                                && log.sources.get(0).getDirectEntity() instanceof FireKickWaveConstruct,
+                // The wave burns what it hits, so the burn's own tick damage (onFire) follows the hit: count only the wave's.
+                var waveHits = log.sources.stream()
+                        .filter(src -> src.getDirectEntity() instanceof FireKickWaveConstruct).toList();
+                helper.assertTrue(waveHits.size() == 1 && waveHits.get(0).is(FireDamage.FIRE_BENDING)
+                                && waveHits.get(0).is(DamageTypeTags.IS_FIRE)
+                                && waveHits.get(0).getEntity() == caster,
                         "one fire-bending hit by the wave for the caster, got " + log.sources);
                 helper.assertTrue(waves(helper, caster).isEmpty(), "the wave must be gone after its range");
                 helper.succeed();

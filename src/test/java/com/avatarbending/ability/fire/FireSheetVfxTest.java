@@ -32,19 +32,19 @@ class FireSheetVfxTest {
     }
 
     @Test
-    void theCrescentInFlightIsABroadHorizontalCrescentOfTheRightWidth() {
+    void theCrescentInFlightIsANearVerticalClawArcOfTheRightHeight() {
         VfxSpec spec = FireSheetVfx.crescentFlight(VfxRamp.FIRE, EAST);
         VfxSpec.Mesh main = spec.meshes().stream().filter(m -> m.kind() == MeshKind.CRESCENT)
                 .max((a, b) -> Float.compare(a.radius(), b.radius())).orElseThrow();
-        assertEquals(UP, main.axis(), "horizontal");
         assertEquals(EAST, main.side(), "bulging in the travel direction");
-        assertTrue(main.radius() * 2 >= FireSheetMath.CRESCENT_WIDTH && main.radius() * 2 <= FireSheetMath.CRESCENT_WIDTH + 0.5,
-                "about 3.5 blocks across, got " + main.radius() * 2);
+        assertTrue(Math.abs(main.axis().y) < 0.5, "near-vertical: the plane's normal is mostly horizontal, got " + main.axis());
+        assertTrue(main.radius() * 2 >= 1.5 && main.radius() * 2 <= 3.0, "1.5 to 3 blocks tall, got " + main.radius() * 2);
+        assertEquals(FireSheetMath.CRESCENT_HEIGHT, main.radius() * 2, 0.2, "about the sheet height (the hot edge is a touch larger)");
         assertTrue(spec.hasAnchorTrail());
     }
 
     @Test
-    void theWrapIsAHorizontalCrescentRoundTheWaistAboutThreeAndAHalfBlocksAcross() {
+    void theWrapIsOnlyASmallRingRoundTheWaist() {
         Vec3 waist = new Vec3(10, 65, 20);
         VfxSpec spec = FireSheetVfx.wrap(waist, new Vec3(0, 0.4, 1), VfxRamp.FIRE);
         assertFalse(spec.hasAnchorTrail(), "a one-shot cast-time effect");
@@ -52,11 +52,11 @@ class FireSheetVfxTest {
         assertEquals(MeshKind.CRESCENT, m.kind());
         assertEquals(UP, m.axis());
         assertEquals(waist, m.origin(), "centred on the caster's waist");
-        assertEquals(FireSheetMath.CRESCENT_WIDTH, m.radius() * 2, 1e-6);
-        assertTrue(m.arcDegrees() >= 200f, "it wraps most of the way round the body");
+        assertEquals(FireSheetMath.WRAP_RADIUS, m.radius(), 1e-6);
+        assertTrue(m.radius() * 2 < FireSheetMath.CRESCENT_HEIGHT, "smaller than the claw, so it does not compete");
         for (Vec3 p : spec.ribbons().get(0).points()) {
             assertEquals(65.0, p.y, 1e-9, "the swirl is level");
-            assertTrue(p.distanceTo(waist) <= m.radius() + 1e-6, "inside the crescent's reach");
+            assertTrue(p.distanceTo(waist) <= m.radius() + 1e-6, "inside the ring's reach");
         }
     }
 

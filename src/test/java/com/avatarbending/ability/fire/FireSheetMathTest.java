@@ -23,7 +23,8 @@ class FireSheetMathTest {
         assertEquals(0.8, FireSheetMath.WAVE_HEIGHT);
         assertEquals(1.2, FireSheetMath.WAVE_SPEED);
         assertEquals(12.0, FireSheetMath.WAVE_RANGE);
-        assertEquals(3.5, FireSheetMath.CRESCENT_WIDTH);
+        assertEquals(2.4, FireSheetMath.CRESCENT_WIDTH);
+        assertEquals(2.6, FireSheetMath.CRESCENT_HEIGHT);
         assertEquals(8.0, FireSheetMath.CRESCENT_RANGE);
     }
 
@@ -121,15 +122,19 @@ class FireSheetMathTest {
     }
 
     @Test
-    void theCrescentIsWiderThanTheWaveAndShorterRanged() {
-        double[] start = {0, 1.0, 0.9};
-        double[][] side = husk(2.0, 0, 5);
-        assertTrue(FireSheetMath.pathHits(start, new double[] {0, 0, 1}, FireSheetMath.CRESCENT_RANGE, side[0], side[1],
+    void theCrescentIsATallClawThatReachesWhatTheLowWaveMisses() {
+        double[] crescentStart = {0, FireSheetMath.CRESCENT_RISE, 0.9};
+        double[] waveStart = {0, FireSheetMath.WAVE_RISE, 0.9};
+        double[][] high = husk(0, 2.2, 5); // a creature standing 2.2 up: the claw reaches it, the low wave does not
+        assertTrue(FireSheetMath.pathHits(crescentStart, new double[] {0, 0, 1}, FireSheetMath.CRESCENT_RANGE, high[0], high[1],
                 CRESCENT_GROW));
-        assertFalse(FireSheetMath.pathHits(start, new double[] {0, 0, 1}, FireSheetMath.WAVE_RANGE, side[0], side[1],
-                WAVE_GROW), "the narrower wave misses what the crescent catches");
+        assertFalse(FireSheetMath.pathHits(waveStart, new double[] {0, 0, 1}, FireSheetMath.WAVE_RANGE, high[0], high[1],
+                WAVE_GROW), "the low wave misses what the tall claw catches");
+        double[][] wide = husk(2.0, 0, 5);
+        assertFalse(FireSheetMath.pathHits(crescentStart, new double[] {0, 0, 1}, FireSheetMath.CRESCENT_RANGE, wide[0], wide[1],
+                CRESCENT_GROW), "the claw is narrower than the wave");
         double[][] beyond = husk(0, 0, 10.5);
-        assertFalse(FireSheetMath.pathHits(start, new double[] {0, 0, 1}, FireSheetMath.CRESCENT_RANGE, beyond[0], beyond[1],
+        assertFalse(FireSheetMath.pathHits(crescentStart, new double[] {0, 0, 1}, FireSheetMath.CRESCENT_RANGE, beyond[0], beyond[1],
                 CRESCENT_GROW), "8 blocks is the crescent's range");
     }
 }

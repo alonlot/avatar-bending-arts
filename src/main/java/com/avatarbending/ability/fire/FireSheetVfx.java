@@ -89,23 +89,34 @@ public final class FireSheetVfx {
 
     // ---- thrown crescent ------------------------------------------------------------------------
 
-    /** The crescent in flight: a broad flat crescent. */
+    /** Lean of the claw's plane from the vertical, degrees: a near-vertical arc that still shows from behind. */
+    private static final double CLAW_LEAN_DEGREES = 20.0;
+
+    /**
+     * One thrown claw arc in flight: a near-vertical curved crescent about {@code CRESCENT_HEIGHT} tall,
+     * its curved front edge leading and its horns trailing, a hot narrow edge over a broader body, a
+     * ribbon along the path and a line of sparks on the floor.
+     */
     public static VfxSpec crescentFlight(VfxRamp ramp, Vec3 travel) {
         Vec3 d = flat(travel);
         Vec3 l = lateral(d);
+        float radius = (float) (FireSheetMath.CRESCENT_HEIGHT / 2.0);
+        double lean = Math.toRadians(CLAW_LEAN_DEGREES);
+        // The plane's normal: sideways, tipped slightly up so the claw is seen from the side and from behind.
+        Vec3 normal = l.scale(Math.cos(lean)).add(UP.scale(Math.sin(lean))).normalize();
         float halfW = (float) FireSheetMath.halfWidth(FireSheetMath.CRESCENT_WIDTH);
-        VfxSpec.Builder b = VfxSpec.builder();
-        for (double off : new double[] {-0.75, -0.38, 0.0, 0.38, 0.75}) {
-            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, l.scale(off * halfW).add(d.scale(-Math.abs(off) * 1.4))).axis(d)
-                    .radius(0.42f).length(2.4f).lifetime(FLIGHT_LIFE).ramp(ramp).intensity(1.3f));
-        }
-        return b
-                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, d.scale(-0.3)).axis(UP).side(d)
-                        .radius(halfW * 1.05f).length(1.15f).arc(140f).lifetime(FLIGHT_LIFE).ramp(ramp).intensity(1.6f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, d.scale(-0.7)).axis(UP).side(d)
-                        .radius(halfW * 0.8f).length(0.7f).arc(150f).lifetime(FLIGHT_LIFE).ramp(ramp).intensity(1.3f))
-                .ribbon(VfxSpec.Ribbon.anchorTrail(6, 0.7f, 5, ramp, 1.5f))
-                .emitter(VfxSpec.Emitter.line(l.scale(-halfW * 0.9).add(d.scale(-0.5)), l.scale(halfW * 0.9).add(d.scale(-0.5)))
+        return VfxSpec.builder()
+                // The body: a broad, saturated claw.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, d.scale(-0.2)).axis(normal).side(d)
+                        .radius(radius).length(0.75f).arc(150f).lifetime(FLIGHT_LIFE).ramp(ramp).intensity(1.5f))
+                // The hot leading edge, thinner and brighter, on the curved front.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, d.scale(0.1)).axis(normal).side(d)
+                        .radius(radius * 1.04f).length(0.3f).arc(140f).lifetime(FLIGHT_LIFE).ramp(ramp).intensity(1.9f))
+                // A second, lighter arc just behind it (the claw has thickness).
+                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, d.scale(-0.55)).axis(normal).side(d)
+                        .radius(radius * 0.9f).length(0.5f).arc(150f).lifetime(FLIGHT_LIFE).ramp(ramp).intensity(1.2f))
+                .ribbon(VfxSpec.Ribbon.anchorTrail(5, 0.5f, 5, ramp, 1.5f))
+                .emitter(VfxSpec.Emitter.line(l.scale(-halfW * 0.8).add(0, -radius * 0.9, 0), l.scale(halfW * 0.8).add(0, -radius * 0.9, 0))
                         .sprite(VfxSprite.SPARK.id()).count(5).speed(0.03f).scale(0.9f).lifetime(7).ramp(ramp))
                 .heat(Vec3.ZERO, 0.5f)
                 .build();
@@ -116,28 +127,26 @@ public final class FireSheetVfx {
     }
 
     /**
-     * The horizontal crescent that wraps round the caster's waist on the swing (cast-time effect,
-     * held to the strike beat by the client): a wide band of flame about {@code 2 * radius} across
-     * and a swirling ribbon through it.
+     * A small ring of flame at the caster's waist on the swing (cast-time effect, held to the strike beat
+     * by the client): only {@link FireSheetMath#WRAP_RADIUS} across so that the vertical slash and the
+     * thrown claw stay the picture.
      */
     public static VfxSpec wrap(Vec3 waist, Vec3 forward, VfxRamp ramp) {
         Vec3 d = flat(forward);
         Vec3 l = lateral(d);
-        float radius = (float) (FireSheetMath.CRESCENT_WIDTH / 2.0);
+        float radius = (float) FireSheetMath.WRAP_RADIUS;
         List<Vec3> swirl = new ArrayList<>();
-        int n = 9;
+        int n = 7;
         for (int i = 0; i < n; i++) {
-            double a = Math.toRadians(-125 + 250.0 * i / (n - 1)); // from the right-back, across the front, to the left-back
-            double r = radius * 0.92;
+            double a = Math.toRadians(-110 + 220.0 * i / (n - 1));
+            double r = radius * 0.9;
             swirl.add(waist.add(l.scale(-Math.sin(a) * r)).add(d.scale(Math.cos(a) * r)));
         }
         return VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, waist).axis(UP).side(d)
-                        .radius(radius).length(1.0f).arc(250f).lifetime(7).ramp(ramp).intensity(1.7f))
-                .ribbon(new VfxSpec.Ribbon(swirl, 0.6f, 7, ramp, 1.8f))
-                .emitter(VfxSpec.Emitter.ring(waist, UP, radius * 0.9f).sprite(VfxSprite.SPARK.id())
-                        .count(12).speed(0.12f).scale(0.9f).lifetime(8).ramp(ramp))
-                .heat(waist, 0.5f)
+                        .radius(radius).length(0.35f).arc(220f).lifetime(6).ramp(ramp).intensity(1.1f))
+                .ribbon(new VfxSpec.Ribbon(swirl, 0.3f, 6, ramp, 1.2f))
+                .heat(waist, 0.4f)
                 .build();
     }
 

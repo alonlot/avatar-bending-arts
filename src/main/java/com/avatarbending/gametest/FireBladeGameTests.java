@@ -268,7 +268,7 @@ public class FireBladeGameTests {
         helper.setBlock(5, 1, 3, Blocks.OAK_PLANKS);
         ServerPlayer caster = spawnCaster(helper, 1, 1, 5, -90f, 0f);
         LivingEntity far = husk(helper, 8, 5);      // 7 blocks ahead
-        LivingEntity edge = husk(helper, 8, 7);     // 2 blocks off the line, but 1.7 from its centre-to-box gap
+        LivingEntity edge = husk(helper, 8, 6);     // 1 block off the line: inside the 2.4 block width
         LivingEntity wide = husk(helper, 8, 9);     // 4 off the line
         LivingEntity behind = husk(helper, 0, 5);
         LivingEntity beyond = husk(helper, 14, 5);  // past the range (ends about 10.4)
@@ -281,11 +281,12 @@ public class FireBladeGameTests {
         helper.assertTrue(cast(caster, adept(), BLADE, 0f), "setup: the cast must be accepted");
         helper.assertTrue(far.getHealth() == start[0], "the far husk is not hurt until the crescent reaches it");
 
-        helper.runAfterDelay(FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED) + 4, () -> {
+        helper.runAfterDelay(FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED)
+                + FireSheetMath.CRESCENT_ARC_STAGGER_TICKS * (FireSheetMath.CRESCENT_ARCS - 1) + 4, () -> {
             try {
                 helper.assertTrue(far.getHealth() < start[0], "the husk 7 blocks ahead must be cut by the crescent");
                 helper.assertFalse(far.isOnFire(), "the crescent slices without igniting");
-                helper.assertTrue(edge.getHealth() < start[1], "a husk inside the 3.5 block width must be cut");
+                helper.assertTrue(edge.getHealth() < start[1], "a husk inside the 2.4 block width must be cut");
                 helper.assertTrue(wide.getHealth() == start[2], "a husk 4 blocks off the line must not be cut");
                 helper.assertTrue(behind.getHealth() == start[3], "a husk behind the caster must not be cut");
                 helper.assertTrue(beyond.getHealth() == start[4], "a husk past the 8 block range must not be cut");
@@ -323,7 +324,8 @@ public class FireBladeGameTests {
 
         helper.assertTrue(cast(caster, adept(), BLADE, 0f), "setup: the cast must be accepted");
 
-        helper.runAfterDelay(FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED) + 4, () -> {
+        helper.runAfterDelay(FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED)
+                + FireSheetMath.CRESCENT_ARC_STAGGER_TICKS * (FireSheetMath.CRESCENT_ARCS - 1) + 4, () -> {
             helper.assertTrue(crescents(helper, caster).isEmpty(), "the crescent must be gone (stopped by the wall)");
             helper.assertTrue(behindWall.getHealth() == start, "a wall must stop the crescent");
             helper.assertFalse(anyFireInTestArea(helper), "no fire, even on planks");
@@ -341,14 +343,20 @@ public class FireBladeGameTests {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 1, 1, 5, -90f, -40f); // looking down: the throw is still flat
         List<Vec3> seen = new ArrayList<>();
-        helper.onEachTick(() -> crescents(helper, caster).forEach(c -> seen.add(c.position())));
+        java.util.UUID[] lead = {null}; // the first arc of the volley
+        helper.onEachTick(() -> crescents(helper, caster).forEach(c -> {
+            if (lead[0] == null) lead[0] = c.getUUID();
+            if (c.getUUID().equals(lead[0])) seen.add(c.position());
+        }));
 
         helper.assertTrue(cast(caster, adept(), BLADE, 0f), "setup: the cast must be accepted");
+        helper.assertTrue(crescents(helper, caster).size() == 1, "the volley opens with one arc on the strike beat");
         Vec3 first = crescents(helper, caster).get(0).position();
         helper.assertTrue(Math.abs(first.y - (caster.getY() + FireSheetMath.CRESCENT_RISE)) < 0.01,
                 "the crescent leaves at waist height, got y " + first.y);
 
-        helper.runAfterDelay(FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED) + 4, () -> {
+        helper.runAfterDelay(FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED)
+                + FireSheetMath.CRESCENT_ARC_STAGGER_TICKS * (FireSheetMath.CRESCENT_ARCS - 1) + 4, () -> {
             helper.assertTrue(seen.size() >= 5, "the crescent must be seen across many ticks, sampled " + seen.size());
             for (int i = 1; i < seen.size() - 1; i++) {
                 helper.assertTrue(Math.abs(seen.get(i).x - seen.get(i - 1).x - FireSheetMath.CRESCENT_SPEED) < 0.01,
@@ -361,6 +369,40 @@ public class FireBladeGameTests {
                     "it flies its range of " + FireSheetMath.CRESCENT_RANGE + ", flew " + (peak - first.x));
             helper.assertTrue(crescents(helper, caster).isEmpty(), "it expires after its range");
             helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // The throw is a volley of three claw arcs on ticks 0, 2 and 4 after the strike beat.
+    // Red if the volley shrinks to one arc, the stagger changes, or the arcs share no hit set (a creature hit twice).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "fireblade")
+    public static void theCrescentIsAVolleyOfThreeArcsOnStaggeredTicks(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 1, 1, 5, -90f, 0f);
+        LivingEntity far = husk(helper, 8, 5);
+        AttackLog farLog = logAttacksOn(far);
+        java.util.Map<java.util.UUID, Long> firstSeen = new java.util.LinkedHashMap<>();
+        long[] t0 = {caster.server.getTickCount()};
+        helper.onEachTick(() -> crescents(helper, caster).forEach(c ->
+                firstSeen.putIfAbsent(c.getUUID(), caster.server.getTickCount() - t0[0] - c.tickCount)));
+        helper.assertTrue(cast(caster, adept(), BLADE, 0f), "setup: the cast must be accepted");
+        helper.runAfterDelay(FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED)
+                + FireSheetMath.CRESCENT_ARC_STAGGER_TICKS * (FireSheetMath.CRESCENT_ARCS - 1) + 4, () -> {
+            try {
+                helper.assertTrue(firstSeen.size() == FireSheetMath.CRESCENT_ARCS,
+                        "three arcs in the volley, saw " + firstSeen.size());
+                List<Long> ticks = new ArrayList<>(firstSeen.values());
+                for (int i = 1; i < ticks.size(); i++) {
+                    helper.assertTrue(ticks.get(i) - ticks.get(i - 1) == FireSheetMath.CRESCENT_ARC_STAGGER_TICKS,
+                            "the arcs leave " + FireSheetMath.CRESCENT_ARC_STAGGER_TICKS + " ticks apart, got " + ticks);
+                }
+                helper.assertTrue(farLog.sources.size() == 1,
+                        "the whole volley hurts a creature once, got " + farLog.sources.size());
+                helper.succeed();
+            } finally {
+                farLog.close();
+            }
         });
     }
 

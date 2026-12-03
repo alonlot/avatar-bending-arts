@@ -32,19 +32,25 @@ public final class FireSheetMath {
     public static final int WAVE_IGNITE_SECONDS = 2;
     /** Horizontal shove along the travel, blocks per tick, and the lift (both scaled by 1 - resistance). */
     public static final double WAVE_KNOCKBACK = 0.9;
-    public static final double WAVE_LIFT = 0.25;
+    public static final double WAVE_LIFT = 0.3;
 
     // ---- Fire Blade: the thrown crescent -------------------------------------------------------
 
     /** Width of the crescent, blocks (about two body widths and then some, as the show's). */
-    public static final double CRESCENT_WIDTH = 3.5;
-    public static final double CRESCENT_HEIGHT = 0.9;
+    public static final double CRESCENT_WIDTH = 2.4;
+    public static final double CRESCENT_HEIGHT = 2.6;
     public static final double CRESCENT_SPEED = 1.2;
     public static final double CRESCENT_RANGE = 8.0;
     /** Height of the crescent's centre above the feet: the waist. */
-    public static final double CRESCENT_RISE = 1.0;
+    public static final double CRESCENT_RISE = 1.3;
     public static final double CRESCENT_FORE_REACH = 0.9;
     public static final float CRESCENT_DAMAGE = 6.0f;
+    /** The thrown crescent is a volley of this many near-vertical claw arcs on staggered ticks. */
+    public static final int CRESCENT_ARCS = 3;
+    /** Server ticks between two arcs of the volley (arcs at ticks 0, 2, 4). */
+    public static final int CRESCENT_ARC_STAGGER_TICKS = 2;
+    /** Radius of the small ring of flame at the caster's waist on the swing (kept small: the claw is the picture). */
+    public static final double WRAP_RADIUS = 0.8;
 
     /** Ticks a sheet stays on screen after it has run out of range: the curling tail. */
     public static final int TAIL_TICKS = 10;

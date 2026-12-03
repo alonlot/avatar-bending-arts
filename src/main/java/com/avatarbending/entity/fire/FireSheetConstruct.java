@@ -59,7 +59,11 @@ public abstract class FireSheetConstruct extends FireProjectileConstruct {
         Vec3 d = params().direction();
         double resistance = target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
         double[] push = LegFormsMath.outwardPush(d.x, d.z, knockback(), lift(), resistance);
-        target.setDeltaMovement(target.getDeltaMovement().add(push[0], push[1], push[2]));
+        Vec3 now = target.getDeltaMovement();
+        // The hit's own vanilla knockback already lifted the creature: cap the total vertical speed at
+        // lift() so the shove stays along the ground instead of throwing it into the air.
+        double up = Math.min(now.y + push[1], Math.max(lift(), 0.0));
+        target.setDeltaMovement(now.x + push[0], up, now.z + push[2]);
         target.hurtMarked = true;
     }
 
