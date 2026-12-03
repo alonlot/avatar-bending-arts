@@ -8,6 +8,7 @@
 shotlist.json (see README.md):
   {"fps": 30, "grade": true, "ambience_db": -30, "stingers": [...], "shots": [...]}
   shot : {"take": "fire_fists/primary_tap", "in": -0.4, "out": 1.6, "speed": 0.5, "zoom": "in"|"out",
+          "crop": {"cx": 0.4, "cy": 0.55, "w": 0.6}, "crop_end": {...}, "freeze_end": 1.0,
           "sounds": [{"file": "fire/fire_fists_release.ogg", "at": 0.0, "gain_db": -3}], "section": "FIRE"}
          in/out are seconds relative to the take's release tick (20 ticks = 1 s of game time).
   card : {"card": "title"|"section"|"end", "text": "FIRE", "sub": "...", "dur": 1.2, "accent": "#ff5a1f"}
@@ -83,11 +84,17 @@ class Take:
         """Seconds of game time relative to release."""
         return (fr["tick"] + fr.get("partial", 0.0) - self.release) / TICKS_PER_SEC
 
-    def select(self, t_in, t_out):
+    def select(self, t_in, t_out, freeze_end=0.0):
+        """Frame list for [t_in, t_out] (s rel. release). Times outside the recording clamp to the first/last
+        frame (repeated to fill the span); freeze_end holds the last frame. Returns (frames, first_rel)."""
         sel = [fr for fr in self.frames if t_in - 1e-6 <= self.rel(fr) <= t_out + 1e-6]
         if not sel:
-            sys.exit("no frames of %s between %.2f and %.2f s of release" % (self.path, t_in, t_out))
-        return sel
+            sel = [self.frames[0] if t_out < self.rel(self.frames[0]) else self.frames[-1]]
+        pad_head = max(0, round((self.rel(sel[0]) - t_in) * self.fps)) if sel[0] is self.frames[0] else 0
+        pad_tail = max(0, round((t_out - self.rel(sel[-1])) * self.fps)) if sel[-1] is self.frames[-1] else 0
+        pad_tail += round(freeze_end * self.fps)
+        first_rel = self.rel(sel[0]) - pad_head / self.fps
+        return [sel[0]] * pad_head + sel + [sel[-1]] * pad_tail, first_rel
 
     def frame_file(self, fr):
         return os.path.join(self.path, "frame_%05d.png" % fr["i"])
@@ -183,17 +190,54 @@ def render_card(entry, still, path):
 
 
 # ---------------------------------------------------------------- shots
+
+def crop_box(spec, fw, fh):
+    """16:9 window (fractions of the frame) -> clamped pixel box (x0, y0, x1, y1)."""
+    ww = min(fw, max(16.0, float(spec.get("w", 1.0)) * fw))
+    wh = ww * 9 / 16
+    if wh > fh:
+        wh, ww = fh, fh * 16 / 9
+    x0 = min(max(float(spec.get("cx", 0.5)) * fw - ww / 2, 0), fw - ww)
+    y0 = min(max(float(spec.get("cy", 0.5)) * fh - wh / 2, 0), fh - wh)
+    return (x0, y0, x0 + ww, y0 + wh)
+
+
+def lerp_box(a, b, t):
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def render_crops(paths, entry, out_dir):
+    """Per-frame lanczos crop to 1920x1080, moving from crop to crop_end (ease-in-out) if given."""
+    c0 = entry.get("crop") or {}
+    c1 = entry.get("crop_end") or c0
+    os.makedirs(out_dir, exist_ok=True)
+    out, cache = [], {}
+    for k, src in enumerate(paths):
+        if src not in cache:
+            cache[src] = Image.open(src).convert("RGB")
+        im = cache[src]
+        u = k / max(1, len(paths) - 1)
+        e = u * u * (3 - 2 * u)
+        box = lerp_box(crop_box(c0, im.width, im.height), crop_box(c1, im.width, im.height), e)
+        dst = os.path.join(out_dir, "c%05d.png" % k)
+        im.resize((W, H), Image.LANCZOS, box=box).save(dst)
+        out.append(dst)
+    return out
+
 def render_shot(take, entry, grade, out_path, fade_in, fade_out):
     """Encode one shot to a 30 fps 1080p intermediate. Returns (frames, first rel time, frame list)."""
     speed = float(entry.get("speed", 1.0))
-    sel = take.select(float(entry["in"]), float(entry["out"]))
+    sel, first_rel = take.select(float(entry["in"]), float(entry["out"]), float(entry.get("freeze_end", 0)))
+    paths = [take.frame_file(fr) for fr in sel]
+    if entry.get("crop") or entry.get("crop_end"):
+        paths = render_crops(paths, entry, out_path + "_crops")
     src_rate = take.fps * speed
     n_out = max(1, round(len(sel) / src_rate * FPS))
     listing = out_path + ".txt"
     with open(listing, "w", encoding="utf-8") as f:
-        for fr in sel:
-            f.write("file '%s'\nduration %.6f\n" % (take.frame_file(fr).replace("'", "'\\''"), 1.0 / src_rate))
-        f.write("file '%s'\n" % take.frame_file(sel[-1]).replace("'", "'\\''"))
+        for pth in paths:
+            f.write("file '%s'\nduration %.6f\n" % (pth.replace("'", "'\\''"), 1.0 / src_rate))
+        f.write("file '%s'\n" % paths[-1].replace("'", "'\\''"))
     fit = "scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2:black"
     vf = ["fps=%d" % FPS]
     zoom = entry.get("zoom")
@@ -213,7 +257,8 @@ def render_shot(take, entry, grade, out_path, fade_in, fade_out):
     ffmpeg("-f", "concat", "-safe", "0", "-i", listing, "-vf", ",".join(vf), "-frames:v", str(n_out),
            "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-an", out_path)
     os.remove(listing)
-    return n_out, take.rel(sel[0]), sel
+    shutil.rmtree(out_path + "_crops", ignore_errors=True)
+    return n_out, first_rel, sel
 
 
 def render_card_video(png, n, fade_in, fade_out, out_path):
@@ -295,7 +340,7 @@ def build(shotlist_path, root, out_dir, grade_override):
         if "card" in e:
             continue
         t = takes.setdefault(e["take"], Take(os.path.join(root, e["take"])))
-        sel = t.select(float(e["in"]), float(e["out"]))
+        sel, _ = t.select(float(e["in"]), float(e["out"]), float(e.get("freeze_end", 0)))
         firsts[k], lasts[k] = t.frame_file(sel[0]), t.frame_file(sel[-1])
 
     def still_for(k):
