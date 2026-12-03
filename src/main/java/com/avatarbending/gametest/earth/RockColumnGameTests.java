@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.ability.earth.RockColumn;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.ColumnTravel;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.world.earth.EarthConfig;
 import com.avatarbending.world.earth.EarthDamage;
@@ -33,8 +34,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class RockColumnGameTests {
     private static final float LEVEL = 3f;
-    /** One tick after the column stands. */
-    private static final int STOOD = RockColumn.ERUPT_TICKS + 1;
+    /** One tick after the column stands, whatever the distance (the erupt delay is capped). */
+    private static final int STOOD = ColumnTravel.MAX_ERUPT_TICKS + 1;
 
     private RockColumnGameTests() {}
 
@@ -61,22 +62,24 @@ public class RockColumnGameTests {
         h.assertTrue(EarthTestSupport.cast(caster, "rock_column", 0f), "cast accepted");
 
         h.runAtTickTime(STOOD, () -> {
-            for (int y = 5; y <= 7; y++) {
+            for (int y = 5; y <= 8; y++) {
                 h.assertTrue(EarthTestSupport.at(h, 8, y, 10).is(Blocks.STONE),
-                        "a real 3-block column must stand under the target at y=" + y);
+                        "a real 4-block column must stand under the target at y=" + y);
             }
             h.assertTrue(husk.getHealth() < start, "the column must hurt the target");
             h.assertTrue(husk.getLastDamageSource().is(EarthDamage.EARTH_BENDING)
                     && !husk.getLastDamageSource().is(DamageTypeTags.IS_PROJECTILE), "a column is a blunt earth blow");
-            h.assertTrue(husk.getY() >= y0 + 2.9, "the target is carried to the top of the column, y " + husk.getY());
+            h.assertTrue(husk.getY() >= y0 + 3.9, "the target is carried to the top of the column, y " + husk.getY());
             h.assertTrue(husk.getDeltaMovement().y > 0.5, "and launched, got " + husk.getDeltaMovement());
+            h.assertTrue(husk.getDeltaMovement().z > 0.4 && Math.abs(husk.getDeltaMovement().x) < 0.2,
+                    "and thrown away from the caster along the lean (+z), got " + husk.getDeltaMovement());
             h.assertTrue(rising(h) == 0, "the rising rock became the column");
         });
         h.runAtTickTime(60, () -> {
-            for (int y = 5; y <= 7; y++) {
+            for (int y = 5; y <= 8; y++) {
                 h.assertTrue(EarthTestSupport.at(h, 8, y, 10).is(Blocks.STONE), "the column stays, y=" + y);
             }
-            h.assertTrue(EarthTestSupport.at(h, 8, 8, 10).isAir(), "exactly 3 tall at a plain release");
+            h.assertTrue(EarthTestSupport.at(h, 8, 9, 10).isAir(), "exactly 4 tall on a target at a plain release");
             h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 4, 10), new BlockPos(8, 6, 10), new BlockPos(8, 8, 10)) == 0, "nothing may drop");
             h.succeed();
         });
@@ -92,14 +95,16 @@ public class RockColumnGameTests {
 
         EarthTestSupport.cast(caster, "rock_column", 0f);
 
-        h.assertTrue(rising(h) == 3, "three rocks wait in the ground to rise, got " + rising(h));
+        h.assertTrue(rising(h) == 4, "four rocks wait in the ground to rise, got " + rising(h));
+        int erupt = ColumnTravel.eruptTicks(6.5, RockColumn.RISE_TICKS);
+        h.assertTrue(erupt > ColumnTravel.STAMP_TICKS + 1 && erupt <= ColumnTravel.MAX_ERUPT_TICKS, "the beat is after the stamp");
         h.assertTrue(EarthTestSupport.at(h, 8, 5, 9).isAir(), "nothing stands before the uppercut");
-        h.runAtTickTime(RockColumn.ERUPT_TICKS - 1, () -> {
+        h.runAtTickTime(erupt - 1, () -> {
             h.assertTrue(EarthTestSupport.at(h, 8, 5, 9).isAir(), "the real column is not raised before the beat");
             h.assertTrue(husk.getY() > y0 + 1.5, "the target rides the rising rock up, y " + husk.getY());
         });
-        h.runAtTickTime(STOOD, () -> {
-            h.assertTrue(EarthTestSupport.at(h, 8, 7, 9).is(Blocks.DIRT), "the column stands on the beat");
+        h.runAtTickTime(erupt + 1, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 8, 9).is(Blocks.DIRT), "the column stands on the beat");
             h.succeed();
         });
     }

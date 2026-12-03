@@ -79,6 +79,11 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
                 pose.mulPose(Axis.YP.rotationDegrees(Mth.sin(t * 0.21f) * 14f));
                 pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(t * 1.9f) * 2.5f));
             }
+            if (!wetBlob && mode == EarthBlockConstruct.Mode.RISE && entity.getXRot() != 0f) {
+                // A leaning column: the cube turns toward its heading (yaw = atan2(x, z)) and tips over.
+                pose.mulPose(Axis.YP.rotationDegrees(entity.getYRot()));
+                pose.mulPose(Axis.XP.rotationDegrees(entity.getXRot()));
+            }
             float bend = entity.bend();
             if (wetBlob) {
                 renderMudBlob(entity, state, s, partialTick, pose, buffers, light);

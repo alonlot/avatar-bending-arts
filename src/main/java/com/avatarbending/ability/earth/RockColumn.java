@@ -4,6 +4,7 @@ import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityRegistry;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.ColumnTravel;
 import com.avatarbending.core.earth.EarthRules;
 import com.avatarbending.core.earth.RaisePlan;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
@@ -14,6 +15,7 @@ import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.world.earth.EarthCastContext;
 import com.avatarbending.world.earth.EarthDamage;
 import com.avatarbending.world.earth.EarthEditSession;
+import com.avatarbending.world.earth.EarthParticles;
 import com.avatarbending.world.earth.EarthPulseKind;
 import com.avatarbending.world.earth.EarthPulses;
 import com.avatarbending.world.earth.EarthScheduler;
@@ -53,7 +55,7 @@ import java.util.UUID;
  *
  * <p>The column is seen rising: for {@link #RISE_TICKS} before it stands, rock constructs carrying
  * the very blocks that will form it push up out of the ground (anyone on top rides up with them);
- * on {@link #ERUPT_TICKS} - the release clip's uppercut beat ({@link #STRIKE_SECONDS}) - the real
+ * after the mound's run ({@link ColumnTravel#eruptTicks}; the heel slams on {@link #STRIKE_SECONDS}) the real
  * blocks are raised through {@link EarthEditSession#raise}, the constructs vanish into them and
  * whoever stands on the column is launched. The edit session is opened at the cast, so the cast's
  * world-edit mode, caps and journal operation cover the delayed raise too.
@@ -77,13 +79,14 @@ public class RockColumn extends EarthAbility {
     static final int CAP = 32;
     static final float COLUMN_DAMAGE = 3f;
     static final float RUT_DAMAGE = 2f;
-    /** Ticks from the cast to the real raise: the uppercut's beat in the release clip. */
-    public static final int ERUPT_TICKS = 9;
     /** The last ticks before the raise, during which the rock is seen pushing up. */
-    public static final int RISE_TICKS = 5;
-    public static final float STRIKE_SECONDS = ERUPT_TICKS / 20f;
+    public static final int RISE_TICKS = 3;
+    /** The heel slams down on this beat of the release clip; the mound leaves the foot then. */
+    public static final float STRIKE_SECONDS = ColumnTravel.STAMP_TICKS / 20f;
     /** Ticks between two protrusions of the rut stream. */
     static final int STEP_TICKS = 2;
+    /** Ticks the leaning rock stays visible after the real column stands. */
+    static final int LEAN_LINGER_TICKS = 6;
     static final double LAUNCH_BASE = 0.45;
     /** Column launch: base plus this much per block of column (times the release). */
     static final double LAUNCH_PER_BLOCK = 0.06;
@@ -138,7 +141,7 @@ public class RockColumn extends EarthAbility {
                 fizzle(player, level, target.position());
                 return;
             }
-            column(player, level, ground, Direction.UP, height, release);
+            column(player, level, ground, Direction.UP, ColumnTravel.targetHeight(height), release, true);
             return;
         }
         BlockHitResult hit = Targeting.raycastBlock(player, range);
@@ -161,7 +164,7 @@ public class RockColumn extends EarthAbility {
             EarthSoundCues.play(level, Vec3.atCenterOf(surface), familyPath(), "release", 0.8f, 1.1f);
             return;
         }
-        column(player, level, surface, face, height, release);
+        column(player, level, surface, face, height, release, false);
     }
 
     /** The ground under the level aim: the look ray's point {@code reach} out, dropped to the floor. */
@@ -176,10 +179,12 @@ public class RockColumn extends EarthAbility {
 
     /**
      * Raises a column out of {@code surface} along {@code dir}: the rock is seen pushing out for
-     * {@link #RISE_TICKS}, then the real blocks are raised on {@link #ERUPT_TICKS}.
+     * {@link #RISE_TICKS}, then the real blocks are raised. The heel stamps, a mound of chips runs
+     * along the floor to the spot ({@link ColumnTravel}), and the rock pops up when it arrives; the
+     * delay grows with the distance. On a target the rising rock leans away from the caster.
      */
     private void column(ServerPlayer player, ServerLevel level, BlockPos surface, Direction dir, int height,
-                        float release) {
+                        float release, boolean onTarget) {
         EarthEditSession session = EarthWorldEdit.begin(level, player, id(), CAP);
         int preview = previewHeight(session, level, player, surface, dir, height);
         BlockState surfaceState = level.getBlockState(surface);
@@ -188,24 +193,40 @@ public class RockColumn extends EarthAbility {
             fizzle(player, level, Vec3.atCenterOf(surface.relative(dir)));
             return;
         }
+        Vec3 feet = player.position();
+        double dx = surface.getX() + 0.5 - feet.x;
+        double dz = surface.getZ() + 0.5 - feet.z;
+        double distance = Math.sqrt(dx * dx + dz * dz);
+        final int erupt = ColumnTravel.eruptTicks(distance, RISE_TICKS);
+        // On a target the rock leans away from the caster (the construct picture only; the real blocks stay upright).
+        double[] heading = onTarget && dir == Direction.UP ? ColumnTravel.heading(dx, dz) : null;
+        double[] axis = heading == null ? null : ColumnTravel.axis(heading, ColumnTravel.LEAN_DEG);
+        float leanYaw = heading == null ? 0f : (float) Math.toDegrees(Math.atan2(heading[0], heading[1]));
         // The blocks that will form the column: offset k (1..h) receives the block now at k - h.
         List<EarthBlockConstruct> rising = new ArrayList<>();
+        List<Vec3> ends = new ArrayList<>();
+        Vec3 topFace = Vec3.atCenterOf(surface).add(0, 0.5, 0);
         for (int k = 1; k <= preview; k++) {
             BlockPos from = surface.relative(dir, k - preview);
             BlockState state = level.getBlockState(from);
             EarthBlockConstruct rock = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
-                    Vec3.atBottomCenterOf(from), state, id(), ERUPT_TICKS + 40);
+                    Vec3.atBottomCenterOf(from), state, id(), erupt + 40);
             rock.phantom();
+            if (axis != null) rock.lean(leanYaw, (float) ColumnTravel.LEAN_DEG);
             rising.add(rock);
+            if (axis != null) {
+                ends.add(topFace.add(axis[0] * (k - 0.5), axis[1] * (k - 0.5) - 0.5, axis[2] * (k - 0.5)));
+            }
         }
         Vec3 mouth = Vec3.atCenterOf(surface).add(Vec3.atLowerCornerOf(dir.getNormal()).scale(0.5));
         RockColumnVfx.tremor(level, mouth, surfaceState, dir);
         EarthSoundCues.play(level, mouth, familyPath(), "windup", 1.0f, 0.9f);
 
-        int riseFrom = ERUPT_TICKS - RISE_TICKS;
+        int riseFrom = erupt - RISE_TICKS;
+        if (dir == Direction.UP) moundRun(player, level, feet, dx, dz, distance, riseFrom, surfaceState);
         // Held still inside the ground (RISE with no travel of its own) until the uppercut drives
         // them up; the scheduled steps below move them, so they never fall or fly on their own.
-        for (EarthBlockConstruct rock : rising) rock.rise(ERUPT_TICKS + 30, 0, dir, 0.0);
+        for (EarthBlockConstruct rock : rising) rock.rise(erupt + 30, 0, dir, 0.0);
         Set<UUID> riders = new HashSet<>();
         for (int t = 1; t <= RISE_TICKS; t++) {
             final int tick = t;
@@ -213,8 +234,18 @@ public class RockColumn extends EarthAbility {
                 double h = preview * easeOut(tick / (double) RISE_TICKS);
                 double prev = preview * easeOut((tick - 1) / (double) RISE_TICKS);
                 Vec3 step = Vec3.atLowerCornerOf(dir.getNormal()).scale(h - prev);
-                for (EarthBlockConstruct rock : rising) {
-                    if (!rock.isRemoved()) rock.setPos(rock.position().add(step));
+                for (int i = 0; i < rising.size(); i++) {
+                    EarthBlockConstruct rock = rising.get(i);
+                    if (rock.isRemoved()) continue;
+                    if (axis == null) {
+                        rock.setPos(rock.position().add(step));
+                    } else {
+                        // To the leaning stack: the same share of the way from the ground cell to its end.
+                        Vec3 from = Vec3.atBottomCenterOf(surface.relative(dir, i + 1 - preview));
+                        Vec3 to = ends.get(i);
+                        double f = easeOut(tick / (double) RISE_TICKS);
+                        rock.setPos(from.add(to.subtract(from).scale(f)));
+                    }
                 }
                 if (tick == 1) {
                     RockColumnVfx.tearOut(level, mouth, surfaceState, dir);
@@ -224,8 +255,41 @@ public class RockColumn extends EarthAbility {
                 if (dir == Direction.UP) carryRiders(level, player, surface, h, riders);
             });
         }
-        EarthScheduler.schedule(level, ERUPT_TICKS, () ->
-                erupt(player, level, session, surface, dir, height, release, rising, surfaceState));
+        EarthScheduler.schedule(level, erupt, () ->
+                erupt(player, level, session, surface, dir, height, release, rising, surfaceState,
+                        heading == null ? null : new Vec3(heading[0], 0, heading[1])));
+    }
+
+    /**
+     * The heel has stamped: a knee-high mound of chips and dust, with a half-block lump of the floor,
+     * runs along the floor from the caster's feet to the spot, one step per tick, arriving as the rise starts.
+     */
+    private void moundRun(ServerPlayer player, ServerLevel level, Vec3 feet, double dx, double dz, double distance,
+                          int arriveAt, BlockState fallback) {
+        if (distance < 1.5) return;
+        int travel = Math.min(ColumnTravel.travelTicks(distance), arriveAt - ColumnTravel.STAMP_TICKS);
+        if (travel < 1) return;
+        Vec3 dir = new Vec3(dx / distance, 0, dz / distance);
+        Vec3 stampAt = feet.add(dir.scale(0.6));
+        EarthScheduler.schedule(level, ColumnTravel.STAMP_TICKS, () ->
+                EarthParticles.chips(level, stampAt.add(0, 0.1, 0), fallback, 10, 0.2));
+        for (int t = 1; t <= travel; t++) {
+            final int step = t;
+            EarthScheduler.schedule(level, arriveAt - travel + t - 1, () -> {
+                double along = 0.6 + (distance - 0.6) * step / travel;
+                Vec3 at = feet.add(dir.scale(along));
+                BlockPos floor = EarthTargets.groundBelow(level, BlockPos.containing(at.x, feet.y + 0.6, at.z), 3);
+                if (floor == null) return;
+                BlockState ground = level.getBlockState(floor);
+                Vec3 top = new Vec3(at.x, floor.getY() + 1.0, at.z);
+                EarthParticles.chips(level, top.add(0, 0.25, 0), ground, 7, 0.28);
+                EarthParticles.dust(level, top.add(0, 0.15, 0), ground, 4, 0.35);
+                EarthBlockConstruct lump = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
+                        top.add(0, -0.35, 0), ground, id(), 4);
+                lump.phantom().drawScale(0.5f);
+                lump.rise(4, 0, Direction.UP, 0.0);
+            });
+        }
     }
 
     /** Entities standing on the rising rock ride up with it. */
@@ -246,7 +310,7 @@ public class RockColumn extends EarthAbility {
 
     private void erupt(ServerPlayer player, ServerLevel level, EarthEditSession session, BlockPos surface,
                        Direction dir, int height, float release, List<EarthBlockConstruct> rising,
-                       BlockState surfaceState) {
+                       BlockState surfaceState, @Nullable Vec3 heading) {
         int got;
         boolean degraded;
         try (session) {
@@ -257,7 +321,14 @@ public class RockColumn extends EarthAbility {
             try (EarthEditSession pack = EarthWorldEdit.begin(level, player, id(), got * 2 + 1)) {
                 settle(level, pack, surface, dir, got);
             }
-            for (EarthBlockConstruct rock : rising) rock.discard();
+            // A leaning rock stays a beat over the upright blocks so the lean is seen, then crumbles.
+            for (EarthBlockConstruct rock : rising) {
+                if (heading == null) {
+                    rock.discard();
+                } else {
+                    EarthScheduler.schedule(level, LEAN_LINGER_TICKS, rock::crumble);
+                }
+            }
         } else {
             // Degraded (cap, reverting journal, constructs_only): the rock still heaves up and
             // stands a moment before it crumbles - nothing was taken from the floor. Refused
@@ -285,8 +356,9 @@ public class RockColumn extends EarthAbility {
             if (dir == Direction.UP) {
                 double top = surface.getY() + 1.0 + stood;
                 if (e.getY() < top) e.teleportTo(e.getX(), top, e.getZ());
+                Vec3 along = heading == null ? Vec3.ZERO : heading.scale(ColumnTravel.LAUNCH_ALONG);
                 e.setDeltaMovement(e.getDeltaMovement().multiply(0.3, 0, 0.3)
-                        .add(0, LAUNCH_BASE + LAUNCH_PER_BLOCK * Math.max(stood, 2) * release, 0));
+                        .add(along.x, LAUNCH_BASE + LAUNCH_PER_BLOCK * Math.max(stood, 2) * release, along.z));
             } else {
                 e.setDeltaMovement(e.getDeltaMovement().add(n.scale(0.9 * release)).add(0, 0.25, 0));
             }

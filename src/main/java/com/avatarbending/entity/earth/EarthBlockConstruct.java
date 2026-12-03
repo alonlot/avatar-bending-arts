@@ -256,6 +256,18 @@ public class EarthBlockConstruct extends BendingConstruct {
         return this;
     }
 
+    /**
+     * Draws a plain rising block leaning {@code leanDeg} off vertical toward the heading {@code yawDeg}
+     * (atan2(x, z) of the horizontal heading); visual only.
+     */
+    public EarthBlockConstruct lean(float yawDeg, float leanDeg) {
+        setYRot(yawDeg);
+        this.yRotO = yawDeg;
+        setXRot(leanDeg);
+        this.xRotO = leanDeg;
+        return this;
+    }
+
     public EarthBlockConstruct fly(Vec3 v) {
         this.velocity = v;
         this.modeTicks = 0;
