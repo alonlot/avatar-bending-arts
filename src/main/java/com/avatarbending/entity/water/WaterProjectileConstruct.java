@@ -160,6 +160,10 @@ public class WaterProjectileConstruct extends WaterConstruct {
     @Nullable private VfxHandle flight;
     /** Ticks the torrent column is held at its target after the hit (-1: not landed). */
     private int linger = -1;
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_ORIGIN =
+            SynchedEntityData.defineId(WaterProjectileConstruct.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> DATA_LINGER =
+            SynchedEntityData.defineId(WaterProjectileConstruct.class, EntityDataSerializers.INT);
     /** How long a landed torrent column stays drawn, connecting the hands to the splash. */
     public static final int TORRENT_LINGER_TICKS = 10;
 
@@ -171,6 +175,8 @@ public class WaterProjectileConstruct extends WaterConstruct {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_KIND, -1);
+        this.entityData.define(DATA_LINGER, -1);
+        this.entityData.define(DATA_ORIGIN, new org.joml.Vector3f());
     }
 
     /** The kind on either side (the client reads the synced copy), or null before launch. */
@@ -180,6 +186,9 @@ public class WaterProjectileConstruct extends WaterConstruct {
         Kind[] all = Kind.values();
         return i < 0 || i >= all.length ? null : all[i];
     }
+
+    /** Ticks of the landed torrent column left (client too), or -1 while the shot is still flying. */
+    public int lingerLeft() { return entityData.get(DATA_LINGER); }
 
     private void syncKind() {
         this.entityData.set(DATA_KIND, kind == null ? -1 : kind.ordinal());
@@ -221,6 +230,14 @@ public class WaterProjectileConstruct extends WaterConstruct {
             if (!p.equals(position())) setPos(p);
         }
         aim(direction);
+        Vec3 o = position();
+        entityData.set(DATA_ORIGIN, new org.joml.Vector3f((float) o.x, (float) o.y, (float) o.z));
+    }
+
+    /** Where the shot left the hands (client too): the tail of a torrent column. */
+    public Vec3 launchOrigin() {
+        org.joml.Vector3f o = entityData.get(DATA_ORIGIN);
+        return new Vec3(o.x(), o.y(), o.z());
     }
 
     /**
@@ -540,6 +557,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
             velocity = Vec3.ZERO;
             setDeltaMovement(Vec3.ZERO);
             linger = TORRENT_LINGER_TICKS; // the column stays up while the splash plays
+            entityData.set(DATA_LINGER, linger);
             return;
         }
         vfx().play(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowImpact(at, away)

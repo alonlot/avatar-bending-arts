@@ -6,9 +6,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WaterTorrentRulesTest {
     @Test
-    void fullChargeBlastIsAboutOnePointTwoBlocksThick() {
+    void fullChargeBlastIsAboutOneBlockThick() {
         float size = WaterBulletRules.size(WaterBulletRules.Shot.BLAST, Float.NaN, 1f);
-        assertEquals(1.2f, WaterTorrentRules.width(size), 0.05f);
+        assertEquals(1.05f, WaterTorrentRules.width(size), 0.05f);
     }
 
     @Test

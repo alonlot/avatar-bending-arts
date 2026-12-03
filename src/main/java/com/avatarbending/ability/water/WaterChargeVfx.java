@@ -19,7 +19,8 @@ import java.util.List;
 public final class WaterChargeVfx {
     private static final int LIFE = 3;
     private static final int RING_POINTS = 10;
-    private static final int LOOP_POINTS = 14;
+    private static final int LOOP_POINTS = 16;
+    private static final double TILT = 0.55;
 
     private WaterChargeVfx() {}
 
@@ -87,22 +88,27 @@ public final class WaterChargeVfx {
         for (int k = 0; k < loops; k++) {
             double sign = k == 0 ? 1 : -1;
             Vec3 hand = loops == 1 ? chest
-                    : eye.add(u.scale(sign * side)).add(axis.scale(0.35 + 0.45 * merge)).subtract(0, 0.45 + 0.05 * merge, 0);
+                    : eye.add(u.scale(sign * side)).add(axis.scale(0.35 + 0.45 * merge + sign * 0.4 * (1 - merge))).subtract(0, 0.45 + 0.05 * merge, 0);
             double spin = WaterChargeVisual.spin(held, charge) * sign;
+            // The ring's plane holds the vertical and an axis turned about 30 degrees from the aim, so it reads as a
+            // hollow ring both from the side and from in front.
+            Vec3 e1 = axis.scale(Math.cos(TILT)).add(u.scale(Math.sin(TILT)));
+            // A hollow ring, its plane tilted toward the viewer so it never collapses edge-on to the aim:
+            // a bright pale rim all the way round and a short deeper-blue arc chasing round it.
             for (int band = 0; band < 2; band++) {
-                double rr = radius * (band == 0 ? 1.0 : 0.72);
                 List<Vec3> pts = new ArrayList<>(LOOP_POINTS);
+                double turn = band == 0 ? 2 * Math.PI * 1.04 : 1.6;
+                double a0 = spin * (band == 0 ? 1 : 1.7) + band * 1.3;
                 for (int i = 0; i < LOOP_POINTS; i++) {
-                    double a = spin * (band == 0 ? 1 : -1.4) + i * (2 * Math.PI / (LOOP_POINTS - 1)) * 1.04;
-                    pts.add(hand.add(u.scale(Math.cos(a) * rr)).add(v.scale(Math.sin(a) * rr)));
+                    double ang = a0 + i * turn / (LOOP_POINTS - 1);
+                    double rr = radius * (band == 0 ? 1.0 : 1.04);
+                    pts.add(hand.add(e1.scale(Math.cos(ang) * rr)).add(v.scale(Math.sin(ang) * rr)));
                 }
-                // Outer: the pale rim (#a5c2da read); inner: the deeper blue band.
-                b.ribbon(band == 0 ? new VfxSpec.Ribbon(pts, (float) Math.min(0.2, 0.08 + 0.2 * radius), LIFE + 1,
-                                VfxRamp.VAPOR, 1.1f)
-                        : WaterLook.ribbon(pts, (float) (0.1 + 0.3 * radius), LIFE + 1, WaterPhase.LIQUID, 1.3f));
+                b.ribbon(band == 0 ? new VfxSpec.Ribbon(pts, 0.09f, LIFE + 1, VfxRamp.VAPOR, 1.7f)
+                        : WaterLook.ribbon(pts, 0.12f, LIFE + 1, WaterPhase.LIQUID, 1.4f));
             }
             b.emitter(WaterLook.spray(VfxSpec.Emitter.ring(hand, axis, (float) radius), VfxRamp.WATER,
-                    WaterLook.SPRAY_SCALE * 0.8f).count(2).speed(0.04f).lifetime(8));
+                    WaterLook.SPRAY_SCALE * 0.7f).count(1).speed(0.03f).lifetime(8));
             if (held % 6 == 0) {
                 b.emitter(WaterLook.glints(VfxSpec.Emitter.ring(hand, axis, (float) radius), 1.2f).count(3)
                         .speed(0.02f).lifetime(8));
