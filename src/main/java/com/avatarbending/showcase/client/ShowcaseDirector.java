@@ -763,7 +763,7 @@ public final class ShowcaseDirector {
         String id = "entity.avatarbending." + spec.species();
         Entity best = null;
         double bestD = Double.MAX_VALUE;
-        AABB box = new AABB(stagedAt, stagedAt).inflate(16, 8, 16);
+        AABB box = new AABB(stagedAt, stagedAt).inflate(16, 8, 16).expandTowards(0, 30, 0);
         for (Entity e : mc.level.getEntities((Entity) null, box, e -> e instanceof Mob)) {
             if (!e.getType().getDescriptionId().equals(id)) continue;
             double d = e.distanceToSqr(stagedAt);

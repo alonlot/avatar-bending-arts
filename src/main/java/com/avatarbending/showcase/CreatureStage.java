@@ -67,6 +67,13 @@ public final class CreatureStage {
             player.serverLevel().setBlock(q.set(ShowcaseStage.CASTER_X + dx, y0 - 3, ShowcaseStage.CASTER_Z + dz),
                     net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState(), 2);
         }
+        // an earlier polar bear dog take's snow strip reaches past the arena: back to grass (inside the arena the reset restores the floor)
+        for (int dx = -5; dx <= 5; dx++) for (int dz = -30; dz <= 60; dz++) {
+            q.set(ShowcaseStage.CASTER_X + dx, y0, dz);
+            if (player.serverLevel().getBlockState(q).is(net.minecraft.world.level.block.Blocks.SNOW_BLOCK)) {
+                player.serverLevel().setBlock(q, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            }
+        }
         CreatureTakes.Spec spec = CreatureTakes.spec(take).orElseThrow(
                 () -> new IllegalArgumentException("no creature take " + take.profile()));
         ServerLevel level = player.serverLevel();
@@ -219,19 +226,20 @@ public final class CreatureStage {
                     if (t > 10) b.getMoveControl().setWantedPosition(x, y, z + 12, 1.0);
                 });
             }
-            case "fly" -> run(b, t -> {
-                if (t == 15) b.setFlying(true);
-                if (t >= 15 && t < 250) {
-                    double a = (t - 15) * 0.022;
-                    double cx = x - 2, cz = z + 6, r = 11;
-                    double ty = y + Math.min(9, (t - 15) * 0.08);
-                    b.flyToward(new Vec3(cx + Math.sin(a) * r, ty, cz - Math.cos(a) * r), 0.55);
-                } else if (t >= 250) {
-                    b.flyToward(new Vec3(b.getX() + b.getDeltaMovement().x * 6, b.groundY() - 0.5,
-                            b.getZ() + b.getDeltaMovement().z * 6), 0.3);
-                    if (b.onGround() && b.isFlying()) b.setFlying(false);
-                }
-            });
+            case "fly" -> {
+                // sky flight: the take starts 22 blocks above the arena floor and stays there
+                double cx = x - 2, cz = z + 6, r = 11, alt = y + 22;
+                b.moveTo(cx, alt, cz - r, 90f, 0f);
+                b.setYBodyRot(90f);
+                b.setYHeadRot(90f);
+                run(b, t -> {
+                    if (t == 1) b.setFlying(true);
+                    if (t >= 1) {
+                        double a = t * 0.022;
+                        b.flyToward(new Vec3(cx + Math.sin(a) * r, alt + Math.sin(a * 3) * 1.2, cz - Math.cos(a) * r), 0.55);
+                    }
+                });
+            }
             case "attack" -> {
                 // the target stands behind the bison, about four blocks past the tail tip: the slam is the answer
                 net.minecraft.world.entity.monster.Husk target = spawn(level, EntityType.HUSK, x, y, z - 7.5, 0f);
@@ -276,9 +284,9 @@ public final class CreatureStage {
     /** A strip of snow blocks then packed ice, x -4..4, z -19..18, level with the arena floor. */
     private static void snowStrip(ServerLevel level, int floorY) {
         net.minecraft.core.BlockPos.MutableBlockPos q = new net.minecraft.core.BlockPos.MutableBlockPos();
-        for (int dx = -4; dx <= 4; dx++) for (int z = -19; z <= 18; z++) {
+        for (int dx = -5; dx <= 5; dx++) for (int z = -30; z <= 60; z++) {
             level.setBlock(q.set(ShowcaseStage.CASTER_X + dx, floorY, z),
-                    (z < -2 ? Blocks.SNOW_BLOCK : Blocks.PACKED_ICE).defaultBlockState(), 2);
+                    Blocks.SNOW_BLOCK.defaultBlockState(), 2);
         }
     }
 
@@ -365,6 +373,8 @@ public final class CreatureStage {
         pool(level, x, y, z);
         var h = spawn(level, CreatureEntities.EEL_HOUND.get(), x, y - 1.4, spec.action().equals("ride") ? z - 11 : z, 0f);
         h.setAge(0);
+        if (spec.action().equals("ride")) openArena(level, (int) Math.floor(y) - 1); // the arena's back wall stands inside the pool's far end
+        h.setInvulnerable(true); // spawn inside the pool wall (in-wall damage) flashed the hound red
         switch (spec.action()) {
             case "idle" -> {
                 h.goalSelector.removeAllGoals(g -> true);
