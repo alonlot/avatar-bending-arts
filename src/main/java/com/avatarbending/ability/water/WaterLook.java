@@ -109,6 +109,27 @@ public final class WaterLook {
     }
 
     /**
+     * A radial burst of {@code count} short water spikes: thin tapered ribbons from just off {@code point},
+     * fanned round {@code normal} (tilted about 55 degrees off it so they flare out of the struck face), each
+     * about {@code length} blocks long (every other one shorter).
+     */
+    public static VfxSpec.Builder spikes(VfxSpec.Builder b, Vec3 point, Vec3 normal, int count, float length) {
+        Vec3 n = unit(normal);
+        Vec3 u = Math.abs(n.y) < 0.9 ? new Vec3(0, 1, 0).cross(n).normalize() : new Vec3(1, 0, 0).cross(n).normalize();
+        Vec3 v = n.cross(u);
+        double tilt = Math.toRadians(55);
+        for (int i = 0; i < count; i++) {
+            double a = 2 * Math.PI * i / count + (i % 2) * 0.2;
+            Vec3 d = u.scale(Math.cos(a) * Math.sin(tilt)).add(v.scale(Math.sin(a) * Math.sin(tilt)))
+                    .add(n.scale(Math.cos(tilt)));
+            double len = length * (i % 2 == 0 ? 1.0 : 0.7);
+            b.ribbon(new VfxSpec.Ribbon(java.util.List.of(point.add(d.scale(0.1)), point.add(d.scale(len * 0.5)),
+                    point.add(d.scale(len))), 0.16f, 7, VfxRamp.WATER, 1.5f));
+        }
+        return b;
+    }
+
+    /**
      * Ice shattering at {@code point} (struck face normal {@code normal}): tumbling chips, bright
      * sparks, a puff of frost, a glint flash, a frost ring spreading over the face and a frost mark.
      * {@code heavy} adds a camera jolt.

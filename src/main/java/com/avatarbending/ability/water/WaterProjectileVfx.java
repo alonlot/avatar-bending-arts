@@ -26,6 +26,10 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class WaterProjectileVfx {
     private static final int TRAIL_TICKS = 3;
+    /** The tap bullet's stretched water streak: 5 ticks of history, about +50% on the {@link #TRAIL_TICKS} others use. */
+    public static final int BULLET_TRAIL_TICKS = 5;
+    /** Short water spikes thrown radially out of a bullet's splash. */
+    public static final int SPLASH_SPIKES = 8;
 
     private WaterProjectileVfx() {}
 
@@ -56,17 +60,26 @@ public final class WaterProjectileVfx {
                 .build();
     }
 
+    /** The tap bullet's flight: {@link #flight} with a longer stretched streak of water behind the body. */
+    public static VfxSpec bulletFlight(WaterPhase phase, float size) {
+        return flight(phase, size, phase == WaterPhase.LIQUID ? BULLET_TRAIL_TICKS : TRAIL_TICKS);
+    }
+
     public static VfxSpec flight(WaterPhase phase, float size) {
+        return flight(phase, size, TRAIL_TICKS);
+    }
+
+    private static VfxSpec flight(WaterPhase phase, float size, int trailTicks) {
         float s = clampSize(size);
         VfxSpec.Builder b = WaterLook.flight(VfxSpec.builder(), phase, s);
         if (phase == WaterPhase.ICE) {
             // A cold streak behind the shard (the body is the mesh, not this ribbon).
-            return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.14f + 0.1f * s), 8,
+            return b.ribbon(VfxSpec.Ribbon.anchorTrail(trailTicks, Math.min(16f, 0.14f + 0.1f * s), 8,
                     VfxRamp.ICE, 1.1f)).build();
         }
         if (phase == WaterPhase.VAPOR) return b.build();
         // A thick tail of water behind the body, foam-edged and scrolling.
-        return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.36f + 0.2f * s), 8,
+        return b.ribbon(VfxSpec.Ribbon.anchorTrail(trailTicks, Math.min(16f, 0.36f + 0.2f * s), 8,
                 VfxRamp.WATER, 1f)).build();
     }
 
@@ -136,6 +149,19 @@ public final class WaterProjectileVfx {
     public static VfxSpec impact(Vec3 at, Vec3 away, WaterPhase phase, float size, boolean heavy) {
         float power = (clampSize(size) - 0.4f) / 2.4f;
         return WaterLook.impact(VfxSpec.builder(), at, away, phase, power, heavy).build();
+    }
+
+    /**
+     * A tap bullet's impact: the liquid splash plus a radial burst of {@link #SPLASH_SPIKES} short water spikes
+     * (thin tapered ribbons thrown out of the struck point, fanned round {@code away}). Ice keeps its shatter.
+     */
+    public static VfxSpec bulletImpact(Vec3 at, Vec3 away, WaterPhase phase, float size) {
+        float power = (clampSize(size) - 0.4f) / 2.4f;
+        VfxSpec.Builder b = WaterLook.impact(VfxSpec.builder(), at, away, phase, power, false);
+        if (phase == WaterPhase.LIQUID) {
+            WaterLook.spikes(b, at, away, SPLASH_SPIKES, 0.9f + 0.5f * Math.max(0f, Math.min(1f, power)));
+        }
+        return b.build();
     }
 
     /** The compress-and-drive beat at the hands, played as the shot leaves. */

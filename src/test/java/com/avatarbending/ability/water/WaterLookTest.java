@@ -203,4 +203,18 @@ class WaterLookTest {
         assertEquals(spec, roundTrip(spec));
         assertDoesNotThrow(() -> WaterWardVfx.iceWall(List.of(), new Vec3(0, 0, -1)));
     }
+
+    @Test
+    void aTapBulletTrailsLongerAndSplashesInSpikesButTheBlastIsUnchanged() {
+        int plain = WaterProjectileVfx.flight(WaterPhase.LIQUID, 1f).ribbons().get(0).anchorTrailTicks();
+        int bullet = WaterProjectileVfx.bulletFlight(WaterPhase.LIQUID, 1f).ribbons().get(0).anchorTrailTicks();
+        assertTrue(bullet >= plain * 1.5, "bullet streak " + bullet + " vs " + plain);
+        assertEquals(plain, WaterProjectileVfx.bulletFlight(WaterPhase.ICE, 1f).ribbons().get(0).anchorTrailTicks());
+        VfxSpec hit = WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.LIQUID, 1f);
+        long spikes = hit.ribbons().stream().filter(r -> !r.isAnchorTrail()).count();
+        assertTrue(spikes >= 6 && spikes <= 10, "radial spikes: " + spikes);
+        assertTrue(WaterProjectileVfx.impact(AT, UP, WaterPhase.LIQUID, 1f, true).ribbons().isEmpty(), "blast splash unchanged");
+        assertTrue(WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.ICE, 1f).ribbons().isEmpty(), "ice still shatters");
+        assertDoesNotThrow(() -> roundTrip(hit));
+    }
 }

@@ -285,7 +285,8 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                              int light) {
         double[] heights = com.avatarbending.ability.water.WaterWardVfx.RING_HEIGHTS;
         for (int i = 0; i < Math.max(1, Math.min(3, ward.rings())); i++) {
-            float r = (float) com.avatarbending.ability.water.WaterWardVfx.ringRadius(i, ward.radius(), ward.isRazor());
+            float r = (float) Math.min(com.avatarbending.ability.water.WaterWardVfx.RING_RADII[i],
+                    Math.max(1.0, ward.radius()));
             float tiltX = 0.10f * (float) Math.sin(time * 0.09 + i * 2.1);
             float tiltZ = 0.10f * (float) Math.cos(time * 0.11 + i * 1.3);
             double head = time * (i % 2 == 0 ? 0.16 : -0.19) + i * 2.0;

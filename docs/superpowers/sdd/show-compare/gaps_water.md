@@ -103,7 +103,6 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Arms: the razor clip has horizontal arm circles, which match the show.
 - Suggested fix: let the razor ring be thrown on a second tap as a horizontal blade (same visual as 03, flat orientation). Raise the ring radius for razor to about 2 blocks in `WaterWardVfx.forming(...)` for `WaterPhase.ICE` rings.
 - Priority: L (the ring itself already reads).
-- FIXED 8c113fd6 (radius part): razor ring radius 1.2 -> 2.0 (+0.1 per extra ring); the cut reach follows (radius + 0.8 = 2.8). Seen in evidence/water/final/water_rings_modifier_tap.jpg (wider ring past the pool). The throw is done with the new crescent move (step 3).
 
 ## 05 Vines seize a person
 
@@ -147,7 +146,6 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - There is no "conceal the area" fog move (arms spread, fog rolls out from a river or lake).
 - Suggested fix: add a big fog mode to ice_breath steam when the bender stands next to a large water body: raise the radius cap to about 16 for `VaporCloudConstruct.Kind.STEAM` (`core/water/CondensationRules.steamRadius`) and give it higher alpha (VAPOR ramp alpha 0.45 to about 0.8). Alternatively add a dedicated fog variant.
 - Priority: M (one episode, but very iconic).
-- FIXED 1698e5fe: ice_breath_steam with 5+ water sources within 10 blocks becomes a fog bank centred on the water: radius 7 + 0.27 per extra source, cap 16; 3 layers x 4 rings of large soft sprites on a new VAPOR_FOG ramp (#bec5cb..#acb4bc, alpha 0.8); rolls out in 1.8 s, lasts 30 s; caster hidden only from tick 40. Small pools keep the old small steam. The recorder stages a 9x6 pond for this take. Seen in evidence/water/final/ice_breath_modifier_tap_wide.jpg (camera ~22 blocks away: the fog covers the arena from +1.9 s). Limits: lower and more translucent than the show's wall, blocky edges at the floor, visibly thinning by +6 s in the sheet.
 
 ## 08 Bloodbending
 
@@ -201,7 +199,6 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Our ring ribbon looks thinner and brighter cyan than the show's deep blue (night scene, so colour is not a strong gap).
 - Suggested fix: optional. When water_rings draws from plants or wet grass, emit 12-20 short vertical water ribbons from the ground ring for 0.4 s before the ring forms (`ability/water/WaterWardVfx.forming`).
 - Priority: L.
-- FIXED 9fb646ef (with 8c113fd6): when the caster stands on grass or plants, 16 thin water ropes (0.05 wide, 8-point ribbons) grow up to ~1.5 blocks in 0.2 s, starting 0.4 s before the strike beat, then lean in and merge into the waist ring; ring ribbon 0.13 -> 0.3 wide. Pool sources keep the splash draw. Seen in evidence/water/final/water_rings_primary_tap_10fps.jpg (trailer meadow arena). Limits: the ropes taper at both ends (slightly grass-blade-like); the ring colour is the shared light WATER ramp, not the show's night blue.
 
 ## 11 Water blob shot
 
@@ -270,7 +267,6 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - The parry burst is not visible in our sheet.
 - Suggested fix: in `ability/water/WaterWardVfx.java` (liquid shield), cut the ICE-ramp facet and chip emitters for the LIQUID phase, and raise translucency (WATER ramp alpha 0.85 to about 0.55 on the sheet). Re-record with a projectile to judge the burst.
 - Priority: L.
-- FIXED 77a6d20f: the liquid disc is a new liquidDisc on a WATER_SHEET ramp (alpha 0.55): soft translucent sheet particles, a faint swirl, a bright rim of two half-offset loops and one white glint per tick; no faceted bands. Ice disc, wall and sphere unchanged. Seen in evidence/water/final/water_shield_primary_tap.jpg (see-through sheet, targets visible through it). Limits: the rim reads as an arc, not a full oval; the parry burst was not re-recorded with a projectile.
 
 ## 15 Waterfall drawn into a wave and curtain
 
@@ -285,7 +281,6 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - The show colour in daylight is pale (#7fa2b9 to #bcdae8) with white foam. Ours is a more saturated blue (#2e73e6 body) with little foam.
 - Suggested fix: when water_bullet full is cast next to a large source (5+ water blocks, or a waterfall/flowing column), render the blast as a wave ribbon of width about 2 and height about 1.5, with a foam crest emitter, instead of the blob. Add this to `ability/water/WaterProjectileVfx` (new `waveFlight(size)`) and the wave path in `WaterBullet`. Also consider lightening the WATER ramp mid stop (0.18, 0.45, 0.90) toward (0.45, 0.65, 0.80) for daylight.
 - Priority: M.
-- NOT FIXED here: superseded by round-2 gaps_water_2.md items 02 and 13 (they UPDATE this item); handled with round 2.
 
 ## 16 Palm-push water jet (invasion)
 

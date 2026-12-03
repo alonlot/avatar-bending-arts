@@ -404,6 +404,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
                     : kind == Kind.ICE_DISC ? WaterProjectileVfx.discFlight()
                     : kind == Kind.ICE_DART ? WaterProjectileVfx.dartFlight()
                     : kind == Kind.BLAST && phase() == WaterPhase.LIQUID ? WaterProjectileVfx.torrentFlight(size())
+                    : kind == Kind.BULLET ? WaterProjectileVfx.bulletFlight(phase(), size())
                     : WaterProjectileVfx.flight(phase(), size()));
             // the spear's whistling flight, once at launch (its flight is shorter than the 3 s clip)
             if (kind == Kind.ICE_SPEAR) WaterSoundCues.playFamily(level, position(), "ice_spear", "loop", 0.5f);
@@ -561,6 +562,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
             return;
         }
         vfx().play(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowImpact(at, away)
+                : kind == Kind.BULLET ? WaterProjectileVfx.bulletImpact(at, away, phase(), size())
                 : WaterProjectileVfx.impact(at, away, phase(), size(), kind == Kind.BLAST || kind == Kind.ICE_SLUG));
         playImpact(level, at);
         discard();
