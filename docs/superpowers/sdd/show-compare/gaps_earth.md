@@ -40,6 +40,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   block texture.
 - Priority: M (rock throw is the most common earth move; it already reads, the cube is the main tell).
 - FIXED 8910f087, 1556dbf2: new RockShapes (ROUGH, BOULDER, DISC) render modes; earth_fists uses a stepped boulder from loose ground and a rough rock from solid rock; upward dust jets at the rise. earth_fists_primary_tap.jpg @21 shows a stepped round lump, not a cube. Knee-lift stamp still not readable (gap 2 left). The dust is still heavy and brown until item 06.
+- FIXED 943ec4cd: the tap is now knee lift (0.2 s), stamp (0.3 s), scoop, punch at 0.6 s; the rock waits in its hole and leaves the ground on the stamp with dust jets. earth_fists_primary_tap_caster.jpg @16.67 leg raised forward, @19 stamp crouch, @21-26 rock rises in dust, impact @30; head and limbs attached in 10 fps frames. Left: the rig has no knee joint, so the knee lift is a straight raised leg.
 
 ## 02 Jump stomp tilts the floor (Hippo)  ->  earthquake_stomp, primary tap
 - Show: p5 4:42.0 to 4:48.3. Windup 4:42.0: deep sumo squat. 4:43.0: two-footed jump, about 0.5 m off the floor.
@@ -241,6 +242,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   (`EarthLook.billow` along the throw line, 1.2 blocks high, 3 blocks long, moving with the rock).
 - Priority: L.
 - FIXED (shape part) 8910f087: the charged throw is a stepped boulder (earth_fists_primary_full.jpg). The rolling dust wall is batch G.
+- FIXED 943ec4cd: EarthFistsDustWall rolls a 3 wide, 1.2 high dust wall with the charged rock and shoves each creature once (0.35). earth_fists_primary_full.jpg @62-74 shows the wall rolling from the caster to the targets, husks thrown back @70-78. Left: the dust is still brown, not pale.
 
 ## 12a Sand storm and sand vortex (Si Wong sandbenders)  ->  dust_cloud_summon_the_storm, modifier tap
 - Show: p6 9:13.0: a sand storm wall taller than 10 m behind the sandbenders. 9:30.5 to 9:33.0: a sand vortex with
@@ -287,6 +289,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   (sand, gravel, dirt) and by the Earth Smash variant; optionally a low kick-launch path in `EarthFists`.
 - Priority: M.
 - FIXED (shape part) 8910f087: loose-source rocks render as a stepped round boulder with spin. No kick-launch variant (not done).
+- FIXED 943ec4cd: a tap with the look more than 20 degrees down is a kick: a 0.7 round boulder pops up ahead of the feet and skims the floor at shin height (no gravity) to the nearest target within 22 degrees, with a launch dust ring (EarthFistsRulesTest, kick GameTests). earth_fists_kick_primary_tap.jpg @19-24: leg sweep, low boulder, target hit @24. Left: the boulder is small at this wide camera; a level look never kicks.
 
 ## 14 Lava (Roku's volcano)  ->  lavabending, primary full and primary tap
 - Show: p9 9:04 to 10:44 (natural lava, no lavabender). Lava is opaque: dark red-brown crust plates with bright

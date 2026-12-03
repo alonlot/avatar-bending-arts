@@ -16,11 +16,11 @@ Facts checked at start:
 | D | 06 dust onset and colour, 12a storm on sand (+A2 seismic round-2 numbers) | FIXED bbc865d1..8ef30663 |
 | E | 14 lava material | FIXED fa7e6291, 5d33248d, 169ed4ad |
 | F | 02 stomp line + tilted plate | FIXED d2f3e786 (GameTests 1576 green per agent) |
-| G | 09 rut chips FIXED d2f3e786; 07 arms-up wave (+round-2 06), 11 dust wall | todo |
+| G | 09 rut chips FIXED d2f3e786; 01 knee lift, 11 dust wall, 13 kick launch FIXED 943ec4cd (GameTests 1581 green per agent); 07 arms-up wave (+round-2 05, 06) | in progress |
 | H | 12b sand sailing (new variant) | todo |
 
 ## Resume point
-Step 1 done. Step 2: CLOSE items next (07+r2-06, 11 dust wall, 01 knee lift, 13 kick launch).
+Step 1 done. Step 2: earth fists done (943ec4cd); earth wave 07 + round-2 05/06 next, then status to coordinator.
 
 ## Rulings
 - Owner rule (coordinator 17:43): KEEP our version where it is clearly cooler and still recognisable; mark "KEPT OURS: <why>" in the gap list.
