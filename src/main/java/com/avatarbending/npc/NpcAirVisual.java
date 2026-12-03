@@ -39,9 +39,9 @@ final class NpcAirVisual {
         Vec3 d = dir.normalize();
         Vec3 end = from.add(d.scale(len));
         VfxSpec.Builder b = VfxSpec.builder();
-        AirLook.gustCone(b, from, d, (float) len, 1.5f, 1.2f, 14, 1f);
+        AirLook.gustCone(b, from, d, (float) len, 2.6f, 1.2f, 18, 1f);
         for (int i = 0; i < 6; i++) {
-            AirLook.twist(b, from, end, 0.25f, 0.9f, 2.5f, (float) (i * Math.PI / 3), 0.32f, 16, 1.8f);
+            AirLook.twist(b, from, end, 0.3f, 1.4f, 2.5f, (float) (i * Math.PI / 3), 0.45f, 18, 2.0f);
         }
         AirLook.windRibbon(b, List.of(from, from.add(d.scale(len * 0.5)), end), 0.6f, 12, 1.6f);
         ServerVfxEmitter.forEntity(npc, ID).play(b.build());
@@ -51,6 +51,13 @@ final class NpcAirVisual {
     static void impact(NpcBenderEntity npc, LivingEntity target) {
         if (!(npc.level() instanceof ServerLevel)) return;
         Vec3 at = target.position().add(0, target.getBbHeight() * 0.55, 0);
+        VfxSpec.Builder b = VfxSpec.builder();
+        Vec3 face = at.subtract(npc.position()).multiply(1, 0, 1);
+        face = face.lengthSqr() < 1.0e-4 ? new Vec3(0, 0, 1) : face.normalize();
+        AirLook.shockRing(b, at, face, 3.6f, 18, 1f);
+        AirLook.shockRing(b, at, UP, 3.0f, 16, 1f);
+        AirLook.puff(b, at, 1.6f, 16);
+        ServerVfxEmitter.forEntity(npc, ID).play(b.build());
         ServerVfxEmitter.forEntity(npc, ID).play(AirVfx.impact(at, 1f));
     }
 
