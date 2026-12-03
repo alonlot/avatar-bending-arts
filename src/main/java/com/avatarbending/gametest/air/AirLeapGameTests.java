@@ -81,33 +81,32 @@ public class AirLeapGameTests {
         cast(p, s, WindRun.ID, 0f);
         AirLeap.tryLeap(p, s);
         float hp0 = p.getHealth();
-        double[] fell = {0};
+        p.causeFallDamage(5f, 1f, p.damageSources().fall()); // vanilla's landing, as the engine delivers it
+        helper.assertTrue(p.getHealth() == hp0, "a leap's fall costs nothing: " + hp0 + " -> " + p.getHealth());
         helper.startSequence()
                 .thenExecuteFor(60, () -> {
                     step(p);
                     AirChannels.tickPlayer(p, s);
-                    fell[0] = Math.max(fell[0], p.fallDistance);
                 })
                 .thenExecute(() -> {
                     helper.assertTrue(p.onGround(), "landed");
-                    helper.assertTrue(p.getHealth() == hp0, "no fall damage: " + hp0 + " -> " + p.getHealth());
+                    helper.assertTrue(p.getHealth() == hp0, "no damage through the landing: " + hp0 + " -> " + p.getHealth());
+                    helper.assertFalse(AirLeap.protectedNow(p), "the protection is over");
+                    p.causeFallDamage(5f, 1f, p.damageSources().fall());
+                    helper.assertTrue(p.getHealth() < hp0, "an ordinary fall afterwards hurts again");
                 })
                 .thenSucceed();
     }
 
-    // Control for the test above: the same drop without a leap hurts, so the test can tell.
-    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 120)
-    public static void theSameDropWithoutALeapStillHurts(GameTestHelper helper) {
+    // Control for the test above: a 5 block fall with no leap hurts, so the test can tell.
+    @GameTest(template = "empty", batch = BATCH)
+    public static void theSameFallWithoutALeapStillHurts(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer p = caster(helper, 8, 5, 1, 0f, 0f);
+        ServerPlayer p = caster(helper, 8, 1, 1, 0f, 0f);
         float hp0 = p.getHealth();
-        helper.startSequence()
-                .thenExecuteFor(40, () -> step(p))
-                .thenExecute(() -> {
-                    helper.assertTrue(p.onGround(), "landed");
-                    helper.assertTrue(p.getHealth() < hp0, "a 4 block fall hurts: " + hp0 + " -> " + p.getHealth());
-                })
-                .thenSucceed();
+        p.causeFallDamage(5f, 1f, p.damageSources().fall());
+        helper.assertTrue(p.getHealth() < hp0, "a 5 block fall hurts: " + hp0 + " -> " + p.getHealth());
+        helper.succeed();
     }
 
     // Red if: the `run.get().mode() != WindRun.Mode.RUN` / `run.isEmpty()` guard in AirLeap.tryLeap is deleted.
