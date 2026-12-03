@@ -682,6 +682,7 @@ GameTest tunnelingSurfacesOntoSolidGround; staged look-up via ShowcaseMotion.Inp
 37 PASS / 0 WEAK / 0 FAIL (stairs take inside the earth_wave_earth_elevator PASS row still WEAK).
 
 ## RESUME POINT (2026-12-03, after READY for the final polish round)
+Gates on 1c4b268b (run by the lane): test 2753/0, GameTest 1570/1570, no flake.
 lane-earth tip = the commit after this ledger. No WIP branches. All 37 earth ids PASS. Open only as caveats: the
 earth_wave_earth_elevator stairs take (blocks lift and tumble), plus the caveats listed in earth.md rows and in the
 2026-12-02 resume point above. Nothing else is planned for this lane.
