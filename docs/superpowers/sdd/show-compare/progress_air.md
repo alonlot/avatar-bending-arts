@@ -43,3 +43,4 @@ Branch `lane-show-air` from origin/dev 275bc0a6. Source: `gaps_air.md` (show com
 ## Fight feel (coordinator go 23:32)
 - 2.4 air pass with a sub-agent in the main tree (strokes, crescent size/life, bomb dust, ground gust V, rock split into 2-4 slabs, blades cooldown 5 t, counters 2-4 t, release clips < 1.0 s). SPEC 1.1 timing table / cancel point waits for lane-combat-core.
 - 2.5: asked lane-ability-ui (session_01RfGAottzcM1dBujsKFxr9q) about one bar slot per element in the Avatar State. Rings + flight done earlier. Big moves 25-60 t windup + control: not started.
+- 2.5 element switch: owned by lane-ability-ui (ruling R-UI-2: Alt+scroll steps the bar element in the Avatar State, 0 menu ticks; API LoadoutRules.setBarElement / LoadoutClient.selectBarElement). Do not edit their files; an optional switch cue can hook their handler after merge.
