@@ -34,7 +34,7 @@ final class AirTakeCameras {
             case "avatarbending:wind_run_water" -> Optional.of(new double[]{12.0, 4.5, 9.5, 3.0, 0.8, 9.5, 64.0});
             // the leap goes up 3.5 blocks and about 7 across from a run-up: a camera that does not follow, level and side-on
             // about 7.5 ahead of the start, so take-off, the tucked flight and the landing are all in one frame
-            case "avatarbending:wind_run_leap" -> Optional.of(new double[]{9.5, 2.4, 7.0, 0.0, 2.4, 7.0, 56.0});
+            case "avatarbending:wind_run_leap" -> Optional.of(new double[]{10.5, 2.6, 8.0, 0.0, 2.6, 8.0, 56.0});
             // the caster stands, the passenger sits 0.65 behind on the ball: a pure side view (the caster's yaw + 90 degrees),
             // low, so both figures read apart in profile with the spinning ball under them
             case "avatarbending:air_scooter_passenger" -> Optional.of(new double[]{6.0, 2.3, 2.0, 0.0, 1.1, 0.0, 44.0});

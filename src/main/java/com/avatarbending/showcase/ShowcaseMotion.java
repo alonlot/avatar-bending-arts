@@ -64,8 +64,8 @@ public final class ShowcaseMotion {
      */
     public static final String LEAP_TAKE = "avatarbending:wind_run_leap";
     /** Ticks after the release at which the take jumps (the run has been going a moment) and stops pressing forward. */
-    public static final int LEAP_JUMP_TICK = 12;
-    public static final int LEAP_STOP_TICK = 44;
+    public static final int LEAP_JUMP_TICK = 8;
+    public static final int LEAP_STOP_TICK = 32;
 
     /** The air scooter takes end the ride with a fresh sneak this many ticks after the release (the dismount burst). */
     public static final int DISMOUNT_TICK = 96;

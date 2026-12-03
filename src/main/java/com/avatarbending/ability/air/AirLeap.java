@@ -47,6 +47,8 @@ public final class AirLeap {
     private static final class Leap {
         final long start;
         long landedAt = -1;
+        Vec3 from = Vec3.ZERO;
+        double peak;
         Leap(long start) { this.start = start; }
     }
 
@@ -98,9 +100,14 @@ public final class AirLeap {
         if (!free) state.chi().spend(LeapRules.LEAP_CHI);
 
         Vec3 h = look(p);
-        AirMotion.velocity(p, new Vec3(h.x * LeapRules.LEAP_FORWARD, LeapRules.LEAP_VY, h.z * LeapRules.LEAP_FORWARD));
+        // Not pushed to the client (no hurtMarked): the jumping client applied the same take-off at the tick of the
+        // jump (AirLeapClient), and a velocity arriving later would restart the climb from where it already is.
+        p.setDeltaMovement(h.x * LeapRules.LEAP_FORWARD, LeapRules.LEAP_VY, h.z * LeapRules.LEAP_FORWARD);
         p.resetFallDistance();
-        LEAPS.put(id, new Leap(now));
+        Leap leap = new Leap(now);
+        leap.from = p.position();
+        leap.peak = p.getY();
+        LEAPS.put(id, leap);
         LAST.put(id, now);
         AnimationSync.broadcastPhase(p, AirClips.LEAP_POSE, AnimationPhase.LOOP);
         ServerVfxEmitter.forEntity(p, p, VFX_ID).play(AirMobilityVfx.leapTakeoff(p.position()));
@@ -122,6 +129,7 @@ public final class AirLeap {
         if (l == null) return;
         long now = p.level().getGameTime();
         if (l.landedAt < 0) {
+            l.peak = Math.max(l.peak, p.getY());
             boolean down = now - l.start >= LeapRules.MIN_AIR_TICKS && (p.onGround() || p.isInWater());
             if (down || now - l.start > LeapRules.MAX_LEAP_TICKS || !p.isAlive()) land(p, l, now);
         } else if (now - l.landedAt >= RESUME_TICKS) {
@@ -134,6 +142,8 @@ public final class AirLeap {
 
     private static void land(ServerPlayer p, Leap l, long now) {
         l.landedAt = now;
+        AvatarBending.LOGGER.debug("Wind Run leap of {}: rose {} blocks, carried {} blocks in {} ticks", p.getName().getString(),
+                String.format("%.2f", l.peak - l.from.y), String.format("%.2f", Math.hypot(p.getX() - l.from.x, p.getZ() - l.from.z)), now - l.start);
         p.resetFallDistance();
         AnimationSync.broadcastPhase(p, AirClips.LEAP_POSE, AnimationPhase.RELEASE);
         ServerVfxEmitter.forEntity(p, p, VFX_ID).play(AirMobilityVfx.leapLanding(p.position()));
