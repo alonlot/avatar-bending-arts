@@ -1535,5 +1535,19 @@
   "gui.avatarbending.wheel.ready_in": "Ready in %ss",
   "key.avatarbending.stance": "Bending Stance",
   "key.avatarbending.loadout": "Bending Loadout",
-  "message.avatarbending.loadout_coming": "Loadout screen coming"
+  "gui.avatarbending.loadout.title": "Bending Loadout",
+  "gui.avatarbending.loadout.search": "Search",
+  "gui.avatarbending.loadout.no_results": "No abilities match",
+  "gui.avatarbending.loadout.in_slot": "Slot %s",
+  "gui.avatarbending.loadout.locked": "Locked - needs %s",
+  "gui.avatarbending.loadout.unlock": "Learn it from a scroll or a teacher",
+  "gui.avatarbending.loadout.locked_note": "Locked",
+  "gui.avatarbending.loadout.pick_first": "Pick an ability first",
+  "gui.avatarbending.loadout.cost": "Cooldown %ss, chi %s",
+  "gui.avatarbending.loadout.hint": "Drag an ability onto a slot, or click it then a slot. Right-click a slot to clear it.",
+  "gui.avatarbending.category.attack": "Attack",
+  "gui.avatarbending.category.defence": "Defence",
+  "gui.avatarbending.category.mobility": "Mobility",
+  "gui.avatarbending.category.utility": "Utility",
+  "gui.avatarbending.category.master": "Master"
 }
