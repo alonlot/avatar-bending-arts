@@ -68,7 +68,7 @@ final class StoryScenes {
         story("story_defend_earth", new double[]{45.5, 1, 31.5}, new double[]{55.5, 1.3, 32.8}, new double[]{53.5, 2.4, 22}, 58, 90, StoryScenes::defendEarth);
         story("story_defend_water", new double[]{45.5, 1, 31.5}, new double[]{57.5, 1.3, 32.5}, new double[]{53.5, 2.2, 23}, 58, 90, StoryScenes::defendWater);
         story("story_defend_air", new double[]{45.5, 1, 31.5}, new double[]{55.5, 1.3, 32.8}, new double[]{53.5, 2.4, 23}, 58, 90, StoryScenes::defendAir);
-        story("story_avatar", new double[]{54.5, 1, 31.5}, new double[]{54.5, 1.7, 36}, new double[]{54.5, 1.7, 30}, 54, 190, StoryScenes::avatar);
+        story("story_avatar", new double[]{54.5, 1, 28.5}, new double[]{54.5, 1.7, 36}, new double[]{54.5, 1.7, 30}, 54, 190, StoryScenes::avatar);
     }
 
     /** Called when a scene is cleaned up: the rules the raid touched go back. */
@@ -217,7 +217,7 @@ final class StoryScenes {
     // ------------------------------------------------------------------ 1. dawn
 
     private static void dawn(ServerLevel level, ServerPlayer player, BlockPos origin) {
-        sky(level, 23700);
+        sky(level, 23600);
         unseenPlayer(player);
         // Six townsfolk on their errands along the market street: {x0, z0, x1, z1, skin}.
         double[][] walks = {
@@ -355,6 +355,16 @@ final class StoryScenes {
         });
     }
 
+    /** Three fire soldiers close in front of the defender, in a tight group (the response fills the frame). */
+    private static List<NpcBenderEntity> closeSoldiers(ServerLevel level, BlockPos origin) {
+        List<NpcBenderEntity> out = new ArrayList<>();
+        double[][] spots = {{52.2, 25.0}, {53.4, 25.8}, {54.6, 25.0}};
+        for (double[] sp : spots) {
+            out.add(spawn(level, origin, fire(), sp[0], sp[1], 0f, NpcRank.SOLDIER, NpcRole.WARRIOR, 0, "avatarbending:fire_stream"));
+        }
+        return out;
+    }
+
     private static void defendWater(ServerLevel level, ServerPlayer player, BlockPos origin) {
         sky(level, 200);
         unseenPlayer(player);
@@ -362,28 +372,26 @@ final class StoryScenes {
         for (int x = 55; x <= 56; x++) for (int z = 29; z <= 30; z++) {
             level.setBlock(origin.offset(x, 0, z), Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
-        List<NpcBenderEntity> soldiers = soldiers(level, origin, 22.5);
-        NpcBenderEntity water = spawn(level, origin, water(), 53, 28.5, 180f, NpcRank.NAMED_MASTER, NpcRole.WARRIOR, 0,
+        List<NpcBenderEntity> soldiers = closeSoldiers(level, origin);
+        NpcBenderEntity water = spawn(level, origin, water(), 53.4, 28.5, 180f, NpcRank.NAMED_MASTER, NpcRole.WARRIOR, 0,
                 "avatarbending:water_whip");
-        Vec3 first = at(origin, 53, 2, 22.5);
+        Vec3 target = at(origin, 53.4, 2, 25.8);
         script(100, k -> {
-            volley(level, origin, soldiers, k, 14, at(origin, 53, 2, 28.5));
-            if (k == 2) windup(water);
-            if (k == 32) cast(water, "avatarbending:water_whip", first, 0.8f);
+            if (k == 0) { windup(water); for (NpcBenderEntity n : soldiers) windup(n); }
+            if (k == 10) cast(water, "avatarbending:water_whip", target, 1.0f);
         });
     }
 
     private static void defendAir(ServerLevel level, ServerPlayer player, BlockPos origin) {
         sky(level, 200);
         unseenPlayer(player);
-        List<NpcBenderEntity> soldiers = soldiers(level, origin, 22.5);
-        NpcBenderEntity air = spawn(level, origin, air(), 53, 28.5, 180f, NpcRank.NAMED_MASTER, NpcRole.MONK, 0,
-                "avatarbending:air_blast");
-        Vec3 mid = at(origin, 53, 2, 22.5);
+        List<NpcBenderEntity> soldiers = closeSoldiers(level, origin);
+        NpcBenderEntity air = spawn(level, origin, air(), 53.4, 28.5, 180f, NpcRank.NAMED_MASTER, NpcRole.MONK, 0,
+                "avatarbending:air_swipe");
+        Vec3 target = at(origin, 53.4, 2, 25.8);
         script(100, k -> {
-            volley(level, origin, soldiers, k, 14, at(origin, 53, 2, 28.5));
-            if (k == 6) windup(air);
-            if (k == 24) cast(air, "avatarbending:air_blast", mid, 1.0f);
+            if (k == 0) { windup(air); for (NpcBenderEntity n : soldiers) windup(n); }
+            if (k == 10) cast(air, "avatarbending:air_swipe", target, 1.0f);
         });
     }
 
@@ -405,39 +413,25 @@ final class StoryScenes {
             s.avatar().setStateTicks(0);
             s.avatar().setStateReadyAt(0);
             s.restoreLearned(Set.of());
-            for (String id : new String[]{"avatarbending:air_blast", "avatarbending:fire_stream", "avatarbending:earth_wall"}) {
+            for (String id : new String[]{"avatarbending:air_bomb_explosion", "avatarbending:air_blast"}) {
                 Abilities.REGISTRY.get(id).ifPresent(a -> s.learn(a.family(), a.element(), MasteryTier.MASTER));
             }
             s.restoreEquipped("");
         });
         BenderCapability.sync(player);
         List<NpcBenderEntity> line = new ArrayList<>();
-        for (double x : new double[]{47, 50, 53, 56, 58}) {
-            line.add(spawn(level, origin, fire(), x, 19.5, 0f, NpcRank.SOLDIER, NpcRole.WARRIOR, 0,
-                    "avatarbending:fire_stream", "avatarbending:fireball_barrage"));
+        for (double x : new double[]{51.5, 53.2, 54.9, 56.6, 58.3}) {
+            line.add(spawn(level, origin, fire(), x, x == 54.9 ? 24.0 : 24.7, 0f, NpcRank.SOLDIER, NpcRole.WARRIOR, 0, "avatarbending:fire_stream"));
         }
-        Vec3 avatarChest = at(origin, 54.5, 2, 31.5);
         script(190, k -> {
-            if (k == 2) for (NpcBenderEntity n : line) windup(n);
-            if (k == 14) for (int i = 0; i < line.size(); i++) {
-                cast(line.get(i), i % 2 == 0 ? "avatarbending:fire_stream" : "avatarbending:fireball_barrage", avatarChest, 0.8f);
-            }
-            if (k == 30) AvatarBending.LOGGER.info("[showcase] story_avatar: Avatar State -> {}", AvatarState.tryEnter(player, false));
-            if (k == 62) {
-                // the big move: the Avatar turns to the line and blasts the wind
-                player.teleportTo(level, player.getX(), player.getY(), player.getZ(), 180f, -2f);
-                player.setYHeadRot(180f);
+            if (k == 10) AvatarBending.LOGGER.info("[showcase] story_avatar: Avatar State -> {}", AvatarState.tryEnter(player, false));
+            if (k == 26) for (NpcBenderEntity n : line) windup(n);
+            if (k == 34) {
+                // the big move: the Avatar lets loose the explosion of air; the line is thrown back
                 BenderState st = BenderData.of(player).map(BenderData::state).orElseThrow(IllegalStateException::new);
-                st.equip(Abilities.REGISTRY.get("avatarbending:air_blast").map(Ability::family).orElse(""));
-                var r = AbilityCaster.cast(player, st, "avatarbending:air_blast", 1.0f);
-                AvatarBending.LOGGER.info("[showcase] story_avatar: air_blast -> {} {}", r.fired(), r.refusal());
-            }
-            if (k >= 68 && k % 4 == 0 && k < 100) {
-                // the soldiers break and run for the gate
-                for (NpcBenderEntity n : line) {
-                    Vec3 to = at(origin, 55.5, 1, 12);
-                    n.getNavigation().moveTo(to.x, to.y, to.z, 1.2);
-                }
+                st.equip(Abilities.REGISTRY.get("avatarbending:air_bomb_explosion").map(Ability::family).orElse(""));
+                var r = AbilityCaster.cast(player, st, "avatarbending:air_bomb_explosion", 1.0f);
+                AvatarBending.LOGGER.info("[showcase] story_avatar: air_bomb_explosion -> {} {}", r.fired(), r.refusal());
             }
         });
     }
