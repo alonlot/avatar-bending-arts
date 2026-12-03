@@ -156,6 +156,12 @@ public final class Net {
                 com.avatarbending.network.earth.SMetalCablePacket::decode,
                 com.avatarbending.network.earth.SMetalCablePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // Water source draw - appended last. Pinned PLAY_TO_CLIENT: the handler reaches the client-only draw renderer.
+        CHANNEL.registerMessage(id++, com.avatarbending.network.water.SWaterSourceDrawPacket.class,
+                com.avatarbending.network.water.SWaterSourceDrawPacket::encode,
+                com.avatarbending.network.water.SWaterSourceDrawPacket::decode,
+                com.avatarbending.network.water.SWaterSourceDrawPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {

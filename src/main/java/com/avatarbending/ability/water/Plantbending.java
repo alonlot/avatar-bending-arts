@@ -212,8 +212,10 @@ public final class Plantbending extends WaterAbility {
             else StrikeTimer.schedule(level, f * step, () -> ctx.vfx().play(
                     PlantbendingVfx.drainRing(player.position(), PlantbendingRules.DRAIN_RADIUS, frame)));
         }
-        StrikeTimer.schedule(level, PlantbendingVfx.RING_TICKS, () ->
-                ctx.vfx().play(PlantbendingVfx.drain(streams, MasterBody.hands(player))));
+        // The water then runs from the plants to the hands: the shared source draw (droplet streaks merging
+        // into a ribbon), arriving on the drain's strike beat. The ring above is its seep band.
+        WaterSourceDraw.play(player, new WaterSourceDraw.Source(com.avatarbending.core.water.WaterSourceRules.SourceKind.PLANT,
+                streams.get(0), streams), StrikeTimer.strikeTicks(DRAIN.name()));
         List<BlockPos> chosen = List.copyOf(plants);
         // The plants give up their water on the drain's pull (its strike), with the streams.
         StrikeTimer.schedule(level, StrikeTimer.strikeTicks(DRAIN.name()), () -> witherAndGather(ctx, level, player, chosen));

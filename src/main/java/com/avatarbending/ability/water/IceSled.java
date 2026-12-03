@@ -64,6 +64,7 @@ public final class IceSled extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.8f);
+        WaterSourceDraw.playFor(this, player);
         switch (variant()) {
             case PRIMARY -> sled(ctx);
             case MODIFIER -> ramp(ctx, power);

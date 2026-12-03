@@ -150,6 +150,7 @@ public final class WaterSpout extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
+        WaterSourceDraw.playFor(this, player);
         WaterStrikes.onStrike(player, id(), () -> {
             switch (variant()) {
                 case PRIMARY -> spout(ctx, power);

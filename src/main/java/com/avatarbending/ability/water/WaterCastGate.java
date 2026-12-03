@@ -44,10 +44,12 @@ public final class WaterCastGate implements CastGates.Gate {
             String refusal = spout.refusal(player, charge); // too little water, no block to bore, no open water
             if (refusal != null) return deny(player, refusal);
         }
-        if (d.consumeSkinCharge() && willSpend(player, state, ability, charge, d.costMultiplier())
-                && !WaterSources.consumeSkinCharge(player)) {
-            // The scan saw a charged skin but the charge cannot be taken: refuse before any chi is spent.
-            return deny(player, WaterCastRules.DENY_NO_SOURCE);
+        if (d.consumeSkinCharge() && willSpend(player, state, ability, charge, d.costMultiplier())) {
+            if (!WaterSources.consumeSkinCharge(player)) {
+                // The scan saw a charged skin but the charge cannot be taken: refuse before any chi is spent.
+                return deny(player, WaterCastRules.DENY_NO_SOURCE);
+            }
+            WaterSourceDraw.noteSkinUsed(player); // the cast's water comes out of the pouch
         }
         return new CastGates.Verdict(true, d.costMultiplier(), null, null);
     }

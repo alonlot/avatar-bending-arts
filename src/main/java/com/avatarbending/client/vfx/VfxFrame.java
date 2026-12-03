@@ -26,6 +26,7 @@ public final class VfxFrame {
             MeshEffects.renderFree(pt);
             RibbonRenderer.render(pt);
             com.avatarbending.client.earth.MetalCableRenderer.render(pt);
+            com.avatarbending.client.water.WaterSourceDrawClient.render(pt);
             DecalRenderer.render(pt);
         } catch (RuntimeException e) {
             AvatarBending.LOGGER.error("VFX frame build failed; skipping this frame's effects", e);
