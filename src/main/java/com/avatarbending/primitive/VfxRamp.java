@@ -85,14 +85,18 @@ public enum VfxRamp {
     SPIRIT_DUSK(22, solid(0.30f, 0.22f, 0.90f)),
 
     /** Energybending: the Avatar's blue-white light, one hue end to end (additive glow). */
-    ENERGY_BLUE(23, solid(0.35f, 0.65f, 1.00f)),
+    ENERGY_BLUE(23, solid(0.38f, 0.78f, 0.93f)),
 
     // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
     // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.
     WHIP_BODY(24, solid(1.00f, 0.416f, 0.10f)),
     WHIP_OUTER(25, solid(0.847f, 0.188f, 0.059f)),
     WHIP_LICKS(26, solid(0.93f, 0.26f, 0.07f)),
-    WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f));
+    WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f)),
+
+    /** Energybending's orange (the target's light), kept apart from the fire whip: same values as WHIP_BODY / WHIP_CORE. */
+    ENERGY_ORANGE_BODY(32, solid(1.00f, 0.416f, 0.10f)),
+    ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f));
 
     private final int wireId;
     private final ColorRamp ramp;

@@ -104,6 +104,7 @@ public final class AvatarState {
             }
             s.chi().setAbsolute(s.chi().getMax());
             hover(player, s);
+            AvatarStateVfx.orbit(player, s, left);
             if (left % 20 == 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 30, 1, false, false));
             }
