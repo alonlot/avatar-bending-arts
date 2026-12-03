@@ -162,4 +162,17 @@ class FireProjectileVfxTest {
         assertEquals(FireProjectileVfx.flight(VfxRamp.FIRE, 0f), FireProjectileVfx.flight(VfxRamp.FIRE, Float.NaN));
         assertEquals(FireProjectileVfx.impact(AT, VfxRamp.FIRE, 0f), FireProjectileVfx.impact(AT, VfxRamp.FIRE, -4f));
     }
+
+    @Test
+    void theImpactBloomsAboutTwoBlocksAtATapAndMoreWhenCharged() {
+        float tap = bloomDiameter(FireProjectileVfx.impact(AT, VfxRamp.FIRE, 0f));
+        float full = bloomDiameter(FireProjectileVfx.impact(AT, VfxRamp.FIRE, 1f));
+        assertEquals(2.0f, tap, 1e-4f);
+        assertEquals(3.0f, full, 1e-4f);
+    }
+
+    private static float bloomDiameter(VfxSpec spec) {
+        return spec.meshes().stream().filter(m -> m.kind() == MeshKind.ORB)
+                .map(m -> m.radius() * 2f).max(Float::compare).orElseThrow();
+    }
 }

@@ -35,6 +35,10 @@ public final class FireProjectileVfx {
      */
     private static final int EMBER_LIFE_TICKS = 4;
     private static final int IMPACT_LIFE_TICKS = 20;
+    /** Diameter in blocks of the impact bloom at a tap / at full charge, and how long it lasts (0.4 s). */
+    private static final float IMPACT_BLOOM_TAP = 2.0f;
+    private static final float IMPACT_BLOOM_CHARGED = 3.0f;
+    private static final int IMPACT_BLOOM_TICKS = 8;
     /** Client ticks of path history the trail ribbon is built from (0.4 s: a 2-4 block tail at flight speed). */
     private static final int TRAIL_TICKS = 8;
     private static final int RIBBON_LIFE_TICKS = 8;
@@ -85,7 +89,14 @@ public final class FireProjectileVfx {
     /** The burst where the fireball lands (an entity or a block): flash, flame, sparks, embers, smoke. */
     public static VfxSpec impact(Vec3 point, VfxRamp ramp, float power) {
         float p = clamp(power);
-        return FireLook.impact(VfxSpec.builder(), point, ramp, p, p > 0.6f).build();
+        // The ball visibly explodes on the target: a flash and a fireball bloom about 1.5 blocks across at a tap,
+        // about 2.5 at full charge, held for about 0.4 s, on top of the shared burst.
+        float bloom = IMPACT_BLOOM_TAP + (IMPACT_BLOOM_CHARGED - IMPACT_BLOOM_TAP) * p;
+        return FireLook.impact(VfxSpec.builder(), point, ramp, p, p > 0.6f)
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, point).radius(bloom * 0.5f).lifetime(IMPACT_BLOOM_TICKS)
+                        .ramp(ramp).intensity(1.2f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, point).radius(bloom * 0.6f).lifetime(6).ramp(ramp))
+                .build();
     }
 
     /** What a block hit adds: a scorch on the struck face and a shockwave lying in its plane. */
