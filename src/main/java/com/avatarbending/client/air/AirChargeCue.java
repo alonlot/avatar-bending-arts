@@ -61,7 +61,7 @@ public final class AirChargeCue {
 
         if (com.avatarbending.ability.air.AirShield.ID.equals(abilityId)) shieldDome(level, player, k);
         if (com.avatarbending.ability.air.AirBall.ID.equals(abilityId) || com.avatarbending.ability.air.AirBall.LEVITATE.equals(abilityId)) {
-            heldBall(level, cx, cy, cz, k);
+            heldBall(level, cx, cy - 0.1, cz, k);
         }
         // the vortex arc circling the hands, tightening as the charge builds
         double r = 0.6 - 0.25 * k;
@@ -101,9 +101,9 @@ public final class AirChargeCue {
     private static void heldBall(ClientLevel level, double cx, double cy, double cz, float k) {
         RandomSource rnd = level.random;
         double r = BALL_R0 + (BALL_R1 - BALL_R0) * k;
-        for (int i = VfxConfig.get().scaleParticles(7); i > 0; i--) {
-            double[] p = around(rnd, r * (0.35 + 0.65 * rnd.nextDouble()));
-            level.addParticle(AirParticleOptions.of(AirSprite.CLOUD, VfxRamp.AIR_CYAN, (float) (0.9 * r + 0.25), 4),
+        for (int i = VfxConfig.get().scaleParticles(14); i > 0; i--) {
+            double[] p = around(rnd, r * (0.3 + 0.7 * rnd.nextDouble()));
+            level.addParticle(AirParticleOptions.of(AirSprite.CLOUD, VfxRamp.AIR_TEAL, (float) (1.4 * r + 0.3), 5),
                     cx + p[0], cy + p[1], cz + p[2], 0.0, 0.0, 0.0);
         }
         for (int i = VfxConfig.get().scaleParticles(2); i > 0; i--) {

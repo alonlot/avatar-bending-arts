@@ -1145,8 +1145,8 @@ public final class AirVfx {
         Vec3 d = safe(heading);
         VfxSpec.Builder b = VfxSpec.builder();
         Vec3[] axes = {UP, UP.scale(-0.4).add(d), side(d), side(d).scale(-1), d.add(0, 0.4, 0), d.scale(-1).add(0, 0.3, 0)};
-        for (Vec3 axis : axes) billowBurst(b, at, axis, 38f, 0.35f, 2, 0.16f, 2.3f, 14);
-        b.emitter(VfxSpec.Emitter.sphere(at, 0.4f).sprite(DUST).ramp(VfxRamp.AIR_DUST).count(14).speed(0.22f).scale(1.2f).lifetime(14));
+        for (Vec3 axis : axes) billowBurst(b, at, axis, 38f, 0.3f, 2, 0.13f, 1.7f, 12);
+        b.emitter(VfxSpec.Emitter.sphere(at, 0.4f).sprite(DUST).ramp(VfxRamp.AIR_DUST).count(14).speed(0.2f).scale(1.0f).lifetime(12));
         AirLook.compressedRing(b, at, d, 0.9f, 0.05f, 6);
         return b.build();
     }

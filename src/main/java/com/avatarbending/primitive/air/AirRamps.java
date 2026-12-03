@@ -55,5 +55,12 @@ public final class AirRamps {
             new Stop(0.70f, 0.60f, 0.53f, 0.42f, 0.48f),
             new Stop(1.00f, 0.60f, 0.56f, 0.48f, 0.00f));
 
+    /** A sand-loaded column or cloud (show, Avatar State rise: mid #D8B16F, shade #A97F3E, 80-85 % opaque). */
+    public static final ColorRamp AIR_SAND = new ColorRamp(
+            new Stop(0.00f, 0.847f, 0.694f, 0.435f, 0.00f),
+            new Stop(0.12f, 0.847f, 0.694f, 0.435f, 0.85f),
+            new Stop(0.60f, 0.663f, 0.498f, 0.243f, 0.80f),
+            new Stop(1.00f, 0.663f, 0.498f, 0.243f, 0.00f));
+
     private AirRamps() {}
 }

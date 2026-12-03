@@ -326,9 +326,9 @@ public final class AirMobilityVfx {
         float k = avatar ? SPOUT_AVATAR_SCALE : 1f;
         float rg = SPOUT_GROUND_R * k, rf = SPOUT_FEET_R * k;
         float extra = avatar ? SPOUT_AVATAR_EXTRA : 0f;
-        VfxRamp lit = sand ? VfxRamp.AIR_DUST : VfxRamp.AIR_BILLOW;
-        VfxRamp shade = sand ? VfxRamp.AIR_DUST : VfxRamp.AIR_GREY;
-        float bright = sand ? 1.25f : 1.0f;
+        VfxRamp lit = sand ? VfxRamp.AIR_SAND : VfxRamp.AIR_BILLOW;
+        VfxRamp shade = sand ? VfxRamp.AIR_SAND : VfxRamp.AIR_GREY;
+        float bright = sand ? 1.1f : 1.0f;
         Vec3 ground = new Vec3(0, -h, 0);
         VfxSpec.Builder b = VfxSpec.builder();
         // The body: two counter-wound filled cones from the soles (narrow end) down to the ground (wide end).
@@ -353,15 +353,15 @@ public final class AirMobilityVfx {
         }
         // Broad ribbons wound up it (four lit, four shaded), the loose ones the show peels off the column's edge.
         Vec3 to = new Vec3(0, extra, 0);
-        for (int i = 0; i < 4; i++) {
-            float ph = (float) (i * Math.PI / 2);
-            b.ribbon(new VfxSpec.Ribbon(AirLook.helix(ground, to, rg * 0.95f, rf * 1.1f, 1.6f, ph, 22), 0.4f * k, 8, lit, 0.85f * bright));
-            b.ribbon(new VfxSpec.Ribbon(AirLook.helix(ground, to, rg * 0.8f, rf * 0.9f, 1.6f, ph + (float) (Math.PI / 4), 22),
-                    0.32f * k, 8, shade, 0.8f * bright));
+        for (int i = 0; i < 5; i++) {
+            float ph = (float) (i * 2 * Math.PI / 5);
+            b.ribbon(new VfxSpec.Ribbon(AirLook.helix(ground, to, rg * 0.95f, rf * 1.1f, 1.6f, ph, 22), 0.55f * k, 8, lit, 0.9f * bright));
+            b.ribbon(new VfxSpec.Ribbon(AirLook.helix(ground, to, rg * 0.8f, rf * 0.9f, 1.6f, ph + (float) (Math.PI / 5), 22),
+                    0.45f * k, 8, shade, 0.85f * bright));
         }
         // Grit and puffs at the foot: the ground shows it.
         b.mesh(VfxSpec.Mesh.of(MeshKind.RING, ground.add(0, 0.12, 0)).axis(UP).radius(rg * 1.3f).length(0.45f).spin(2.5f)
-                .lifetime(10).ramp(sand ? VfxRamp.AIR_DUST : VfxRamp.AIR_BILLOW).intensity(1.1f));
+                .lifetime(10).ramp(sand ? VfxRamp.AIR_SAND : VfxRamp.AIR_BILLOW).intensity(1.1f));
         if (sand) {
             b.emitter(VfxSpec.Emitter.cone(ground.add(0, 0.3, 0), UP, 22f).sprite(AirVfx.CLOUD).ramp(VfxRamp.AIR_DUST)
                     .radius(rg * 0.8f).count(3).speed(0.14f).scale(1.6f * k).lifetime(18));

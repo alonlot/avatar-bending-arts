@@ -126,18 +126,18 @@ final class AirStaging {
 
     /**
      * Air Blades: a rival's boulder is thrown at the caster along the lane at chest height (0.3 blocks per tick,
-     * no damage), timed to meet the crescent 3.5 blocks ahead, 2 ticks after it leaves.
+     * no damage), timed to meet the crescent 5 blocks ahead, 3 ticks after it leaves.
      */
     private static void rockIncoming(ServerLevel level, int y0, ShowcaseRoster.Take take) {
         net.minecraft.world.entity.player.Player rival = net.minecraftforge.common.util.FakePlayerFactory.get(level,
                 new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("showcase-rival".getBytes()), "rival"));
-        // the flight line ends at the meeting point 3.5 blocks ahead (the line is lifted to cancel the rock's gravity
+        // the flight line ends at the meeting point 5 blocks ahead (the line is lifted to cancel the rock's gravity
         // only over that length), hand height, so the rock is level with the crescent when they meet
-        double[] from = {CASTER_X + 0.5, y0 + 2.1, CASTER_Z + 0.5 + 9.0};
-        double[] to = {CASTER_X + 0.5, y0 + 2.1, CASTER_Z + 0.5 + 3.5};
+        double[] from = {CASTER_X + 0.5, y0 + 2.1, CASTER_Z + 0.5 + 10.0};
+        double[] to = {CASTER_X + 0.5, y0 + 2.1, CASTER_Z + 0.5 + 5.0};
         double speed = 0.3;
         double[] v = com.avatarbending.core.earth.ShowcaseRockFlight.velocity(from, to, speed);
-        int spawn = Math.max(2, release(take) + strikeTicks(take.abilityId()) + 2 - (int) Math.round(5.5 / speed));
+        int spawn = Math.max(2, release(take) + strikeTicks(take.abilityId()) + 3 - (int) Math.round(5.0 / speed));
         EarthScheduler.schedule(level, spawn, () -> {
             if (!(rival instanceof ServerPlayer fake)) return;
             com.avatarbending.entity.earth.EarthBlockConstruct.create(level,
@@ -170,6 +170,10 @@ final class AirStaging {
         });
         com.avatarbending.core.BenderCapability.sync(player);
         EarthScheduler.schedule(level, 4, () -> com.avatarbending.avatar.AvatarState.tryEnter(player, false));
+        // the column ends part-way through the take (a hold released), so the dust blast at its foot is on the sheet
+        EarthScheduler.schedule(level, 150, () -> com.avatarbending.core.BenderData.of(player).ifPresent(d ->
+                com.avatarbending.ability.air.AirChannels.stopAll(player, d.state(),
+                        com.avatarbending.core.air.bending.ChannelRules.EndReason.FINISHED)));
     }
 
     /**
