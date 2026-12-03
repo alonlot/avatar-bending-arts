@@ -102,21 +102,24 @@ STYLES = {
         ('guard_r', (-7, 0, -3), (2, 4, 8), 0.0, DARK_RED),
         ('guard_l', (5, 0, -3), (2, 4, 8), 0.0, DARK_RED),
     ]),
-    # Fire Army light: rounded dark-red helmet, low ridge crest, flared side and neck guards, OPEN face
+    # Fire Army light: DOMED helmet (four stepped tiers narrowing upward), a crest ridge running front to back that
+    # ends in a forward point, side flaps that hang to the jaw and flare outward (rotated boxes), a WIDE neck guard
+    # that flares down and out at the back. OPEN face. A 6th tuple item is an optional {'rot': deg xyz, 'pivot': xyz}.
     'fire_army_light_helmet': ('fire_army_light', [
-        ('dome', (-4, -8, -4), (8, 2, 8), 0.6, DARK_RED),
-        ('top', (-3, -9, -3), (6, 1, 6), 0.3, DARK_RED),
-        ('ridge', (-1, -9.8, -4), (2, 1, 8), 0.0, BLACK),
-        ('brow', (-4.5, -6.4, -4.8), (9, 1, 1), 0.0, GOLD),
-        ('gr1', (-5.4, -5, -3.5), (1, 3, 7), 0.0, DARK_RED),
-        ('gr2', (-6.4, -2, -3.5), (1, 3, 7), 0.0, DARK_RED),
-        ('gr3', (-7.4, 1, -3), (1, 2, 6), 0.0, DARK_RED),
-        ('gl1', (4.4, -5, -3.5), (1, 3, 7), 0.0, DARK_RED),
-        ('gl2', (5.4, -2, -3.5), (1, 3, 7), 0.0, DARK_RED),
-        ('gl3', (6.4, 1, -3), (1, 2, 6), 0.0, DARK_RED),
-        ('neck1', (-5.6, -4, 4), (11, 3, 1), 0.0, DARK_RED),
-        ('neck2', (-6.6, -1, 5), (13, 3, 1), 0.0, DARK_RED),
-        ('neck3', (-7.6, 2, 6), (15, 2, 1), 0.0, DARK_RED),
+        ('tier0', (-4, -8, -4), (8, 3, 8), 0.7, DARK_RED),
+        ('tier1', (-4, -10, -4), (8, 2, 8), -0.1, DARK_RED),
+        ('tier2', (-3, -11.5, -3), (6, 2, 6), -0.4, DARK_RED),
+        ('tier3', (-2, -13, -2), (4, 2, 4), -0.5, DARK_RED),
+        ('ridge_f', (-1, -12, -4.5), (2, 1, 6), 0.0, BLACK, {'rot': (30, 0, 0), 'pivot': (0, -11.5, -1.5)}),
+        ('ridge_m', (-0.5, -13.4, -1.5), (1, 1, 3), 0.0, BLACK),
+        ('ridge_b', (-0.5, -13.2, 0), (1, 1, 4), 0.0, BLACK, {'rot': (-25, 0, 0), 'pivot': (0, -12.7, 2)}),
+        ('fr1', (-5.1, -5.5, -3.5), (1, 4, 7), 0.0, DARK_RED, {'rot': (0, 0, 8), 'pivot': (-4.6, -5.5, 0)}),
+        ('fr2', (-5.7, -1.7, -3), (1, 4, 6), 0.0, DARK_RED, {'rot': (0, 0, 20), 'pivot': (-5.2, -1.7, 0)}),
+        ('fl1', (4.1, -5.5, -3.5), (1, 4, 7), 0.0, DARK_RED, {'rot': (0, 0, -8), 'pivot': (4.6, -5.5, 0)}),
+        ('fl2', (4.7, -1.7, -3), (1, 4, 6), 0.0, DARK_RED, {'rot': (0, 0, -20), 'pivot': (5.2, -1.7, 0)}),
+        ('neck1', (-5, -5, 3.7), (10, 3, 1), 0.0, DARK_RED),
+        ('neck2', (-6.5, -2.3, 4.4), (13, 4, 1), 0.0, DARK_RED, {'rot': (18, 0, 0), 'pivot': (0, -2.3, 4.4)}),
+        ('neck3', (-8, 1.3, 5.2), (16, 3, 1), 0.0, DARK_RED, {'rot': (26, 0, 0), 'pivot': (0, 1.3, 5.2)}),
     ]),
     # Yuyan Archer: thin headband, small raised triangle plate on the forehead, dark top-knot, two cloth tails
     'yuyan_headband': ('yuyan_archer', [
@@ -132,7 +135,7 @@ STYLES = {
 def pack(boxes):
     out = {}
     x = y = shelf = 0
-    for name, _o, size, _i, _p in boxes:
+    for name, _o, size, _i, _p, *_x in boxes:
         w, h, d = (int(v) for v in size)
         nw, nh = 2 * d + 2 * w, d + h
         if x + nw > TS:
@@ -314,20 +317,29 @@ def decor(img, style, name, fc):
                 rect(img, x, y, x + w, y + 1, c(238, 112, 32))                        # flame-orange edge
 
     elif style == 'fire_army_light_helmet':
-        if name in ('dome', 'gr2', 'gl2', 'gr3', 'gl3', 'neck1', 'neck2', 'neck3'):
+        if name == 'tier0':
             for fn in ('front', 'right', 'left', 'back'):
                 x, y, w, h = fc[fn]
-                rect(img, x, y + h - 1, x + w, y + h, BLACK if name == 'dome' else shade(GOLD, -30))   # trim line
-        if name == 'dome':
-            for fn in ('right', 'left', 'back'):
+                rect(img, x, y + h - 1, x + w, y + h, shade(GOLD, -12))                            # gold brow band
+                rect(img, x, y + h - 2, x + w, y + h - 1, BLACK)                                   # dark line above it
+        if name in ('tier1', 'tier2', 'tier3'):
+            for fn in ('front', 'right', 'left', 'back'):
                 x, y, w, h = fc[fn]
-                rect(img, x + w // 2, y, x + w // 2 + 1, y + h - 1, shade(DARK_RED, -26))          # plate seam
-        if name == 'ridge':
+                rect(img, x, y + h - 1, x + w, y + h, shade(DARK_RED, -38))                        # tier shadow line
+            if name != 'tier3':
+                for fn in ('right', 'left', 'back'):
+                    x, y, w, h = fc[fn]
+                    rect(img, x + w // 2, y, x + w // 2 + 1, y + h - 1, shade(DARK_RED, -22))      # plate seam
+        if name.startswith('ridge'):
             for fn in ('right', 'left'):
                 x, y, w, h = fc[fn]
                 rect(img, x, y, x + w, y + 1, shade(GOLD, -40))                                    # gold ridge line
             x, y, w, h = fc['top']
             rect(img, x, y, x + w, y + h, shade(GOLD, -40))
+        if name.startswith(('fr', 'fl', 'neck')):
+            for fn in ('front', 'right', 'left', 'back'):
+                x, y, w, h = fc[fn]
+                rect(img, x, y + h - 1, x + w, y + h, shade(GOLD, -30))                            # gold hem
     elif style == 'yuyan_headband':
         if name == 'band':
             for fn in ('front', 'right', 'left', 'back'):
@@ -369,6 +381,15 @@ def decor(img, style, name, fc):
                 x, y, w, h = fc[fn]
                 rect(img, x + 1, y, x + 2, y + h, shade(RED, -26))
 
+def box_json(layout, b):
+    n, o, s, i, _p, *x = b
+    out = {'name': n, 'uv': list(layout[n]), 'origin': list(o), 'size': list(s), 'inflate': i}
+    if x:
+        out['rotation'] = list(x[0]['rot'])
+        out['pivot'] = list(x[0]['pivot'])
+    return out
+
+
 def build():
     geo = {'texture_size': [TS, TS], 'styles': {}}
     os.makedirs(os.path.dirname(GEO_PATH), exist_ok=True)
@@ -376,10 +397,9 @@ def build():
     for style, (material, boxes) in STYLES.items():
         layout = pack(boxes)
         geo['styles'][style] = {'texture_size': [TS, TS], 'boxes': [
-            {'name': n, 'uv': list(layout[n]), 'origin': list(o), 'size': list(s), 'inflate': i}
-            for n, o, s, i, _p in boxes]}
+            box_json(layout, b) for b in boxes]}
         img = Image.new('RGBA', (TS, TS), (0, 0, 0, 0))
-        for n, _o, s, _i, base in boxes:
+        for n, _o, s, _i, base, *_x in boxes:
             fc = faces(layout[n], s)
             paint_box(img, fc, base, n)
             decor(img, style, n, fc)
