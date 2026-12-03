@@ -159,15 +159,20 @@ public final class WaterMasterStaging {
     }
 
     /**
-     * Steam screen: its own small pool of three sources five blocks ahead of the caster and to its left, so the cloud
-     * rises from the water, a few blocks from the caster (the steam hides whoever stands in it; the caster must stay
-     * in view). The standard pool beside the caster is not built for this take ({@link #ownsPool}).
+     * Steam screen: its own pond of 54 sources five blocks ahead of the caster, so the steam becomes a fog bank rising
+     * from the water a few blocks from the caster (the fog hides whoever stands in it, the caster only after it has
+     * rolled out). The standard pool beside the caster is not built for this take ({@link #ownsPool}).
      */
     private static void iceBreath(ServerLevel level, ShowcaseRoster.Take take, int y0) {
         if (!ownsPool(take)) return;
-        for (int x = 1; x <= 3; x++) {
-            set(level, rel(x, y0, 5), Blocks.WATER.defaultBlockState());
-            set(level, rel(x, y0 - 1, 5), Blocks.STONE.defaultBlockState());
+        // A pond (9 x 6) six blocks ahead: a big water body, so the steam becomes a fog bank. The stage's dummies are
+        // moved out of it (they would stand in the water).
+        clearDummies(level, y0);
+        for (int x = -4; x <= 4; x++) {
+            for (int z = 5; z <= 10; z++) {
+                set(level, rel(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
+            }
         }
     }
 

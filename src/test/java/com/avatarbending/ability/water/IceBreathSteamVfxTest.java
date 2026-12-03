@@ -70,4 +70,46 @@ class IceBreathSteamVfxTest {
         for (VfxSpec.Emitter e : PhaseChangeVfx.meltFront(new Vec3(0, 2, 3), new Vec3(0, 0, -1)).emitters()) front = Math.max(front, e.scale());
         assertTrue(puff > front, puff + " vs " + front);
     }
+
+    @Test
+    void theFogBankIsFewHugeNearOpaqueSprites() {
+        Vec3 c = new Vec3(0, 5, 0);
+        int total = 0;
+        for (int age : new int[] {0, 10, 30, 36, 60, 100, 200}) {
+            VfxSpec spec = IceBreathVfx.fogBank(c, 16, age);
+            assertEquals(0, spec.ribbons().size());
+            for (VfxSpec.Emitter e : spec.emitters()) {
+                assertEquals(com.avatarbending.primitive.VfxRamp.VAPOR_FOG, e.ramp());
+                assertTrue(e.scale() >= 10f, "big soft sprites, was " + e.scale());
+                assertTrue(e.baseCount() <= 2);
+                assertTrue(e.radius() <= 16.0001f, "never past the 16 block cap");
+                total += e.baseCount();
+            }
+            assertTrue(spec.emitters().size() <= 12, "few emitters");
+        }
+        assertTrue(IceBreathVfx.fogBank(c, 16, 100).emitters().size() <= 4, "steady state: a few puffs per update");
+        assertTrue(total > 0);
+    }
+
+    @Test
+    void theFogRollsOutwardAndStaysLow() {
+        double early = IceBreathVfx.fogBank(new Vec3(0, 5, 0), 16, 4).emitters().stream().mapToDouble(VfxSpec.Emitter::radius).max().orElse(0);
+        double late = IceBreathVfx.fogBank(new Vec3(0, 5, 0), 16, 36).emitters().stream().mapToDouble(VfxSpec.Emitter::radius).max().orElse(0);
+        assertTrue(late > early + 4, "the rings widen while it rolls");
+        double top = IceBreathVfx.fogBank(new Vec3(0, 5, 0), 16, 36).emitters().stream().mapToDouble(e -> e.origin().y).max().orElse(0);
+        assertTrue(top - 4 <= 5.0, "the layers stay within a bank some 3-8 blocks tall, top at " + top);
+    }
+
+    @Test
+    void theFogRampIsNearlyOpaqueGreyWhite() {
+        var ramp = com.avatarbending.primitive.VfxRamp.VAPOR_FOG.ramp();
+        float[] mid = ramp.sample(0.4f);
+        assertEquals(CondensationRulesAlpha.ALPHA, mid[3], 1e-3);
+        assertTrue(mid[0] >= 0.66f && mid[0] <= 0.76f && mid[2] >= 0.72f && mid[2] <= 0.81f, "#acb4bc..#bec5cb");
+        assertTrue(mid[3] > com.avatarbending.primitive.VfxRamp.VAPOR.ramp().sample(0.2f)[3], "denser than the small steam");
+    }
+
+    private static final class CondensationRulesAlpha {
+        static final float ALPHA = com.avatarbending.core.water.CondensationRules.FOG_ALPHA;
+    }
 }

@@ -22,7 +22,7 @@ public final class BloodbendingVfx {
             Vec3 from = hands[i % 2].add(0, 0.05 * (i / 2), 0);
             Vec3 to = limbs[i];
             Vec3 mid = from.add(to).scale(0.5).add(0, twitch ? 0.18 * ((i % 2) * 2 - 1) : 0.0, 0);
-            b.ribbon(new VfxSpec.Ribbon(java.util.List.of(from, mid, to), 0.035f, 4, VfxRamp.BLOOD, 3.2f));
+            b.ribbon(new VfxSpec.Ribbon(java.util.List.of(from, mid, to), 0.02f, 4, VfxRamp.BLOOD, 0.6f));
         }
         Vec3 chest = MasterBody.chest(victim);
         b.emitter(VfxSpec.Emitter.sphere(chest, (float) (victim.getBbWidth() * 0.7)).sprite(WaterVfx.SPRITE)

@@ -73,6 +73,9 @@ public class WaterCloakConstruct extends WaterConstruct {
     /** The frozen tips' ice spikes for the client renderer: base, direction and length per tendril (see {@link #spikes}). */
     private static final EntityDataAccessor<CompoundTag> DATA_SPIKES =
             SynchedEntityData.defineId(WaterCloakConstruct.class, EntityDataSerializers.COMPOUND_TAG);
+    /** The liquid arms for the client renderer: owner frame (forward x/z, feet offset) then each tendril's tip, body frame. */
+    private static final EntityDataAccessor<CompoundTag> DATA_ARMS =
+            SynchedEntityData.defineId(WaterCloakConstruct.class, EntityDataSerializers.COMPOUND_TAG);
     /** How long a frozen tip's spike is, in blocks. */
     public static final float SPIKE_LENGTH = 2.3f;
 
@@ -85,6 +88,34 @@ public class WaterCloakConstruct extends WaterConstruct {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_SPIKES, new CompoundTag());
+        this.entityData.define(DATA_ARMS, new CompoundTag());
+    }
+
+    /**
+     * Client side: {@code {forwardX, forwardZ, feetX, feetY, feetZ}} (feet relative to this entity) followed by
+     * {@code {right, up, forward}} of every tendril's tip in the body frame; empty without an owner.
+     */
+    public float[] arms() {
+        int[] bits = this.entityData.get(DATA_ARMS).getIntArray("a");
+        float[] out = new float[bits.length];
+        for (int i = 0; i < bits.length; i++) out[i] = Float.intBitsToFloat(bits[i]);
+        return out;
+    }
+
+    private void syncArms(ServerPlayer owner) {
+        CompoundTag tag = new CompoundTag();
+        int n = tendrilCount();
+        Vec3 f = forward(owner), feet = owner.position().subtract(position());
+        float[] v = new float[5 + 3 * n];
+        v[0] = (float) f.x; v[1] = (float) f.z; v[2] = (float) feet.x; v[3] = (float) feet.y; v[4] = (float) feet.z;
+        for (int i = 0; i < n; i++) {
+            Point t = tip(i, owner);
+            v[5 + 3 * i] = (float) t.right(); v[6 + 3 * i] = (float) t.up(); v[7 + 3 * i] = (float) t.forward();
+        }
+        int[] bits = new int[v.length];
+        for (int i = 0; i < v.length; i++) bits[i] = Float.floatToIntBits(v[i]);
+        tag.putIntArray("a", bits);
+        this.entityData.set(DATA_ARMS, tag);
     }
 
     /**
@@ -208,6 +239,7 @@ public class WaterCloakConstruct extends WaterConstruct {
         parryProjectiles(level, owner, n);
         strike(level, owner, n);
         syncSpikes(owner);
+        syncArms(owner);
     }
 
     private boolean ice() { return phase() == WaterPhase.ICE; }
@@ -259,6 +291,7 @@ public class WaterCloakConstruct extends WaterConstruct {
         for (int i = 0; i < n; i++) {
             if (i == grabTendril && grabbed != null) continue;
             if (since[i] < WaterCloakRules.STRIKE_TICKS) continue;
+            if (!WaterCloakRules.reaches(i, local)) continue;
             Point root = WaterCloakRules.root(i);
             double dr = root.right() - local.right(), df = root.forward() - local.forward();
             double d = dr * dr + df * df;
@@ -294,12 +327,18 @@ public class WaterCloakConstruct extends WaterConstruct {
             if (!WaterCloakRules.ready(since[i], octopus)) continue;
             LivingEntity pick = null;
             for (LivingEntity e : targets) {
-                if (!busy.contains(e.getUUID())) {
+                if (!busy.contains(e.getUUID()) && reachable(owner, i, e)) {
                     pick = e;
                     break;
                 }
             }
-            if (pick == null) pick = targets.get(i % targets.size()); // more arms than foes: they gang up, staggered
+            if (pick == null) { // more arms than foes: they gang up, staggered (on a foe this side can reach)
+                for (int k = 0; k < targets.size() && pick == null; k++) {
+                    LivingEntity e = targets.get((i + k) % targets.size());
+                    if (reachable(owner, i, e)) pick = e;
+                }
+            }
+            if (pick == null) continue;
             if (pick.getUUID().equals(grabbed)) continue;
             busy.add(pick.getUUID());
             target[i] = pick.getUUID();
@@ -307,6 +346,10 @@ public class WaterCloakConstruct extends WaterConstruct {
             since[i] = 0;
             if (i % 2 == 0) WaterSoundCues.play(level, toWorld(owner, WaterCloakRules.root(i)), WaterSoundCues.Cue.WHIP, 0.5f);
         }
+    }
+
+    private boolean reachable(ServerPlayer owner, int i, LivingEntity e) {
+        return WaterCloakRules.reaches(i, toBody(owner, e.getBoundingBox().getCenter()));
     }
 
     private void land(ServerLevel level, ServerPlayer owner, int i, LivingEntity victim, boolean ice) {
@@ -370,15 +413,8 @@ public class WaterCloakConstruct extends WaterConstruct {
         int n = tendrilCount();
         List<List<Vec3>> arms = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
-            Point root = WaterCloakRules.root(i);
-            Point tip = tip(i, owner);
-            Point ctrl = WaterCloakRules.control(root, tip);
-            List<Vec3> pts = new ArrayList<>(8);
-            for (int k = 0; k < 8; k++) {
-                double t = k / 7.0;
-                Point a = root.lerp(ctrl, t), b = ctrl.lerp(tip, t);
-                pts.add(toWorld(owner, a.lerp(b, t)));
-            }
+            List<Vec3> pts = new ArrayList<>();
+            for (Point p : WaterCloakRules.tendrilPath(i, tip(i, owner), !ice()).points()) pts.add(toWorld(owner, p));
             arms.add(pts);
         }
         return WaterCloakVfx.cloak(position().add(0, size() * 0.5, 0), size(), arms, octopus, ice());

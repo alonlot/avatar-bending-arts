@@ -11,8 +11,9 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  *   <li>{@link #form}: the stream drawn along the front arm crystallising into the spike as the
  *       wrists split - a ribbon of water hardening to a bright ice line, frost puff.</li>
- *   <li>{@link #eruption}: an iceberg spike bursting up out of the water - shards fountaining up the
- *       column, a spray ring on the surface, cold mist.</li>
+ *   <li>{@link #eruption}: an iceberg spire bursting up out of the water - a 1.5-wide fountain of water and
+ *       ice shards thrown up past the tip, a spray ring on the surface, cold mist (the pointed cone itself is the
+ *       {@code IceShardsConstruct} mesh).</li>
  *   <li>{@link #fan}: the discs leaving in a flat fan; {@link #anchor}: the anchor freezing onto a wall.</li>
  * </ul>
  */
@@ -33,15 +34,21 @@ public final class IceSpearVfx {
     }
 
     public static VfxSpec eruption(Vec3 base, int height) {
-        Vec3 top = base.add(0, height, 0);
+        Vec3 up = new Vec3(0, 1, 0);
+        Vec3 top = base.add(0, height + 1.2, 0);
         return VfxSpec.builder()
-                .emitter(drop(VfxSpec.Emitter.cone(base, new Vec3(0, 1, 0), 18f), VfxRamp.ICE)
-                        .count(28).speed(0.45f).scale(0.90f).lifetime(16).emissive(0.4f))
-                .emitter(drop(VfxSpec.Emitter.line(base, top), VfxRamp.ICE).radius(0.4f)
-                        .count(16).speed(0.06f).scale(0.4f).lifetime(14).emissive(0.35f))
-                .emitter(drop(VfxSpec.Emitter.ring(base, new Vec3(0, 1, 0), 0.8f), VfxRamp.WATER)
-                        .count(24).speed(0.18f).scale(1.20f).lifetime(16))
-                .emitter(drop(VfxSpec.Emitter.sphere(top, 0.6f), VfxRamp.VAPOR)
+                // the fountain on the rise: a 1.5-wide column of water thrown up past the tip, falling back as spray
+                .emitter(drop(VfxSpec.Emitter.line(base, base.add(0, 0.6, 0)), VfxRamp.WATER).radius(0.75f)
+                        .count(70).speed(0.55f).scale(1.1f).lifetime(22).turbulence(0.04f))
+                .emitter(drop(VfxSpec.Emitter.cone(base.add(0, 0.3, 0), up, 14f), VfxRamp.WATER)
+                        .count(50).speed(0.7f).scale(0.9f).lifetime(24).turbulence(0.05f))
+                .emitter(drop(VfxSpec.Emitter.cone(base, up, 18f), VfxRamp.ICE)
+                        .count(32).speed(0.5f).scale(0.90f).lifetime(18).emissive(0.5f))
+                .emitter(drop(VfxSpec.Emitter.line(base, top), VfxRamp.ICE).radius(0.9f)
+                        .count(24).speed(0.08f).scale(0.5f).lifetime(14).emissive(0.4f))
+                .emitter(drop(VfxSpec.Emitter.ring(base.add(0, 0.1, 0), up, 1.6f), VfxRamp.WATER)
+                        .count(40).speed(0.22f).scale(1.30f).lifetime(18))
+                .emitter(drop(VfxSpec.Emitter.sphere(top, 0.7f), VfxRamp.VAPOR)
                         .count(10).speed(0.03f).scale(4.2f).lifetime(24).turbulence(0.05f))
                 .build();
     }

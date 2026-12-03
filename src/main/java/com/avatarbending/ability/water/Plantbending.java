@@ -166,8 +166,9 @@ public final class Plantbending extends WaterAbility {
         vine.setYBodyRot(player.getYRot());
         vine.bind(player, PlantbendingRules.vineLifeTicks(charge));
         level.addFreshEntity(vine);
-        PlantbendingVfx.debris(level, at.add(0, 0.5, 0), level.getBlockState(BlockPos.containing(at).below()), 40, 0.8);
-        PlantbendingVfx.debris(level, at.add(0, 1.4, 0), Blocks.OAK_LEAVES.defaultBlockState(), 40, 0.7);
+        PlantbendingVfx.debris(level, at.add(0, 0.4, 0), Blocks.MUD.defaultBlockState(), 90, 1.4);
+        PlantbendingVfx.debris(level, at.add(0, 0.5, 0), level.getBlockState(BlockPos.containing(at).below()), 60, 1.2);
+        PlantbendingVfx.debris(level, at.add(0, 2.5, 0), Blocks.OAK_LEAVES.defaultBlockState(), 60, 1.2);
         WaterSoundCues.playFamily(level, at, "plantbending", "release", 1.2f);
         WaterSoundCues.play(level, at, WaterSoundCues.Cue.PLANT, 1.2f);
     }
@@ -202,7 +203,17 @@ public final class Plantbending extends WaterAbility {
         if (plants.isEmpty()) return;
         List<Vec3> streams = new ArrayList<>();
         for (BlockPos p : plants) streams.add(Vec3.atCenterOf(p));
-        ctx.vfx().play(PlantbendingVfx.drain(streams, MasterBody.hands(player)));
+        // The water first seeps out as one band round the bender and sweeps in (0.5 s), then the arcs run to the hands.
+        Vec3 feet = player.position();
+        int step = PlantbendingVfx.RING_TICKS / (PlantbendingVfx.RING_FRAMES - 1);
+        for (int f = 0; f < PlantbendingVfx.RING_FRAMES; f++) {
+            final int frame = f;
+            if (f == 0) ctx.vfx().play(PlantbendingVfx.drainRing(feet, PlantbendingRules.DRAIN_RADIUS, 0));
+            else StrikeTimer.schedule(level, f * step, () -> ctx.vfx().play(
+                    PlantbendingVfx.drainRing(player.position(), PlantbendingRules.DRAIN_RADIUS, frame)));
+        }
+        StrikeTimer.schedule(level, PlantbendingVfx.RING_TICKS, () ->
+                ctx.vfx().play(PlantbendingVfx.drain(streams, MasterBody.hands(player))));
         List<BlockPos> chosen = List.copyOf(plants);
         // The plants give up their water on the drain's pull (its strike), with the streams.
         StrikeTimer.schedule(level, StrikeTimer.strikeTicks(DRAIN.name()), () -> witherAndGather(ctx, level, player, chosen));

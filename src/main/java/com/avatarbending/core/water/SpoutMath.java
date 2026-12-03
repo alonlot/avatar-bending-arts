@@ -37,6 +37,19 @@ public final class SpoutMath {
         return cappedHeight(requestedHeight(charge), waterBlocks);
     }
 
+    /** The funnel's rim height above the maelstrom's render origin (the water surface). */
+    public static final double FUNNEL_RIM_Y = 0.45;
+    /** How far the eye of the whirlpool sits below its rim (blocks). */
+    public static final double FUNNEL_DEPTH = 0.85;
+    /** White foam spiral ribbons turning inward on the funnel wall. */
+    public static final int FUNNEL_FOAM_ARMS = 4;
+
+    /** Height of the funnel wall at depth fraction {@code f} (0 = rim, 1 = eye): a cone that steepens toward the eye. */
+    public static double funnelY(double f) {
+        double c = Math.max(0, Math.min(1, f));
+        return FUNNEL_RIM_Y - FUNNEL_DEPTH * Math.pow(c, 0.9);
+    }
+
     /** The whirlpool's visible radius for {@code surfaceBlocks} of open water at its level: the pool's own size. */
     public static double maelstromRadius(int surfaceBlocks) {
         double r = Math.sqrt(Math.max(0, surfaceBlocks) / Math.PI) + 0.8;

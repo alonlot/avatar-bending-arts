@@ -33,6 +33,7 @@ import org.joml.Matrix4f;
 final class WaterBodyRenderer {
     private static final ResourceLocation WATER_STILL = new ResourceLocation("minecraft", "block/water_still");
     private static final ResourceLocation ICE = new ResourceLocation("minecraft", "block/ice");
+    private static final ResourceLocation FOAM = new ResourceLocation("minecraft", "block/white_wool");
     private static final ResourceLocation SNOW = new ResourceLocation("minecraft", "block/snow");
     private static final ResourceLocation WHITE = new ResourceLocation("minecraft", "block/white_concrete");
     private static final ResourceLocation GLOW_TEX = new ResourceLocation("avatarbending", "textures/vfx/glow.png");
@@ -125,7 +126,7 @@ final class WaterBodyRenderer {
         if (glossy) {
             rimShell(buffers, m, nm, pos, normals, tri, centre, 1.025f, cam, 0.5f, 1.5f, 38f, false);
         } else {
-            rimShell(buffers, m, nm, pos, normals, tri, centre, 1.025f, cam, 0.45f, 0.75f, 10f, false);
+            rimShell(buffers, m, nm, pos, normals, tri, centre, 1.025f, cam, 0.45f * rimGain, 0.75f * rimGain, 10f, false);
         }
     }
 
@@ -136,6 +137,10 @@ final class WaterBodyRenderer {
      */
     /** Liquid colour (0..1 rgb) the next held mass is drawn in instead of plain water; set only around one draw call. */
     static float[] liquidTint;
+    /** Minimum alpha of a tinted body (0.93 for a held mass; lower for a translucent column). */
+    static float tintAlpha = 0.93f;
+    /** Scales the soft gloss rim of non-glossy bodies. */
+    static float rimGain = 1f;
 
     private static void liquidColor(float[] pos, float[] normals, int i, Vec3 cam, float baseAlpha,
                                     float[] out) {
@@ -151,7 +156,7 @@ final class WaterBodyRenderer {
         if (liquidTint != null) {
             float[] t = liquidTint;
             for (int c = 0; c < 3; c++) out[c] = Math.min(1f, (t[c] * shade) * (1 - 0.6f * skyMix));
-            out[3] = Math.max(out[3], 0.93f);
+            out[3] = Math.max(out[3], tintAlpha);
         }
     }
 
@@ -217,18 +222,27 @@ final class WaterBodyRenderer {
      */
     static void ice(PoseStack pose, MultiBufferSource buffers, int light, Vec3 centre, WaterMeshes.Mesh mesh,
                     float scale, Vec3 heading, float spin, Vec3 cam) {
-        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam, 1f);
+        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam, 1f,
+                ICE_RGB, 0f);
+    }
+
+    /** {@link #ice} in a steel-blue tint and a fixed translucency ({@code alpha}): the swarm's small daggers. */
+    static void iceTinted(PoseStack pose, MultiBufferSource buffers, int light, Vec3 centre, WaterMeshes.Mesh mesh,
+                          float scale, Vec3 heading, float spin, Vec3 cam, float[] rgb, float alpha) {
+        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam, 1f,
+                rgb, alpha);
     }
 
     /** {@link #ice}, brighter and fully opaque ({@code boost} above 1): a white-cyan core with bright edges. */
     static void iceBright(PoseStack pose, MultiBufferSource buffers, int light, Vec3 centre, WaterMeshes.Mesh mesh,
                           float scale, Vec3 heading, float spin, Vec3 cam, float boost) {
-        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam, boost);
+        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam, boost,
+                ICE_RGB, 0f);
     }
 
     /** The shared ice look: flat-shaded translucent ice facets with an additive facet glint. */
     private static void drawIce(PoseStack pose, MultiBufferSource buffers, int light, float[] pos, int[] tri,
-                                Vec3 centre, float scale, Vec3 cam, float boost) {
+                                Vec3 centre, float scale, Vec3 cam, float boost, float[] rgb, float alphaFixed) {
         PoseStack.Pose last = pose.last();
         Matrix4f m = last.pose();
         Matrix3f nm = last.normal();
@@ -244,13 +258,13 @@ final class WaterBodyRenderer {
             // Every facet its own value (a hash of its index): the crystal reads cut, not smooth.
             float facet = 0.84f + 0.32f * (((t * 2654435761L) >>> 7 & 255) / 255f);
             float shade = (0.66f + 0.6f * ndl + 0.2f * fres) * facet * boost;
-            float alpha = boost > 1f ? 1f : Math.min(1f, 0.88f + 0.12f * fres);
+            float alpha = alphaFixed > 0f ? alphaFixed : boost > 1f ? 1f : Math.min(1f, 0.88f + 0.12f * fres);
             for (int k = 0; k < 4; k++) {
                 int kk = Math.min(k, 2);
                 int i = tri[t + kk];
                 body.vertex(m, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
-                        .color(Math.min(1f, ICE_RGB[0] * shade), Math.min(1f, ICE_RGB[1] * shade),
-                                Math.min(1f, ICE_RGB[2] * shade * 1.08f), alpha)
+                        .color(Math.min(1f, rgb[0] * shade), Math.min(1f, rgb[1] * shade),
+                                Math.min(1f, rgb[2] * shade * 1.08f), alpha)
                         .uv(ice.getU(uv[kk * 2] * 16), ice.getV(uv[kk * 2 + 1] * 16))
                         .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
                         .normal(nm, fn[0], fn[1], fn[2]).endVertex();
@@ -433,48 +447,84 @@ final class WaterBodyRenderer {
     }
 
     /**
-     * The maelstrom: a whirlpool funnel dipping from the water's surface (the render origin sits in
-     * the block it turns on) to its eye, its wall twisting faster toward the eye, three crests of
-     * foam winding in. {@code radius} is the rim's reach.
+     * The maelstrom: a SUNKEN whirlpool funnel (the render origin sits in the block it turns on). The rim is level
+     * with the water and the wall dips {@link com.avatarbending.core.water.SpoutMath#FUNNEL_DEPTH} blocks to the
+     * eye, twisting faster toward it; a darker core fills the eye and four white foam ribbons wind inward along
+     * the wall. {@code radius} is the rim's reach.
      */
     static void funnel(PoseStack pose, MultiBufferSource buffers, int light, float radius, float time, Vec3 cam,
                        long seed) {
         float phase = (seed % 1000) * 0.37f;
         int rows = 14, cols = 32;
+        Vec3 mid = new Vec3(0, com.avatarbending.core.water.SpoutMath.FUNNEL_RIM_Y - 0.3, 0);
+        drawFunnelWall(pose, buffers, light, radius, time, cam, phase, rows, cols, 0.0, 1.0, 0.55f);
+        // The dark core: the inner half of the wall again, tinted deep blue and nearly opaque.
+        float[] prevTint = liquidTint;
+        float prevAlpha = tintAlpha;
+        liquidTint = new float[] {0.03f, 0.09f, 0.20f};
+        tintAlpha = 0.9f;
+        try {
+            drawFunnelWall(pose, buffers, light, radius, time, cam, phase, 8, cols, 0.55, 1.0, 0.9f);
+            // White foam ribbons turning inward along the wall.
+            liquidTint = new float[] {0.97f, 0.99f, 1f};
+            tintAlpha = 0.92f;
+            int armsN = com.avatarbending.core.water.SpoutMath.FUNNEL_FOAM_ARMS;
+            for (int k = 0; k < armsN; k++) {
+                int steps = 44;
+                double[][] c = new double[steps][3];
+                double[] radii = new double[steps];
+                for (int i = 0; i < steps; i++) {
+                    double f = (double) i / (steps - 1);
+                    double a = time * (0.28 + 0.55 * f) + phase + f * 2.3 * Math.PI + k * 2 * Math.PI / armsN;
+                    double rr = radius * 0.8 * Math.pow(1 - f, 1.5) + 0.35;
+                    c[i][0] = rr * Math.cos(a);
+                    c[i][1] = com.avatarbending.core.water.SpoutMath.funnelY(f) + 0.06;
+                    c[i][2] = rr * Math.sin(a);
+                    radii[i] = 0.13 * Math.min(1.0, Math.min(f * 6 + 0.3, (1 - f) * 6)) + 0.03;
+                }
+                drawFoam(pose, buffers, light, tube(c, radii, 6), grid(steps, 6, false, false));
+            }
+        } finally {
+            liquidTint = prevTint;
+            tintAlpha = prevAlpha;
+        }
+    }
+
+    /** A white foam body (the snow texture, near opaque), for the whirlpool's spiral ribbons. */
+    private static void drawFoam(PoseStack pose, MultiBufferSource buffers, int light, float[] pos, int[] tri) {
+        float[] normals = vertexNormals(pos, tri);
+        PoseStack.Pose last = pose.last();
+        TextureAtlasSprite snow = sprite(FOAM);
+        VertexConsumer body = buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS));
+        float[] uv = new float[6];
+        for (int t = 0; t < tri.length; t += 3) {
+            planarUv(pos, tri[t], tri[t + 1], tri[t + 2], 2f, 0f, 0f, uv);
+            for (int k = 0; k < 4; k++) {
+                int kk = Math.min(k, 2);
+                vertex(body, last.pose(), last.normal(), pos, normals, tri[t + kk], 1f, 1f, 1f, 0.95f,
+                        snow.getU(uv[kk * 2] * 16), snow.getV(uv[kk * 2 + 1] * 16), Math.max(light, 0xB000B0));
+            }
+        }
+    }
+
+    /** The funnel wall between depth fractions {@code f0}..{@code f1} (0 = rim, 1 = eye). */
+    private static void drawFunnelWall(PoseStack pose, MultiBufferSource buffers, int light, float radius, float time,
+                                       Vec3 cam, float phase, int rows, int cols, double f0, double f1, float alpha) {
         float[] pos = new float[rows * cols * 3];
-        // A bowl of turning water standing on the pool: a raised rim at the pool's edge dropping to the eye.
-        double rim = 1.0, eye = 0.22;
         for (int i = 0; i < rows; i++) {
-            double f = (double) i / (rows - 1);
+            double f = f0 + (f1 - f0) * i / (rows - 1);
             double base = radius * Math.pow(1 - f, 1.5) + 0.3;
-            double y = rim - (rim - eye) * Math.pow(f, 0.8);
+            double y = com.avatarbending.core.water.SpoutMath.funnelY(f);
             for (int j = 0; j < cols; j++) {
                 double a = 2 * Math.PI * j / cols + time * (0.16 + 0.55 * f) + f * 5.0 + phase;
                 double r = base * (1 + 0.06 * Math.sin(5 * a - time * 0.3));
                 int o = (i * cols + j) * 3;
                 pos[o] = (float) (r * Math.cos(a));
-                pos[o + 1] = (float) (y + 0.06 * Math.sin(3 * a + time * 0.4) * (1 - f));
+                pos[o + 1] = (float) (y + 0.05 * Math.sin(3 * a + time * 0.4) * (1 - f));
                 pos[o + 2] = (float) (r * Math.sin(a));
             }
         }
-        Vec3 mid = new Vec3(0, 0.6, 0);
-        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.55f, false);
-        // Three crests of foam winding in toward the eye.
-        for (int k = 0; k < 3; k++) {
-            int steps = 40;
-            double[][] c = new double[steps][3];
-            double[] radii = new double[steps];
-            for (int i = 0; i < steps; i++) {
-                double f = (double) i / (steps - 1);
-                double a = time * (0.28 + 0.55 * f) + phase + f * 2.3 * Math.PI + k * 2.0944;
-                double rr = radius * 0.95 * Math.pow(1 - f, 1.5) + 0.4;
-                c[i][0] = rr * Math.cos(a);
-                c[i][1] = rim - (rim - eye) * Math.pow(f, 0.8) + 0.07;
-                c[i][2] = rr * Math.sin(a);
-                radii[i] = 0.13 * Math.min(1.0, Math.min(f * 6 + 0.3, (1 - f) * 6)) + 0.02;
-            }
-            drawLiquid(pose, buffers, light, tube(c, radii, 6), grid(steps, 6, false, false), mid, time, cam, 0.78f, false);
-        }
+        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), new Vec3(0, 0.1, 0), time, cam, alpha, false);
     }
 
     /**
@@ -526,6 +576,107 @@ final class WaterBodyRenderer {
     }
 
     /**
+     * The torrent: a translucent, twisting column of mid-blue water from {@code tail} (render-origin
+     * relative, the hands) to the head at the origin, {@code width} blocks thick at its fullest. It
+     * starts about 0.5 block across at the hands, widens over the first three blocks and ends in a
+     * rounded head. Pale foam streaks (short broken segments, not ropes) run along its surface.
+     * {@code drain} 0..1 withdraws the hand end toward the head (the column draining away).
+     */
+    static void torrent(PoseStack pose, MultiBufferSource buffers, int light, Vec3 tail, float width, float time,
+                        Vec3 cam, long seed, float drain) {
+        double full = Math.min(tail.length(), com.avatarbending.core.water.WaterTorrentRules.MAX_LENGTH);
+        double startFrac = Math.max(0f, Math.min(0.97f, drain));
+        double len = full * (1 - startFrac);
+        if (len < 0.4) return;
+        Vec3 axis = tail.scale(-1).normalize(); // tail -> head
+        Vec3 start = axis.scale(-len);
+        Vec3[] f = frame(axis);
+        float phase = (seed % 1000) * 0.37f;
+        int rows = Math.max(10, Math.min(60, (int) Math.round(len * 3.5) + 2));
+        int cols = 16;
+        double maxR = width * 0.5;
+        float[] pos = new float[rows * cols * 3];
+        for (int i = 0; i < rows; i++) {
+            double s = len * i / (rows - 1);
+            double r = torrentRadius(s, len, maxR);
+            for (int j = 0; j < cols; j++) {
+                double a = 2 * Math.PI * j / cols;
+                double rr = r * torrentSurface(a, s, time, phase);
+                double sd = Math.cos(a) * rr, up = Math.sin(a) * rr + torrentDrop(s);
+                int o = (i * cols + j) * 3;
+                pos[o] = (float) (start.x + f[0].x * s + f[1].x * sd + f[2].x * up);
+                pos[o + 1] = (float) (start.y + f[0].y * s + f[1].y * sd + f[2].y * up);
+                pos[o + 2] = (float) (start.z + f[0].z * s + f[1].z * sd + f[2].z * up);
+            }
+        }
+        Vec3 mid = start.add(axis.scale(len * 0.5));
+        float[] prevTint = liquidTint;
+        float prevAlpha = tintAlpha;
+        float prevRim = rimGain;
+        try {
+            liquidTint = new float[] {0.14f, 0.38f, 0.78f};
+            tintAlpha = 0f; // keep the body translucent (alpha from the base + fresnel)
+            rimGain = 0.3f; // soft edge, no hard rim
+            drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.66f, false);
+            liquidTint = new float[] {1f, 1f, 1f};
+            tintAlpha = 0.8f;
+            // Foam streaks: short segments sliding along the surface, a little tube each (about 0.1 block).
+            int strands = com.avatarbending.core.water.WaterTorrentRules.STRANDS;
+            double period = 2.6, seg = 1.1;
+            for (int k = 0; k < strands; k++) {
+                double shift = ((time * 0.45 + k * 0.9) % period + period) % period;
+                for (double s0 = shift - period; s0 < len; s0 += period) {
+                    double a0 = Math.max(0, s0), a1 = Math.min(len, s0 + seg);
+                    if (a1 - a0 < 0.25) continue;
+                    int steps = 8;
+                    double[][] c = new double[steps][3];
+                    double[] radii = new double[steps];
+                    for (int i = 0; i < steps; i++) {
+                        double u = (double) i / (steps - 1);
+                        double s = a0 + (a1 - a0) * u;
+                        double r = torrentRadius(s, len, maxR);
+                        double ang = com.avatarbending.core.water.WaterTorrentRules.twist(s / Math.max(1, len), len, time, k)
+                                + phase;
+                        double rr = r * torrentSurface(ang, s, time, phase) + 0.02;
+                        double sd = Math.cos(ang) * rr, up = Math.sin(ang) * rr + torrentDrop(s);
+                        c[i][0] = start.x + f[0].x * s + f[1].x * sd + f[2].x * up;
+                        c[i][1] = start.y + f[0].y * s + f[1].y * sd + f[2].y * up;
+                        c[i][2] = start.z + f[0].z * s + f[1].z * sd + f[2].z * up;
+                        radii[i] = 0.07 * Math.sin(Math.PI * u) + 0.008;
+                    }
+                    drawLiquid(pose, buffers, light, tube(c, radii, 5), grid(steps, 5, false, false), mid, time, cam,
+                            0.85f, false);
+                }
+            }
+        } finally {
+            liquidTint = prevTint;
+            tintAlpha = prevAlpha;
+            rimGain = prevRim;
+        }
+    }
+
+    /** Column radius {@code s} blocks from the hand end: 0.25 at the hands, full by 3 blocks, a rounded head. */
+    static double torrentRadius(double s, double len, double maxR) {
+        double w = Math.min(1.0, s / 3.0);
+        double r = 0.25 + (maxR - 0.25) * w * w * (3 - 2 * w);
+        double cap = Math.max(0.3, maxR);
+        double toHead = len - s;
+        if (toHead < cap) r *= Math.sqrt(Math.max(0, 1 - Math.pow((cap - toHead) / cap, 2)));
+        return r + 0.01;
+    }
+
+    /** Surface wobble (about +-10 percent) of the column at angle {@code a}, {@code s} blocks out. */
+    static double torrentSurface(double a, double s, float time, float phase) {
+        return 1 + 0.1 * Math.cos(3 * a - s * 1.4 + time * 1.5 + phase) + 0.04 * Math.sin(s * 2.3 - time * 2.1);
+    }
+
+    /** The hand end sits at hand height, below the shot's line; it rises into the line over the first 4 blocks. */
+    static double torrentDrop(double s) {
+        double w = Math.min(1.0, s / 4.0);
+        return -0.35 * (1 - w * w * (3 - 2 * w));
+    }
+
+    /**
      * One ring of water round the body: a closed tube of radius {@code radius} about the vertical
      * axis (tilted a little by {@code tiltX} / {@code tiltZ}) at {@code centre}, thicker in a head
      * that orbits it ({@code head} radians) so the water visibly circulates, with a slow ripple
@@ -543,7 +694,7 @@ final class WaterBodyRenderer {
             double a = 2 * Math.PI * j / segs;
             double bulge = Math.pow(Math.max(0, Math.cos(a - head)), 6);
             double t = razor ? 0.15 * (1 + 0.9 * Math.pow(Math.max(0, Math.sin(14 * a)), 2))
-                    : 0.085 * (1 + 0.75 * bulge + 0.14 * Math.sin(5 * a - time * 0.4));
+                    : 0.14 * (1 + 0.6 * bulge + 0.14 * Math.sin(5 * a - time * 0.4));
             for (int k = 0; k < sides; k++) {
                 double d, h;
                 if (razor) {
@@ -564,7 +715,7 @@ final class WaterBodyRenderer {
             }
         }
         if (razor) {
-            drawIce(pose, buffers, light, pos, grid(segs, sides, true, true), centre, 0.5f, cam, 1f);
+            drawIce(pose, buffers, light, pos, grid(segs, sides, true, true), centre, 0.5f, cam, 1f, ICE_RGB, 0f);
         } else {
             drawLiquid(pose, buffers, light, pos, grid(segs, sides, true, false, true), centre, time, cam, 0.62f, false);
         }
@@ -687,6 +838,28 @@ final class WaterBodyRenderer {
             }
         }
         return out;
+    }
+
+    /**
+     * One water-cloak tendril: a glossy, translucent water-blue tube of circular section along {@code c} (render-origin relative)
+     * with per-point {@code radii}, white specular streaks from the gloss shell.
+     */
+    static void tendril(PoseStack pose, MultiBufferSource buffers, int light, double[][] c, double[] radii, float time,
+                        Vec3 cam) {
+        float[] prevTint = liquidTint;
+        float prevAlpha = tintAlpha;
+        float prevRim = rimGain;
+        try {
+            liquidTint = new float[] {0.31f, 0.62f, 0.85f}; // water blue, about #4f9fd8
+            tintAlpha = 0f; // translucent body (alpha from the base plus fresnel: clearer in the middle, brighter rim)
+            rimGain = 1.6f;
+            Vec3 mid = new Vec3(c[c.length / 2][0], c[c.length / 2][1], c[c.length / 2][2]);
+            drawLiquid(pose, buffers, light, tube(c, radii, 8), grid(c.length, 8, false, false), mid, time, cam, 0.55f, false);
+        } finally {
+            liquidTint = prevTint;
+            tintAlpha = prevAlpha;
+            rimGain = prevRim;
+        }
     }
 
     // ------------------------------------------------------------------ shared

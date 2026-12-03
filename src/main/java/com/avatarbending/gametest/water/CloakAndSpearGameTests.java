@@ -223,9 +223,17 @@ public class CloakAndSpearGameTests {
         h.runAfterDelay(strike + 5, () -> {
         for (BlockPos p : new BlockPos[] {new BlockPos(1, 1, 8), new BlockPos(3, 1, 8), new BlockPos(2, 1, 7), new BlockPos(2, 1, 9)}) {
             h.assertTrue(h.getBlockState(p).is(Blocks.PACKED_ICE), "an iceberg spike must rise from the water at " + p);
-            h.assertTrue(h.getBlockState(p.above(2)).is(Blocks.PACKED_ICE), "a full hold raises three-block spikes at " + p);
+            h.assertTrue(h.getBlockState(p.above(2)).is(Blocks.PACKED_ICE), "a full hold raises a five-block spire at " + p);
+        }
+        for (BlockPos p : new BlockPos[] {new BlockPos(1, 1, 7), new BlockPos(3, 1, 9)}) {
+            h.assertTrue(h.getBlockState(p).is(Blocks.PACKED_ICE) && h.getBlockState(p.above()).is(Blocks.PACKED_ICE)
+                    && !h.getBlockState(p.above(2)).is(Blocks.PACKED_ICE), "the foot of the spire is 3x3, two high, at " + p);
         }
         h.assertTrue(h.getBlockState(new BlockPos(2, 1, 8)).is(Blocks.WATER), "never inside the target itself");
+        java.util.List<com.avatarbending.entity.water.IceShardsConstruct> cones = inTest(h,
+                com.avatarbending.entity.water.IceShardsConstruct.class);
+        h.assertTrue(cones.size() == 1 && cones.get(0).kind() == com.avatarbending.core.water.IceShardRules.Kind.SPIRE
+                && cones.get(0).param() == 5f, "a cone of ice shards stands over the spire, 5 blocks");
         h.assertTrue(zombie.getHealth() < before && peak[0] > 0.3 && peak[1] > 1.0,
                 "the target is struck and thrown up, peak vy " + peak[0] + ", rose " + peak[1]);
         h.succeed();

@@ -105,6 +105,7 @@ UPDATES round-1 item 15 (big wave from a large source): the new footage gives a 
   - Draw a client spike mesh over the blocks (a 4-sided `crystal(seed, 4, ...)` cone 1.5 wide x height) so the silhouette is a point even where the blocks are square.
   - `IceSpearVfx.eruption`: add an upward shard and spray fountain 1.5 blocks wide on the rise tick.
 - Priority: M (the Northern Water Tribe's defence is a classic image, and ours does not read as a spike).
+- FIXED b8dcfdd9: the iceberg spike is a packed-ice stack tapering 3x3 -> plus -> 1x1 with a cone mesh on top (4 blocks partial hold, 5 full, 6 full in water 2+ deep; cone tip 1.3 above the top block), 7 leaning shards round the foot plus 4 small ones, and a 1.5-wide water fountain past the tip on the rise; the target is still struck and thrown, blocks melt on the old timer. Seen in evidence/water/final/ice_spear_primary_full_10fps.jpg (pointed spire within ~0.2 s, zombie thrown above the tip, spray past the tip). Limits: 5-7 blocks, not the show's 8-12; the cone is smooth and low-contrast; the base reads blocky; the close camera leaves the caster out of the windup frames.
 
 ## 05 Creeping ice line that walls in the target (W05)
 
@@ -124,6 +125,7 @@ UPDATES round-1 item 15 (big wave from a large source): the new footage gives a 
   - `IcePrisonVfx.lock(...)`: add a ring of 6-8 shards 1.2-1.8 tall round the target, leaning in.
   - `ice_prison_line`: draw pointed crystal caps on the block columns so the line reads as spikes.
 - Priority: M.
+- FIXED 17bcbfc1 (with b8dcfdd9): ice_prison tap: each grid step spawns a row of 3 forward-leaning pointed shards (0.45-0.95 tall) that race along the floor to the target, then 6-8 shards 1.2-1.8 tall lean in round it at radius 1.65 with the shackle blocks; ice_prison_line columns get crystal caps and base shards. Seen in evidence/water/final/ice_prison_primary_tap_10fps.jpg (spike row racing to the zombie, then the lock). Limits: the lock ring is modest next to the shackle blocks (not a jagged wall); the shift line still reads as a block wall with spikes; no night tint.
 
 ## 06 Wave that pins and freezes the target (W06)
 
@@ -162,6 +164,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
   - Replace the full-hold orb (`WaterChargeVisual` for water_whip) with two short whips (2 blocks) circling the body at waist and shoulder height that grow during the hold.
   - `player_animation/water_whip_release.json` (or a new `water_whip_full_release.json`): alternating arms, lead arm overhead then down, off arm low then up, torso yaw ±30 degrees.
 - Priority: H (Katara's most recognisable attack, and the clearest new reference).
+- FIXED f8a43493: a held water_whip fires a second rope from the left hand 0.3 s after the first (lower arc, 0.4 of the overhead hump); rope width 0.4 at the hand tapering to 0.15 (tap too); the hold orb is replaced by two short whips circling at shoulder and waist height, growing 0.9 -> 2 blocks; new clip water_whip_full_release.json (right arm overhead then across, left arm lashes 0.3 s later, torso turns +/-30). Seen in evidence/water/final/water_whip_primary_full_10fps.jpg (two thick ropes to the target) and water_whip_primary_full_charge_10fps.jpg (two circling whips, head visible). Limits: the two ropes overlap from the recorder angle; the circling whips cover much of the torso during the hold; the root is 0.4, not the show's 0.5-0.8.
 
 ## 08 Octopus tendrils (W11)
 
@@ -184,6 +187,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
   - Root two of the six tendrils at the forearms (wrapped 1.5 turns round each forearm) and the other four at the shoulders and hips, so none crosses the chest.
   - Keep the ice-spear variant's pointed tips.
 - Priority: H (a signature move from the Crossroads fight, and ours reads as a different thing).
+- FIXED bc3c36ec (with ec78ec7a): liquid tendrils are 8-sided tubes, radius 0.17 at the root tapering to 0.08, rounded caps and a 0.25 half-loop curl at every tip; two arms root at the forearms (1.5-turn wrap elbow to wrist), four at the shoulders and hips leaving sideways and back, then curving forward above the shoulders or below the hips; no path enters the chest box (tested); translucent water blue (~#4f9fd8, alpha ~0.55 + fresnel rim); old flat ribbons and the chest band removed; min reach kept at 2.7. Seen in evidence/water/final/water_cloak_modifier_tap_10fps.jpg (round arms with curled tips; head visible in every frame, body visible through the water). Limits: busy near the caster from the recorder camera; shaded parts look blue-grey; the ice-spears take (shift tap) was re-recorded but not judged.
 
 ## 09 Torus, mound ride and radial crash wave (W14)
 

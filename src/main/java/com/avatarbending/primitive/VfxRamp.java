@@ -91,7 +91,22 @@ public enum VfxRamp {
     // Energybending's orange beam keeps the whip's old colours (the whip ramps were retuned). Wire ids 32 and 33
     // are taken here: every id 0-31 is in use or reserved across the lanes.
     ENERGY_ORANGE_BODY(32, solid(1.00f, 0.416f, 0.10f)),
-    ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f));
+    ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f)),
+
+    /** The steam fog bank (water wire ids 16-31): dense grey-white (#bec5cb to #acb4bc), alpha 0.8 held for most of
+     *  its life, so overlapping sprites read as an opaque wall. */
+    /** The liquid shield's sheet: mid-blue (#3c5772 lifted for the light) at alpha 0.55, so the bender shows through. */
+    WATER_SHEET(31, new ColorRamp(
+            new ColorRamp.Stop(0.00f, 0.30f, 0.45f, 0.60f, 0.00f),
+            new ColorRamp.Stop(0.20f, 0.30f, 0.45f, 0.60f, 0.55f),
+            new ColorRamp.Stop(0.75f, 0.33f, 0.49f, 0.64f, 0.55f),
+            new ColorRamp.Stop(1.00f, 0.36f, 0.52f, 0.66f, 0.00f))),
+
+    VAPOR_FOG(30, new ColorRamp(
+            new ColorRamp.Stop(0.00f, 0.745f, 0.773f, 0.796f, 0.00f),
+            new ColorRamp.Stop(0.15f, 0.745f, 0.773f, 0.796f, 0.80f),
+            new ColorRamp.Stop(0.70f, 0.675f, 0.706f, 0.737f, 0.80f),
+            new ColorRamp.Stop(1.00f, 0.675f, 0.706f, 0.737f, 0.00f)));
 
     private final int wireId;
     private final ColorRamp ramp;

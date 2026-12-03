@@ -150,13 +150,13 @@ class WaterLookTest {
     }
 
     @Test
-    void theWhipIsAThinTaperedRopeWithASnapAndTheIceEndIsIce() {
+    void theWhipIsAThickTaperedRopeWithASnapAndTheIceEndIsIce() {
         List<Vec3> path = WaterWhipVfx.path(new Vec3(0, 65, 0), new Vec3(0, 65, 7), new Vec3(1, 0, 0));
         VfxSpec water = WaterWhipVfx.lash(path, false, 1f, true);
         assertEquals(VfxRamp.WATER, water.ribbons().get(0).ramp());
         var rope = water.ribbons();
         assertTrue(rope.size() >= 3, "a rope in tapering pieces");
-        assertTrue(rope.get(0).width() >= 0.04f && rope.get(0).width() <= 0.12f, "a thin rope: " + rope.get(0).width());
+        assertTrue(rope.get(0).width() >= 0.2f && rope.get(0).width() <= 0.4f, "a thick rope: " + rope.get(0).width());
         assertTrue(rope.get(0).width() > rope.get(2).width(), "thinner toward the tip");
         assertTrue(rope.size() >= 4, "the snap curl past the tip");
         assertTrue(water.meshes().stream().anyMatch(m -> m.kind() == MeshKind.FLASH), "the bright snap at the tip");
@@ -175,6 +175,22 @@ class WaterLookTest {
     }
 
     @Test
+    void theLashGrowsOutOfTheHandWithAHookedTip() {
+        Vec3 palm = new Vec3(0, 65, 0), tip = new Vec3(0, 65, 7), side = new Vec3(1, 0, 0);
+        List<Vec3> half = WaterWhipVfx.path(palm, tip, side, true, 0.5);
+        List<Vec3> full = WaterWhipVfx.path(palm, tip, side, true);
+        assertEquals(full.size(), half.size());
+        assertEquals(palm, half.get(0));
+        assertTrue(half.get(half.size() - 1).distanceTo(palm) < 0.7 * full.get(full.size() - 1).distanceTo(palm),
+                "a partial rope, tip leading");
+        assertTrue(full.stream().mapToDouble(v -> v.y).max().getAsDouble() > 65 + 2.0, "rises over the head");
+        VfxSpec grow = WaterWhipVfx.lash(half, false, 1f, false, true);
+        assertTrue(grow.ribbons().stream().anyMatch(r -> r.ramp() == VfxRamp.ICE && r.lifetimeTicks() <= 3),
+                "a short-lived bright hook edge on the travelling tip");
+        assertTrue(grow.ribbons().stream().anyMatch(r -> r.width() >= 0.15f && r.lifetimeTicks() <= 3), "a thick hook");
+    }
+
+    @Test
     void theIceWallFrostsTheFloorAndItsFaceAndShakesAsItSets() {
         List<BlockPos> wall = List.of(new BlockPos(0, 64, 5), new BlockPos(0, 65, 5), new BlockPos(0, 66, 5),
                 new BlockPos(1, 64, 5), new BlockPos(1, 65, 5), new BlockPos(1, 66, 5));
@@ -186,5 +202,19 @@ class WaterLookTest {
         assertTrue(spec.emitters().stream().anyMatch(e -> e.sprite().equals(VfxSprite.DEBRIS.id())), "chips fly off the face");
         assertEquals(spec, roundTrip(spec));
         assertDoesNotThrow(() -> WaterWardVfx.iceWall(List.of(), new Vec3(0, 0, -1)));
+    }
+
+    @Test
+    void aTapBulletTrailsLongerAndSplashesInSpikesButTheBlastIsUnchanged() {
+        int plain = WaterProjectileVfx.flight(WaterPhase.LIQUID, 1f).ribbons().get(0).anchorTrailTicks();
+        int bullet = WaterProjectileVfx.bulletFlight(WaterPhase.LIQUID, 1f).ribbons().get(0).anchorTrailTicks();
+        assertTrue(bullet >= plain * 1.5, "bullet streak " + bullet + " vs " + plain);
+        assertEquals(plain, WaterProjectileVfx.bulletFlight(WaterPhase.ICE, 1f).ribbons().get(0).anchorTrailTicks());
+        VfxSpec hit = WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.LIQUID, 1f);
+        long spikes = hit.ribbons().stream().filter(r -> !r.isAnchorTrail()).count();
+        assertTrue(spikes >= 6 && spikes <= 10, "radial spikes: " + spikes);
+        assertTrue(WaterProjectileVfx.impact(AT, UP, WaterPhase.LIQUID, 1f, true).ribbons().isEmpty(), "blast splash unchanged");
+        assertTrue(WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.ICE, 1f).ribbons().isEmpty(), "ice still shatters");
+        assertDoesNotThrow(() -> roundTrip(hit));
     }
 }

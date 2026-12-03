@@ -66,4 +66,13 @@ class SpoutMathTest {
         assertTrue(SpoutMath.pillarRadius(0) > SpoutMath.pillarRadius(0.5));
         assertTrue(SpoutMath.pillarRadius(1) > SpoutMath.pillarRadius(0.7));
     }
+
+    @Test
+    void theMaelstromFunnelIsSunkenBelowItsRim() {
+        assertEquals(SpoutMath.FUNNEL_RIM_Y, SpoutMath.funnelY(0), 1e-9);
+        double depth = SpoutMath.funnelY(0) - SpoutMath.funnelY(1);
+        assertTrue(depth >= 0.5 && depth <= 1.0, "the eye sits 0.5-1 block under the rim: " + depth);
+        assertTrue(SpoutMath.funnelY(0.5) > SpoutMath.funnelY(0.9), "the wall only goes down toward the eye");
+        assertTrue(SpoutMath.FUNNEL_FOAM_ARMS >= 3 && SpoutMath.FUNNEL_FOAM_ARMS <= 4);
+    }
 }

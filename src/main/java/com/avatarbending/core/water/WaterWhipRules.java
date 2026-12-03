@@ -37,10 +37,29 @@ public final class WaterWhipRules {
     /** Peak of sin(pi t)(1 - 0.35 t) on [0, 1] (at t = 0.4575), so the belly is exactly {@link #bow} wide. */
     private static final double BELLY_PEAK = 0.8325;
 
+    /** The show's thick rope: width at the hand and at the tip (blocks), for a whip of unit heft. */
+    public static final double ROOT_WIDTH = 0.4;
+    public static final double TIP_WIDTH = 0.15;
+    /** Charge (0..1) at which L is a held (full) whip: two ropes, one from each hand. */
+    public static final float FULL_CHARGE = 0.6f;
+    /** Ticks between the lead hand's rope and the off hand's rope of a full whip (0.3 s). */
+    public static final int TWIN_DELAY_TICKS = 6;
+    /** Overhead hump of the off hand's rope as a share of the lead rope's (one high, one low). */
+    public static final double OFF_HAND_HUMP = 0.4;
+
     /** Points along a drawn whip (the VFX ribbon and the body sweep share them). */
     public static final int PATH_POINTS = 12;
 
     private WaterWhipRules() {}
+
+    /** Whether a charge makes the full (twin rope) whip. */
+    public static boolean isFull(float charge) { return Float.isFinite(charge) && charge >= FULL_CHARGE; }
+
+    /** Rope width at {@code f} (0 = hand, 1 = tip) for a whip of {@code heft}: {@link #ROOT_WIDTH} tapering to {@link #TIP_WIDTH}. */
+    public static double ropeWidth(double f, double heft) {
+        double scale = 0.85 + 0.15 * Math.max(0.5, Math.min(2.5, Double.isFinite(heft) ? heft : 1.0));
+        return (ROOT_WIDTH + (TIP_WIDTH - ROOT_WIDTH) * clamp01(f)) * scale;
+    }
 
     public static double reach(float charge) { return MIN_REACH + (MAX_REACH - MIN_REACH) * clamp01(charge); }
 
@@ -70,8 +89,28 @@ public final class WaterWhipRules {
      * S toward the tip (the wave travelling down a cracking whip) - zero at both ends.
      */
     public static double lift(double f, double length) {
+        return lift(f, length, false);
+    }
+
+    /** Peak height of the primary lash's overhead hump for a whip of {@code length}: 0.35 of it, at most 2.5 blocks. */
+    public static double overheadPeak(double length) {
+        return Math.max(0.0, Math.min(2.5, 0.35 * length));
+    }
+
+    /**
+     * {@link #lift(double, double)}; with {@code overhead} (the primary lash) the rope also rises from the
+     * hand up over the caster's head and drops onto the target: a hump of {@link #overheadPeak} that peaks
+     * a little before the middle (f = 0.4) and is zero at both ends.
+     */
+    public static double lift(double f, double length, boolean overhead) {
+        return lift(f, length, overhead ? 1.0 : 0.0);
+    }
+
+    /** {@link #lift(double, double, boolean)} with the overhead hump scaled by {@code humpScale} (1 = full, 0 = none). */
+    public static double lift(double f, double length, double humpScale) {
         double t = clamp01(f);
-        return bow(length) * (0.35 * Math.sin(Math.PI * t) + 0.3 * Math.sin(2 * Math.PI * t) * (1.0 - t));
+        double hump = humpScale > 0 ? humpScale * overheadPeak(length) * Math.sin(Math.PI * Math.pow(t, 0.75)) : 0.0;
+        return hump + bow(length) * (0.35 * Math.sin(Math.PI * t) + 0.3 * Math.sin(2 * Math.PI * t) * (1.0 - t));
     }
 
     /** Share of the whip, from the palm, that stays liquid on the partial ice whip. */

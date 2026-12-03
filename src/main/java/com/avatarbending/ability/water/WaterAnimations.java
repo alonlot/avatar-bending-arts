@@ -1,5 +1,6 @@
 package com.avatarbending.ability.water;
 
+import com.avatarbending.core.water.WaterWhipRules;
 import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.core.water.IceSledRules;
 import com.avatarbending.primitive.AirborneHold;
@@ -169,6 +170,9 @@ public final class WaterAnimations {
         for (Entry e : ENTRIES.values()) {
             animations.register(e.abilityId(), e.clips(), e.strikeSeconds());
         }
+        // A held whip lashes with both arms in turn (the twin whips): its own release clip, same strike beat.
+        animations.registerChargedRelease("avatarbending:water_whip", clipId("water_whip", "full_release"),
+                WaterWhipRules.FULL_CHARGE);
         // The sled ride: the release's low crouch is held (swaying) for as long as the caster rides, then stands up.
         animations.registerAirborneHold(new AirborneHold(clipId("ice_sled", "release"), SLED_HOLD_HANDOFF_TICKS,
                 CLIP_NAMESPACE + "ice_sled_ride_hold", CLIP_NAMESPACE + "ice_sled_ride_land",

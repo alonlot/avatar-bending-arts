@@ -1,0 +1,42 @@
+# lane-show-water progress
+
+Branch `lane-show-water` from origin/dev 275bc0a6. Source: `gaps_water.md` (show vs mod gap list).
+Process: LANE_RULES token-efficient mode. Coding by sonnet sub-agents, one Gradle build at a time,
+max 3 record-judge-fix rounds per move. The lane session judges every contact sheet itself.
+
+## Work order
+1. Top fixes in order: 02 whip, 13 ice daggers, 12/16/15 charged blast, 08 bloodbending pose, 03 crescent
+   (step 3), 05/01 vines, 01 Huu, 07 fog, 09 drain ring, 14 shield translucency.
+2. CLOSE items with a concrete gap: 04, 06, 10, 11.
+3. MISSING 03: thrown crescent water blade (water_rings launch variant).
+
+## Log
+- (start) branch created, docs read.
+- 02 water whip FIXED (3 rounds): thick overhead arc, growth + hook seen at 10 fps; arm overhead seen in a front-side caster strip (hand at head-top height only).
+- 13 ice daggers FIXED (2 rounds), ff9512fb. GameTest iceDartsFlyAndHit fixed but not yet seen passing (full run at the end).
+- Coordinator rule (17:43): keep ours where clearly cooler and still recognisable; write KEPT OURS: <why>.
+- 08 bloodbending FIXED (1 round, worktree branch lane-show-water-blood merged ff). Note: its commit has a different model trailer than the lane rule asks.
+- Round 2 list arrived (origin/dev 6cf8bd03, gaps_water_2.md). Order: finish round-1 steps 1-2, then round-2 GAP/CLOSE (twin whips, octopus arms, iceberg spire, creeping spikes...), then all MISSING of both rounds. Merge origin/dev after the blast agent finishes.
+- Parallel mode: up to 2 sub-agents (one in a worktree), all Gradle via flock /tmp/avatar-gradle.lock.
+- 12/16 charged blast FIXED (2 rounds), 8ac9941e. 15 (wave/curtain from a big source) is superseded by round-2 item 13/02 (UPDATES round-1 item 15).
+- Merged origin/dev (round 2 lists).
+- 05 vines and 01 Huu FIXED (2 rounds, lane-show-water-plant merged). The agent did not copy its last take; the lane session built the evidence from run/showcase in its worktree.
+- Bloodbending GameTest fixed (LIFT -0.25, 03f55d04); full GameTest server green on lane-show-water-drain (1572 passed).
+- 09 drain ring FIXED (1 round), merged.
+- 07 fog and 14 shield FIXED (3 and 2 rounds). LavaLookTest ramp-id bound widened for 2 new water ramps (ids 30, 31).
+- Step 1 done (round-1 top fixes 1-10 except 03 = step 3).
+- Coordinator review 19:23: whip ACCEPTED; daggers PARTLY: make shards larger (0.3-0.4 block) and clearly blue (#4d8fd8..#9cd0ff, white glint), hang 1-1.5 s in a loose cloud, show at 10 fps. Queued as the next task.
+
+- Ramp ids (coordinator 19:43): ours VAPOR_FOG=30, WATER_SHEET=31; new ramps use 34+ and go in the LavaLookTest exception list; report the id.
+- Dagger follow-up merged (b5d0cacb). Round-2 07 twin whips FIXED (f8a43493).
+- OPEN finding: build_scripts/anim_preview/water_clips.py is out of sync with the hand-edited bloodbending clips and water_whip_release.json; running it reverts them. Do not run it on those clips without porting the edits.
+- Step 2 done (2d709b21): 04 radius, 06 partly, 09, 10, 11, 14. Status sent to the coordinator.
+
+- 20:22 NEW TOP PRIORITY (owner via coordinator): source-draw, every water ability shows the stream from its actual source to the hands. Spec copied in source_draw_design.md (phase A agent). Phase A (core + 11 abilities) on worktree branch lane-show-water-draw; phase B (water_bullet, water_shield, ice_spear, ice_prison) after the running round-2 agents merge. Round 2 new items paused until source-draw is done; send the coordinator a short status when done.
+- Round-2 08 octopus FIXED (bc3c36ec).
+
+## Resume point
+Running: round-2 08 octopus (worktree lane-show-water-octopus), 04 iceberg spire (main).
+Next round-2 GAP/CLOSE in this order: 04 iceberg spire (IceSpear), 05 creeping ice spikes (IcePrisonVfx), 02/13 ground wave + big-source curtain (also round-1 15), 03 encase needles (CLOSE), 10 spout column look (CLOSE), 12 whips flip a tank, 15 Avatar-State spout + travelling tornado. 06 ice dome: KEEP OURS (coordinator).
+Then step 3 MISSING: round-1 03 crescent blade (+ razor ring throw), round-2 01 snare ring, 09 crash ring, 11 vessel jet, 13 curtain, 14 joint freeze, 16 spirit tendril.
+Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.
