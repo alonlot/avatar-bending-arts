@@ -23,3 +23,10 @@
 - NPC skin: NpcBenderEntity has only skin ids 0/1 per nation, no per-master texture; Vessa Kaitan uses a standard fire skin (name only). Open finding.
 - The teaching demonstration casts combustion at charge 0.5 up into the sky: a real blast at the end of the 40 block ray (block damage only with mobGriefing).
 - Unrelated GameTest failures seen: aFallingLemurGlidesDownUnhurt (creatures) and aHeldIceBolusIsThrownAsAnIceSlug (water); not touched by this lane.
+
+## Evidence round 1 (lane owner, 10 fps sheets from run_showcase.sh combustion at 2202783)
+- primary_full explosion: PASS. Large yellow ball with white-yellow core about 5-6 body heights, flames, short smoke, wall blocks broken (showcase griefing on). Caster not hidden.
+- Charge look: FAIL. Rings are about body size, centred on the chest, and hide the head (show: thin rings around the head). The bright glow sits at chest/hand height; the forehead dot shows only at t48. Wide stance / chest out not readable from the side camera.
+- Streak: FAIL. At release a white zig-zag bolt (lightning look) appears next to the straight yellow streak; on the spark take it goes up into the sky. Show: one thin straight streak.
+- primary_misfire: FAIL. No misfire in the client take: the charge runs to the normal release at t47 and the blast hits the target. The stage hurt at charge tick 9 did not trigger CombustionCharge.onHurt (showcase caster probably invulnerable/creative or the hurt is cancelled).
+- modifier_full (spark): small explosion PASS; same zig-zag fault.
