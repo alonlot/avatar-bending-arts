@@ -63,7 +63,7 @@ for side, sx in (("left", 1), ("right", -1)):
 # Glide pose numbers (degrees / model units). Rotations are added to the bone's rest rotation and applied
 # as Rz*Ry*Rx about the pivot, +y down: a limb hanging along +y turns out to the side with z = -90 on the
 # left (+x) side, and swings back (+z) with a positive x rotation, forward with a negative one.
-GLIDE_PITCH = 8.0                     # the whole animal, nose down (base bone x rotation)
+GLIDE_PITCH = 0.0                     # the whole animal, nose down (base bone x rotation)
 ARM_POSE = (-4.0, 0.0, -90.0)        # horizontal, straight out sideways and a little forward
 LEG_POSE = (35.0, 0.0, -100.0)        # out sideways and back, the tip a little above the hip
 ARM_REACH, LEG_REACH = 1.7, 1.9      # length scales (the legs are stretched most: a long hind-leg spar)
@@ -151,9 +151,9 @@ EAR_IN = hexc("e3cfc9")
 EAR_IN_DARK = hexc("c9aea8")
 MEMBRANE = hexc("e6e0d7")
 MEMBRANE_DARK = hexc("c2b9ad")
-SKIN_NEAR = hexc("ecdcc2")
-SKIN_FAR = hexc("d8c5a8")
-SKIN_RIM = hexc("a48e76")
+SKIN_NEAR = hexc("f4f1ec")
+SKIN_FAR = hexc("e6e1d9")
+SKIN_RIM = hexc("6e6258")
 PAW = hexc("5b5154")
 
 _inv = {}
@@ -434,7 +434,7 @@ for side, sx in SIDES:
     glide_ch[f"membrane_{side}"] = {"rotation": loop_channel(1.6, 8, lambda ph, k=sx: (0, 0, 1.5 * SIN(ph, 1, 0.2) * k))}
 # the whole animal is a near-level kite, nose a little down; the tail trails straight back
 glide_ch["base"] = {"rotation": const(1.6, (GLIDE_PITCH, 0, 0))}
-glide_ch["body"] = {"rotation": loop_channel(1.6, 8, lambda ph: (0, 0, 3 * SIN(ph)))}
+glide_ch["body"] = {"rotation": const(1.6, (0, 0, 0))}
 glide_ch["head"] = {"rotation": const(1.6, (-10, 0, 0))}
 glide_ch["ear_left"] = {"rotation": const(1.6, (0, -22, 10))}
 glide_ch["ear_right"] = {"rotation": const(1.6, (0, 22, -10))}
