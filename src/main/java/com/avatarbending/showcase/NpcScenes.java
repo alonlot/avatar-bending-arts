@@ -79,7 +79,7 @@ public final class NpcScenes {
      * and the water strike crosses the frame. See ShowcaseCamera#frameFighters.
      */
     public static double[] fighterCamera(ShowcaseRoster.Take take) {
-        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{4.0, 3.7, 1.0, 58.0, 0, 0.5};
+        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{5.0, 2.7, 1.0, 60.0, 0, 0.5};
         if (take.profile().equals(PREFIX + "npc_fight_water")) return new double[]{3.1, 1.5, 1.0, 62.0, 1, 0.35};
         return null;
     }
