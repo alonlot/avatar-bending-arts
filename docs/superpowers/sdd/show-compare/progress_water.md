@@ -41,5 +41,5 @@ max 3 record-judge-fix rounds per move. The lane session judges every contact sh
 Running: source-draw phase A (worktree lane-show-water-draw). Then phase B (water_bullet, water_shield, ice_spear, ice_prison).
 Done round 2: 04, 05, 07, 08, 13; 02 NOT FIXED (look). Next round-2 GAP/CLOSE: 03 encase needles (CLOSE), 10 spout column look (CLOSE), 12 whips flip a tank, 15 Avatar-State spout + travelling tornado. 06 ice dome: KEEP OURS (coordinator).
 Then step 3 MISSING: round-1 03 crescent blade (+ razor ring throw), round-2 01 snare ring, 09 crash ring, 11 vessel jet, 14 joint freeze, 16 spirit tendril.
-Then fight-feel section 2.2 (see log 22:30), after source-draw. Order vs round-2 leftovers: ask the coordinator if unclear.
+Order (coordinator 22:31): source-draw A+B, then fight-feel 2.2 (mass reuse, whip travel, splash blobs, fast snap, traps; no wait for lane-combat-core; keep current knockback with a TODO tagged FIGHTFEEL-CORE where a hit reaction is needed), then round-2 leftovers 03 10 12 15, then step-3 MISSING. Ground wave 02 stays NOT FIXED; retry once inside 2.2 only if the blob/splash work fixes its look naturally.
 Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.
