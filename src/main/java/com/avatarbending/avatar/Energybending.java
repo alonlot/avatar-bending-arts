@@ -263,8 +263,8 @@ public final class Energybending {
             double split = 0.3 + 0.65 * progress;
             Vec3 forehead = g.add(f.scale(-0.28)).add(0, 1.72, 0);
             Vec3 chest = g.add(f.scale(-0.18)).add(0, 1.1, 0);
-            Vec3 rShoulder = c.add(f.scale(0.1)).add(right.scale(0.3)).add(0, 1.4, 0);
-            Vec3 lShoulder = c.add(f.scale(0.1)).add(right.scale(-0.3)).add(0, 1.4, 0);
+            Vec3 rShoulder = c.add(f.scale(0.5)).add(right.scale(0.22)).add(0, 1.7, 0); // the hand, so the arm stays visible
+            Vec3 lShoulder = c.add(f.scale(0.4)).add(right.scale(-0.12)).add(0, 1.15, 0); // the hand
             for (Vec3[] link : new Vec3[][]{{rShoulder, forehead}, {lShoulder, chest}}) {
                 Vec3 mid = link[0].lerp(link[1], split);
                 beam(b, link[0], mid, true, 0.05f, r);
@@ -272,7 +272,7 @@ public final class Energybending {
             }
             // A small bright contact flare where the Avatar's hand meets the forehead, pulsing with the channel.
             float pulse = 0.5f + 0.5f * (float) Math.sin(tick * 0.9);
-            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, forehead).radius(0.28f + 0.12f * pulse).lifetime(PULSE_LIFE)
+            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, forehead).radius(0.15f + 0.06f * pulse).lifetime(PULSE_LIFE)
                     .ramp(VfxRamp.BLUE_FIRE).intensity(2.2f));
             new ServerVfxEmitter(caster, VFX_ID).play(b.build());
         }

@@ -67,7 +67,7 @@ public final class NpcScenes {
         if (take.profile().equals(PREFIX + AvatarAwakenScene.NAME)) return AvatarAwakenScene.camera();
         if (NpcRoleScenes.NAMES.contains(take.profile().substring(Math.min(PREFIX.length(), take.profile().length()))))
             return NpcRoleScenes.camera(take.profile().substring(PREFIX.length()));
-        if (take.profile().equals(PREFIX + "energybend")) return new double[]{-3.0, 1.3, 0.45, 0.0, 1.2, 0.45, 50.0};
+        if (take.profile().equals(PREFIX + "energybend")) return new double[]{2.7, 1.45, 0.1, 0.0, 1.4, 0.45, 50.0};
         return null;
     }
 
@@ -79,7 +79,7 @@ public final class NpcScenes {
      * and the water strike crosses the frame. See ShowcaseCamera#frameFighters.
      */
     public static double[] fighterCamera(ShowcaseRoster.Take take) {
-        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{4.0, 3.7, 1.0, 58.0, 0, 0.5};
+        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{5.0, 2.7, 1.0, 60.0, 0, 0.5};
         if (take.profile().equals(PREFIX + "npc_fight_water")) return new double[]{3.1, 1.5, 1.0, 62.0, 1, 0.35};
         return null;
     }

@@ -427,3 +427,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - RESUME POINT 4: dev at the batch32 head. Nothing running. Next work (only if the owner asks): the 19 world WEAK rows, each with its next fix in world.md.
 
 - 2026-12-03 05:47Z: owner at 4% weekly (option B used about 4%, not the 12-16% I estimated). Owner asked for the finishing touches. Five Sonnet sessions on the 19 world WEAK rows, max 2 rounds per row: structures session_01RfGAouDJwkGfajaBg8Qf9P (lane-settlements-c), creatures session_01RfGAosPWJL5gFkXv6EKFjd (lane-creatures-c), NPC session_01RfGAou6ko2Dod59mFSiJje (lane-npc-c), air gear session_01RfGAovpHA1v7xpY9KZ9WXB (lane-gear-air-c), water/fire/relic gear session_01RfGAosGYqePL63hDbLqs3f (lane-gear-mixed-c). Estimate 2-3% weekly. Safety stop trig_01XbS5DKtSSimasjJ88AWY6S at 08:47Z (10:47 Israel).
+
+- Batch 34 verified 2026-12-03 06:28Z: lane-gear-mixed-c 4cee5125 (Hama scroll and Avatar relic PASS; Southern warrior, Fire Army light WEAK near PASS), lane-settlements-c 7dfa9594 (raided village, Sun Warrior ruins, badgermole cavern WEAK; small changes). Unit green, GameTest 1571/1571.
+
+- Batch 35 verified 2026-12-03 06:43Z: lane-creatures-c abbd865e (bison flight, polar bear dog PASS; calf, lemur glide, eel hound WEAK; coordinator checked bison flight sheet: PASS stands), lane-npc-c bd4ce461 (Air Nomad fight, energybending WEAK after 2 rounds). Unit green, GameTest 1571/1571.

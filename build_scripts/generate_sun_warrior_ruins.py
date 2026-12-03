@@ -568,29 +568,26 @@ def rock_or_band(x, y, z, index):
 # Each crag is a small mountain: a rocky plinth carrying the platform, and three jagged, tapering
 # spires (stone / andesite / tuff with thin terracotta strata) rising out of a real water basin.
 # spire = (u, v, height, base radius): u runs outward (away from the other crag), v along z.
-SPIRES = [(1, -8, 35, 6.6), (7, -6, 29, 4.6), (-5, -7, 26, 4.4)]
+SPIRES = [(1, -8, 32, 7.6), (7, -6, 24, 5.6), (-5, -7, 22, 5.6)]
 PLAT_TOP = GROUND_Y + 12
 
 
 def rock_block(x, y, z, index):
     """Strata in thin broken bands (orange, tan, red) over plain stone, andesite and tuff."""
-    band = (y + 4.0 * vn(x, 0, z, 8.0, 690 + index) + vn(x, y, z, 3.0, 691)) % 12.0
-    patch = vn(x, y, z, 5.0, 692 + index)
-    if patch > 0.48:
-        if band < 1.5:
-            return 'minecraft:orange_terracotta'
-        if 5.0 <= band < 6.2:
-            return 'minecraft:terracotta'
-        if 8.6 <= band < 9.4:
-            return 'minecraft:red_terracotta'
-    n = vn(x, y, z, 3.2, 693 + index)
-    if noise(x, y, z, 694) < 0.05:
+    band = (y + 2.0 * vn(x, 0, z, 9.0, 690 + index)) % 12.0
+    if noise(x, y, z, 694) < 0.03:
         return 'minecraft:mossy_cobblestone'
-    if n < 0.36:
-        return 'minecraft:andesite'
-    if n < 0.74:
-        return 'minecraft:stone'
-    return 'minecraft:tuff'
+    if band < 3.0:
+        return 'minecraft:orange_terracotta'
+    if band < 5.0:
+        return 'minecraft:terracotta'
+    if band < 6.0:
+        return 'minecraft:white_terracotta'
+    if band < 9.0:
+        return 'minecraft:red_terracotta'
+    if band < 10.5:
+        return 'minecraft:terracotta'
+    return 'minecraft:orange_terracotta'
 
 
 def crag_cells(cx, cz, inner, index):
@@ -610,13 +607,15 @@ def crag_cells(cx, cz, inner, index):
         for y in range(GROUND_Y + 1, GROUND_Y + h + 1):
             t = (y - GROUND_Y - 1) / (h - GROUND_Y - 1)
             tq = (y - ((y - GROUND_Y - 1) % 4) - GROUND_Y - 1) / (h - GROUND_Y - 1)
-            rr0 = r0 * max(0.0, 1.0 - 0.5 * (t + tq)) ** 1.05 + 0.8
+            rr0 = r0 * max(0.0, 1.0 - 0.5 * (t + tq)) ** 0.9 + 0.2
+            if rr0 < 1.5 and y > GROUND_Y + 8:
+                break                                # no needle tips: the spire ends in a blunt peak
             ax = cx + m * u + inner * 0.05 * (y - GROUND_Y)
             az = cz + v
             for x in range(int(ax - rr0 * 1.7) - 1, int(ax + rr0 * 1.7) + 2):
                 for z in range(int(az - rr0 * 1.7) - 1, int(az + rr0 * 1.7) + 2):
                     ang = math.atan2(z - az, x - ax)
-                    calm = 1.0 - 0.8 * t           # the tips stay compact, the flanks stay ragged
+                    calm = 0.45 * (1.0 - t)        # smooth flanks: one mountain, not a crag heap
                     rr = rr0 * (1 + calm * (0.24 * math.sin(3 * ang + 1.7 * k + index * 2 + 0.14 * y)
                                             + 0.55 * (vn(x, y, z, 3.0, 670 + k + 3 * index) - 0.5)))
                     if math.hypot(x - ax, z - az) <= rr:
@@ -683,13 +682,11 @@ def basin(b):
     water = ('minecraft:water', {'level': '0'}, None)
     wet = set()
     for x in range(53, 94):
-        zmax = int(26.0 + 2.9 * vn(x, 0, 0, 5.0, 664))
-        zmin = 15 + int(1.5 * vn(x, 0, 1, 4.0, 665))
-        edge = min(x - 53, 93 - x)
-        if edge < 2:
-            zmax -= 2 - edge
-        for z in range(zmin, zmax + 1):
-            wet.add((x, z))
+        for z in range(15, 28):
+            pool = min(((x - cx) / 12.0) ** 2 + ((z - 21.0) / 6.4) ** 2 for cx in (62, 86))
+            channel = 71 <= x <= 77 and 18 <= z <= 24
+            if (pool + 0.25 * (vn(x, 0, z, 3.0, 664) - 0.5) <= 1.0) or channel:
+                wet.add((x, z))
     for (x, z) in wet:
         b[(x, GROUND_Y, z)] = water
     for (x, z) in sorted({(x + dx, z + dz) for (x, z) in wet for dx in (-1, 0, 1) for dz in (-1, 0, 1)} - wet):
@@ -737,16 +734,18 @@ def sun_crown(b):
     for sx in (-1, 1):
         for sz in (-1, 1):
             ox, oz = CX + sx * 8, ZIG_CZ + sz * 8
-            fill_tex(b, ox - 1, 18, oz - 1, ox + 1, 28, oz + 1, STONE, salt=900 + sx + 2 * sz)
-            fill(b, ox - 1, 21, oz - 1, ox + 1, 21, oz + 1, 'minecraft:chiseled_stone_bricks')
+            fill_tex(b, ox - 2, 18, oz - 2, ox + 2, 22, oz + 2, STONE, salt=900 + sx + 2 * sz)
+            fill(b, ox - 2, 21, oz - 2, ox + 2, 21, oz + 2, 'minecraft:chiseled_stone_bricks')
+            fill(b, ox - 2, 22, oz - 2, ox + 2, 22, oz + 2, 'minecraft:red_terracotta')
+            fill_tex(b, ox - 1, 23, oz - 1, ox + 1, 27, oz + 1, STONE, salt=910 + sx + 2 * sz)
             fill(b, ox - 1, 26, oz - 1, ox + 1, 26, oz + 1, 'minecraft:red_terracotta')
             fill(b, ox - 1, 28, oz - 1, ox + 1, 28, oz + 1, 'minecraft:orange_terracotta')
             for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
                 put(b, (ox + dx, 29, oz + dz), 'minecraft:chiseled_stone_bricks')
-            for y in range(30, 34):
+            for y in range(30, 33):
                 put(b, (ox, y, oz), 'minecraft:stone_bricks')
-            put(b, (ox, 34, oz), 'minecraft:yellow_terracotta')
-            put(b, (ox, 35, oz), 'minecraft:glowstone')
+            put(b, (ox, 33, oz), 'minecraft:yellow_terracotta')
+            put(b, (ox, 34, oz), 'minecraft:glowstone')
     x, z = CX, ZIG_CZ
     # a canopy over the shrine's flame: four corner posts carry a 3x3 slab, the mast rises from it
     for dx, dz in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
