@@ -34,6 +34,7 @@ STINGER_DIR = os.path.join(HERE, "stingers")
 W, H, FPS, SR = 1920, 1080, 30, 48000
 TICKS_PER_SEC = 20.0
 CARD_FADE = 8       # frames: card fades from/to black
+CARD_FLOOR = 6      # cards fade from/to about 40 %, never to black
 SHOT_FADE = 6       # frames: shot next to a card dips to/from black
 MAIN_FADE = 0.5     # seconds: from black at the start, to black at the end
 TARGET_LUFS = -16.0
@@ -224,14 +225,14 @@ def render_crops(paths, entry, out_dir):
         out.append(dst)
     return out
 
-def fade_in_f(n):
-    """Fade in over n frames that never shows a fully black frame (first frame at 1/(n+1))."""
-    return "setpts=PTS+1/(%d*TB),fade=t=in:st=0:d=%.5f,setpts=PTS-1/(%d*TB)" % (FPS, (n + 1) / FPS, FPS)
+def fade_in_f(n, k=1):
+    """Fade in over n frames that never shows a fully black frame (first frame at k/(n+k))."""
+    return "setpts=PTS+%d/(%d*TB),fade=t=in:st=0:d=%.5f,setpts=PTS-%d/(%d*TB)" % (k, FPS, (n + k) / FPS, k, FPS)
 
 
-def fade_out_f(total_frames, n):
-    """Fade out over the last n frames that never reaches fully black (last frame at 2/(n+1))."""
-    return "fade=t=out:st=%.5f:d=%.5f" % ((total_frames - n) / FPS, (n + 1) / FPS)
+def fade_out_f(total_frames, n, k=1):
+    """Fade out over the last n frames that never reaches fully black (last frame at (k+1)/(n+k))."""
+    return "fade=t=out:st=%.5f:d=%.5f" % ((total_frames - n) / FPS, (n + k) / FPS)
 
 
 def render_shot(take, entry, grade, out_path, fade_in, fade_out):
@@ -274,9 +275,9 @@ def render_shot(take, entry, grade, out_path, fade_in, fade_out):
 def render_card_video(png, n, fade_in, fade_out, out_path):
     vf = []
     if fade_in:
-        vf.append(fade_in_f(fade_in))
+        vf.append(fade_in_f(fade_in, CARD_FLOOR))  # cards are dark: keep the dip well above black
     if fade_out:
-        vf.append(fade_out_f(n, fade_out))
+        vf.append(fade_out_f(n, fade_out, CARD_FLOOR))
     vf += ["setsar=1", "format=yuv420p"]
     ffmpeg("-loop", "1", "-framerate", str(FPS), "-i", png, "-vf", ",".join(vf), "-frames:v", str(n),
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-an", out_path)

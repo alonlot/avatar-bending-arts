@@ -26,7 +26,7 @@ shots=[
  shot("water_cloak/modifier_tap",-0.1,1.5,(.28,.55,.55),(.3,.55,.65),[("water/water_cloak_release",0,-2)],None,"WATER","water.md water_cloak_octopus"),
  shot("ice_prison/shift_tap",0.2,1.6,(.42,.55,.7),(.45,.55,.6),[("water/ice_prison_release",0,-2),("water/ice_freeze",0.3,-5)],None,"WATER","water.md ice_prison_line"),
  shot("water_spout/shift_tap",0.75,2.2,(.28,.6,.55),(.28,.6,.48),[("water/water_spout_release",0,-3)],None,"WATER","water.md water_spout_maelstrom"),
- shot("water_spout/primary_full",1.0,2.9,(.3,.52,.8),(.3,.52,.7),[("water/water_spout_impact",1.0,-6)],None,"WATER","water.md water_spout"),
+ shot("water_spout/primary_full",1.0,2.9,(.3,.46,.85),(.3,.46,.75),[("water/water_spout_impact",1.0,-6)],None,"WATER","water.md water_spout"),
  shot("water_shield/modifier_tap",0.75,1.9,(.42,.55,.62),(.45,.55,.55),[("water/ice_freeze",0.2,-3)],None,"WATER","water.md water_shield_ice_wall"),
  {"card":"section","text":"EARTH","dur":1.2,"accent":E},
  shot("earth_wall/primary_full",0.1,1.5,(.5,.5,.72),(.5,.5,.6),[("earth/earth.earth_wall.release",0,-1)],None,"EARTH","earth.md earth_wall"),
