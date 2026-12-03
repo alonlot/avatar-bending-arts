@@ -252,7 +252,7 @@ PASS. A row like "PASS (elevator); stairs take WEAK" counts as PASS (the second 
 | earth.md | 37 | 37 | 0 | 0 | 0 | After the final polish round (lane-earth 028b8da1): ground shift, mire, thick mud and tunnelling fixed. |
 | fire.md | 30 | 30 | 0 | 0 | 0 | Matches: "30 PASS / 0 WEAK / 0 FAIL" after group 2. |
 | water.md | 47 | 32 | 15 | 0 | 0 | Matches the last line "47 PASS (15 of them weak) / 0 WEAK / 0 FAIL" (Group 3). The line headed "Totals" at the top says 20/18/9: that is the original review. |
-| world.md | 102 | 98 | 0 | 4 | 0 | After Opus WEAK round 2 (dev, 2026-12-03 12:16Z). The Totals table at the top of the file is the original review; table rows are newer. |
+| world.md | 102 | 100 | 0 | 2 | 0 | After Opus WEAK round 3 (dev, 2026-12-03 13:21Z). The Totals table at the top of the file is the original review; table rows are newer. |
 
 World rows by part (same counting method):
 
@@ -390,3 +390,8 @@ Update 2026-12-03 12:16Z: head-detach bug fixed (RigAttachment post-pass, guard 
 clips). Opus WEAK round 2: Sun Warrior ruins, Southern warrior kit, Fire Army light set, anointing robe PASS.
 world.md is 98 PASS / 4 WEAK / 0 FAIL. The 4 WEAK rows (all near PASS after 3 rounds): badgermole cavern, bison
 calf, lemur glide, air small items. Trailer v2 (lane-trailer-v2) in progress.
+
+Update 2026-12-03 13:21Z: Opus WEAK round 3 (lane-weak-f): badgermole cavern and lemur glide PASS (coordinator note:
+tree trunk behind the gliding lemur). world.md is 100 PASS / 2 WEAK / 0 FAIL. The 2 WEAK rows, near PASS after 9+
+rounds: bison calf (body a flat-sided box from the side), air small items (whistle mouthpiece small in frame and
+third person, cut off in first person).
