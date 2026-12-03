@@ -33,6 +33,9 @@ public final class BendingInput {
         return s != null && s.getElement().isBender() ? s : null;
     }
 
+    /** Dev only (UiShotDriver): sets the toggled stance directly. */
+    public static void setStanceForShots(boolean on) { stanceToggled = on; }
+
     /** True while the bending stance is on (never for a non-bender). */
     public static boolean stanceActive() {
         Minecraft mc = Minecraft.getInstance();

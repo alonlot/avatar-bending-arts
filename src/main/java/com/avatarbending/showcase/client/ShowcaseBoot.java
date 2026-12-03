@@ -54,7 +54,13 @@ public final class ShowcaseBoot {
                 }
                 case LOADING -> {
                     if (mc.player != null && mc.level != null && mc.screen == null) {
-                        if (++counter > 60) { // let the spawn chunks arrive and render
+                        if ("ui".equals(TARGET) && ++counter > 60) {
+                            UiShotDriver.start(ShowcaseBoot::quit);
+                            counter = 0;
+                            phase = Phase.RUNNING;
+                        } else if ("ui".equals(TARGET)) {
+                            // waiting for the spawn chunks
+                        } else if (++counter > 60) { // let the spawn chunks arrive and render
                             ShowcaseDirector.onFinished(ShowcaseBoot::quit);
                             String quoted = '"' + TARGET.replace("\"", "") + '"';
                             ShowcaseDirector.log("unattended: /bending showcase {}", quoted);

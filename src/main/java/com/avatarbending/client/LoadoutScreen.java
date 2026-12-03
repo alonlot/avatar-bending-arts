@@ -71,6 +71,21 @@ public final class LoadoutScreen extends Screen {
     private long noteUntil;
     private boolean noteIsLocked;
 
+    /** Dev only (UiShotDriver): a fixed cursor position used instead of the real mouse. */
+    public static int shotMouseX = Integer.MIN_VALUE;
+    public static int shotMouseY = Integer.MIN_VALUE;
+
+    /** Dev only: GUI coordinates of the centre of card {@code index} (or null when there is none). */
+    public int[] shotCardCentre(int index) {
+        if (flow == null || index < 0 || index >= flow.cells().size()) return null;
+        Rect list = LoadoutLayout.listRect(panel());
+        LoadoutLayout.Cell c = flow.cells().get(index);
+        return new int[] {list.x() + c.x() + c.w() / 2, list.y() + c.y() - scroll + c.h() / 2};
+    }
+
+    /** Dev only: number of cards in the current tab. */
+    public int shotCardCount() { return flow == null ? 0 : flow.cells().size(); }
+
     public LoadoutScreen() {
         super(Component.translatable("gui.avatarbending.loadout.title"));
     }
@@ -162,6 +177,7 @@ public final class LoadoutScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        if (shotMouseX != Integer.MIN_VALUE) { mx = shotMouseX; my = shotMouseY; }
         renderBackground(g);
         Rect p = panel();
         BenderState state = state();

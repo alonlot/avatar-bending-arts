@@ -51,8 +51,8 @@ public final class BendingBarOverlay {
 
     @Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD,
             value = Dist.CLIENT)
-    public static final class Registration {
-        private Registration() {}
+    public static final class BarRegistration {
+        private BarRegistration() {}
 
         @SubscribeEvent
         public static void register(RegisterGuiOverlaysEvent event) {

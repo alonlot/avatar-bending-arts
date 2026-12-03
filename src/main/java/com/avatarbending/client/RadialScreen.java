@@ -45,6 +45,14 @@ public class RadialScreen extends Screen {
     private static final int COLOR_EARTH = 0xFF8DB04A;
     private static final int COLOR_AIR = 0xFFE8C65A;
 
+    /** Dev only (UiShotDriver): keep the wheel open without the key, and force the hovered slice (-1 = real cursor). */
+    public static boolean holdOpenForShots = false;
+    public static int hoverSliceForShots = -1;
+
+    /** Dev only: the options (family roots) and learned flags of the open wheel, for choosing a slice. */
+    public List<Ability> shotOptions() { return options; }
+    public boolean shotLearned(int i) { return i >= 0 && i < learned.length && learned[i]; }
+
     private List<Ability> options = new ArrayList<>();
     private boolean[] learned = new boolean[0];
     private float[] scalePrev = new float[0];
@@ -159,6 +167,7 @@ public class RadialScreen extends Screen {
         // Hit test in unscaled coordinates (the open animation is a short visual only).
         hovered = layout.hit(mouseX - cx, mouseY - cy);
         if (hovered >= options.size()) hovered = -1;
+        if (hoverSliceForShots >= 0 && hoverSliceForShots < options.size()) hovered = hoverSliceForShots;
 
         BenderState state = minecraft != null && minecraft.player != null
                 ? BenderData.of(minecraft.player).resolve().map(d -> d.state()).orElse(null) : null;
@@ -329,6 +338,7 @@ public class RadialScreen extends Screen {
             scaleCur[i] = scaleCur[i] < target ? Math.min(target, scaleCur[i] + step)
                     : Math.max(target, scaleCur[i] - step);
         }
+        if (holdOpenForShots) return;
         boolean known = KeyBinds.isPhysicalStateKnown(KeyBinds.WHEEL);
         boolean down = known && KeyBinds.isPhysicallyDown(KeyBinds.WHEEL);
         if (WheelInput.decide(false, true, KeyBinds.WHEEL.isDown(), known, down, false, true)
