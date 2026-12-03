@@ -105,6 +105,7 @@ UPDATES round-1 item 15 (big wave from a large source): the new footage gives a 
   - Draw a client spike mesh over the blocks (a 4-sided `crystal(seed, 4, ...)` cone 1.5 wide x height) so the silhouette is a point even where the blocks are square.
   - `IceSpearVfx.eruption`: add an upward shard and spray fountain 1.5 blocks wide on the rise tick.
 - Priority: M (the Northern Water Tribe's defence is a classic image, and ours does not read as a spike).
+- FIXED b8dcfdd9: the iceberg spike is a packed-ice stack tapering 3x3 -> plus -> 1x1 with a cone mesh on top (4 blocks partial hold, 5 full, 6 full in water 2+ deep; cone tip 1.3 above the top block), 7 leaning shards round the foot plus 4 small ones, and a 1.5-wide water fountain past the tip on the rise; the target is still struck and thrown, blocks melt on the old timer. Seen in evidence/water/final/ice_spear_primary_full_10fps.jpg (pointed spire within ~0.2 s, zombie thrown above the tip, spray past the tip). Limits: 5-7 blocks, not the show's 8-12; the cone is smooth and low-contrast; the base reads blocky; the close camera leaves the caster out of the windup frames.
 
 ## 05 Creeping ice line that walls in the target (W05)
 
@@ -124,6 +125,7 @@ UPDATES round-1 item 15 (big wave from a large source): the new footage gives a 
   - `IcePrisonVfx.lock(...)`: add a ring of 6-8 shards 1.2-1.8 tall round the target, leaning in.
   - `ice_prison_line`: draw pointed crystal caps on the block columns so the line reads as spikes.
 - Priority: M.
+- FIXED 17bcbfc1 (with b8dcfdd9): ice_prison tap: each grid step spawns a row of 3 forward-leaning pointed shards (0.45-0.95 tall) that race along the floor to the target, then 6-8 shards 1.2-1.8 tall lean in round it at radius 1.65 with the shackle blocks; ice_prison_line columns get crystal caps and base shards. Seen in evidence/water/final/ice_prison_primary_tap_10fps.jpg (spike row racing to the zombie, then the lock). Limits: the lock ring is modest next to the shackle blocks (not a jagged wall); the shift line still reads as a block wall with spikes; no night tint.
 
 ## 06 Wave that pins and freezes the target (W06)
 
