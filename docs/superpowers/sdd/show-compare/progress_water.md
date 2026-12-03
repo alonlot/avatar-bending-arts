@@ -32,6 +32,9 @@ max 3 record-judge-fix rounds per move. The lane session judges every contact sh
 - OPEN finding: build_scripts/anim_preview/water_clips.py is out of sync with the hand-edited bloodbending clips and water_whip_release.json; running it reverts them. Do not run it on those clips without porting the edits.
 - Step 2 done (2d709b21): 04 radius, 06 partly, 09, 10, 11, 14. Status sent to the coordinator.
 
+- 20:22 NEW TOP PRIORITY (owner via coordinator): source-draw, every water ability shows the stream from its actual source to the hands. Spec copied in source_draw_design.md (phase A agent). Phase A (core + 11 abilities) on worktree branch lane-show-water-draw; phase B (water_bullet, water_shield, ice_spear, ice_prison) after the running round-2 agents merge. Round 2 new items paused until source-draw is done; send the coordinator a short status when done.
+- Round-2 08 octopus FIXED (bc3c36ec).
+
 ## Resume point
 Running: round-2 08 octopus (worktree lane-show-water-octopus), 04 iceberg spire (main).
 Next round-2 GAP/CLOSE in this order: 04 iceberg spire (IceSpear), 05 creeping ice spikes (IcePrisonVfx), 02/13 ground wave + big-source curtain (also round-1 15), 03 encase needles (CLOSE), 10 spout column look (CLOSE), 12 whips flip a tank, 15 Avatar-State spout + travelling tornado. 06 ice dome: KEEP OURS (coordinator).
