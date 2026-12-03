@@ -2,6 +2,7 @@ package com.avatarbending.showcase;
 
 import com.avatarbending.core.Element;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.PalettedContainer;
 
@@ -42,7 +44,7 @@ final class TrailerSets {
     /** Time of day, weather and biome for the take's element; called where the recorder sets noon. */
     static void environment(ServerLevel level, ShowcaseRoster.Take take) {
         long time = switch (take.element()) {
-            case FIRE -> 12300L;   // dusk: low orange sun
+            case FIRE -> 12000L;   // sunset: orange horizon (later times go grey-blue)
             case WATER -> 1000L;   // early morning
             case EARTH -> 7000L;   // afternoon
             default -> 1500L;      // air: morning
@@ -52,8 +54,8 @@ final class TrailerSets {
         setBiome(level, snow);
         if (snow) { // snowfall: rain in a snowy biome, a light level so the frame stays readable
             level.setWeatherParameters(0, 1_000_000, true, false);
-            level.setRainLevel(0.35f);
-            ShowcaseStage.broadcastWeather(level, 0.35f);
+            level.setRainLevel(0.17f);
+            ShowcaseStage.broadcastWeather(level, 0.17f);
         }
     }
 
@@ -145,8 +147,12 @@ final class TrailerSets {
                 under = Blocks.STONE;
             }
             default -> {
-                top = (Math.floorMod(x, 4) < 2) == (Math.floorMod(z, 4) < 2) ? Blocks.SMOOTH_QUARTZ : Blocks.WHITE_TERRACOTTA;
-                if (h % 9 == 0) top = Blocks.CHISELED_QUARTZ_BLOCK;
+                // Air Temple terrace: smooth sandstone / white terracotta in big slabs, orange and yellow trim lines.
+                int patch = hash(Math.floorDiv(x, 6), Math.floorDiv(z, 6)) % 5;
+                top = patch < 3 ? Blocks.SMOOTH_SANDSTONE : patch < 4 ? Blocks.WHITE_TERRACOTTA : Blocks.SMOOTH_QUARTZ;
+                int mx = Math.floorMod(x, 18), mz = Math.floorMod(z, 18);
+                if (mx == 0 || mz == 0) top = Blocks.ORANGE_TERRACOTTA;
+                else if (mx == 1 || mz == 1) top = Blocks.YELLOW_TERRACOTTA;
                 under = Blocks.QUARTZ_BLOCK;
             }
         }
@@ -308,6 +314,24 @@ final class TrailerSets {
         for (int step = 0; step < 4; step++) {
             for (int x = -r; x < r; x++) for (int z = 21 + step; z < 21 + step + 1 && z < r; z++)
                 for (int y = 1; y <= step + 1; y++) put(level, p, x, y0 + y, z, Blocks.SANDSTONE);
+        }
+        // Backing walls (white, with a stone railing on top) so the camera sees sky, not the plain beyond the box.
+        for (int z = -r; z < r; z++) for (int x = 15; x < r; x++) {
+            for (int y = 1; y <= 10; y++) put(level, p, x, y0 + y, z, y == 10 ? Blocks.CUT_SANDSTONE : y == 8 ? Blocks.ORANGE_TERRACOTTA : Blocks.SMOOTH_SANDSTONE);
+            put(level, p, x, y0 + 11, z, Blocks.STONE_BRICK_WALL);
+        }
+        for (int x = -r; x < 15; x++) for (int z = 21; z < r; z++) {
+            for (int y = 5; y <= 10; y++) put(level, p, x, y0 + y, z, y == 10 ? Blocks.CUT_SANDSTONE : y == 8 ? Blocks.ORANGE_TERRACOTTA : Blocks.SMOOTH_SANDSTONE);
+            put(level, p, x, y0 + 11, z, Blocks.STONE_BRICK_WALL);
+        }
+        // Orange and yellow banners on the colonnade, facing the court.
+        for (int z = -r + 2; z < 19; z += 5) {
+            Block b = (z / 5) % 2 == 0 ? Blocks.ORANGE_WALL_BANNER : Blocks.YELLOW_WALL_BANNER;
+            put(level, p, 13, y0 + 6, z, b.defaultBlockState().setValue(WallBannerBlock.FACING, Direction.WEST));
+        }
+        for (int x = -r + 2; x < 14; x += 5) {
+            Block b = (x / 5) % 2 == 0 ? Blocks.YELLOW_WALL_BANNER : Blocks.ORANGE_WALL_BANNER;
+            put(level, p, x, y0 + 6, 19, b.defaultBlockState().setValue(WallBannerBlock.FACING, Direction.NORTH));
         }
         for (int x = -r; x < r; x++) for (int z = 25; z < r; z++)
             for (int y = 1; y <= 7; y++) put(level, p, x, y0 + y, z, y == 7 ? Blocks.CUT_SANDSTONE : Blocks.SMOOTH_SANDSTONE);
