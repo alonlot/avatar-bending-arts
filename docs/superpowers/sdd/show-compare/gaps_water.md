@@ -332,3 +332,14 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
 - water_bullet primary full at 10 fps, including the hold: to judge the charge and the release size.
 - ice_breath steam and primary full, wide camera (15+ blocks): to judge the fog scale against the show's fog bank.
 - water_shield primary full with an arrow fired into it: the parry burst has not been seen.
+
+## Source draw (owner priority: each ability shows where it takes the water from)
+
+Shared core: WaterSourceDraw + SWaterSourceDrawPacket + WaterSourceDrawClient (01911aeb, merged 2380d922). Source order: nearest drawable block (water, ice, snow, cauldron), flowing water, water skin, rain, plants, condensation. The draw takes 6-12 ticks (0.3-0.6 s) and arrives on the strike tick; it never delays the cast. Design: source_draw_design.md. GameTests: SourceDrawGameTests (14). Evidence: evidence/water/source-draw/.
+
+- SOURCE-DRAW stream_the_water: 01911aeb, seen (stream_the_water_water.jpg: stub rises at the pond 4-6 blocks away, arched ribbon pond to hands, fades into the held mass).
+- SOURCE-DRAW water_whip: 01911aeb, seen for pond (water_whip_water.jpg) and snow (water_whip_snow.jpg: ribbon leaves the snow mound with chips and spray; the white-to-blue fade is faint). Water skin (water_whip_skin.jpg) and rain (water_whip_rain.jpg): WEAK, the pour loop at the hip and the rain streaks are hard to see at recorder distance; first-person skin not recorded.
+- SOURCE-DRAW water_rings: 01911aeb, seen (water_rings_water.jpg).
+- SOURCE-DRAW plantbending: 01911aeb, seen (plantbending_plant.jpg: thin streaks from many plants, plants turn brown, mass in the hands).
+- SOURCE-DRAW water_spout, water_cloak, ice_claws, ice_sled, ice_breath, healing, phase_change: 01911aeb, hooked and checked by GameTest (kind, source block, arrival tick); NOT seen in images.
+- Not hooked by design: bloodbending (no world water), plantbending seize/vine. Phase B (water_bullet, water_shield, ice_spear, ice_prison): pending.
