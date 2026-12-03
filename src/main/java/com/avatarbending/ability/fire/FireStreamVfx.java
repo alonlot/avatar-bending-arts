@@ -19,9 +19,9 @@ import java.util.List;
  */
 public final class FireStreamVfx {
 
-    private static final int LINE_LIFE_TICKS = 10;
-    private static final int CONE_LIFE_TICKS = 12;
-    private static final int RIBBON_LIFE_TICKS = 8;
+    private static final int LINE_LIFE_TICKS = 18;
+    private static final int CONE_LIFE_TICKS = 20;
+    private static final int RIBBON_LIFE_TICKS = 16;
     private static final int IMPACT_LIFE_TICKS = 20;
     /** Control points of the (straight) axis ribbon. */
     private static final int RIBBON_POINTS = 6;
@@ -65,12 +65,12 @@ public final class FireStreamVfx {
                 // VFX engine: the jet as a volume - a churning cone of flame from the palm to the end of
                 // the path, scrolling outward, wider and hotter when charged - and a flash at the palm.
                 .mesh(VfxSpec.Mesh.of(MeshKind.CONE, muzzle).axis(dir).length((float) Math.max(0.1, Math.min(120.0, length)))
-                        .radius(0.4f + c * 1.1f).lifetime(LINE_LIFE_TICKS).ramp(ramp).intensity(1.0f + c * 0.4f));
+                        .radius(0.8f + c * 1.6f).lifetime(LINE_LIFE_TICKS).ramp(ramp).intensity(1.0f + c * 0.4f));
         if (opening) b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, muzzle).radius(0.6f + c * 0.5f).lifetime(4).ramp(ramp));
         b
                 // The body of the jet: embers scattered along the whole path, wider when charged.
                 .emitter(VfxSpec.Emitter.line(muzzle, end)
-                        .radius(0.1f + c * 0.45f)
+                        .radius(0.25f + c * 0.45f)
                         .count(lineCount)
                         .speed(0.02f)
                         .scale(0.9f + c * 0.6f)
@@ -85,7 +85,7 @@ public final class FireStreamVfx {
                         .ramp(ramp))
                 .ribbon(new VfxSpec.Ribbon(
                         VfxSpec.Ribbon.arc(muzzle, end, 0.0, RIBBON_POINTS),
-                        0.25f + c * 0.85f, RIBBON_LIFE_TICKS, ramp, 0.9f + c * 0.3f))
+                        0.5f + c * 1.0f, RIBBON_LIFE_TICKS, ramp, 0.9f + c * 0.3f))
                 .heat(muzzle, 0.4f + c * 0.4f);
         if (impact) {
             FireLook.impact(b, end, ramp, 0.3f + c * 0.5f, c > 0.6f);

@@ -25,9 +25,11 @@ import net.minecraft.world.phys.Vec3;
 public final class FireballBarrageVfx {
 
     private static final int MUZZLE_LIFE_TICKS = 10;
-    private static final int CORE_LIFE_TICKS = 5;
-    private static final int EMBER_LIFE_TICKS = 10;
-    private static final int TRAIL_TICKS = 4;
+    /** 40 % under the shared release flash (0.585 at power 0.3). */
+    static final float MUZZLE_FLASH_RADIUS = 0.35f;
+    private static final int CORE_LIFE_TICKS = 4;
+    private static final int EMBER_LIFE_TICKS = 5;
+    private static final int TRAIL_TICKS = 3;
     private static final int RIBBON_LIFE_TICKS = 8;
 
     /** The scatter's muzzle sits this far below the eye line (the fists), clear of the caster's face. */
@@ -39,8 +41,9 @@ public final class FireballBarrageVfx {
     public static VfxSpec muzzle(Vec3 at, Vec3 forward, VfxRamp ramp, float coneDegrees) {
         float cone = Float.isNaN(coneDegrees) ? 10f : Math.max(1f, Math.min(60f, coneDegrees));
         VfxSpec.Builder b = VfxSpec.builder();
-        FireLook.release(b, at, forward, ramp, 0.3f);
+        // The muzzle flash is kept small (0.35 block): the fists must stay visible through the jab.
         return b
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(MUZZLE_FLASH_RADIUS).lifetime(4).ramp(ramp))
                 .emitter(VfxSpec.Emitter.cone(at, forward, cone)
                         .count(4)
                         .speed(0.1f)
@@ -67,7 +70,7 @@ public final class FireballBarrageVfx {
         float p = clamp(power);
         return VfxSpec.builder()
                 // VFX engine: each dart is a small burning ball with a short flame tail.
-                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).radius(0.14f + p * 1.3f).lifetime(3).ramp(ramp).intensity(1.4f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).radius(0.26f + p * 1.3f).lifetime(3).ramp(ramp).intensity(1.4f))
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
                         .radius(0.03f)
                         .count(1)
@@ -78,11 +81,11 @@ public final class FireballBarrageVfx {
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
                         .radius(0.04f)
                         .count(2)
-                        .speed(0.015f)
-                        .scale(0.5f + p * 0.4f)
+                        .speed(0f)
+                        .scale(0.4f + p * 0.3f)
                         .lifetime(EMBER_LIFE_TICKS)
                         .ramp(ramp))
-                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.28f + p * 0.14f, RIBBON_LIFE_TICKS,
+                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.4f + p * 0.14f, RIBBON_LIFE_TICKS,
                         ramp, 0.7f))
                 .heat(Vec3.ZERO, 0.12f + p * 0.2f)
                 .build();

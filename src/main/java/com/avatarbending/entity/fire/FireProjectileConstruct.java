@@ -308,8 +308,16 @@ public class FireProjectileConstruct extends BendingConstruct {
      */
     @Nullable
     protected VfxSpec launchSpec() {
-        return FireLook.release(VfxSpec.builder(), position(), params.direction(), params.ramp(),
-                0.3f + 0.7f * params.power()).build();
+        // A flash and a spark burst only: flame particles carry buoyancy, so a puff of them thrown from a
+        // fast ball is left hanging in the air and rises as loose candles (the show's ball never sheds flames).
+        float p = Math.max(0f, Math.min(1f, params.power()));
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.FLASH, position())
+                        .radius(0.35f + 0.5f * p).lifetime(4).ramp(params.ramp()))
+                .emitter(VfxSpec.Emitter.cone(position(), params.direction(), 40f)
+                        .sprite(com.avatarbending.vfx.VfxSprite.SPARK.id())
+                        .count(3 + Math.round(4 * p)).speed(0.35f).scale(1f).lifetime(8).ramp(params.ramp()))
+                .build();
     }
 
     /** Extension point: the anchored flight effect started on the first tick. */

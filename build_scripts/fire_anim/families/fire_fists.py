@@ -4,7 +4,7 @@ horse stance". Northern Shaolin read: the classic horse-to-bow punch (ma bu -> g
 The windup gathers (both fists press down across the belly, chin down), then snaps both fists back
 to the waist in a deep horse stance with the hips wound back; the charge loop breathes in that
 horse stance; the release pivots the hips into a left-lead bow stance, the right fist corkscrews
-out straight (full extension and the 90 deg twist exactly on STRIKE_SECONDS = 0.1 s = 2 ticks, the tick the server spawns the fireball; the hip
+out straight (full extension and the 90 deg twist exactly on STRIKE_SECONDS = 0.3 s = 6 ticks after a 0.2 s cock-back, the tick the server spawns the fireball; the hip
 peaking one tick earlier), the off-hand pulls back at the ribs as a counter, the head snaps back with
 the recoil, then a sharp
 easeOutBack snap-back (overshooting the chamber) and a long settle to neutral. Sized big for the game
@@ -26,8 +26,8 @@ from rig import Clip, Pose, NEUTRAL
 
 WINDUP_SECONDS = 0.8
 CHARGE_LOOP_SECONDS = 1.5
-RELEASE_SECONDS = 1.0
-STRIKE_SECONDS = 0.1
+RELEASE_SECONDS = 1.2
+STRIKE_SECONDS = 0.3
 CHARGED_RELEASE_SECONDS = 1.5
 CHARGED_STRIKE_SECONDS = 0.4  # both palms fully out; the server spawns the charged blast here
 
@@ -82,23 +82,27 @@ LOOP = Clip("fire_fists_charge_loop", CHARGE_LOOP_SECONDS, [
 # The strike lands in TWO ticks (STRIKE_SECONDS = 0.1): the server spawns the fireball on that same
 # tick (FireFists.LAUNCH_DELAY_TICKS), so the fireball appears as the fist reaches full extension.
 RELEASE = Clip("fire_fists_release", RELEASE_SECONDS, [
-    (0.0, HOLD, ease("easeOutExpo", "easeOutExpo", "easeOutExpo")),
-    # one tick in: the hip has already whipped round (it leads the arm by a tick), the feet pivot
-    # from the horse into the bow stance, the fist is nearly out
-    (0.05, pose((-78, 0, 0), (OFF_PULL, 0, -CHAMBER_ROLL), (14, -45, 0), ((30, 0, 12), (-34, 0, -12)), (18, 0, 0)),
+    (0.0, HOLD, ease("easeOutCubic", "easeInOutSine", "easeInOutSine")),
+    # COCK-BACK (the show's 0.3 s windup): the striking arm is drawn back past the head, the other hand
+    # thrust forward with an open palm, the hips wound further, the stance sunk
+    (0.2, pose((70, 0, 8), (-55, 0, -8), (6, WOUND_YAW + 18, 0), horse(40), (8, -16, 0)),
+     ease("easeOutExpo", "easeOutExpo", "easeOutExpo")),
+    # one tick before the strike: the hip has already whipped round (it leads the arm by a tick), the
+    # feet pivot from the horse into the bow stance, the fist is nearly out
+    (0.25, pose((-78, 0, 0), (OFF_PULL, 0, -CHAMBER_ROLL), (14, -45, 0), ((30, 0, 12), (-34, 0, -12)), (18, 0, 0)),
      ease("easeOutCirc", "easeOutCirc", "easeOutCirc")),
     # STRIKE: full extension, the corkscrew complete, chin tucked hard behind the fist
     (STRIKE_SECONDS, pose((-90, 0, 90), (38, 0, -CHAMBER_ROLL), (16, -42, 0), BOW, (22, 0, 0)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
-    (0.25, pose((-88, 0, 90), (OFF_PULL, 0, -CHAMBER_ROLL), (15, -40, 0), BOW, (20, 0, 0)),
+    (0.45, pose((-88, 0, 90), (OFF_PULL, 0, -CHAMBER_ROLL), (15, -40, 0), BOW, (20, 0, 0)),
      ease("easeInCubic", "easeInOutSine", "easeOutExpo")),
     # untwist at full reach (the fist stays on its line), the head snaps back with the recoil,
     # then the sharp snap-back of the fist to the chamber (overshooting it)
-    (0.35, pose((-84, 0, 0), (32, 0, -CHAMBER_ROLL), (10, -32, 0), BOW, (-8, 0, 0)),
+    (0.55, pose((-84, 0, 0), (32, 0, -CHAMBER_ROLL), (10, -32, 0), BOW, (-8, 0, 0)),
      ease("easeOutBack", "easeInOutSine", "easeOutCubic")),
-    (0.5, pose((CHAMBER_PITCH, 0, CHAMBER_ROLL), (CHAMBER_PITCH, 0, -CHAMBER_ROLL), (6, -8, 0), BOW, (6, 0, 0)),
+    (0.7, pose((CHAMBER_PITCH, 0, CHAMBER_ROLL), (CHAMBER_PITCH, 0, -CHAMBER_ROLL), (6, -8, 0), BOW, (6, 0, 0)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
-    (1.0, NEUTRAL, None),
+    (RELEASE_SECONDS, NEUTRAL, None),
 ])
 
 # The fully charged blast (spec: "both fists chamber at the waist in a deep horse stance, then a
