@@ -24,3 +24,11 @@ Batch C next.
 
 ## Rulings
 - Owner rule (coordinator 17:43): KEEP our version where it is clearly cooler and still recognisable; mark "KEPT OURS: <why>" in the gap list.
+- Round 2 (coordinator 18:07, origin/dev 6cf8bd03, gaps_earth_2.md): merge origin/dev when the tree is clean
+  (between batches). Order: finish round-1 steps 1 and 2, then round-2 GAP/CLOSE (top: wall >= 3 tall in < 0.4 s
+  with dust burst; rounded shelter dome; sinking leaves the head out; Dai Li palisade of tall thin pointed slabs),
+  then all MISSING moves of both rounds (sand sailing, flying island, mud surge).
+- Round-2 item 10 updates round-1 item 08 (seismic): bands climb feet to head in about 0.8 s with a head glow;
+  4-5 rings about 1 block apart, 0.4 wide. Batch A did 4 rings 1.5 apart, 0.3 wide, bands DOWN: re-do as batch A2.
+- Round-2 item 04 (rock shackles): KEEP OURS (coordinator decision).
+- Round-2 item 08 (disc boulders, upward launch for the earth bomb) was passed to batch C while it runs.
