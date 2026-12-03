@@ -158,17 +158,24 @@ def spiral(cx, cy, r0, r1, turns, a0, pts=60):
 
 
 # ================= FIRE =================
-def fist(c, body, dk):
-    c.rect(30, 46, 100, 104, body, 18)
-    for y in (62, 76, 90):
-        c.line([(58, y), (92, y)], 6, dk, False)
-    c.line([(52, 56), (52, 98)], 6, dk, False)
-    c.rect(24, 74, 56, 100, body, 10)
+def fist(c, body, dk, ox=0):
+    X = lambda x: x + ox
+    c.rect(X(22), 60, X(50), 86, body, 6)
+    c.rect(X(38), 42, X(92), 96, body, 18)
+    for y in (52, 64, 76, 88):
+        c.circ(X(90), y, 8, body)
+    for y in (60, 72, 84):
+        c.line([(X(56), y), (X(84), y)], 6, dk, False)
+    c.line([(X(50), 100), (X(80), 100)], 1, dk, False) if False else None
 
 
 def fire_fists(c, t):
-    fist(c, t["fg"], t["dk"])
-    c.drop(64, 30, 13, -90, t["fg2"], 2.3)
+    f2 = t["fg2"]
+    c.drop(26, 73, 9, 180, f2, 3.0)
+    c.drop(30, 48, 7, 195, f2, 3.0)
+    c.drop(30, 98, 7, 165, f2, 3.0)
+    fist(c, t["fg"], t["dk"], 6)
+
 
 def fire_stream(c, t):
     f, f2 = t["fg"], t["fg2"]
@@ -353,12 +360,13 @@ def ice_prison(c, t):
 
 def ice_sled(c, t):
     f, f2 = t["fg"], t["fg2"]
-    c.rect(30, 56, 98, 70, f, 5)
-    c.line([(38, 70), (38, 88)], 9, f2)
-    c.line([(88, 70), (88, 88)], 9, f2)
-    c.line([(20, 94), (92, 94), (108, 80)], 11, f)
-    c.drop(34, 36, 6, 90, f2, 2.0)
-    c.drop(70, 38, 5, 90, f2, 2.0)
+    c.rect(30, 62, 92, 76, f, 5)
+    c.line([(40, 76), (40, 90)], 9, f)
+    c.line([(82, 76), (82, 90)], 9, f)
+    c.line([(14, 92), (92, 92), (108, 84), (110, 70)], 11, f)
+    c.circ(52, 46, 9, f2)
+    pts = [(24 + 80 * i / 20, 110 + 4 * math.sin(i)) for i in range(21)]
+    c.line(pts, 6, f2)
 
 
 def phase_change(c, t):
@@ -398,18 +406,21 @@ def bloodbending(c, t):
 
 # ================= EARTH =================
 def earth_fists(c, t):
-    f, f2 = t["fg"], t["fg2"]
-    fist(c, f, t["dk"])
-    c.poly([(36, 30), (48, 16), (58, 30), (48, 40)], f2)
-    c.poly([(70, 34), (80, 22), (92, 34), (80, 44)], f2)
+    f2 = t["fg2"]
+    fist(c, t["fg"], t["dk"], -12)
+    c.poly([(92, 36), (110, 40), (118, 58), (108, 74), (92, 66), (86, 50)], f2)
+    c.line([(98, 46), (108, 58)], 4, t["dk"], False)
+    c.poly([(86, 84), (96, 82), (98, 92), (88, 94)], f2)
+
 
 def rock_column(c, t):
     f, f2 = t["fg"], t["fg2"]
-    c.poly([(26, 56), (46, 50), (46, 104), (26, 104)], f2)
-    c.poly([(82, 70), (102, 64), (102, 104), (82, 104)], f2)
-    c.poly([(48, 24), (80, 24), (80, 104), (48, 104)], f)
-    c.line([(48, 46), (80, 46)], 5, t["dk"], False)
-    c.line([(48, 72), (80, 72)], 5, t["dk"], False)
+    c.poly([(48, 102), (48, 28), (58, 14), (66, 26), (76, 16), (80, 102)], f)
+    c.line([(48, 52), (80, 52)], 5, t["dk"], False)
+    c.line([(48, 76), (80, 76)], 5, t["dk"], False)
+    c.line([(12, 106), (116, 106)], 9, f2)
+    c.poly([(24, 60), (36, 54), (40, 68), (28, 72)], f2)
+    c.poly([(92, 38), (106, 34), (108, 48), (96, 52)], f2)
 
 
 def earth_wall(c, t):
@@ -441,11 +452,21 @@ def earthquake_stomp(c, t):
     c.line([(102, 84), (112, 96)], 8, f2)
 
 
+def rrect(c, cx, cy, w, h, ang, col):
+    a = math.radians(ang)
+    pts = []
+    for dx, dy in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)):
+        pts.append((cx + dx * math.cos(a) - dy * math.sin(a), cy + dx * math.sin(a) + dy * math.cos(a)))
+    c.poly(pts, col)
+
+
 def slab_shackles(c, t):
-    f, f2 = t["fg"], t["fg2"]
-    c.ring(64, 56, 28, 13, f)
-    c.rect(16, 80, 112, 106, f2, 5)
-    c.line([(16, 92), (112, 92)], 4, t["dk"], False)
+    f, f2, d = t["fg"], t["fg2"], t["disc"]
+    c.line([(46, 52), (84, 80)], 10, f2)
+    for x, y in ((36, 46), (92, 84)):
+        rrect(c, x, y, 40, 48, -30, f)
+        rrect(c, x, y, 18, 26, -30, d)
+
 
 def mire(c, t):
     f, f2 = t["fg"], t["fg2"]
@@ -463,12 +484,12 @@ def earth_wave(c, t):
 
 def rock_gloves(c, t):
     f, f2, dk = t["fg"], t["fg2"], t["dk"]
-    c.rect(36, 56, 92, 104, f, 12)
-    for x in (43, 57, 71, 85):
-        c.rect(x - 6, 24, x + 6, 66, f, 6)
-    c.poly([(88, 76), (108, 64), (114, 74), (94, 98)], f)
-    c.poly([pol(62, 82, 18, a) for a in (-90, -30, 30, 90, 150, 210)], f2)
-    c.poly([pol(62, 82, 8, a) for a in (-90, -30, 30, 90, 150, 210)], dk)
+    c.poly([(30, 64), (68, 50), (98, 66), (94, 100), (52, 108), (26, 92)], f)
+    c.poly([(30, 54), (36, 24), (58, 16), (64, 46)], f2)
+    c.poly([(70, 44), (78, 18), (102, 24), (100, 56)], f2)
+    c.line([(40, 72), (64, 66), (84, 80)], 5, dk, False)
+    c.line([(60, 82), (70, 98)], 5, dk, False)
+
 
 def dust_cloud(c, t):
     f, f2 = t["fg"], t["fg2"]
@@ -507,10 +528,10 @@ def metalbending(c, t):
 
 def earth_armor(c, t):
     f, f2, dk = t["fg"], t["fg2"], t["dk"]
-    c.poly([(22, 40), (46, 28), (64, 36), (82, 28), (106, 40), (98, 62), (82, 104), (46, 104), (30, 62)], f)
-    c.line([(64, 36), (64, 100)], 6, dk, False)
-    c.line([(36, 60), (92, 60)], 6, dk, False)
-    c.line([(44, 80), (84, 80)], 6, dk, False)
+    c.poly([(16, 44), (44, 26), (84, 26), (112, 44), (102, 64), (90, 106), (38, 106), (26, 64)], f)
+    c.circ(64, 24, 11, t["disc"])
+    for y in (58, 74, 90):
+        c.line([(32, y), (96, y)], 6, dk, False)
 
 
 def lavabending(c, t):
@@ -533,16 +554,17 @@ def air_blast(c, t):
 
 def air_ball(c, t):
     f, f2 = t["fg"], t["fg2"]
-    c.circ(64, 64, 42, f2)
-    c.ring(64, 64, 42, 9, f)
-    c.line(spiral(64, 64, 5, 26, 1.6, 0, 40), 9, f)
+    c.circ(64, 64, 44, f)
+    c.line(spiral(64, 64, 4, 32, 2.2, 0, 70), 6, f2)
 
 
 def air_shield(c, t):
     f, f2 = t["fg"], t["fg2"]
-    c.ring(64, 64, 46, 10, f)
-    for k in range(3):
-        c.arc(64, 64, 24, k * 120 + 10, k * 120 + 95, 11, f)
+    c.arc(64, 92, 46, 180, 360, 11, f)
+    c.line([(12, 94), (116, 94)], 9, f)
+    c.arc(64, 92, 26, 205, 335, 7, f)
+    c.arc(64, 92, 12, 200, 340, 7, f)
+
 
 def air_swipe(c, t):
     f, f2 = t["fg"], t["fg2"]
@@ -603,11 +625,12 @@ def spiritual_projection(c, t):
 
 def yangchen_suffocation(c, t):
     f, f2 = t["fg"], t["fg2"]
-    c.circ(64, 56, 17, f)
-    c.d.pieslice((28, 76, 100, 148), 180, 360, fill=f)
-    c.ring(64, 56, 36, 8, f)
-    c.arc(64, 56, 36, 20, 330, 8, f)
-    c.line([(100, 56), (110, 70)], 8, f)
+    c.circ(54, 52, 16, f)
+    c.d.pieslice((22, 70, 86, 134), 180, 360, fill=f)
+    c.line(spiral(54, 52, 42, 24, 1.3, 20, 60), 7, f)
+    c.line([(94, 46), (110, 62)], 7, f)
+    c.line([(110, 46), (94, 62)], 7, f)
+    c.circ(98, 84, 5, f)
 
 
 def air_bomb(c, t):
