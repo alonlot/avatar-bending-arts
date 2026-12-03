@@ -14,8 +14,16 @@ Branch `lane-show-air` from origin/dev 275bc0a6. Source: `gaps_air.md` (show com
 - Coding by sonnet sub-agents; every Gradle call under `flock /tmp/avatar-gradle.lock` (one build at a time).
 - Recording: `SHOWCASE_GRADLE_LOCK=/tmp/avatar-gradle.lock build_scripts/showcase/run_showcase.sh <id>`.
 
+## Round 2 (origin/dev 6cf8bd03 merged)
+- Coordinator order: finish round-1 steps 1+2, then round-2 GAP/CLOSE (top: energybending light at show scale,
+  cyan-grey air colour, blast as widening cyan tube with a fan of curls), then all MISSING moves of both rounds as
+  step 3 (incl. Avatar State orbiting element rings R2-09, air jump, seated scooter).
+- KEEP OURS (coordinator): bold air blades crescent (add the rock-split-to-dust beat); energybending 55 ticks.
+
 ## Resume point
-- Step 1 in progress.
+- Step 1: scooter, kick, Avatar State glow/sphere/hover done. Gust round 2 (blast R2-05, push R2-06, bomb,
+  tornado, cyan AIR, glow R2-10) with a sub-agent in the main tree.
+- Step 2: cocoon, wind run wisps, glider, red particles with a sub-agent in worktree branch lane-show-air-close.
 
 ## Judgements (lead, from images)
 - 11 Avatar State round 1 (scene avatar_state_air, front camera): state starts on an air Avatar after the scene
