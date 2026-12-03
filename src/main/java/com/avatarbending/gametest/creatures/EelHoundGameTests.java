@@ -89,4 +89,20 @@ public class EelHoundGameTests {
                 "a rider is not thrown off underwater");
         helper.succeed();
     }
+
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 200)
+    public static void aRiddenEelHoundWithoutDescendRisesToTheSurface(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer owner = AirTestSupport.placedPlayer(helper, 8, 3, 6, 0f, 0f);
+        EelHoundEntity hound = tamedSaddled(helper, owner, new BlockPos(8, 3, 6)); // two blocks under the surface (y 5)
+        owner.startRiding(hound, true);
+        hound.setTestDriven(true, FlightModel.Input.NONE);
+        helper.runAfterDelay(80, () -> {
+            double water = hound.getFluidHeight(net.minecraft.tags.FluidTags.WATER);
+            hound.setTestDriven(false, null);
+            hound.ejectPassengers();
+            helper.assertTrue(water < 1.0 && water > 0.0, "floating at the surface, water over the feet: " + water);
+            helper.succeed();
+        });
+    }
 }

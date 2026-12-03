@@ -13,7 +13,8 @@ import org.joml.Vector3f;
  * {@code build_scripts/creatures/winged_lemur.py}, rulings C-1/C-2). Layering per frame: reset the
  * pose; in the air the glide pose (or a flap, which replaces it); on the ground sit, or the hop and
  * idle; then the head look and the eat one-shot. Folded, the arm membranes are drawn gathered
- * (shorter) against the flanks; spread, at full size. {@link #setupShoulder} poses the model for the
+ * (shorter) against the flanks; spread, they hide and the flank skin sheet (wrist to ankle, anchored on the
+ * body) shows instead. {@link #setupShoulder} poses the model for the
  * player's shoulder layer.
  */
 public class WingedLemurModel extends HierarchicalModel<WingedLemurEntity> {
@@ -24,6 +25,8 @@ public class WingedLemurModel extends HierarchicalModel<WingedLemurEntity> {
     private final ModelPart head;
     private final ModelPart wingLeft;
     private final ModelPart wingRight;
+    private final ModelPart membraneLeft;
+    private final ModelPart membraneRight;
 
     public WingedLemurModel(ModelPart root) {
         this.root = root;
@@ -32,6 +35,8 @@ public class WingedLemurModel extends HierarchicalModel<WingedLemurEntity> {
         this.head = body.getChild("head");
         this.wingLeft = body.getChild("arm_left").getChild("wing_left");
         this.wingRight = body.getChild("arm_right").getChild("wing_right");
+        this.membraneLeft = body.getChild("membrane_left");
+        this.membraneRight = body.getChild("membrane_right");
     }
 
     @Override
@@ -69,6 +74,9 @@ public class WingedLemurModel extends HierarchicalModel<WingedLemurEntity> {
         float y = folded ? 0.45f : 1.0f;
         wingLeft.zScale = wingRight.zScale = z;
         wingLeft.yScale = wingRight.yScale = y;
+        // the arm strips are the folded look; the body-anchored flank skin (wrist to ankle) is the open one
+        wingLeft.visible = wingRight.visible = folded;
+        membraneLeft.visible = membraneRight.visible = !folded;
     }
 
     /** Poses the model perched on a shoulder (the player layer); {@code ageInTicks} drives the loop. */

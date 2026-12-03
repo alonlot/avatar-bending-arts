@@ -29,4 +29,34 @@ class SwimLiftTest {
         }
         assertEquals(SwimLift.FLOAT_DEPTH, depth, 0.25);
     }
+
+    @Test
+    void aRiddenEelHoundIsLiftedWhenUnderTheSurfaceUnlessTheRiderDescends() {
+        assertEquals(0.0, SwimLift.eelLift(SwimLift.EEL_FLOAT_DEPTH, false));
+        assertEquals(0.0, SwimLift.eelLift(0.1, false));
+        assertTrue(SwimLift.eelLift(2.0, false) > 0.0);
+        assertTrue(SwimLift.eelLift(2.0, false) > SwimLift.eelLift(1.0, false));
+        assertEquals(SwimLift.EEL_MAX_LIFT, SwimLift.eelLift(9.0, false), 1e-9);
+        assertTrue(SwimLift.eelVerticalSpeed(-0.7, 2.0, false) > -0.7, "a splashed-down hound is turned upward");
+        assertTrue(SwimLift.eelVerticalSpeed(-0.7, 2.0, false) < 0.0, "but not instantly");
+        assertEquals(0.0, SwimLift.eelLift(2.0, true), "holding descend dives");
+        assertEquals(-0.3, SwimLift.eelVerticalSpeed(-0.3, 2.0, true), 1e-9);
+    }
+
+    @Test
+    void aSunkEelHoundRisesToTheFloatDepthAndStaysThere() {
+        double depth = 2.5, vy = -0.3; // dived in after a leap, still sinking
+        for (int i = 0; i < 200; i++) {
+            vy = SwimLift.eelVerticalSpeed(vy * 0.8, depth, false);
+            depth -= vy;
+            depth = Math.max(depth, 0.0);
+        }
+        assertEquals(SwimLift.EEL_FLOAT_DEPTH, depth, 0.25);
+    }
+
+    @Test
+    void aSurfacedEelHoundIsNotPushedFurther() {
+        assertEquals(0.01, SwimLift.eelVerticalSpeed(0.01, 0.4, false), 1e-9);
+        assertEquals(-0.05, SwimLift.eelVerticalSpeed(-0.05, 0.6, false), 1e-9);
+    }
 }

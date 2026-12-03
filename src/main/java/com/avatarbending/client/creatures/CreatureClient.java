@@ -27,6 +27,8 @@ import org.lwjgl.glfw.GLFW;
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class CreatureClient {
+    public static final ModelLayerLocation FLYING_BISON_CALF =
+            new ModelLayerLocation(ResourceLocation.tryBuild(AvatarBending.MODID, "flying_bison_calf"), "main");
     public static final ModelLayerLocation FLYING_BISON =
             new ModelLayerLocation(ResourceLocation.tryBuild(AvatarBending.MODID, "flying_bison"), "main");
 
@@ -54,6 +56,7 @@ public final class CreatureClient {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(FLYING_BISON, FlyingBisonModelGeometry::createBodyLayer);
+        event.registerLayerDefinition(FLYING_BISON_CALF, com.avatarbending.client.creatures.model.FlyingBisonCalfModelGeometry::createBodyLayer);
         event.registerLayerDefinition(OSTRICH_HORSE, com.avatarbending.client.creatures.model.OstrichHorseModelGeometry::createBodyLayer);
         event.registerLayerDefinition(POLAR_BEAR_DOG, com.avatarbending.client.creatures.model.PolarBearDogModelGeometry::createBodyLayer);
         event.registerLayerDefinition(KOMODO_RHINO, com.avatarbending.client.creatures.model.KomodoRhinoModelGeometry::createBodyLayer);
