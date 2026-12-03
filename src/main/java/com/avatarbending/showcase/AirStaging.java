@@ -124,16 +124,18 @@ final class AirStaging {
 
     /**
      * Air Blades: a rival's boulder is thrown at the caster along the lane at chest height (0.3 blocks per tick,
-     * no damage), timed to be about 4.5 blocks ahead when the crescent leaves, so the two meet 2 to 3 ticks later.
+     * no damage), timed to meet the crescent 3.5 blocks ahead, 2 ticks after it leaves.
      */
     private static void rockIncoming(ServerLevel level, int y0, ShowcaseRoster.Take take) {
         net.minecraft.world.entity.player.Player rival = net.minecraftforge.common.util.FakePlayerFactory.get(level,
                 new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("showcase-rival".getBytes()), "rival"));
-        double[] from = {CASTER_X + 0.5, y0 + 1.7, CASTER_Z + 0.5 + 9.0};
-        double[] to = {CASTER_X + 0.5, y0 + 1.7, CASTER_Z + 0.5};
+        // the flight line ends at the meeting point 3.5 blocks ahead (the line is lifted to cancel the rock's gravity
+        // only over that length), hand height, so the rock is level with the crescent when they meet
+        double[] from = {CASTER_X + 0.5, y0 + 2.1, CASTER_Z + 0.5 + 9.0};
+        double[] to = {CASTER_X + 0.5, y0 + 2.1, CASTER_Z + 0.5 + 3.5};
         double speed = 0.3;
         double[] v = com.avatarbending.core.earth.ShowcaseRockFlight.velocity(from, to, speed);
-        int spawn = Math.max(2, release(take) + strikeTicks(take.abilityId()) - (int) Math.round(4.5 / speed));
+        int spawn = Math.max(2, release(take) + strikeTicks(take.abilityId()) + 2 - (int) Math.round(5.5 / speed));
         EarthScheduler.schedule(level, spawn, () -> {
             if (!(rival instanceof ServerPlayer fake)) return;
             com.avatarbending.entity.earth.EarthBlockConstruct.create(level,
