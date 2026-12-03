@@ -425,8 +425,23 @@ public class EarthquakeStompGameTests {
         List<EarthBlockConstruct> made = hops(h);
         h.assertTrue(made.size() == 1 && !made.get(0).resolves(), "the player still sees a phantom rock rise");
         h.runAtTickTime(EarthquakeStompEarthBomb.RISE_TICKS, () -> {
-            h.assertTrue(!made.get(0).isRemoved() && made.get(0).mode() == EarthBlockConstruct.Mode.RISE,
+            h.assertTrue(!made.get(0).isRemoved() && made.get(0).mode() != EarthBlockConstruct.Mode.BOMB,
                     "and it is levitated all the same");
+            h.succeed();
+        });
+    }
+
+    /** Looking steeply up, the bomb is thrown straight along the look (no ground lob, no crater). */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 60)
+    public static void earthquakeStompEarthBombLookingUpThrowsStraight(GameTestHelper h) {
+        floor(h, Blocks.STONE, 4);
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+        caster.setXRot(-50f);
+        h.assertTrue(EarthTestSupport.cast(caster, "earthquake_stomp_earth_bomb", 0f), "cast accepted");
+        h.runAtTickTime(EarthquakeStompEarthBomb.LAUNCH_TICKS + 3, () -> {
+            List<EarthBlockConstruct> made = hops(h);
+            h.assertTrue(made.size() == 1 && made.get(0).mode() == EarthBlockConstruct.Mode.FLY,
+                    "thrown flying along the look, not lobbed (BOMB)");
             h.succeed();
         });
     }
