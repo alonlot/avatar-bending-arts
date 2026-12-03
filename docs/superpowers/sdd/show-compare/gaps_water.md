@@ -165,7 +165,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Marionette variant: arms spread wide (roll about ±80 degrees) with forearms raised.
   - `ability/water/BloodbendingVfx.java` line 25: drop the brightness from 3.2 to about 0.6 and the alpha, or show the strings only to the caster or in first person.
 - Priority: H (the defining move of the Hama episode, and our pose reads differently).
-- FIXED fefa5f68: both forearms forward at chest height (arm pitch -72, yaw +/-12), torso hunch 15 deg, 8-deg string-pull jerks every ~0.5 s in the hold; marionette upright with arms spread at roll +/-80; strings brightness 3.2 -> 0.6, width 0.035 -> 0.02; victim lift 0.6 -> -0.4 (held about 0.3 block off the ground). Seen in evidence/water/final/bloodbending_primary_full_caster_10fps.jpg (Hama hold, limbs attached in all 15 frames) and bloodbending_modifier_full_caster_10fps.jpg (spread arms). Limits: the marionette reads as a T-pose (forearms not angled up); strings still thin red lines (KEPT OURS for readability); the low victim hold was not seen in an image.
+- FIXED fefa5f68: both forearms forward at chest height (arm pitch -72, yaw +/-12), torso hunch 15 deg, 8-deg string-pull jerks every ~0.5 s in the hold; marionette upright with arms spread at roll +/-80; strings brightness 3.2 -> 0.6, width 0.035 -> 0.02; victim lift 0.6 -> -0.4 (held about 0.3 block off the ground). Seen in evidence/water/final/bloodbending_primary_full_caster_10fps.jpg (Hama hold, limbs attached in all 15 frames) and bloodbending_modifier_full_caster_10fps.jpg (spread arms). Limits: the marionette reads as a T-pose (forearms not angled up); strings still thin red lines (KEPT OURS for readability); the low victim hold was not seen in an image. Follow-up 03f55d04: LIFT -0.25 (about 0.4 block clearance) so the hold GameTest (rise > 0.3) passes; full GameTest server on that branch: all 1572 required tests passed.
 
 ## 09 Drawing water out of plants
 
@@ -183,6 +183,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Widen the arcs to about 0.2.
   - Before the arcs, add a 0.5 s horizontal ring ribbon at 0.4-0.8 block height with radius equal to the drain radius, contracting to the hands.
 - Priority: L.
+- FIXED 6ea45049: a 0.5 s horizontal band (0.4 wide at 0.6 block height, thin bright line at 0.8) forms at the drain radius and contracts to the hands in 5 steps, then the plant-to-hand arcs (now 0.2 wide) run and the plants wilt. Seen in evidence/water/final/plantbending_modifier_full_10fps.jpg. Limits: light cyan (shared WATER ramp) instead of deep #1e4170; the band starts at radius 5 (10 blocks across), wider than the show's ~4.
 
 ## 10 Water drawn from grass into a waist ring
 
