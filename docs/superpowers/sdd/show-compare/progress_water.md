@@ -35,9 +35,11 @@ max 3 record-judge-fix rounds per move. The lane session judges every contact sh
 - 20:22 NEW TOP PRIORITY (owner via coordinator): source-draw, every water ability shows the stream from its actual source to the hands. Spec copied in source_draw_design.md (phase A agent). Phase A (core + 11 abilities) on worktree branch lane-show-water-draw; phase B (water_bullet, water_shield, ice_spear, ice_prison) after the running round-2 agents merge. Round 2 new items paused until source-draw is done; send the coordinator a short status when done.
 - Round-2 08 octopus FIXED (bc3c36ec).
 - Round-2 02/13 merged (5d5130b6): 13 curtain FIXED (new variant, seen); 02 ground wave NOT FIXED in images (grey boulder-like lumps, caster out of frame; 3 rounds used); gameplay and GameTests in (1580 passed on that branch). Round-1 15 covered by 13.
+- 22:30 Coordinator queued fight-feel work for AFTER source-draw (spec on dev 41fe07fe: docs/superpowers/sdd/fight-feel/SPEC.md section 2.2 + fight_feel_water_earth.md): water visible 5-32t before the strike, coils back onto the bender 20-40t after; reuse the held mass between moves (WaterBullet ~line 93 discards it); water whip travels (no hit-scan); snap variant windup 3-10t; splash 5-10 big blobs gone in 14t, nothing on the floor; traps (ice ring, frozen feet, wall pin) freeze in 2-4t. Shared timing/hit-reaction/clash API comes from lane-combat-core; VfxRamp 52-55 reserved for it.
 
 ## Resume point
 Running: source-draw phase A (worktree lane-show-water-draw). Then phase B (water_bullet, water_shield, ice_spear, ice_prison).
 Done round 2: 04, 05, 07, 08, 13; 02 NOT FIXED (look). Next round-2 GAP/CLOSE: 03 encase needles (CLOSE), 10 spout column look (CLOSE), 12 whips flip a tank, 15 Avatar-State spout + travelling tornado. 06 ice dome: KEEP OURS (coordinator).
 Then step 3 MISSING: round-1 03 crescent blade (+ razor ring throw), round-2 01 snare ring, 09 crash ring, 11 vessel jet, 14 joint freeze, 16 spirit tendril.
+Then fight-feel section 2.2 (see log 22:30), after source-draw. Order vs round-2 leftovers: ask the coordinator if unclear.
 Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.
