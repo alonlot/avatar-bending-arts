@@ -73,8 +73,8 @@ public final class IceShardRules {
                     double a = (i + 0.3 * rnd.nextDouble()) * (Math.PI * 2 / n);
                     double len = RING_MIN_LENGTH + (RING_MAX_LENGTH - RING_MIN_LENGTH) * rnd.nextDouble();
                     // leaning IN: the tip points toward the centre
-                    out.add(lean(Math.cos(a) * r, 0, Math.sin(a) * r, a + Math.PI, Math.toRadians(22 + 12 * rnd.nextDouble()),
-                            len, 0.2 + 0.05 * rnd.nextDouble()));
+                    out.add(lean(Math.cos(a) * r, 0, Math.sin(a) * r, a + Math.PI, Math.toRadians(14 + 8 * rnd.nextDouble()),
+                            len, 0.27 + 0.05 * rnd.nextDouble()));
                 }
             }
             case COLUMN -> {

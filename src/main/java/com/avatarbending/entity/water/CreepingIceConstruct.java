@@ -48,7 +48,7 @@ public class CreepingIceConstruct extends WaterConstruct {
     /** A creeping-ice shard row stands this long (1.5 s). */
     private static final int ROW_TICKS = 30;
     /** The lock ring stands this far from the target's feet. */
-    private static final double RING_RADIUS = 1.05;
+    private static final double RING_RADIUS = 1.65;
 
     private Kind kind = Kind.CREEP;
     private Vec3 heading = new Vec3(0, 0, 1);
