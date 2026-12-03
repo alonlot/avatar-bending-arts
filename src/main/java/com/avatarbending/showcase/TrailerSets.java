@@ -23,7 +23,7 @@ import net.minecraft.world.level.chunk.PalettedContainer;
  * Per-element trailer sets (env {@code AVATARBENDING_SHOWCASE_TRAILER=1} and {@code AVATARBENDING_SHOWCASE_SET=element}):
  * the stage's base (floor and backdrop) and light depend on the take's element. Fire: dusk, dry ground, campfires.
  * Water: snow, ice, a sea strip with floating ice behind the dummies, snowfall. Earth: a canyon with layered walls, afternoon.
- * Air: a quartz and terracotta temple court, morning. Everything stays inside the box the arena clears each take; the
+ * Air: a quartz and terracotta temple court, morning. Everything (except the air set's distant mountains) stays inside the box the arena clears each take; the
  * camera side (the caster's right, -X) is kept open or low; the per-profile staging places its blocks afterwards.
  */
 final class TrailerSets {
@@ -123,6 +123,7 @@ final class TrailerSets {
             case EARTH -> canyon(level, p, y0, r);
             default -> temple(level, p, y0, r);
         }
+        mountains(level, p, y0, r, element == Element.AIR);
     }
 
     private static void ground(ServerLevel level, BlockPos.MutableBlockPos p, int x, int z, int y0, Element element) {
@@ -310,19 +311,9 @@ final class TrailerSets {
         }
         // Low balustrade round the open (camera) side, no higher than one block.
         for (int z = -r; z < 20; z += 1) if (z % 3 != 0) put(level, p, -r + 1, y0 + 1, z, Blocks.QUARTZ_SLAB);
-        // Terraced steps behind the colonnade (the court is a raised platform that ends there).
-        for (int step = 0; step < 4; step++) {
-            for (int x = -r; x < r; x++) for (int z = 21 + step; z < 21 + step + 1 && z < r; z++)
-                for (int y = 1; y <= step + 1; y++) put(level, p, x, y0 + y, z, Blocks.SANDSTONE);
-        }
-        // Backing walls (white, with a stone railing on top) so the camera sees sky, not the plain beyond the box.
-        for (int z = -r; z < r; z++) for (int x = 15; x < r; x++) {
-            for (int y = 1; y <= 10; y++) put(level, p, x, y0 + y, z, y == 10 ? Blocks.CUT_SANDSTONE : y == 8 ? Blocks.ORANGE_TERRACOTTA : Blocks.SMOOTH_SANDSTONE);
-            put(level, p, x, y0 + 11, z, Blocks.STONE_BRICK_WALL);
-        }
-        for (int x = -r; x < 15; x++) for (int z = 21; z < r; z++) {
-            for (int y = 5; y <= 10; y++) put(level, p, x, y0 + y, z, y == 10 ? Blocks.CUT_SANDSTONE : y == 8 ? Blocks.ORANGE_TERRACOTTA : Blocks.SMOOTH_SANDSTONE);
-            put(level, p, x, y0 + 11, z, Blocks.STONE_BRICK_WALL);
+        // Low stone-brick railing round the terrace edge (the mountains beyond hide the plain).
+        for (int i = -r; i < r; i++) {
+            if (i % 4 != 0) { put(level, p, i, y0 + 1, r - 1, Blocks.STONE_BRICK_WALL); put(level, p, r - 1, y0 + 1, i, Blocks.STONE_BRICK_WALL); }
         }
         // Orange and yellow banners on the colonnade, facing the court.
         for (int z = -r + 2; z < 19; z += 5) {
@@ -333,12 +324,62 @@ final class TrailerSets {
             Block b = (x / 5) % 2 == 0 ? Blocks.YELLOW_WALL_BANNER : Blocks.ORANGE_WALL_BANNER;
             put(level, p, x, y0 + 6, 19, b.defaultBlockState().setValue(WallBannerBlock.FACING, Direction.NORTH));
         }
-        for (int x = -r; x < r; x++) for (int z = 25; z < r; z++)
-            for (int y = 1; y <= 7; y++) put(level, p, x, y0 + y, z, y == 7 ? Blocks.CUT_SANDSTONE : Blocks.SMOOTH_SANDSTONE);
     }
 
     private static void column(ServerLevel level, BlockPos.MutableBlockPos p, int x, int z, int y0, int h) {
         for (int y = 1; y <= h; y++) put(level, p, x, y0 + y, z, y <= 1 || y == h ? Blocks.CHISELED_QUARTZ_BLOCK : Blocks.QUARTZ_PILLAR);
         put(level, p, x, y0 + h + 1, z, Blocks.SMOOTH_QUARTZ);
+    }
+
+    // ---- distant mountains (air set) -------------------------------------------------------------
+
+    private static double vnoise(double x, double z, int cell, int seed) {
+        double fx = x / cell, fz = z / cell;
+        int ix = (int) Math.floor(fx), iz = (int) Math.floor(fz);
+        double tx = fx - ix, tz = fz - iz;
+        tx = tx * tx * (3 - 2 * tx); tz = tz * tz * (3 - 2 * tz);
+        double a = (hash(ix + seed, iz) % 1000) / 1000.0, b = (hash(ix + 1 + seed, iz) % 1000) / 1000.0;
+        double c = (hash(ix + seed, iz + 1) % 1000) / 1000.0, d = (hash(ix + 1 + seed, iz + 1) % 1000) / 1000.0;
+        return (a + (b - a) * tx) * (1 - tz) + (c + (d - c) * tx) * tz;
+    }
+
+    /** Terrain height above the floor for a column outside the arena box on its back (+Z) and left (+X) sides; 0 = none. */
+    private static int mountainHeight(int x, int z, int r) {
+        int u = Math.max(x, z) - r;
+        if (u < 0 || x < -r - 30 || u > 95) return 0;
+        double base = 2 + 4 * Math.min(1.0, u / 30.0) * (0.6 + 0.8 * vnoise(x, z, 6, 11));
+        double env = u < 30 ? 0 : u < 55 ? (u - 30) / 25.0 : u < 78 ? 1.0 : Math.max(0, (95 - u) / 17.0);
+        double n = 0.65 * vnoise(x, z, 14, 3) + 0.35 * vnoise(x, z, 6, 7);
+        double ridge = Math.pow(Math.max(0, n - 0.25) / 0.75, 1.4);
+        return (int) Math.round(base + env * 55 * ridge);
+    }
+
+    /** Builds (or, when {@code build} is false, removes) the mountains; the world persists across runs, so other sets clear them. */
+    private static void mountains(ServerLevel level, BlockPos.MutableBlockPos p, int y0, int r, boolean build) {
+        for (int x = -r - 30; x < r + 96; x++) { // wipe whatever an earlier run left (the shape may have changed)
+            for (int z = -r; z < r + 96; z++) {
+                if (Math.max(x, z) < r) continue;
+                for (int y = 1; y <= 75; y++) {
+                    p.set(x, y0 + y, z);
+                    if (!level.getBlockState(p).isAir()) level.setBlock(p, AIR, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        if (!build) return;
+        for (int x = -r - 30; x < r + 96; x++) {
+            for (int z = -r; z < r + 96; z++) {
+                int h = mountainHeight(x, z, r);
+                if (h <= 0) continue;
+                int lo = Math.min(Math.min(mountainHeight(x + 1, z, r), mountainHeight(x - 1, z, r)),
+                        Math.min(mountainHeight(x, z + 1, r), mountainHeight(x, z - 1, r)));
+                lo = Math.max(1, Math.min(lo, h) - 1);
+                for (int y = lo; y <= h; y++) {
+                    Block b;
+                    if (y >= 16 && y >= h - 4 - (hash(x, z) % 3)) b = hash(x, y) % 4 == 0 ? Blocks.PACKED_ICE : Blocks.SNOW_BLOCK;
+                    else b = hash(x / 3, y) % 10 < 3 ? Blocks.ANDESITE : hash(x, y / 2) % 10 < 3 ? Blocks.CALCITE : Blocks.STONE;
+                    put(level, p, x, y0 + y, z, build ? b.defaultBlockState() : AIR);
+                }
+            }
+        }
     }
 }
