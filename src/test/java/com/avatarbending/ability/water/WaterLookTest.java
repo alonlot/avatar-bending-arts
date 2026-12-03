@@ -175,6 +175,22 @@ class WaterLookTest {
     }
 
     @Test
+    void theLashGrowsOutOfTheHandWithAHookedTip() {
+        Vec3 palm = new Vec3(0, 65, 0), tip = new Vec3(0, 65, 7), side = new Vec3(1, 0, 0);
+        List<Vec3> half = WaterWhipVfx.path(palm, tip, side, true, 0.5);
+        List<Vec3> full = WaterWhipVfx.path(palm, tip, side, true);
+        assertEquals(full.size(), half.size());
+        assertEquals(palm, half.get(0));
+        assertTrue(half.get(half.size() - 1).distanceTo(palm) < 0.7 * full.get(full.size() - 1).distanceTo(palm),
+                "a partial rope, tip leading");
+        assertTrue(full.stream().mapToDouble(v -> v.y).max().getAsDouble() > 65 + 2.0, "rises over the head");
+        VfxSpec grow = WaterWhipVfx.lash(half, false, 1f, false, true);
+        assertTrue(grow.ribbons().stream().anyMatch(r -> r.ramp() == VfxRamp.ICE && r.lifetimeTicks() <= 3),
+                "a short-lived bright hook edge on the travelling tip");
+        assertTrue(grow.ribbons().stream().anyMatch(r -> r.width() >= 0.15f && r.lifetimeTicks() <= 3), "a thick hook");
+    }
+
+    @Test
     void theIceWallFrostsTheFloorAndItsFaceAndShakesAsItSets() {
         List<BlockPos> wall = List.of(new BlockPos(0, 64, 5), new BlockPos(0, 65, 5), new BlockPos(0, 66, 5),
                 new BlockPos(1, 64, 5), new BlockPos(1, 65, 5), new BlockPos(1, 66, 5));

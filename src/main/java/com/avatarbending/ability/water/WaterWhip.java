@@ -87,6 +87,32 @@ public final class WaterWhip extends WaterAbility {
                 case SHIFT -> kick(ctx, power);
             }
         }, refundOnDrop(ctx));
+        if (variant() == AbilityVariant.PRIMARY) {
+            // The rope grows out of the hand over the last GROW_TICKS before the strike beat, tip leading.
+            StrikeTimer.schedule(level, Math.max(0, StrikeTimer.strikeTicks(id()) - GROW_TICKS), () -> grow(ctx, power));
+        }
+    }
+
+    /** Ticks the lash takes to grow from the hand to its target, ending on the strike beat. */
+    static final int GROW_TICKS = 4;
+
+    private static void grow(AbilityContext ctx, WaterCast.Power power) {
+        ServerPlayer player = ctx.player();
+        if (!player.isAlive()) return;
+        float c = charge(ctx);
+        double reach = WaterWhipRules.reach(c);
+        LivingEntity target = Targeting.raycastEntity(player, reach, e -> lashable(player, e));
+        Vec3 tip = target != null ? target.position().add(0, target.getBbHeight() * 0.6, 0)
+                : Targeting.raycastBlock(player, reach).getLocation();
+        float heft = power.scale() * (1f + 0.5f * c);
+        Vec3 palm = leadPalm(player);
+        Vec3 side = rightOf(player);
+        ServerLevel level = player.serverLevel();
+        for (int k = 0; k < GROW_TICKS; k++) {
+            final double frac = (k + 1) / (double) (GROW_TICKS + 1);
+            StrikeTimer.schedule(level, k, () -> ctx.vfx().play(
+                    WaterWhipVfx.lash(WaterWhipVfx.path(palm, tip, side, true, frac), false, heft, false, true)));
+        }
     }
 
     /** The lead palm (right hand), a little below and beside the eye. */

@@ -40,6 +40,15 @@ public final class WaterWhipVfx {
 
     /** {@link #path(Vec3, Vec3, Vec3)}; {@code overhead}: the primary lash's high arc over the caster's head. */
     public static List<Vec3> path(Vec3 palm, Vec3 tip, Vec3 side, boolean overhead) {
+        return path(palm, tip, side, overhead, 1.0);
+    }
+
+    /**
+     * {@link #path(Vec3, Vec3, Vec3, boolean)} drawn only up to {@code grown} (0..1) of its length: the rope
+     * growing out of the hand, tip leading.
+     */
+    public static List<Vec3> path(Vec3 palm, Vec3 tip, Vec3 side, boolean overhead, double grown) {
+        double g = Math.max(0.05, Math.min(1.0, grown));
         Vec3 chord = tip.subtract(palm);
         double len = chord.length();
         Vec3 s = unit(side, new Vec3(1, 0, 0));
@@ -47,7 +56,7 @@ public final class WaterWhipVfx {
         int n = WaterWhipRules.PATH_POINTS;
         List<Vec3> pts = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
-            double f = i / (double) (n - 1);
+            double f = g * i / (double) (n - 1);
             pts.add(palm.add(chord.scale(f))
                     .add(s.scale(WaterWhipRules.lateral(f, len)))
                     .add(up.scale(WaterWhipRules.lift(f, len, overhead))));
@@ -132,7 +141,13 @@ public final class WaterWhipVfx {
             int cut = frozenTip ? split : path.size();
             b.ribbon(WaterLook.ribbon(twist.subList(0, cut), w * 0.55f, 10, WaterPhase.LIQUID, 1.5f));
         }
-        if (follow) return b.build();
+        if (follow) {
+            // The ice haul redraws only the rope; a liquid follow is the lash still growing out of the hand,
+            // with its scythe hook on the travelling tip (a short-lived ribbon, so it moves with the tip).
+            if (!frozenTip) hook(b, path, 0.17f, 2);
+            return b.build();
+        }
+        if (!frozenTip) hook(b, path, 0.17f, 7);
         Vec3 tip = path.get(last);
         Vec3 heading = unit(tip.subtract(path.get(path.size() - 2)), new Vec3(0, 0, 1));
         WaterPhase tipPhase = frozenTip ? WaterPhase.ICE : WaterPhase.LIQUID;
@@ -161,6 +176,29 @@ public final class WaterWhipVfx {
                     .count(n(8)).speed(0.18f).lifetime(14));
         }
         return b.build();
+    }
+
+    /**
+     * The scythe hook on the tip of the lash: the last half block curls up and back on itself, a thick water
+     * ribbon with a thin bright white leading edge. Lives {@code life} ticks.
+     */
+    static void hook(VfxSpec.Builder b, List<Vec3> path, float width, int life) {
+        int last = path.size() - 1;
+        Vec3 tip = path.get(last);
+        Vec3 heading = unit(tip.subtract(path.get(last - 1)), new Vec3(0, 0, 1));
+        Vec3 up = new Vec3(0, 1, 0);
+        List<Vec3> pts = new ArrayList<>(9);
+        List<Vec3> edge = new ArrayList<>(9);
+        pts.add(path.get(last - 1));
+        for (int i = 0; i <= 7; i++) {
+            double a = Math.PI * 0.95 * i / 7.0;
+            Vec3 p = tip.add(heading.scale(0.3 * Math.sin(a) - 0.1 * (1.0 - Math.cos(a))))
+                    .add(up.scale(0.28 * (1.0 - Math.cos(a))));
+            pts.add(p);
+            edge.add(p.add(up.scale(width * 0.3)));
+        }
+        b.ribbon(WaterLook.ribbon(pts, width, life, WaterPhase.LIQUID, 1.3f));
+        b.ribbon(WaterLook.ribbon(edge, width * 0.35f, life, WaterPhase.ICE, 2.6f));
     }
 
     /**
