@@ -162,6 +162,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
   - Replace the full-hold orb (`WaterChargeVisual` for water_whip) with two short whips (2 blocks) circling the body at waist and shoulder height that grow during the hold.
   - `player_animation/water_whip_release.json` (or a new `water_whip_full_release.json`): alternating arms, lead arm overhead then down, off arm low then up, torso yaw ±30 degrees.
 - Priority: H (Katara's most recognisable attack, and the clearest new reference).
+- FIXED f8a43493: a held water_whip fires a second rope from the left hand 0.3 s after the first (lower arc, 0.4 of the overhead hump); rope width 0.4 at the hand tapering to 0.15 (tap too); the hold orb is replaced by two short whips circling at shoulder and waist height, growing 0.9 -> 2 blocks; new clip water_whip_full_release.json (right arm overhead then across, left arm lashes 0.3 s later, torso turns +/-30). Seen in evidence/water/final/water_whip_primary_full_10fps.jpg (two thick ropes to the target) and water_whip_primary_full_charge_10fps.jpg (two circling whips, head visible). Limits: the two ropes overlap from the recorder angle; the circling whips cover much of the torso during the hold; the root is 0.4, not the show's 0.5-0.8.
 
 ## 08 Octopus tendrils (W11)
 

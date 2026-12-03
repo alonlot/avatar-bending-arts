@@ -28,10 +28,12 @@ max 3 record-judge-fix rounds per move. The lane session judges every contact sh
 - Coordinator review 19:23: whip ACCEPTED; daggers PARTLY: make shards larger (0.3-0.4 block) and clearly blue (#4d8fd8..#9cd0ff, white glint), hang 1-1.5 s in a loose cloud, show at 10 fps. Queued as the next task.
 
 - Ramp ids (coordinator 19:43): ours VAPOR_FOG=30, WATER_SHEET=31; new ramps use 34+ and go in the LavaLookTest exception list; report the id.
+- Dagger follow-up merged (b5d0cacb). Round-2 07 twin whips FIXED (f8a43493).
+- OPEN finding: build_scripts/anim_preview/water_clips.py is out of sync with the hand-edited bloodbending clips and water_whip_release.json; running it reverts them. Do not run it on those clips without porting the edits.
 - Step 2 done (2d709b21): 04 radius, 06 partly, 09, 10, 11, 14. Status sent to the coordinator.
 
 ## Resume point
-Running: dagger follow-up (worktree branch lane-show-water-daggers), round-2 07 twin whips (main checkout).
-Next round-2 GAP/CLOSE in this order: 08 octopus arms (WaterCloakVfx), 04 iceberg spire (IceSpear), 05 creeping ice spikes (IcePrisonVfx), 02/13 ground wave + big-source curtain (also round-1 15), 03 encase needles (CLOSE), 10 spout column look (CLOSE), 12 whips flip a tank, 15 Avatar-State spout + travelling tornado. 06 ice dome: KEEP OURS (coordinator).
+Running: round-2 08 octopus (worktree lane-show-water-octopus), 04 iceberg spire (main).
+Next round-2 GAP/CLOSE in this order: 04 iceberg spire (IceSpear), 05 creeping ice spikes (IcePrisonVfx), 02/13 ground wave + big-source curtain (also round-1 15), 03 encase needles (CLOSE), 10 spout column look (CLOSE), 12 whips flip a tank, 15 Avatar-State spout + travelling tornado. 06 ice dome: KEEP OURS (coordinator).
 Then step 3 MISSING: round-1 03 crescent blade (+ razor ring throw), round-2 01 snare ring, 09 crash ring, 11 vessel jet, 13 curtain, 14 joint freeze, 16 spirit tendril.
 Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.
