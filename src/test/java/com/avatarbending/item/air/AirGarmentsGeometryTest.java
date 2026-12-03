@@ -188,4 +188,43 @@ class AirGarmentsGeometryTest {
     private static int lum(int argb) {
         return ((argb >> 16 & 255) * 3 + (argb >> 8 & 255) * 6 + (argb & 255)) / 10;
     }
+
+    @Test
+    void anointingHoodIsSoftTieredArchedClothAndTheCowlLivesOnTheRobe() throws Exception {
+        JsonObject root;
+        try (InputStream in = getClass().getResourceAsStream(ASSETS + "headgear/air_garments.json")) {
+            root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+        var hood = new java.util.LinkedHashMap<String, JsonObject>();
+        for (var e : root.getAsJsonObject("styles").getAsJsonObject("anointing_hood").getAsJsonArray("boxes"))
+            hood.put(e.getAsJsonObject().get("name").getAsString(), e.getAsJsonObject());
+        assertFalse(hood.containsKey("brow") || hood.containsKey("crown") || hood.containsKey("cowl"), "old slab boxes are gone");
+        assertTrue(hood.size() >= 7, "several small boxes");
+        float w1 = hood.get("hood").getAsJsonArray("size").get(0).getAsFloat();
+        float w2 = hood.get("tier2").getAsJsonArray("size").get(0).getAsFloat();
+        float w3 = hood.get("tier3").getAsJsonArray("size").get(0).getAsFloat();
+        assertTrue(w1 > w2 && w2 > w3, "tiers narrow toward the top");
+        assertTrue(hood.get("peak").has("rotation"), "the crown peaks backward");
+        assertTrue(hood.get("side_r").getAsJsonArray("rotation").get(2).getAsFloat() > 0
+                && hood.get("side_l").getAsJsonArray("rotation").get(2).getAsFloat() < 0, "sides widen toward the bottom");
+        for (var b : hood.values()) assertEquals("head", b.get("part").getAsString(), "a head item only renders head parts");
+        BufferedImage img;
+        try (InputStream in = getClass().getResourceAsStream(ASSETS + "textures/models/armor/garments/anointing_hood.png")) {
+            img = ImageIO.read(in);
+        }
+        JsonArray uv = hood.get("hood").getAsJsonArray("uv");
+        int fx = uv.get(0).getAsInt() + 8, fy = uv.get(1).getAsInt() + 8;   // front face of the 8x9x8 box
+        assertEquals(0, img.getRGB(fx + 3, fy + 3) >>> 24, "arch apex is open");
+        assertEquals(255, img.getRGB(fx + 1, fy + 3) >>> 24, "arch corners are cloth: the top edge is rounded");
+        assertEquals(0, img.getRGB(fx + 1, fy + 6) >>> 24, "full opening width lower down");
+        boolean cowl = false;
+        for (var e : root.getAsJsonObject("styles").getAsJsonObject("anointing_robe").getAsJsonArray("boxes")) {
+            JsonObject b = e.getAsJsonObject();
+            if (b.get("name").getAsString().startsWith("cowl")) {
+                cowl = true;
+                assertEquals("body", b.get("part").getAsString());
+            }
+        }
+        assertTrue(cowl, "robe carries the drape");
+    }
 }

@@ -433,6 +433,146 @@
           ],
           "inflate": 0.12,
           "mirror": true
+        },
+        {
+          "name": "cowl_top",
+          "part": "body",
+          "uv": [
+            0,
+            32
+          ],
+          "origin": [
+            -6,
+            -1.2,
+            -3
+          ],
+          "size": [
+            12,
+            1,
+            6
+          ],
+          "inflate": 0.3,
+          "mirror": false
+        },
+        {
+          "name": "cowl_f",
+          "part": "body",
+          "uv": [
+            36,
+            32
+          ],
+          "origin": [
+            -5,
+            -0.2,
+            -3.3
+          ],
+          "size": [
+            10,
+            3,
+            1
+          ],
+          "inflate": 0.15,
+          "mirror": false,
+          "rotation": [
+            -12,
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            -0.2,
+            -3.3
+          ]
+        },
+        {
+          "name": "cowl_b",
+          "part": "body",
+          "uv": [
+            0,
+            39
+          ],
+          "origin": [
+            -5.5,
+            -0.2,
+            2.3
+          ],
+          "size": [
+            11,
+            4,
+            1
+          ],
+          "inflate": 0.15,
+          "mirror": false,
+          "rotation": [
+            12,
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            -0.2,
+            2.3
+          ]
+        },
+        {
+          "name": "cowl_r",
+          "part": "body",
+          "uv": [
+            24,
+            39
+          ],
+          "origin": [
+            -7.2,
+            -1.4,
+            -2.5
+          ],
+          "size": [
+            2,
+            2,
+            5
+          ],
+          "inflate": 0.2,
+          "mirror": false,
+          "rotation": [
+            0,
+            0,
+            22
+          ],
+          "pivot": [
+            -5.2,
+            -1.4,
+            0
+          ]
+        },
+        {
+          "name": "cowl_l",
+          "part": "body",
+          "uv": [
+            38,
+            39
+          ],
+          "origin": [
+            5.2,
+            -1.4,
+            -2.5
+          ],
+          "size": [
+            2,
+            2,
+            5
+          ],
+          "inflate": 0.2,
+          "mirror": true,
+          "rotation": [
+            0,
+            0,
+            -22
+          ],
+          "pivot": [
+            5.2,
+            -1.4,
+            0
+          ]
         }
       ]
     },
@@ -451,96 +591,236 @@
           ],
           "origin": [
             -4,
-            -8,
+            -9,
             -4
           ],
           "size": [
             8,
-            8,
+            9,
             8
           ],
-          "inflate": 0.6,
+          "inflate": 0.5,
           "mirror": false
         },
         {
-          "name": "crown",
+          "name": "tier2",
           "part": "head",
           "uv": [
             32,
-            16
+            0
           ],
           "origin": [
-            -3,
-            -8.6,
-            -2
+            -3.5,
+            -11,
+            -3.5
           ],
           "size": [
-            6,
-            1,
+            7,
+            2,
             7
           ],
-          "inflate": 0.5,
+          "inflate": 0.25,
+          "mirror": false
+        },
+        {
+          "name": "tier3",
+          "part": "head",
+          "uv": [
+            0,
+            17
+          ],
+          "origin": [
+            -2.5,
+            -12.5,
+            -2.5
+          ],
+          "size": [
+            5,
+            2,
+            5
+          ],
+          "inflate": 0.1,
+          "mirror": false
+        },
+        {
+          "name": "peak",
+          "part": "head",
+          "uv": [
+            20,
+            17
+          ],
+          "origin": [
+            -1.5,
+            -14,
+            -0.5
+          ],
+          "size": [
+            3,
+            3,
+            3
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "rotation": [
+            -28,
+            0,
+            0
+          ],
+          "pivot": [
+            0,
+            -11.5,
+            1
+          ]
+        },
+        {
+          "name": "side_r",
+          "part": "head",
+          "uv": [
+            32,
+            17
+          ],
+          "origin": [
+            -5.1,
+            -3.5,
+            -3.5
+          ],
+          "size": [
+            1,
+            6,
+            7
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "rotation": [
+            0,
+            0,
+            14
+          ],
+          "pivot": [
+            -4.6,
+            -3.5,
+            0
+          ]
+        },
+        {
+          "name": "side_l",
+          "part": "head",
+          "uv": [
+            48,
+            17
+          ],
+          "origin": [
+            4.1,
+            -3.5,
+            -3.5
+          ],
+          "size": [
+            1,
+            6,
+            7
+          ],
+          "inflate": 0.0,
+          "mirror": true,
+          "rotation": [
+            0,
+            0,
+            -14
+          ],
+          "pivot": [
+            4.6,
+            -3.5,
+            0
+          ]
+        },
+        {
+          "name": "rim_top",
+          "part": "head",
+          "uv": [
+            0,
+            30
+          ],
+          "origin": [
+            -2.5,
+            -7.3,
+            -5.0
+          ],
+          "size": [
+            5,
+            1,
+            1
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "rim_r",
+          "part": "head",
+          "uv": [
+            12,
+            30
+          ],
+          "origin": [
+            -4,
+            -6.3,
+            -5.0
+          ],
+          "size": [
+            1,
+            6,
+            1
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "rim_l",
+          "part": "head",
+          "uv": [
+            16,
+            30
+          ],
+          "origin": [
+            3,
+            -6.3,
+            -5.0
+          ],
+          "size": [
+            1,
+            6,
+            1
+          ],
+          "inflate": 0.0,
           "mirror": false
         },
         {
           "name": "tail",
           "part": "head",
           "uv": [
-            0,
-            16
+            20,
+            30
           ],
           "origin": [
             -3,
-            -6.5,
-            4.2
+            -6,
+            4.5
           ],
           "size": [
             6,
-            5,
-            3
-          ],
-          "inflate": 0.4,
-          "mirror": false
-        },
-        {
-          "name": "brow",
-          "part": "head",
-          "uv": [
-            40,
-            26
-          ],
-          "origin": [
-            -3.5,
-            -8.2,
-            -5.0
-          ],
-          "size": [
-            7,
-            2,
+            6,
             2
           ],
-          "inflate": 0.3,
-          "mirror": false
-        },
-        {
-          "name": "cowl",
-          "part": "head",
-          "uv": [
+          "inflate": 0.2,
+          "mirror": false,
+          "rotation": [
+            10,
             0,
-            24
+            0
           ],
-          "origin": [
+          "pivot": [
+            0,
             -6,
-            -0.6,
-            -3
-          ],
-          "size": [
-            12,
-            3,
-            6
-          ],
-          "inflate": 0.4,
-          "mirror": false
+            4.5
+          ]
         }
       ]
     },
