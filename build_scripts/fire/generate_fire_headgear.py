@@ -108,12 +108,15 @@ STYLES = {
         ('top', (-3, -9, -3), (6, 1, 6), 0.3, DARK_RED),
         ('ridge', (-1, -9.8, -4), (2, 1, 8), 0.0, BLACK),
         ('brow', (-4.5, -6.4, -4.8), (9, 1, 1), 0.0, GOLD),
-        ('gr1', (-5.4, -5, -3), (1, 3, 6), 0.0, DARK_RED),
-        ('gr2', (-6.4, -2, -3), (1, 2, 6), 0.0, DARK_RED),
-        ('gl1', (4.4, -5, -3), (1, 3, 6), 0.0, DARK_RED),
-        ('gl2', (5.4, -2, -3), (1, 2, 6), 0.0, DARK_RED),
-        ('neck1', (-4.6, -4, 4), (9, 3, 1), 0.0, DARK_RED),
-        ('neck2', (-5.6, -1, 4.6), (11, 3, 1), 0.0, DARK_RED),
+        ('gr1', (-5.4, -5, -3.5), (1, 3, 7), 0.0, DARK_RED),
+        ('gr2', (-6.4, -2, -3.5), (1, 3, 7), 0.0, DARK_RED),
+        ('gr3', (-7.4, 1, -3), (1, 2, 6), 0.0, DARK_RED),
+        ('gl1', (4.4, -5, -3.5), (1, 3, 7), 0.0, DARK_RED),
+        ('gl2', (5.4, -2, -3.5), (1, 3, 7), 0.0, DARK_RED),
+        ('gl3', (6.4, 1, -3), (1, 2, 6), 0.0, DARK_RED),
+        ('neck1', (-5.6, -4, 4), (11, 3, 1), 0.0, DARK_RED),
+        ('neck2', (-6.6, -1, 5), (13, 3, 1), 0.0, DARK_RED),
+        ('neck3', (-7.6, 2, 6), (15, 2, 1), 0.0, DARK_RED),
     ]),
     # Yuyan Archer: thin headband, small raised triangle plate on the forehead, dark top-knot, two cloth tails
     'yuyan_headband': ('yuyan_archer', [
@@ -311,7 +314,7 @@ def decor(img, style, name, fc):
                 rect(img, x, y, x + w, y + 1, c(238, 112, 32))                        # flame-orange edge
 
     elif style == 'fire_army_light_helmet':
-        if name in ('dome', 'gr2', 'gl2', 'neck1', 'neck2'):
+        if name in ('dome', 'gr2', 'gl2', 'gr3', 'gl3', 'neck1', 'neck2', 'neck3'):
             for fn in ('front', 'right', 'left', 'back'):
                 x, y, w, h = fc[fn]
                 rect(img, x, y + h - 1, x + w, y + h, BLACK if name == 'dome' else shade(GOLD, -30))   # trim line
