@@ -41,7 +41,7 @@ import java.util.List;
  *       spread (boots: short rings; sand: ochre rings).</li>
  *   <li><b>Creatures</b> - a felt creature the client knows is drawn as its own live, animated
  *       body in one glowing colour (a soft halo, then the body), through any wall; colour by kind
- *       (grey with bright white bands sliding down it; only a faint halo in the kind's tint: red hostile, green passive, pale blue player). Each ring flares the body as it passes. A
+ *       (grey with bright white bands climbing it; only a faint halo in the kind's tint: red hostile, green passive, pale blue player). Each ring flares the body as it passes. A
  *       creature the client cannot see at all (or a fuzzy sand blob) is a pulsing box.</li>
  *   <li><b>Heartbeat</b> - the subject of a truth-seeing read beats pink at the read heart rate.</li>
  *   <li><b>Cells</b> - cavity cells are faint white cubes with white wire edges; metal is a grey-white
@@ -224,7 +224,7 @@ public final class SeismicOverlayRenderer {
 
     /**
      * Draws {@code e}'s own model twice: a wide faint halo in the kind's tint (the only colour left), then
-     * the body as grey with bright white bands sliding down it.
+     * the body as grey with bright white bands climbing it.
      */
     private static boolean body(EntityRenderDispatcher dispatcher, SilhouetteBuffers bodies, PoseStack pose,
                                 LivingEntity e, float partial, Vec3 cam, int ticks, float[] tint, float glow) {
@@ -270,10 +270,10 @@ public final class SeismicOverlayRenderer {
         com.mojang.blaze3d.vertex.BufferBuilder bb = com.mojang.blaze3d.vertex.Tesselator.getInstance().getBuilder();
         bb.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         float a = Math.min(0.95f, amount * 1.25f);
-        bb.vertex(-1, -1, 0).color(0.22f, 0.22f, 0.24f, a).endVertex();
-        bb.vertex(1, -1, 0).color(0.22f, 0.22f, 0.24f, a).endVertex();
-        bb.vertex(1, 1, 0).color(0.22f, 0.22f, 0.24f, a).endVertex();
-        bb.vertex(-1, 1, 0).color(0.22f, 0.22f, 0.24f, a).endVertex();
+        bb.vertex(-1, -1, 0).color(0.22f, 0.22f, 0.22f, a).endVertex();
+        bb.vertex(1, -1, 0).color(0.22f, 0.22f, 0.22f, a).endVertex();
+        bb.vertex(1, 1, 0).color(0.22f, 0.22f, 0.22f, a).endVertex();
+        bb.vertex(-1, 1, 0).color(0.22f, 0.22f, 0.22f, a).endVertex();
         com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(bb.end());
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();

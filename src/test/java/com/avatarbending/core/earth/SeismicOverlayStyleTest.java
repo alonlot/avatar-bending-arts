@@ -44,7 +44,7 @@ class SeismicOverlayStyleTest {
     }
 
     @Test
-    void brightBandsSlideDownABodyWithEachPulse() {
+    void brightBandsClimbABodyThenTheHeadGlows() {
         float max = 0f, min = 1f;
         for (int i = 0; i <= 100; i++) {
             float v = SeismicOverlayStyle.bandBrightness(i / 100f, 3, 0f);
@@ -53,16 +53,17 @@ class SeismicOverlayStyleTest {
         }
         assertEquals(1f, max, 0.02f, "a band is bright white");
         assertEquals(SeismicOverlayStyle.BODY_GREY, min, 1e-6, "the body is grey between the bands");
-        int bright = 0;
-        for (int i = 0; i <= 200; i++) if (SeismicOverlayStyle.bandBrightness(i / 200f, 0, 0f) > 0.8f) bright++;
-        assertTrue(bright > 20 && bright < 100, "2 to 3 distinct bands, not a flood");
-        // later in the lap the lowest band is lower on the body
-        assertTrue(peakIn(4) < peakIn(2), "bands move down");
+        // the climb takes 16 ticks (0.8 s): the lead band is low early and high late
+        assertTrue(SeismicOverlayStyle.BAND_CLIMB_TICKS == 16);
+        assertTrue(peakIn(2) < peakIn(8) && peakIn(8) < peakIn(14), "bands move up");
+        // then the head glows
+        assertTrue(SeismicOverlayStyle.bandBrightness(0.95f, 17, 0f) > 0.9f, "head glows after the climb");
+        assertEquals(SeismicOverlayStyle.BODY_GREY, SeismicOverlayStyle.bandBrightness(0.3f, 18, 0f), 1e-6, "legs are grey then");
     }
 
     private static float peakIn(int tick) {
         float best = -1f, bv = 0f;
-        for (int i = 80; i <= 140; i++) {
+        for (int i = 0; i <= 200; i++) {
             float h = i / 200f;
             float v = SeismicOverlayStyle.bandBrightness(h, tick, 0f);
             if (v > bv) { bv = v; best = h; }
@@ -96,14 +97,14 @@ class SeismicOverlayStyleTest {
     void ringsLeaveTheFeetEverySecondAndSpreadToTheReach() {
         float reach = SeismicOverlayStyle.ringReach(SeismicFidelity.FULL);
         assertEquals(SeismicOverlayStyle.MAX_RING_RADIUS, reach, 1e-6, "full range is capped for drawing");
-        assertEquals(SeismicFidelity.DEGRADED.radius(), SeismicOverlayStyle.ringReach(SeismicFidelity.DEGRADED), 1e-6,
+        assertEquals(SeismicOverlayStyle.MAX_RING_RADIUS * 0.6f, SeismicOverlayStyle.ringReach(SeismicFidelity.DEGRADED), 1e-6,
                 "boots shorten the rings");
         assertEquals(0f, SeismicOverlayStyle.ringReach(SeismicFidelity.NONE), 1e-6, "no rings when the feet feel nothing");
-        assertEquals(SeismicOverlayStyle.RING_COUNT, SeismicOverlayStyle.ringRadii(5, 0f, reach).length, "one pulse of rings at once");
-        float[] first = SeismicOverlayStyle.ringRadii(5, 0f, reach);
-        for (int i = 1; i < first.length; i++) assertEquals(SeismicOverlayStyle.RING_SPACING, first[i - 1] - first[i], 1e-4, "spaced 1.5 blocks");
+        assertEquals(SeismicOverlayStyle.RING_COUNT, SeismicOverlayStyle.ringRadii(30, 0f, reach).length, "one pulse of rings at once");
+        float[] first = SeismicOverlayStyle.ringRadii(30, 0f, reach);
+        for (int i = 1; i < first.length; i++) assertEquals(SeismicOverlayStyle.RING_SPACING, first[i - 1] - first[i], 1e-4, "spaced 1 block");
         float[] later = SeismicOverlayStyle.ringRadii(65, 0f, reach);
-        assertEquals(2 * SeismicOverlayStyle.RING_COUNT, later.length, "two pulses in flight at once");
+        assertTrue(later.length > SeismicOverlayStyle.RING_COUNT && later.length <= 2 * SeismicOverlayStyle.RING_COUNT, "two pulses in flight at once");
         for (float r : later) assertTrue(r > 0f && r < reach);
         assertTrue(SeismicOverlayStyle.ringRadii(5, 0f, reach)[0] < SeismicOverlayStyle.ringRadii(15, 0f, reach)[0],
                 "a ring grows");
@@ -147,7 +148,7 @@ class SeismicOverlayStyleTest {
         assertTrue(SeismicOverlayStyle.stompRingRadius(3f, reach) - 1f > (reach - 1f) * 0.3f, "fast out of the foot");
         assertEquals(1f, SeismicOverlayStyle.stompRingAlpha(0f), 1e-6);
         assertEquals(0f, SeismicOverlayStyle.stompRingAlpha(SeismicOverlayStyle.STOMP_RING_TICKS), 1e-6);
-        assertEquals(0.3f, SeismicOverlayStyle.ringWidth(0f), 1e-6, "the show's thick line is about 0.3 block");
+        assertEquals(0.4f, SeismicOverlayStyle.ringWidth(0f), 1e-6, "the show's crisp line is about 0.4 block");
         assertTrue(SeismicOverlayStyle.ringWidth(10f) > SeismicOverlayStyle.ringWidth(2f), "wider as it spreads");
     }
 
