@@ -126,10 +126,14 @@ class FireBladeClipTest {
                 "the slash's registered strike beat must be a keyframe of the lead arm (the sharp stop)");
         assertTrue(load(DISC_RELEASE).get("right_arm").get("rotation").containsKey(seconds(FireBlade.DISC_THROW_BEAT_SECONDS)),
                 "the throw beat must be a keyframe of the lead arm (full extension)");
-        // The slash ends on a hold: the arm does not move between the strike and the recovery start.
-        var arm = load(RELEASE).get("right_arm").get("rotation");
-        assertArrayEquals(arm.get(seconds(FireBlade.STRIKE_SECONDS)), arm.get(0.3), 0.0,
-                "a tight, sharp STOP: the arm holds the end of the crescent before it recovers");
+        assertEquals(0.35, seconds(FireBlade.STRIKE_SECONDS), 1e-9, "a visible 0.35 s two-arm swing");
+        assertEquals(7, FireBlade.STRIKE_DELAY_TICKS, "the server beat is whole ticks");
+        // The swing ends on a hold: neither arm moves between the strike and the condensing key.
+        for (String bone : List.of("right_arm", "left_arm")) {
+            var arm = load(RELEASE).get(bone).get("rotation");
+            assertArrayEquals(arm.get(seconds(FireBlade.STRIKE_SECONDS)), arm.get(0.45), 0.0,
+                    "a tight, sharp STOP: the " + bone + " holds the end of the swing before it recovers");
+        }
     }
 
     /** Every name playerAnimator's loader resolves (a copy of FireClipStyleTest.LOADER_EASES). */
@@ -225,28 +229,39 @@ class FireBladeClipTest {
         assertEquals("linear", arm.lowerEntry(strike).getValue(), "and arrives at the stop at full speed, no ease-out cushion");
         assertEquals("easeOutExpo", eases(RELEASE, "torso", "rotation").get(0.0), "the torso snaps first");
         var r = load(RELEASE);
-        double[] low = r.get("right_arm").get("rotation").get(0.1);
-        assertTrue(low[0] < 0 && low[0] > -90, "FA-2: the crescent passes low in front first, pitch " + low[0]);
-        // the condensing beat: between the strike and 0.3 s the stance sinks and the chin tucks
+        double[] low = r.get("right_arm").get("rotation").get(0.25);
+        assertTrue(low[0] < 0 && low[0] > -90, "the swing passes low in front first, pitch " + low[0]);
+        // the condensing beat: between the strike and 0.45 s the stance sinks and the chin tucks
         double leadAtStrike = r.get("left_leg").get("rotation").get(strike)[0];
-        assertTrue(r.get("left_leg").get("rotation").get(0.3)[0] < leadAtStrike, "the stance sinks deeper during the stop");
-        assertTrue(r.get("body").get("position").get(0.3)[1] < r.get("body").get("position").get(strike)[1], "the body drops into it");
-        assertTrue(r.get("head").get("rotation").get(0.3)[0] > r.get("head").get("rotation").get(strike)[0], "the chin tucks in");
+        assertTrue(r.get("left_leg").get("rotation").get(0.45)[0] < leadAtStrike, "the stance sinks deeper during the stop");
+        assertTrue(r.get("body").get("position").get(0.45)[1] < r.get("body").get("position").get(strike)[1], "the body drops into it");
+        assertTrue(r.get("head").get("rotation").get(0.45)[0] > r.get("head").get("rotation").get(strike)[0], "the chin tucks in");
         // In-game recording ruling: a strike turns 35+ degrees, leans 10+, head offsets 15+ to read in game.
         assertTrue(r.get("torso").get("rotation").get(strike)[1] <= -35, "the right shoulder is through at the stop");
         assertTrue(r.get("torso").get("rotation").get(strike)[0] >= 10, "the torso leans into the cut");
         assertTrue(r.get("head").get("rotation").get(strike)[1] <= -15, "the eyes follow the blade across");
         assertTrue(r.get("head").get("rotation").get(strike)[0] >= 15, "the chin tucks into the strike");
-        assertTrue(r.get("head").get("rotation").get(0.5)[0] < 0, "and snaps back up as the arm lets go");
+        assertTrue(r.get("head").get("rotation").get(0.6)[0] < 0, "and snaps back up as the arms let go");
+        // A HORSE stance: both legs wide apart by the same roll, at the coil and at the stop.
+        for (double t : new double[] {0.15, strike}) {
+            double rollR = r.get("right_leg").get("rotation").get(t)[2];
+            double rollL = r.get("left_leg").get("rotation").get(t)[2];
+            assertTrue(rollR >= 30 && rollL <= -30 && Math.abs(rollR + rollL) < 1e-9, "a symmetrical horse stance at " + t);
+        }
     }
 
     @Test
     void theSlashSweepsAcrossTheBodyAndTheThrowReachesForward() throws IOException {
-        // Rigid-arm reading of FA-2: the lead (right) arm goes from drawn back/low (positive pitch)
-        // to raised (past horizontal, pitch < -90) and across the body (yaw < 0 = toward the left).
-        double[] strike = load(RELEASE).get("right_arm").get("rotation").get(seconds(FireBlade.STRIKE_SECONDS));
-        assertTrue(strike[0] < -90.0, "the slash ends with the arm raised above horizontal");
-        assertTrue(strike[1] < 0.0, "...and swept across the body");
+        // The two-arm swing: both arms gather to the right (yaw > 0) at about shoulder height (pitch near
+        // -90) and sweep level across the front to the left (yaw < 0), so the crescent they draw is flat.
+        for (String bone : List.of("right_arm", "left_arm")) {
+            var arm = load(RELEASE).get(bone).get("rotation");
+            double[] coil = arm.get(0.15);
+            double[] strike = arm.get(seconds(FireBlade.STRIKE_SECONDS));
+            assertTrue(coil[1] > 40.0, bone + " gathers to the right, yaw " + coil[1]);
+            assertTrue(strike[1] < -40.0, bone + " is swept across to the left at the stop, yaw " + strike[1]);
+            assertTrue(strike[0] <= -85.0 && strike[0] >= -100.0, bone + " is level at the stop (a flat crescent), pitch " + strike[0]);
+        }
         // The disc throw is a forward reach: the arm is horizontal at the release beat.
         double[] throwPose = load(DISC_RELEASE).get("right_arm").get("rotation").get(seconds(FireBlade.DISC_THROW_BEAT_SECONDS));
         assertEquals(-90.0, throwPose[0], 1e-9, "the arm reaches straight forward as the disc leaves");
@@ -257,7 +272,7 @@ class FireBladeClipTest {
         Abilities.bootstrap();
         assertEquals(Math.round(FireBlade.STRIKE_SECONDS * 20), Abilities.ANIMATIONS.strikeTicks(FireBlade.ID));
         assertEquals(Math.round(FireBlade.DISC_STRIKE_SECONDS * 20), Abilities.ANIMATIONS.strikeTicks(FireBladeDisc.ID));
-        assertEquals(3, Abilities.ANIMATIONS.strikeTicks(FireBlade.ID));
+        assertEquals(7, Abilities.ANIMATIONS.strikeTicks(FireBlade.ID));
         assertEquals(7, Abilities.ANIMATIONS.strikeTicks(FireBladeDisc.ID),
                 "the disc leaves the hand on the throw keyframe, 0.35 s after the cast (strike-beat windup)");
         assertEquals(FireBladeDisc.THROW_DELAY_TICKS, Abilities.ANIMATIONS.strikeTicks(FireBladeDisc.ID),

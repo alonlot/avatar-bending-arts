@@ -29,11 +29,14 @@ import net.minecraft.world.phys.Vec3;
  * Zaheer). Fire spec (docs/superpowers/specs/2026-09-17-fire-nation-design.md), ability 9, Adept
  * tier. The spec lists four inputs for ONE ability; as in the plan, this family has three ids:
  * <ul>
- *   <li><b>this class - the primary (the spec's L, and "jump+L")</b>: the SAME button read two ways
- *       by the caster's own stance. Standing on the ground it is the <b>somersault kick</b>
- *       ({@link #somersaultKick}); already airborne it is the <b>spiral flare kick</b>
- *       ({@link #spiralFlareKick}). The server decides from {@code player.onGround()}, so the client
- *       sends nothing new (and a client lying about it can only choose between the two);</li>
+ *   <li><b>this class - the primary (the spec's L, and "jump+L")</b>: the SAME button read three ways
+ *       by the caster's own stance. Standing on the ground it is the <b>kick wave</b>
+ *       ({@link #kickWave}: a chambered kick that throws a long low sheet of fire which travels,
+ *       canon: Azula's kick on the cable car); in the air and rising (a jump's ascent) it is the
+ *       <b>spiral flare kick</b> ({@link #spiralFlareKick}); in the air and not rising it is the
+ *       <b>somersault kick</b> ({@link #somersaultKick}, the flip). The server decides from
+ *       {@code player.onGround()} and its vertical speed, so the client sends nothing new (and a
+ *       client lying about it can only choose between the forms);</li>
  *   <li>{@link LegFormsDropkick} (R, MODIFIER): the fire dropkick;</li>
  *   <li>{@link LegFormsFireBomb} (shift, SHIFT): the fire bomb.</li>
  * </ul>

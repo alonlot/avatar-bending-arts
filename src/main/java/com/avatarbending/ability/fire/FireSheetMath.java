@@ -44,6 +44,7 @@ public final class FireSheetMath {
     /** Height of the crescent's centre above the feet: the waist. */
     public static final double CRESCENT_RISE = 1.0;
     public static final double CRESCENT_FORE_REACH = 0.9;
+    public static final float CRESCENT_DAMAGE = 6.0f;
 
     /** Ticks a sheet stays on screen after it has run out of range: the curling tail. */
     public static final int TAIL_TICKS = 10;

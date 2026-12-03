@@ -43,7 +43,14 @@ public final class FireSheetVfx {
         Vec3 l = lateral(d);
         float halfW = (float) FireSheetMath.halfWidth(FireSheetMath.WAVE_WIDTH);
         float h = (float) FireSheetMath.WAVE_HEIGHT;
-        VfxSpec.Builder b = VfxSpec.builder()
+        VfxSpec.Builder b = VfxSpec.builder();
+        // Three comets abreast with long tails: from the side they merge into one thick low streak
+        // (the sheet's height), from the front they span its width.
+        for (double off : new double[] {-0.62, 0.0, 0.62}) {
+            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, l.scale(off * halfW)).axis(d).radius(0.46f).length(3.2f)
+                    .lifetime(FLIGHT_LIFE).ramp(ramp).intensity(1.3f));
+        }
+        b
                 // The leading edge: a flat crescent bulging forward, lying in the horizontal plane.
                 .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, d.scale(-0.2)).axis(UP).side(d)
                         .radius(halfW * 1.08f).length(0.9f).arc(150f).lifetime(FLIGHT_LIFE).ramp(ramp).intensity(1.5f))
@@ -51,7 +58,7 @@ public final class FireSheetVfx {
                 .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(-0.6)).axis(d)
                         .radius(halfW).length(h).lifetime(FLIGHT_LIFE).ramp(ramp).intensity(1.2f))
                 // A long tail streaming back along the path.
-                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.75f, 5, ramp, 1.5f))
+                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 1.0f, 5, ramp, 1.5f))
                 // A low line of embers across the whole width, hugging the ground.
                 .emitter(VfxSpec.Emitter.line(l.scale(-halfW).add(0, -0.25, 0), l.scale(halfW).add(0, -0.25, 0))
                         .sprite(VfxSprite.SPARK.id()).count(6).speed(0.03f).scale(0.9f).lifetime(7).ramp(ramp))
@@ -87,7 +94,12 @@ public final class FireSheetVfx {
         Vec3 d = flat(travel);
         Vec3 l = lateral(d);
         float halfW = (float) FireSheetMath.halfWidth(FireSheetMath.CRESCENT_WIDTH);
-        return VfxSpec.builder()
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (double off : new double[] {-0.75, -0.38, 0.0, 0.38, 0.75}) {
+            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, l.scale(off * halfW).add(d.scale(-Math.abs(off) * 1.4))).axis(d)
+                    .radius(0.42f).length(2.4f).lifetime(FLIGHT_LIFE).ramp(ramp).intensity(1.3f));
+        }
+        return b
                 .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, d.scale(-0.3)).axis(UP).side(d)
                         .radius(halfW * 1.05f).length(1.15f).arc(140f).lifetime(FLIGHT_LIFE).ramp(ramp).intensity(1.6f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, d.scale(-0.7)).axis(UP).side(d)
