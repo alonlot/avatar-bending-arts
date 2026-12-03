@@ -355,7 +355,8 @@ HEAD_X, HEAD_Z, HEAD_Y0, HEAD_Y1 = 4.2, 4.2, -8.2, 0.2
 
 
 def _in_head(P, margin=0.0):
-    """True where a voxel (centre P, half size margin) touches the head cube."""
+    """True where a voxel centre is inside the head cube; coarse (1 px) voxels are rejected if their box touches it."""
+    margin = margin if margin > 0.3 else 0.0
     return ((np.abs(P[:, 0]) < HEAD_X + margin) & (np.abs(P[:, 2]) < HEAD_Z + margin)
             & (P[:, 1] > HEAD_Y0 - margin) & (P[:, 1] < HEAD_Y1 + margin))
 

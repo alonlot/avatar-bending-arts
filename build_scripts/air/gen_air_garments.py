@@ -336,7 +336,7 @@ def anointing_hood():
         return np.where(P[:, 1] > 4.4, 'drape_hem', np.where(_fold(P, 0.0, 6) < 0.3, 'drape_sh', 'drape')).astype(object)
 
     head_carve = lambda P, h: _in_head(P, h) | front_open(P)
-    fine = lambda P: (P[:, 2] < 1.5) | (P[:, 1] < -8.0) | (np.abs(P[:, 0]) > 3.4)   # all but the back centre in 0.5 px
+    fine = lambda P: (P[:, 2] < 1.5) | (P[:, 1] < -8.0) | (np.abs(P[:, 0]) > 4.4)   # all but the back centre in 0.5 px
     body_layers = [
         vs.voxelize(cowl, cowl_color, (-8, 8), (-3, 6), (-6, 6), res=1.0, carve=cowl_carve),
         vs.voxelize(drape, drape_color, (-5, 5), (-1, 6), (-7, 0), res=1.0, carve=cowl_carve),

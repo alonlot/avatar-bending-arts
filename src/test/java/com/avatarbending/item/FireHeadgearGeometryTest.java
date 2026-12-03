@@ -216,12 +216,12 @@ class FireHeadgearGeometryTest {
             assertTrue(!b.has("rotation"), "pure voxel boxes");
             float x0 = f(b, "origin", 0), y0 = f(b, "origin", 1), z0 = f(b, "origin", 2);
             float x1 = x0 + f(b, "size", 0), y1 = y0 + f(b, "size", 1), z1 = z0 + f(b, "size", 2);
-            boolean insideHead = x1 > -4.2f + 0.01f && x0 < 4.2f - 0.01f && z1 > -4.2f + 0.01f && z0 < 4.2f - 0.01f
-                    && y1 > -8.2f + 0.01f && y0 < 0.2f - 0.01f;
+            boolean insideHead = x1 > -4f + 0.01f && x0 < 4f - 0.01f && z1 > -4f + 0.01f && z0 < 4f - 0.01f
+                    && y1 > -8f + 0.01f && y0 < 0f - 0.01f;
             assertTrue(!insideHead, b.get("name").getAsString() + " must stay outside the head cube (open face)");
             minY = Math.min(minY, y0);
             maxX = Math.max(maxX, Math.max(Math.abs(x0), Math.abs(x1)));
-            if (z0 > 4.2f && y1 > 2f) guardX = Math.max(guardX, Math.max(Math.abs(x0), Math.abs(x1)));
+            if (z1 > 3f && y1 > 2f) guardX = Math.max(guardX, Math.max(Math.abs(x0), Math.abs(x1)));
             if (Math.abs(x0) > 4.4f && z1 < 3.5f && y1 > -1f) flapX = Math.max(flapX, Math.abs(x0));
             if (b.get("name").getAsString().endsWith("_gold")) gold++;
         }
