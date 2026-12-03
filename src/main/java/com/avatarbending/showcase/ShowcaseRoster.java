@@ -176,6 +176,10 @@ public final class ShowcaseRoster {
     public static final String PROFILE_TRACK_ASIDE = "track_aside";
     /** A Fire Nation master hurls a real fireball at the caster's flame shield once the disc is up (fire lane). */
     public static final String PROFILE_FIREBALL_INCOMING = "fireball_incoming";
+    /** The same hurler looses the fireball while the shield is still new: the parry catches it and sends it back (fire lane). */
+    public static final String PROFILE_FIREBALL_PARRY = "fireball_parry";
+    /** A Fire Nation master 2 blocks away aims a bolt at the stance: the wrist is grabbed and the bolt goes up (fire lane). */
+    public static final String PROFILE_LIGHTNING_GRAB = "lightning_grab";
     /**
      * Earth writing: the caster, holding a note named {@link ShowcaseStage#WRITING_TEXT}, looks at the floor
      * just short of the first dummy, so the text lies on the ground between caster and dummy. The
@@ -271,7 +275,9 @@ public final class ShowcaseRoster {
             "avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD},
             "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
             "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE},
-            "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH});
+            "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH},
+            "avatarbending:flame_shield", new String[]{"tap_parry", PROFILE_FIREBALL_PARRY},
+            "avatarbending:lightning_redirect", new String[]{"tap_grab", PROFILE_LIGHTNING_GRAB});
 
     /** Abilities whose held ("full") take is staged differently from their tap: {@code ability id -> profile}. */
     private static final Map<String, String> FULL_PROFILES = Map.of(

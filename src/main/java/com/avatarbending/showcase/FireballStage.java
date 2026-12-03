@@ -27,14 +27,17 @@ import java.util.UUID;
  * Nation master stands a few blocks ahead of the caster and, a few ticks after the caster's shield disc is up,
  * hurls a REAL fireball ({@link FireProjectileConstruct}, owned by a staged fake player so it is another
  * bender's) at the shield. The shield absorbs it through its real intercept path, so the take shows the attack
- * splitting round the caster's shoulders.
+ * splitting round the caster's shoulders. The parry take looses it while the shield is still new, so the shield
+ * catches it, swings it round the body and punches it back at the dummies.
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class FireballStage {
     /** Lateral (caster's left) and forward distance of the hurler from the caster, blocks. */
     private static final double SIDE = 0.6, FORWARD = 4.2;
     /** Ticks after the shield is up that the fireball is loosed. */
-    private static final int LOOSE_AFTER = 8;
+    private static final int LOOSE_AFTER = 26;
+    /** The parry take looses it while the shield is still inside its parry window (FireRedirectMath). */
+    private static final int LOOSE_AFTER_PARRY = 3;
     /** Flight speed of the staged fireball, blocks per tick (slow enough to follow). */
     private static final double SPEED = 0.55;
     private static final int GIVE_UP_TICKS = 600;
@@ -44,10 +47,12 @@ public final class FireballStage {
         final Vec3 from;
         long activeSince = -1;
         final long giveUpAt;
+        final int looseAfter;
 
-        Pending(ServerPlayer caster, Vec3 from, long now) {
+        Pending(ServerPlayer caster, Vec3 from, long now, int looseAfter) {
             this.caster = caster;
             this.from = from;
+            this.looseAfter = looseAfter;
             this.giveUpAt = now + GIVE_UP_TICKS;
         }
     }
@@ -56,7 +61,7 @@ public final class FireballStage {
 
     private FireballStage() {}
 
-    static void stage(ServerPlayer caster, ServerLevel level, ShowcaseStage.Placement at) {
+    static void stage(ServerPlayer caster, ServerLevel level, ShowcaseStage.Placement at, boolean parry) {
         PENDING.clear();
         double yaw = Math.toRadians(at.yaw());
         Vec3 left = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
@@ -74,7 +79,7 @@ public final class FireballStage {
             hurler.targetSelector.removeAllGoals(g -> true);
             level.addFreshEntity(hurler);
         }
-        PENDING.add(new Pending(caster, pos.add(0, 1.4, 0), level.getGameTime()));
+        PENDING.add(new Pending(caster, pos.add(0, 1.4, 0), level.getGameTime(), parry ? LOOSE_AFTER_PARRY : LOOSE_AFTER));
     }
 
     @SubscribeEvent
@@ -91,7 +96,7 @@ public final class FireballStage {
                 if (up) p.activeSince = now;
                 return false;
             }
-            if (now - p.activeSince < LOOSE_AFTER) return false;
+            if (now - p.activeSince < p.looseAfter) return false;
             hurl(level, p);
             return true;
         });

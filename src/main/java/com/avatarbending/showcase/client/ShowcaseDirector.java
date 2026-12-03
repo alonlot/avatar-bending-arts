@@ -183,6 +183,13 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(roster.get(index).profile())) {
             // High behind the caster's right shoulder, looking down the line at the text and the dummy beyond it.
             ShowcaseCamera.frame(new double[]{3.2, 4.2, -0.8, 0.0, 0.0, 5.6, 55.0});
+        } else if (ShowcaseRoster.PROFILE_FIREBALL_PARRY.equals(roster.get(index).profile())) {
+            // Front 3/4 from the caster's right and above: the catch at the palm, the ribbon round the body and the
+            // punch back down the line to the dummies are all in frame, with the caster's whole body visible.
+            ShowcaseCamera.frame(new double[]{4.2, 3.0, 2.4, -0.4, 1.2, 0.6, 62.0});
+        } else if (ShowcaseRoster.PROFILE_LIGHTNING_GRAB.equals(roster.get(index).profile())) {
+            // Side-on from the caster's left, wide enough for the hurler's raised arm and the bolt going up.
+            ShowcaseCamera.frame(new double[]{-4.2, 2.6, 1.6, 1.0, 1.8, 1.2, 66.0});
         } else if (ShowcaseRoster.PROFILE_FIREBALL_INCOMING.equals(roster.get(index).profile())) {
             // High 3/4 front from the caster's right: the fireball arrives at the disc from the camera's side and the
             // two flame ribbons round the caster's shoulders are seen across the body, not edge-on.

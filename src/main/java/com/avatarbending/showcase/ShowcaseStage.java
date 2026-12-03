@@ -162,7 +162,9 @@ public final class ShowcaseStage {
                     new ItemStack(com.avatarbending.registry.EarthItems.WAR_HAMMER.get()));
         }
         if (ShowcaseRoster.PROFILE_LIGHTNING_INCOMING.equals(take.profile())) LightningStage.stage(player, level, placement); // fire lane
-        if (ShowcaseRoster.PROFILE_FIREBALL_INCOMING.equals(take.profile())) FireballStage.stage(player, level, placement); // fire lane
+        if (ShowcaseRoster.PROFILE_FIREBALL_INCOMING.equals(take.profile())) FireballStage.stage(player, level, placement, false); // fire lane
+        if (ShowcaseRoster.PROFILE_FIREBALL_PARRY.equals(take.profile())) FireballStage.stage(player, level, placement, true); // fire lane
+        if (ShowcaseRoster.PROFILE_LIGHTNING_GRAB.equals(take.profile())) LightningStage.stageGrab(player, level, placement); // fire lane
         if (WaterScenes.owns(take.profile())) return WaterScenes.apply(player, take, placement); // water lane
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
