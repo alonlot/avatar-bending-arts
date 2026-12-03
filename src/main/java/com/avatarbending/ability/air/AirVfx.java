@@ -781,11 +781,11 @@ public final class AirVfx {
         float p = clamp(power);
         Vec3 d = safe(dir);
         Vec3 centre = hand.add(d.scale(0.8));
-        List<Vec3> edge = crescentEdge(centre, d, halfWidth, 12);
+        List<Vec3> edge = crescentEdge(centre, d, halfWidth * 0.6f, 12);
         VfxSpec.Builder b = AirLook.crescentBlade(VfxSpec.builder(), centre.add(d.scale(0.3)), d, UP.add(side(d).scale(0.18)),
-                        Math.max(0.6f, halfWidth * 1.1f), 0.35f + 0.25f * p, 140f, 10, p)
+                        Math.max(0.6f, halfWidth * 0.65f), 0.25f + 0.15f * p, 140f, 10, p)
                 .ribbon(new VfxSpec.Ribbon(edge, 0.35f + 0.3f * p, 10, VfxRamp.AIR, 1.2f))
-                .ribbon(new VfxSpec.Ribbon(crescentEdge(centre.subtract(d.scale(0.5)), d, halfWidth * 0.85f, 10),
+                .ribbon(new VfxSpec.Ribbon(crescentEdge(centre.subtract(d.scale(0.5)), d, halfWidth * 0.5f, 10),
                         0.2f + 0.15f * p, 8, VfxRamp.AIR, 0.6f));
         for (Vec3 at : new Vec3[] {edge.get(0), edge.get(edge.size() / 2), edge.get(edge.size() - 1)}) {
             b.emitter(VfxSpec.Emitter.cone(at, d, 10f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.2f)
@@ -810,9 +810,9 @@ public final class AirVfx {
         // chord, with a thin white core line over it and two thin edge lines behind: the band is drawn with the solid
         // wind_fill style (AIR_LENS), about 0.28 wide, as long as the chord (about 3 blocks for the tap).
         List<Vec3> chord = flatChord(d, w, 11);
-        VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.3f + 0.4f * w, 0.2f + 0.2f * w, p)
-                .ribbon(new VfxSpec.Ribbon(chord, 0.3f, 6, VfxRamp.AIR_LENS, 2.6f))
-                .ribbon(new VfxSpec.Ribbon(chord, 0.06f, 6, VfxRamp.AIR_STREAK, 3.0f))
+        VfxSpec.Builder b = VfxSpec.builder() // no streak trail sprites: they cloud the band
+                .ribbon(new VfxSpec.Ribbon(chord, 0.3f, 6, VfxRamp.AIR_LENS, 4.0f))
+                .ribbon(new VfxSpec.Ribbon(chord, 0.07f, 6, VfxRamp.AIR_STREAK, 4.0f))
                 .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.3), d, w * 0.9f, 9), 0.12f, 6, VfxRamp.AIR, 0.7f))
                 .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.55), d, w * 0.8f, 9), 0.1f, 6, VfxRamp.AIR, 0.5f));
         // No streak sprites off the blade: they read as thin vertical forks cluttering its centre (the crescent
