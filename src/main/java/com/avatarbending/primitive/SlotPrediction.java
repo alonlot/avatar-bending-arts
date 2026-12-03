@@ -1,0 +1,39 @@
+package com.avatarbending.primitive;
+
+/**
+ * Client-side bookkeeping for a predicted slot switch: the client changes its own active slot at
+ * once and keeps that while a server sync older than the switch (ack below the pending sequence)
+ * is still in flight. A prediction older than {@link #MAX_AGE_TICKS} is dropped.
+ */
+public final class SlotPrediction {
+    public static final int MAX_AGE_TICKS = 40;
+
+    private int seqCounter;
+    private int pendingSeq;
+    private int predictedSlot = -1;
+    private int predictedTick;
+
+    public int nextSeq() { return ++seqCounter; }
+
+    public void predict(int slot, int seq, int nowTick) {
+        predictedSlot = slot;
+        pendingSeq = seq;
+        predictedTick = nowTick;
+    }
+
+    public boolean hasPending() { return pendingSeq > 0; }
+    public int pendingSeq() { return pendingSeq; }
+    public int predictedSlot() { return predictedSlot; }
+
+    /** True if the predicted values must survive a sync carrying {@code ackSeqFromServer}; otherwise clears. */
+    public boolean keepPrediction(int ackSeqFromServer, int nowTick) {
+        boolean keep = pendingSeq > 0 && ackSeqFromServer < pendingSeq && nowTick - predictedTick <= MAX_AGE_TICKS;
+        if (!keep) clear();
+        return keep;
+    }
+
+    public void clear() {
+        pendingSeq = 0;
+        predictedSlot = -1;
+    }
+}
