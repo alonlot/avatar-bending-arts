@@ -148,7 +148,7 @@ class AirVfxTest {
         }
         assertTrue(AirVfx.cocoonWrap(1.5f).meshes().stream().anyMatch(m -> m.ramp() == com.avatarbending.primitive.VfxRamp.AIR_GREY),
                 "a darker grey edge band behind each band");
-        assertEquals(1.0, AirVfx.cocoonWrap(1.5f, Vec3.ZERO).meshes().get(0).axis().y, 1e-6, "standing: bands orbit the vertical");
+        assertTrue(AirVfx.cocoonWrap(1.5f, Vec3.ZERO).meshes().get(0).axis().y > 0.7, "standing: bands orbit about the near-vertical");
         assertEquals(0.0, AirVfx.cocoonWrap(1.5f, new Vec3(0, 0, 0.8)).meshes().get(0).axis().y, 1e-6,
                 "fast: the axis turns along the motion");
         assertTrue(hasMesh(AirVfx.stanceGuard(), shellKind), "the stance guard is a low wind shell");

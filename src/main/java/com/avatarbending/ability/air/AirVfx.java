@@ -604,9 +604,11 @@ public final class AirVfx {
 
     /** CONSTANT: the cocoon's band count, band width (blocks), arc (degrees) and spin (turns per second). */
     public static final int COCOON_BANDS = 3;
-    public static final float COCOON_BAND_WIDTH = 0.4f;
+    public static final float COCOON_BAND_WIDTH = 0.45f;
     static final float COCOON_BAND_ARC = 80f;
     static final float COCOON_SPIN = 1.6f;
+    /** How far (radians) each standing band's axis leans from the vertical. */
+    static final double COCOON_TILT = Math.toRadians(38);
     /** Horizontal speed (blocks per tick) above which the cocoon's axis turns along the motion (the drilling corkscrew). */
     public static final double COCOON_DRILL_SPEED = 0.4;
 
@@ -632,17 +634,29 @@ public final class AirVfx {
         VfxSpec.Builder b = VfxSpec.builder();
         for (int i = 0; i < COCOON_BANDS; i++) {
             double ang = Math.toRadians(360.0 * i / COCOON_BANDS);
-            Vec3 side = ref.cross(axis).scale(Math.sin(ang)).add(ref.scale(Math.cos(ang)));
-            double lift = (i - 1) * 0.32; // the bands climb the body in a loose spiral
-            Vec3 origin = c.add(axis.scale(lift));
+            Vec3 bandAxis = axis;
+            Vec3 side;
+            Vec3 behind;
+            if (drill) { // corkscrew: the bands wind round the line of travel
+                Vec3 across = ref.cross(axis);
+                side = across.scale(Math.sin(ang)).add(ref.scale(Math.cos(ang)));
+                behind = across.scale(Math.sin(ang - 0.35)).add(ref.scale(Math.cos(ang - 0.35)));
+            } else { // standing: each band is tilted a different way, so a side-on camera sees a broad loop, not an edge
+                Vec3 out = new Vec3(Math.sin(ang), 0, Math.cos(ang));
+                Vec3 around = new Vec3(Math.cos(ang), 0, -Math.sin(ang));
+                bandAxis = UP.scale(Math.cos(COCOON_TILT)).add(out.scale(Math.sin(COCOON_TILT)));
+                side = around;
+                behind = around.scale(Math.cos(0.35)).add(out.scale(-Math.sin(0.35)));
+            }
+            double lift = (i - 1) * 0.28; // the bands climb the body in a loose spiral
+            Vec3 origin = c.add(UP.scale(drill ? 0 : lift)).add(drill ? axis.scale(lift) : Vec3.ZERO);
             // the darker grey edge, a little wider and turned back along the orbit, drawn first
-            Vec3 behind = ref.cross(axis).scale(Math.sin(ang - 0.35)).add(ref.scale(Math.cos(ang - 0.35)));
-            b.mesh(VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.CRESCENT, origin).axis(axis).side(behind).radius(r + 0.05f)
+            b.mesh(VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.CRESCENT, origin).axis(bandAxis).side(behind).radius(r + 0.05f)
                     .length(COCOON_BAND_WIDTH + 0.08f).arc(COCOON_BAND_ARC + 10f).spin(COCOON_SPIN)
-                    .lifetime(10).ramp(VfxRamp.AIR_GREY).intensity(0.9f));
-            b.mesh(VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.CRESCENT, origin).axis(axis).side(side).radius(r)
+                    .lifetime(10).ramp(VfxRamp.AIR_GREY).intensity(1.0f));
+            b.mesh(VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.CRESCENT, origin).axis(bandAxis).side(side).radius(r)
                     .length(COCOON_BAND_WIDTH).arc(COCOON_BAND_ARC).spin(COCOON_SPIN)
-                    .lifetime(10).ramp(VfxRamp.AIR).intensity(1f));
+                    .lifetime(10).ramp(VfxRamp.AIR).intensity(1.3f));
         }
         return b.emitter(VfxSpec.Emitter.sphere(c, r + 0.3f).sprite(WISP).ramp(VfxRamp.AIR)
                 .count(1).speed(-0.05f).scale(0.7f).lifetime(10)).build();
