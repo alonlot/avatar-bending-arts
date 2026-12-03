@@ -4,7 +4,7 @@
 Brief written. Next: T1 (core model + packets) and T2 (icons) in parallel.
 
 ## Tasks
-- T1 core loadout model, packets, server rules, client prediction, tests: TODO
+- T1 core loadout model, packets, server rules, client prediction, tests: DONE (e42b4f2; unit 2863/0; GameTests 1587 run, 1 required failure earthwaveearthelevatorgrindsupthefaceandsetsaledge, not this lane, to check against dev). Deviations accepted: per-element `custom` flag stops fillDefaults refilling a hand-arranged bar (cost: new abilities not auto-slotted there); LoadoutRules.reconcile; packets carry element names.
 - T2 icons (61) + sheets: DONE (00c0571, 2 review rounds; lane viewed icons_16 after each)
 - T3 bending bar, fast switch, stance, toast, config, keys: TODO
 - T4 icon wheel: TODO
@@ -22,6 +22,9 @@ Brief written. Next: T1 (core model + packets) and T2 (icons) in parallel.
   switch, 0 ticks of menu. Rejected: a mixed 4+1 bar in the Avatar State, because its slot contents would need a
   second persisted loadout and would change under the player's fingers when the state starts and ends.
   Cost if wrong: the Avatar cannot scroll slots with Alt while glowing (Alt+1..5 still works).
+
+- T1 review finding (fixed in T3): ackSeq is persisted but the client seq counter restarts each session, so after a relog every prediction looks acked. Client seeds its counter from the synced ackSeq.
+- T1 review note: Avatar setBarElement to a bar whose active slot is empty leaves the old equipped; reconcile then moves the bar back. T3 makes the client skip such elements when cycling.
 
 ## Open findings
 - Icons still soft at 16 px (lane review round 2): leg_forms (rough kick), ice_breath (thin snowflake), earth_armor (bands read as a striped shirt), air_shield (faint inner swirls).
