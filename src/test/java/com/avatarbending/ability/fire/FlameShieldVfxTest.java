@@ -111,4 +111,19 @@ class FlameShieldVfxTest {
         assertTrue(wall.emitters().stream().noneMatch(e -> e.shape() == EmitterShape.RING));
         assertFalse(wall.emitters().isEmpty());
     }
+
+    @Test
+    void theWallGrowsFromTheFloorAndIsOneContinuousSheet() {
+        VfxSpec young = FlameShieldVfx.wall(0, 1, VfxRamp.FIRE, 0);
+        VfxSpec grown = FlameShieldVfx.wall(0, 1, VfxRamp.FIRE, FlameShieldVfx.WALL_GROW_TICKS);
+        assertEquals(grown.meshes().size(), young.meshes().size());
+        assertTrue(young.meshes().get(1).length() < 0.4f * grown.meshes().get(1).length(), "starts low");
+        assertEquals((float) FlameShieldMath.WALL_HEIGHT, grown.meshes().get(1).length(), 1e-5, "ends at the hit height");
+        assertTrue(FlameShieldVfx.wallGrowth(10) > FlameShieldVfx.wallGrowth(0));
+        assertEquals(1.0, FlameShieldVfx.wallGrowth(500), 1e-12);
+        // a continuous base band under the curtain, and overlapping tongue cards (spin opts in)
+        assertTrue(grown.meshes().get(0).length() < grown.meshes().get(1).length(), "a low base band");
+        grown.meshes().forEach(m -> assertTrue(m.spin() > 0f));
+        assertEquals(grown, FlameShieldVfx.wall(0, 1, VfxRamp.FIRE));
+    }
 }

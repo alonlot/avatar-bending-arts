@@ -238,7 +238,8 @@ final class MeshPainter {
             }
         }
         // Tongue cards along the wall's middle line: volume from every angle.
-        int tn = Math.max(3, (int) Math.ceil(half * 2.2));
+        boolean dense = m.spin() > 0f; // opt-in: tongue cards overlap into one sheet (no gaps)
+        int tn = Math.max(3, (int) Math.ceil(half * (dense ? 5.0 : 2.2)));
         double[] tb = new double[tn * 3];
         double[] th = new double[tn];
         for (int i = 0; i < tn; i++) {
@@ -248,7 +249,7 @@ final class MeshPainter {
             tb[i * 3 + 2] = z + az * half * f * 0.92;
             th[i] = m.length() * (1.0 - 0.6 * Math.pow(Math.abs(f), 3)) * 0.95;
         }
-        tongues(tb, th, tn, Math.max(0.3, half / tn * 1.4), 0, 1, 0, time, seed, 0.9f * a, view, pal);
+        tongues(tb, th, tn, Math.max(0.3, half / tn * (dense ? 2.0 : 1.4)), 0, 1, 0, time, seed, 0.9f * a, view, pal);
     }
 
     /**

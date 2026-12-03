@@ -55,7 +55,7 @@ public final class FlameShieldVfx {
                 // A continuous closed band of fire round the rim (the ring mesh: an even curtain on the
                 // circle, centred on the disc's plane), bright and even in width.
                 .mesh(VfxSpec.Mesh.of(MeshKind.RING, n.scale(-0.15)).axis(n).radius(r).length(0.3f)
-                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(1.2f))
+                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(0.75f))
                 // Many small flames licking outward off the rim.
                 .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, normal, r)
                         .count(8).speed(0.03f).scale(0.8f).lifetime(SUSTAINED_LIFE_TICKS)
@@ -67,21 +67,36 @@ public final class FlameShieldVfx {
                 .build();
     }
 
+    /** Ticks the placed wall takes to grow from the floor to its full height (about 1.25 s). */
+    public static final int WALL_GROW_TICKS = 25;
+
+    /** The wall at full height (the hit volume's height). */
+    public static VfxSpec wall(double normalX, double normalZ, VfxRamp ramp) {
+        return wall(normalX, normalZ, ramp, WALL_GROW_TICKS);
+    }
+
     /**
      * @param normalX the wall's horizontal unit normal; the wall extends along its perpendicular
+     * @param ageTicks ticks since the wall was placed: the visible sheet grows from the floor over
+     *                 {@link #WALL_GROW_TICKS} (the hit volume is the full height from the first tick)
      */
-    public static VfxSpec wall(double normalX, double normalZ, VfxRamp ramp) {
+    public static VfxSpec wall(double normalX, double normalZ, VfxRamp ramp, int ageTicks) {
         Vec3 u = new Vec3(-normalZ, 0, normalX).normalize();
         double hw = FlameShieldMath.WALL_HALF_WIDTH;
-        double h = FlameShieldMath.WALL_HEIGHT;
-        // VFX engine: a standing curtain of flame tongues in three depth layers (cool rim, body, hot
-        // core), rising and flickering, drawn by the wall's renderer; loose embers on top of it.
+        double grow = wallGrowth(ageTicks);
+        double h = FlameShieldMath.WALL_HEIGHT * grow;
+        // A continuous sheet: a low base band that never has gaps, the tall curtain on it (tongue cards are
+        // painted overlapping, spin > 0 asks for that), loose embers and tongues rising off the crest.
         VfxSpec.Builder spec = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.WALL, Vec3.ZERO).axis(new Vec3(normalX, 0, normalZ))
-                        .radius((float) hw).length((float) h).lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp));
+                        .radius((float) hw).length((float) Math.max(0.3, h * 0.6)).spin(1f)
+                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(0.75f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, Vec3.ZERO).axis(new Vec3(normalX, 0, normalZ))
+                        .radius((float) hw).length((float) Math.max(0.3, h)).spin(1f)
+                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(0.8f));
         double[] heights = {0.15, 1.0, 1.9, 2.7};
-        int[] counts = {2, 2, 1, 1};
-        float[] scales = {1.4f, 1.3f, 1.1f, 0.9f};
+        int[] counts = {3, 3, 2, 1};
+        float[] scales = {1.5f, 1.4f, 1.2f, 1.0f};
         for (int i = 0; i < heights.length; i++) {
             double y = Math.min(heights[i], h);
             spec.emitter(VfxSpec.Emitter.line(u.scale(-hw).add(0, y, 0), u.scale(hw).add(0, y, 0))
@@ -89,12 +104,18 @@ public final class FlameShieldVfx {
                     .turbulence(0.03f).ramp(ramp));
         }
         // Tongues rising off the crest of the wall.
-        for (int i = -1; i <= 1; i++) {
-            spec.emitter(VfxSpec.Emitter.cone(u.scale(i * hw * 0.6).add(0, h * 0.8, 0), UP, 12f)
+        for (int i = -2; i <= 2; i++) {
+            spec.emitter(VfxSpec.Emitter.cone(u.scale(i * hw * 0.4).add(0, h * 0.8, 0), UP, 12f)
                     .count(1).speed(0.06f).scale(0.9f).lifetime(SUSTAINED_LIFE_TICKS + 4).ramp(ramp));
         }
         spec.heat(new Vec3(0, h * 0.5, 0), 0.6f);
         return spec.build();
+    }
+
+    /** 0..1: how much of its height the wall has grown after {@code ageTicks} (ease-out). */
+    public static double wallGrowth(int ageTicks) {
+        double t = Math.max(0.0, Math.min(1.0, ageTicks / (double) WALL_GROW_TICKS));
+        return 0.08 + 0.92 * (1 - Math.pow(1 - t, 2));
     }
 
     public static VfxSpec sphere(VfxRamp ramp) {
