@@ -1,0 +1,14 @@
+# Trailer pipeline
+
+1. Record takes (in-game, lockstep): `/bending showcase` writes `run/showcase/<family>/<variant>/frame_*.png` + `meta.json`.
+   (See `build_scripts/showcase/make_media.py` for the take format.)
+2. Edit `shotlist.json`. Shot times (`in`/`out`, sound `at`) are seconds relative to the take's release tick.
+   `python3 build_scripts/trailer/find_sounds.py <ability_id>` lists candidate OGGs for an ability.
+3. Build: `python3 build_scripts/trailer/build_trailer.py [--root run/showcase] [--out-dir run/trailer]`
+   -> `run/trailer/trailer.mp4` (1080p30 H.264 + AAC 192k, mix normalised to -16 LUFS) and `trailer_720p.mp4`.
+   Needs Pillow and ffmpeg/ffprobe. `--no-grade` skips the colour grade; `--keep-work` keeps intermediates.
+4. Smoke test without takes: `python3 build_scripts/trailer/build_trailer.py --selftest` (writes to /tmp/trailer_selftest).
+
+Stingers (`stingers/whoosh|drum_hit|riser|boom_end.mp3`) are generated once with ElevenLabs by `gen_stingers.py`
+and committed/cached; the script never regenerates a file that exists. Delete a file deliberately to redo it.
+The ambience bed is synthesised by ffmpeg (low brown-noise wind), no external music.
