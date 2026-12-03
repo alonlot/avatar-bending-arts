@@ -40,12 +40,12 @@ WOOD_DARK = (84, 56, 30)
 # 8x8 paint on the front of the head: W white, B black, . clear (skin shows)
 FRONT = [
     "........",
-    "........",
     "...BB...",
+    "..BBBB..",
     "BBBBBBBB",
-    "B..BB..B",
-    "W......W",
-    "WWWWWWWW",
+    "BB.BB.BB",
+    "BB....BB",
+    "WBWWWWBW",
     ".WWWWWW.",
 ]
 # the wearer's right side, col 7 touches the front: only a 1 px wrap at the front edge (left is mirrored)
