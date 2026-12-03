@@ -249,10 +249,10 @@ PASS. A row like "PASS (elevator); stairs take WEAK" counts as PASS (the second 
 | File | Rows | PASS | PASS weak | WEAK | FAIL | The file's own summary line |
 |---|---|---|---|---|---|---|
 | air.md | 43 | 43 | 0 | 0 | 0 | The Totals line at the top is the original review; later lines record the fixes. Table rows are newest (last WEAK rows fixed in dev 27323a34). |
-| earth.md | 37 | 33 | 0 | 4 | 0 | Matches: "33 PASS / 4 WEAK / 0 FAIL". |
+| earth.md | 37 | 37 | 0 | 0 | 0 | After the final polish round (lane-earth 028b8da1): ground shift, mire, thick mud and tunnelling fixed. |
 | fire.md | 30 | 30 | 0 | 0 | 0 | Matches: "30 PASS / 0 WEAK / 0 FAIL" after group 2. |
 | water.md | 47 | 32 | 15 | 0 | 0 | Matches the last line "47 PASS (15 of them weak) / 0 WEAK / 0 FAIL" (Group 3). The line headed "Totals" at the top says 20/18/9: that is the original review. |
-| world.md | 101 | 56 | 0 | 44 | 1 | Stale. The Totals table says 38 PASS / 45 WEAK / 18 FAIL. Table rows are newer. |
+| world.md | 102 | 83 | 0 | 19 | 0 | After the final polish round (dev, 2026-12-03). The Totals table at the top of the file is the original review; table rows are newer. |
 
 World rows by part (same counting method):
 
@@ -262,6 +262,12 @@ World rows by part (same counting method):
 | Creatures | 22 | 14 | 8 | 0 |
 | NPC benders and the Avatar | 14 | 6 | 8 | 0 |
 | Gear (armour, weapons, items, scrolls) | 51 | 26 | 24 | 1 |
+
+Update 2026-12-03 (after the final polish round): the per-part table above is from 3183f3d3. world.md is now
+83 PASS / 19 WEAK / 0 FAIL. The 19 WEAK rows: raided Southern village, Sun Warrior ruins, badgermole cavern;
+bison free flight, bison calf, lemur glide and fetch, polar bear dog snow and swimming, eel hound; Air Nomad
+bender fight, energybending; Southern warrior kit, Fire Army light set, monk robes, nun robes, anointing robe,
+mechanist's glider, metal fans, air small items, Hama scroll and Avatar relic. Each row names its next fix.
 
 Notes:
 - Water "PASS weak" means the lane judged it PASS but with a stated remaining weakness. A strict reviewer
