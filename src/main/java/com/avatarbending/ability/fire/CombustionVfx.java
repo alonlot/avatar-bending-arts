@@ -36,28 +36,29 @@ public final class CombustionVfx {
 
     /** The forehead point for a caster with eye position {@code eye} looking along {@code look}. */
     public static Vec3 forehead(Vec3 eye, Vec3 look) {
-        return eye.add(unit(look).scale(0.3)).add(0, 0.12, 0);
+        return eye.add(unit(look).scale(0.25)).add(0, 0.2, 0);
     }
 
     /** One pulse of the charge: glow dot, 3 thin rings facing the aim, sparkles. {@code glow} is 0..1. */
     public static VfxSpec charge(Vec3 forehead, Vec3 look, float glow) {
         float g = Math.max(0f, Math.min(1f, glow));
         Vec3 dir = unit(look);
-        Vec3 head = forehead.subtract(dir.scale(0.3)).subtract(0, 0.12, 0); // the head centre
+        Vec3 head = forehead.subtract(dir.scale(0.25)).subtract(0, 0.2, 0); // the eye, the head centre
         VfxSpec.Builder b = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.ORB, forehead).radius(0.05f + 0.07f * g).lifetime(PULSE_LIFE)
                         .ramp(VfxRamp.COMBUSTION_CORE).intensity(1.6f + g))
                 .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, forehead).radius(0.25f + 0.35f * g).lifetime(PULSE_LIFE)
                         .ramp(VfxRamp.COMBUSTION_BLAST));
-        // Three thin concentric rings, the outer ones further out and further forward.
+        // Three thin, small rings round the head, in front of the face, facing the aim line.
+        float[] radii = {0.35f, 0.55f, 0.75f};
+        float[] ahead = {0.3f, 0.4f, 0.5f};
         for (int i = 0; i < 3; i++) {
-            float radius = 0.55f + 0.3f * i + 0.08f * g;
-            Vec3 at = head.add(0, 0.1, 0).add(dir.scale(0.15 + 0.22 * i));
-            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, at).axis(dir).radius(radius).length(0.03f)
+            Vec3 at = head.add(0, 0.1, 0).add(dir.scale(ahead[i]));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, at).axis(dir).radius(radii[i] + 0.04f * g).length(0.02f)
                     .lifetime(PULSE_LIFE + 1).ramp(i == 0 ? VfxRamp.COMBUSTION_CORE : VfxRamp.COMBUSTION_BLAST)
                     .intensity(1.2f + 0.8f * g));
         }
-        b.emitter(VfxSpec.Emitter.ring(head.add(0, 0.1, 0).add(dir.scale(0.4)), dir, 0.9f).sprite(VfxSprite.SPARK.id())
+        b.emitter(VfxSpec.Emitter.ring(head.add(0, 0.1, 0).add(dir.scale(0.4)), dir, 0.7f).sprite(VfxSprite.SPARK.id())
                 .count(2 + Math.round(3 * g)).speed(-0.05f).scale(0.8f).lifetime(8).ramp(VfxRamp.COMBUSTION_BLAST))
                 .emitter(VfxSpec.Emitter.sphere(forehead, 0.12f).sprite(VfxSprite.SPARK.id()).count(1 + Math.round(2 * g))
                         .speed(0.06f).scale(0.7f).lifetime(7).ramp(VfxRamp.COMBUSTION_CORE))
@@ -85,8 +86,6 @@ public final class CombustionVfx {
                         VfxRamp.COMBUSTION_CORE, 3.5f))
                 .ribbon(new VfxSpec.Ribbon(List.of(from, to), 0.2f, CombustionRules.STREAK_TICKS + 1,
                         VfxRamp.COMBUSTION_BLAST, 1.4f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.BOLT, from).axis(axis).length((float) Math.min(127.0, len)).radius(0.05f)
-                        .lifetime(CombustionRules.STREAK_TICKS).ramp(VfxRamp.COMBUSTION_CORE).intensity(2f))
                 .build();
     }
 
