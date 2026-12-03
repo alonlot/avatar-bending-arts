@@ -316,3 +316,7 @@ Round-1 items updated: 04 (drop the two-hand variant and smoke), 08 (windup arcs
 - `fire_stream_track` against an off-axis or moving target, so the curve shows (12 cannot be judged otherwise).
 - Blue fire on: `fire_stream` full and `jet_propulsion` primary (09). There is still no blue sheet.
 - `blazing_ring` primary tap from a high 3/4 camera at 10 fps, to see whether the ring visibly expands (06).
+
+## Lane results (lane-show-fire)
+- 01 Lightning redirection: FIXED c288627a + b381f6a5: the out-bolt leaves 14 ticks after the catch (LightningCurve.REDIRECT_DELAY_TICKS, server Release queue), from the other hand's fingertips; arm-stomach-arm arc (redirectPath + arcHead) during the delay; catch / absorb / lunge clips; high front-left camera with the hurler 7 blocks to the side. lightning_modifier_tap.jpg: in-bolt @26-29 ends at the catch hand, charge held on the body, out-bolt @45 in a new direction (clear V). Open: the arm-stomach-arm path reads as a glow on the body, not as a distinct line at recorder distance.
+- 02 Lightning windup: FIXED c288627a + 8e3b10d5: 3-4 kinked arcs 0.55-2.6 blocks round the whole body (kept below head height) and a fingertip ring (radius 0.55, tilted 40 degrees, in front of the hands) through the windup; channel held 36 ticks (visible about 40 ticks). 10 fps tiles: head and arms readable in every frame, arcs surround the body. Open (minor): a white glow covers part of the torso for a few frames near the release.
