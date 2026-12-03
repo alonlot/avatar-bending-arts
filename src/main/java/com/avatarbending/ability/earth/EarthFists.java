@@ -135,7 +135,7 @@ public class EarthFists extends EarthAbility {
                 .rise(LIFT_TICKS, PUNCH_SPEED, src.face(), LIFT_HEIGHT);
         if (take.phantom()) rock.phantom();
         punchAt(level, rock, LIFT_TICKS, 1.0f, false);
-        for (int t = 0; t < LIFT_TICKS - 1; t++) {
+        for (int t = 0; t < LIFT_TICKS - 1; t += 2) {
             EarthScheduler.schedule(level, t, () -> {
                 if (!rock.isRemoved()) EarthFistsVfx.riseJets(level, rock.position(), rock.carried());
             });

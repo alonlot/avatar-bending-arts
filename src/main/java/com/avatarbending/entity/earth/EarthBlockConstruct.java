@@ -108,6 +108,11 @@ public class EarthBlockConstruct extends BendingConstruct {
     private static final double FALL_GRAVITY = 0.08;
     static final double SHIELD_DISTANCE = 1.8;
     /** A held plate: this far ahead of and to the right of the bender, its foot this far above their feet. */
+    /**
+     * Degrees the plate is turned off the look line (toward the bender's right) so its broad face shows to a
+     * side-on viewer instead of reading as a post: held a good way round, in flight only a little.
+     */
+    static final float PLATE_HELD_TURN = 45f, PLATE_FLIGHT_TURN = 25f;
     static final double PLATE_FORWARD = 1.15, PLATE_SIDE = 0.8, PLATE_BOTTOM = 0.5;
     /** Blocks a rising rock climbs per tick of its rise, on average (eased out). */
     static final double RISE_PER_TICK = 0.25;
@@ -366,7 +371,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         damage(dmg, knock);
         this.life = lifeTicks;
         if (isPlate() && v.horizontalDistanceSqr() > 1.0E-6) {
-            facing((float) Math.toDegrees(Math.atan2(-v.x, v.z)));
+            facing((float) Math.toDegrees(Math.atan2(-v.x, v.z)) + PLATE_FLIGHT_TURN);
         }
         return fly(v);
     }
@@ -620,7 +625,7 @@ public class EarthBlockConstruct extends BendingConstruct {
             // The catch glides in from where the slab was torn up; once beside the shoulder it tracks exactly.
             Vec3 next = to.lengthSqr() > 2.5 * 2.5 ? position().add(to.scale(0.5)) : spot;
             setPos(next.x, next.y, next.z);
-            facing(owner.getYRot());
+            facing(owner.getYRot() + PLATE_HELD_TURN);
             // Also stops what flies at the bender's front, not only what hits the plate itself.
             Vec3 front = owner.position().add(fwd.scale(1.3)).add(0, 1.0, 0);
             guard = guard.minmax(new AABB(front.subtract(0.7, 0.9, 0.7), front.add(0.7, 0.9, 0.7)));

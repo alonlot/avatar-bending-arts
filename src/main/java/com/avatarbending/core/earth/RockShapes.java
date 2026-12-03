@@ -14,9 +14,9 @@ public final class RockShapes {
     public enum Look { CUBE, ROUGH, BOULDER }
 
     private static final double[][] ROUGH = {
-            {0.00, 0.00, 0.00, 1.00, 1.15, 0.80, 8, 4},
-            {0.06, 0.70, 0.02, 0.60, 0.50, 0.55, 28, -9},
-            {0.36, -0.22, 0.28, 0.55, 0.62, 0.50, -16, 6},
+            {0.00, 0.00, 0.00, 0.90, 1.20, 0.75, 10, 6},
+            {0.12, 0.72, 0.02, 0.62, 0.55, 0.50, 35, -14},
+            {0.40, -0.20, 0.25, 0.55, 0.65, 0.50, -20, 8},
     };
 
     private static final double[][] BOULDER = {

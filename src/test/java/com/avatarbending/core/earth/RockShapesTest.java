@@ -44,6 +44,6 @@ class RockShapesTest {
     @Test
     void shapesAreDefensiveCopies() {
         RockShapes.rough()[0][3] = 9;
-        assertEquals(1.0, RockShapes.rough()[0][3], 1e-9);
+        assertEquals(0.9, RockShapes.rough()[0][3], 1e-9);
     }
 }
