@@ -160,10 +160,14 @@ public final class AvatarStateVfx {
     static void impact(ServerPlayer player, Vec3 at, Vec3 normal) {
         if (player.connection == null) return;
         new ServerVfxEmitter(player, ID).play(VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, at).axis(normal).radius(IMPACT_RADIUS).arc(90f).lifetime(12)
-                        .ramp(VfxRamp.AIR).intensity(1.1f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, at.add(normal.scale(0.05))).axis(normal).radius(IMPACT_RADIUS * 1.4f)
-                        .lifetime(14).ramp(VfxRamp.AIR).intensity(0.9f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, at).axis(normal).radius(IMPACT_RADIUS).arc(90f).lifetime(14)
+                        .ramp(VfxRamp.AIR).intensity(2.4f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, at).axis(normal).radius(IMPACT_RADIUS * 0.7f).arc(90f).lifetime(10)
+                        .ramp(VfxRamp.AIR).intensity(2.0f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, at.add(normal.scale(0.05))).axis(normal).radius(IMPACT_RADIUS * 1.5f)
+                        .lifetime(16).ramp(VfxRamp.AIR).intensity(1.8f))
+                .emitter(VfxSpec.Emitter.ring(at, normal, IMPACT_RADIUS * 0.8f).sprite(com.avatarbending.ability.air.AirVfx.DUST)
+                        .ramp(VfxRamp.AIR_BILLOW).count(30).speed(0.25f).scale(1.6f).lifetime(14))
                 .shake(at, 0.2f, 10f)
                 .build());
     }

@@ -53,8 +53,8 @@ public final class NpcScenes {
     private record EnergyPending(ServerPlayer player, NpcBenderEntity target, long dueTick) {}
     private static final List<EnergyPending> ENERGY = new ArrayList<>();
 
-    /** Fixed camera of the flight scene in the caster's start frame (right, up, forward, look right/up/forward, vfov). */
-    public static final double[] FLY_CAMERA = {8.0, 22.0, -10.0, 8.0, -1.0, 3.0, 62.0};
+    /** Follow camera of the flight scene (translation only, side 3/4 view about 9 blocks out, level with the Avatar) (right, up, forward, look right/up/forward, vfov). */
+    public static final double[] FLY_CAMERA = {7.0, 1.9, -5.5, 0.0, 1.3, 0.0, 56.0};
 
     private NpcScenes() {}
 
