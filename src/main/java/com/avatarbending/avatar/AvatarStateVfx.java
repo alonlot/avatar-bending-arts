@@ -3,6 +3,9 @@ package com.avatarbending.avatar;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.BenderState;
+import com.avatarbending.core.Element;
+import com.avatarbending.core.BenderData;
 import com.avatarbending.network.ServerVfxEmitter;
 import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
@@ -25,6 +28,20 @@ public final class AvatarStateVfx {
     /** Radius of the wind sphere round the Avatar (about 3x body height across the diameter in the show). */
     public static final float SHELL_RADIUS = 2.6f;
     private static final Map<UUID, VfxHandle> AURAS = new HashMap<>();
+    /** Fire ring (show: a flat ring of fire round the equator): waist height, radius 1.8, 0.3 thick, tilted a little. */
+    public static final float FIRE_RING_RADIUS = 1.8f;
+    public static final float FIRE_RING_THICKNESS = 0.3f;
+    public static final double FIRE_RING_Y = 1.0;
+    /** Orbiting rocks and fire blobs: radius, tilt of their orbit plane (30 degrees) and the number of rocks. */
+    public static final double ORBIT_RADIUS = 1.6;
+    public static final double ORBIT_TILT = Math.toRadians(30);
+    public static final int ROCKS = 4;
+    /** Orbit speed, radians per tick; the orbit is re-sent every {@link #ORBIT_EVERY} ticks and lives a little longer. */
+    public static final double ORBIT_SPEED = 0.11;
+    public static final int ORBIT_EVERY = 2;
+    /** Width of the air ribbons round the Avatar (the show's cream ribbons are about 0.4 of the body) and of the trailing one. */
+    public static final float AIR_RIBBON_WIDTH = 0.3f;
+    public static final int AIR_TRAIL_TICKS = 40;
 
     private AvatarStateVfx() {}
 
@@ -62,9 +79,60 @@ public final class AvatarStateVfx {
                 double r = SHELL_RADIUS + 0.35;
                 pts.add(new Vec3(Math.cos(a) * r, 1.1 + Math.sin(i * 0.5 + k) * 0.9, Math.sin(a) * r));
             }
-            aura.ribbon(new VfxSpec.Ribbon(pts, 0.1f, 14, VfxRamp.AIR_DUST, 0.7f));
+            aura.ribbon(new VfxSpec.Ribbon(pts, AIR_RIBBON_WIDTH, 14, VfxRamp.AIR_DUST, 0.7f));
         }
+        // One long cream ribbon trailing behind the Avatar's real path (the show's air streamer).
+        aura.ribbon(new VfxSpec.Ribbon(java.util.List.of(), AIR_RIBBON_WIDTH, 14, VfxRamp.AIR, 0.9f, AIR_TRAIL_TICKS));
+        BenderData.of(player).ifPresent(d -> {
+            BenderState st = d.state();
+            if (st.bends(Element.FIRE)) {
+                aura.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, FIRE_RING_Y, 0)).axis(new Vec3(0.12, 1, 0.08).normalize())
+                        .radius(FIRE_RING_RADIUS).length(FIRE_RING_THICKNESS).spin(1.5f)
+                        .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.FIRE).intensity(0.9f));
+            }
+            if (st.bends(Element.WATER)) {
+                aura.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 1.25, 0)).axis(new Vec3(-0.3, 1, 0.12).normalize())
+                        .radius(1.45f).length(0.14f).spin(-1.1f)
+                        .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.WATER).intensity(0.9f));
+            }
+        });
         AURAS.put(player.getUUID(), emitter.startAnchored(aura.build()));
+    }
+
+    /** Position of an orbiting part at angle {@code a} on the tilted orbit round the chest. */
+    static Vec3 orbitPoint(double a, double radius, double tilt, double phaseYaw) {
+        double x = Math.cos(a) * radius, z = Math.sin(a) * radius * Math.cos(tilt), y = Math.sin(a) * radius * Math.sin(tilt);
+        double c = Math.cos(phaseYaw), sn = Math.sin(phaseYaw);
+        return new Vec3(x * c - z * sn, 1.1 + y, x * sn + z * c);
+    }
+
+    /**
+     * The orbiting parts: rocks (earth) and fire blobs (fire) circle the Avatar on a tilted orbit. Parts of a
+     * moving anchor cannot orbit by themselves, so the orbit is re-sent every {@link #ORBIT_EVERY} ticks as a
+     * short one-shot spec at the current angle.
+     */
+    static void orbit(ServerPlayer player, BenderState s, int tick) {
+        if (tick % ORBIT_EVERY != 0 || player.connection == null || !AURAS.containsKey(player.getUUID())) return;
+        boolean earth = s.bends(Element.EARTH), fire = s.bends(Element.FIRE);
+        if (!earth && !fire) return;
+        Vec3 base = player.position();
+        double a = tick * ORBIT_SPEED;
+        VfxSpec.Builder b = VfxSpec.builder();
+        if (earth) {
+            for (int k = 0; k < ROCKS; k++) {
+                Vec3 p = base.add(orbitPoint(a + k * Math.PI * 2 / ROCKS, ORBIT_RADIUS, ORBIT_TILT, 0));
+                b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, p).axis(UP).radius(k % 2 == 0 ? 0.2f : 0.14f).arc(180f).length(0.1f)
+                        .lifetime(ORBIT_EVERY + 2).ramp(VfxRamp.LAVA_CRUST).intensity(1f));
+            }
+        }
+        if (fire) {
+            for (int k = 0; k < 2; k++) {
+                Vec3 p = base.add(orbitPoint(-a * 0.8 + k * Math.PI, ORBIT_RADIUS + 0.15, -ORBIT_TILT, 0.8));
+                b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, p).radius(0.22f)
+                        .lifetime(ORBIT_EVERY + 2).ramp(VfxRamp.FIRE).intensity(1f));
+            }
+        }
+        new ServerVfxEmitter(player, ID).play(b.build());
     }
 
     static void stop(ServerPlayer player) {
