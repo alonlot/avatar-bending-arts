@@ -18,3 +18,4 @@ Batch A done (08, 06, C1). Next: Batch B (01 fire punch, 03 fire jet, 16 barrage
 
 ## Log
 - Batch A: ff85eb48, e93a7e82, 54f14571 accepted after reading lightning_primary_full/_tap sheets and 10 fps tiles; blue fire_fists sheet reads Azula cyan.
+- Coordinator rule (2026-12-03 17:43): keep our version where it is clearly cooler/better and a show viewer still recognises the move; then write "KEPT OURS: <why>" in the gap list instead of FIXED. A gaps addendum may arrive on origin/dev.
