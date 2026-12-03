@@ -124,19 +124,23 @@ class WaterHeadgearGeometryTest {
         assertEquals(-4.05f, f(paint, "origin", 2), 1e-4f, "just in front of the face (z = -4)");
         assertEquals(8f, f(paint, "size", 0));
         assertEquals(8f, f(paint, "size", 1));
-        for (int x = 0; x < 8; x++) {
-            assertTrue(dark(img, paint, x, 3) && dark(img, paint, x, 4), "solid black band over the eyes at " + x);
+        for (int y = 0; y < 8; y++) {
+            assertEquals(0, alpha(img, paint, 0, y), "outer column 0 stays clear, row " + y);
+            assertEquals(0, alpha(img, paint, 7, y), "outer column 7 stays clear, row " + y);
         }
-        for (int y : new int[] {1, 2}) {
-            for (int x = 1; x < 7; x++) {
-                int rgb = img.getRGB(paint.getAsJsonArray("uv").get(0).getAsInt() + x, paint.getAsJsonArray("uv").get(1).getAsInt() + y);
-                assertTrue(rgb >>> 24 != 0 && (rgb & 0xFF) > 200 && ((rgb >> 8) & 0xFF) > 200, "white forehead band at " + x + "," + y);
-            }
+        for (int x = 1; x < 7; x++) assertTrue(dark(img, paint, x, 4), "black eye band at " + x);
+        for (int x : new int[] {1, 2, 5, 6}) assertTrue(dark(img, paint, x, 3), "black eye band above the eyes at " + x);
+        for (int x : new int[] {3, 4}) assertEquals(0, alpha(img, paint, x, 3), "skin notch above the nose " + x);
+        for (int x : new int[] {2, 3, 4, 5}) {
+            int rgb = img.getRGB(paint.getAsJsonArray("uv").get(0).getAsInt() + x, paint.getAsJsonArray("uv").get(1).getAsInt() + 1);
+            assertTrue(rgb >>> 24 != 0 && (rgb & 0xFF) > 200 && ((rgb >> 8) & 0xFF) > 200, "white forehead V, top row at " + x);
         }
-        for (int y : new int[] {5, 6}) {
-            for (int x : new int[] {1, 6}) assertTrue(dark(img, paint, x, y), "black cheek stripe at " + x + "," + y);
-            for (int x : new int[] {0, 2, 3, 4, 5, 7}) assertEquals(0, alpha(img, paint, x, y), "skin shows beside the stripes " + x + "," + y);
+        for (int x : new int[] {3, 4}) {
+            int rgb = img.getRGB(paint.getAsJsonArray("uv").get(0).getAsInt() + x, paint.getAsJsonArray("uv").get(1).getAsInt() + 2);
+            assertTrue(rgb >>> 24 != 0 && (rgb & 0xFF) > 200, "white forehead V, point at " + x);
         }
+        for (int x : new int[] {1, 6}) assertTrue(dark(img, paint, x, 5) && dark(img, paint, x, 6), "cheek stripe at " + x);
+        for (int x : new int[] {2, 5}) assertEquals(0, alpha(img, paint, x, 6), "stripe tapers to one pixel " + x);
         for (int y = 5; y < 8; y++) {
             for (int x = 0; x < 8; x++) {
                 int rgb = img.getRGB(paint.getAsJsonArray("uv").get(0).getAsInt() + x, paint.getAsJsonArray("uv").get(1).getAsInt() + y);

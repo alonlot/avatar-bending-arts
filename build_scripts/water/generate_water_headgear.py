@@ -11,7 +11,8 @@ Styles:
   southern_face_paint  Southern warrior head piece, sculpted rather than painted: a dark brown hair shell (top, back, top 3 px
                        of the sides, hairline on the forehead), a short tied wolf tail on the crown-back (knot, light-blue
                        tie, one rotated tail pointing back and up) and the war paint as a zero-depth plane just in front of the face
-                       (a white forehead band, a solid black band over the eyes, two black cheek stripes; no white below the eyes). Nothing wraps to the sides.
+                       (a white V on the forehead, a black eye band notched above the nose, tapering black cheek stripes;
+                       columns 0 and 7 stay clear, no white below the eyes). Nothing wraps to the sides.
   southern_parka       Southern warrior chest garment (textures/models/armor/garments/): blue parka with a brown belt,
                        grey bracers, a thick white fur collar ring, fur hem and fur cuffs.
   leaf_brim_hat        Foggy Swamp: a wide, round, flat leaf laid on the head like a lily pad (a 1 px thick
@@ -131,11 +132,11 @@ GRAY_DARK = (88, 94, 104)
 # Nothing wraps to the sides: the plane has no depth, so no band can show on the head's edges.
 FRONT = [
     "........",
-    ".WWWWWW.",
-    ".WWWWWW.",
-    "BBBBBBBB",
-    "BBBBBBBB",
-    ".B....B.",
+    "..WWWW..",
+    "...WW...",
+    ".BB..BB.",
+    ".BBBBBB.",
+    ".BB..BB.",
     ".B....B.",
     "........",
 ]

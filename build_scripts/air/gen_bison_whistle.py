@@ -40,12 +40,12 @@ PAL = {
 
 # --- 3D model texture: face art for the head front and the lip, plus plain tiles for every other face ------------
 HEAD_FRONT = (          # 10 x 6 at uv (0, 0): a wide chevron (8 px at its top edge, 4 rows, 2 px point over the nose)
-    'wwwwKKwwww',       # under a 2 px shaft that stops at the chevron's top edge; eyes are 1 px just below its corners
-    'WWWWKKWWWW',
+    'wwwwwwwwww',       # arrowhead only on the front; its 2 px shaft is on the top face (tile 'top')
     'WKKKKKKKKW',
     'WWKKKKKKWW',
-    'WKWKKKKWKW',
-    'mWWWKKWWWm',
+    'WWWKKKKWWW',
+    'WKWWKKWWKW',
+    'mWWWWWWWWm',
 )
 LIP_FRONT = (           # 9 x 2 at uv (0, 6): wide flat upper lip with two nostrils and the mouth line
     'WWKWWWKWW',
@@ -89,7 +89,7 @@ def icon_rows():
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
                 put(x, y, ch)
-    # cord loop and mouthpiece
+    # cord loop (the horizontal mouthpiece is behind the head and not visible from the front)
     for x in (6, 7, 8, 9):
         put(x, 0, 'C')
     for y in (1, 2, 3):
@@ -97,16 +97,14 @@ def icon_rows():
         put(10, y, 'C')
     put(6, 4, 'C')
     put(9, 4, 'C')
-    rect(7, 3, 8, 5, 'W')
-    put(7, 3, 'd')
-    put(8, 3, 'd')
-    put(7, 4, 'm')
-    put(8, 4, 'w')
-    # fringe: bumps along the top of the head (none over the arrow shaft)
+    # fringe: bumps along the top of the head (none over the arrow shaft on the top face)
     for x in (4, 5, 10, 11):
         put(x, 5, 'w')
     for x in (3, 12):
         put(x, 5, 'W')
+    for y in (4, 5):
+        put(7, y, 'K')                  # the arrow shaft seen end-on over the top edge
+        put(8, y, 'K')
     # head: 10 wide x 6 high, flat top and flat brow
     rect(3, 6, 12, 11, 'W')
     rect(3, 6, 12, 6, 'w')
@@ -125,12 +123,11 @@ def icon_rows():
         put(hx(2), 8, 'h')
         put(hx(0), 6, 'h')
         rect(min(hx(1), hx(2)), 9, max(hx(1), hx(2)), 10, 'W')
-    # 2 px shaft above a wide chevron (8 px top edge, 4 rows) pointing at the nose
-    rect(7, 6, 8, 7, 'K')
-    rect(4, 8, 11, 8, 'K')
-    rect(5, 9, 10, 9, 'K')
-    rect(6, 10, 9, 10, 'K')
-    rect(7, 11, 8, 11, 'K')
+    # wide arrowhead only (8 px top edge, rows 8/6/4/2) pointing at the nose; the shaft is on the top face
+    rect(4, 7, 11, 7, 'K')
+    rect(5, 8, 10, 8, 'K')
+    rect(6, 9, 9, 9, 'K')
+    rect(7, 10, 8, 10, 'K')
     # eyes: 1 px, just below the chevron's outer corners
     put(4, 10, 'K')
     put(11, 10, 'K')
@@ -207,13 +204,12 @@ def whistle_model():
         el('ear_l', [1.5, 5, 7], [3, 7.5, 9], all_faces('wood')),
         el('ear_r', [13, 5, 7], [14.5, 7.5, 9], all_faces('wood')),
     ]
-    # mouthpiece out of the top-back: a collar and a 2x2 tube with a dark hole, and a cord loop of 1 px pieces
+    # mouthpiece: a horizontal 2x2 tube, 3 px long, out of the back at mid-height with a dark hole at its end; a cord loop of 1 px pieces hangs from it
     els += [
-        el('mouth_collar', [6.5, 10, 5.5], [9.5, 11, 8.5], all_faces('dark')),
-        el('mouthpiece', [7, 11, 6], [9, 13, 8], all_faces('tube', up=tile('hole'))),
-        el('cord_l', [6.5, 13, 6.5], [7.5, 15, 7.5], all_faces('cord')),
-        el('cord_r', [8.5, 13, 6.5], [9.5, 15, 7.5], all_faces('cord')),
-        el('cord_top', [6.5, 15, 6.5], [9.5, 16, 7.5], all_faces('cord')),
+        el('mouthpiece', [7, 6, 3], [9, 8, 6], all_faces('tube', north=tile('hole'))),
+        el('cord_l', [6.5, 8, 3.5], [7.5, 12, 4.5], all_faces('cord')),
+        el('cord_r', [8.5, 8, 3.5], [9.5, 12, 4.5], all_faces('cord')),
+        el('cord_top', [6.5, 12, 3.5], [9.5, 13, 4.5], all_faces('cord')),
     ]
     hand = lambda ry, rz, t: {'rotation': [0, ry, rz], 'translation': t, 'scale': [0.38, 0.38, 0.38]}
     return {
