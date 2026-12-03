@@ -50,7 +50,8 @@ class LavaLookTest {
         assertEquals(28, VfxRamp.LAVA.wireId());
         assertEquals(29, VfxRamp.LAVA_CRUST.wireId());
         for (VfxRamp r : VfxRamp.values()) {
-            if (r != VfxRamp.LAVA && r != VfxRamp.LAVA_CRUST) assertTrue(r.wireId() < 28, r + " id " + r.wireId());
+            // the water fog and sheet ramps took the last two water ids (30, 31)
+            if (r != VfxRamp.LAVA && r != VfxRamp.LAVA_CRUST && r != VfxRamp.VAPOR_FOG && r != VfxRamp.WATER_SHEET) assertTrue(r.wireId() < 28, r + " id " + r.wireId());
         }
         assertSame(VfxRamp.LAVA, VfxRamp.byWireId(28));
         assertSame(VfxRamp.LAVA_CRUST, VfxRamp.byWireId(29));

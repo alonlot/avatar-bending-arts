@@ -145,6 +145,54 @@ public final class CondensationRules {
     /** A wisp of steam lingers half as long as a boiled screen. */
     public static int steamTicks(int boiled) { return boiled <= 0 ? STEAM_TICKS / 2 : STEAM_TICKS; }
 
+    // ---- the fog bank: steam next to a large water body (Katara hiding the harbour in fog)
+
+    /** Water source blocks in reach that make a body big enough for a fog bank. */
+    public static final int FOG_MIN_WATER = 5;
+    /** The fog bank's widest radius (blocks). */
+    public static final double FOG_MAX_RADIUS = 16.0;
+    /** The small steam screen never gets wider than this; anything wider is a fog bank. */
+    public static final double STEAM_MAX_RADIUS = 6.0;
+    /** The fog stands about this tall (blocks), 3-8 in the show. */
+    public static final double FOG_HEIGHT = 6.0;
+    /** The fog lasts 30 seconds. */
+    public static final int FOG_TICKS = 600;
+    /** Ticks the fog takes to roll out to its full radius. */
+    public static final int FOG_ROLL_TICKS = 36;
+    /** The caster stays in view this long while the fog rolls out; only then does the fog hide them. */
+    public static final int FOG_HIDE_DELAY_TICKS = 40;
+    /** The dense fog's alpha (the small steam's is 0.45). */
+    public static final float FOG_ALPHA = 0.8f;
+
+    /** True when this many water sources in reach make a fog bank instead of a small steam screen. */
+    public static boolean isFogBody(int waterBlocks) { return waterBlocks >= FOG_MIN_WATER; }
+
+    /** True for a radius only a fog bank can have. */
+    public static boolean isFogRadius(double radius) { return radius > STEAM_MAX_RADIUS; }
+
+    /**
+     * The fog bank's radius from the water in reach: 7 for a pool of five, +0.27 per further source, never past
+     * {@link #FOG_MAX_RADIUS}; a bigger power scale (up to 2) widens it. Below {@link #FOG_MIN_WATER} sources this
+     * is the ordinary {@link #steamRadius}.
+     */
+    public static double fogRadius(int waterBlocks, int boiled, float scale) {
+        if (!isFogBody(waterBlocks)) return steamRadius(boiled, scale);
+        double s = Float.isFinite(scale) ? Math.max(1f, Math.min(2f, scale)) : 1f;
+        double base = 7.0 + 0.27 * (waterBlocks - FOG_MIN_WATER);
+        return Math.min(FOG_MAX_RADIUS, Math.max(STEAM_MAX_RADIUS + 0.5, base * s));
+    }
+
+    /** How long the steam lasts: a fog bank hangs for {@link #FOG_TICKS}. */
+    public static int steamTicks(int boiled, int waterBlocks) {
+        return isFogBody(waterBlocks) ? FOG_TICKS : steamTicks(boiled);
+    }
+
+    /** Fraction (0..1) of its radius the fog has rolled out to {@code age} ticks after it was blown (ease-out). */
+    public static double fogRoll(int age) {
+        double t = Math.max(0.0, Math.min(1.0, age / (double) FOG_ROLL_TICKS));
+        return 1.0 - (1.0 - t) * (1.0 - t);
+    }
+
     /** Skin charges one condensation (shift, a press) wrings out of the air. */
     public static final int CONDENSE_CHARGES = 2;
 }

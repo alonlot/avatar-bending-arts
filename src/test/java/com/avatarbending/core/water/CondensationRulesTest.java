@@ -3,6 +3,7 @@ package com.avatarbending.core.water;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CondensationRulesTest {
@@ -89,5 +90,31 @@ class CondensationRulesTest {
         assertTrue(CondensationRules.steamRadius(3, 2f) <= 6.0);
         assertEquals(CondensationRules.STEAM_TICKS / 2, CondensationRules.steamTicks(0));
         assertEquals(CondensationRules.STEAM_TICKS, CondensationRules.steamTicks(2));
+    }
+
+    @Test
+    void aBigWaterBodyMakesAFogBankUpToSixteenBlocks() {
+        assertFalse(CondensationRules.isFogBody(4));
+        assertTrue(CondensationRules.isFogBody(5));
+        assertEquals(CondensationRules.steamRadius(3, 1f), CondensationRules.fogRadius(4, 3, 1f), 1e-9, "small pools keep the small steam");
+        assertEquals(7.0, CondensationRules.fogRadius(5, 3, 1f), 1e-9);
+        assertTrue(CondensationRules.isFogRadius(CondensationRules.fogRadius(5, 0, 1f)));
+        assertTrue(CondensationRules.fogRadius(20, 3, 1f) > CondensationRules.fogRadius(8, 3, 1f));
+        assertEquals(16.0, CondensationRules.fogRadius(400, 3, 1f), 1e-9, "capped at 16");
+        assertEquals(16.0, CondensationRules.fogRadius(30, 3, 2f), 1e-9, "power scale cannot pass the cap");
+        assertFalse(CondensationRules.isFogRadius(CondensationRules.steamRadius(9, 2f)), "small steam never counts as fog");
+    }
+
+    @Test
+    void theFogLastsLongAndRollsOutInUnderTwoSeconds() {
+        assertEquals(CondensationRules.FOG_TICKS, CondensationRules.steamTicks(3, 40));
+        assertEquals(CondensationRules.steamTicks(3), CondensationRules.steamTicks(3, 2));
+        assertTrue(CondensationRules.FOG_TICKS >= 400);
+        assertTrue(CondensationRules.FOG_ROLL_TICKS >= 20 && CondensationRules.FOG_ROLL_TICKS <= 40);
+        assertEquals(0.0, CondensationRules.fogRoll(0), 1e-9);
+        assertEquals(1.0, CondensationRules.fogRoll(CondensationRules.FOG_ROLL_TICKS), 1e-9);
+        assertTrue(CondensationRules.fogRoll(10) > 0.3 && CondensationRules.fogRoll(10) < 1.0);
+        assertTrue(CondensationRules.FOG_HIDE_DELAY_TICKS >= CondensationRules.FOG_ROLL_TICKS, "the caster is hidden only after the roll-out");
+        assertTrue(CondensationRules.FOG_ALPHA >= 0.75f);
     }
 }
