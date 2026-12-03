@@ -39,12 +39,12 @@ WOOD_DARK = (84, 56, 30)
 
 # 8x8 paint on the front of the head: W white, B black, . clear (skin shows)
 FRONT = [
+    "........",
+    "........",
     "...BB...",
-    "..BBBB..",
-    ".BBBBBB.",
     "BBBBBBBB",
     "B..BB..B",
-    "WBBBBBBW",
+    "W......W",
     "WWWWWWWW",
     ".WWWWWW.",
 ]

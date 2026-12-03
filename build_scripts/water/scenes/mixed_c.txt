@@ -1,0 +1,89 @@
+# lane-gear-mixed-c: Southern warrior, Fire Army light helmet, Hama scroll, Avatar relic (husks, held items)
+/difficulty easy
+/time set 6000
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/gamerule sendCommandFeedback false
+hud off
+view first
+/kill @e[type=!player]
+/effect give @s minecraft:night_vision 99999 0 true
+/tp @s 3 -60 8 180 0
+wait 60
+/fill -4 -61 -2 10 -61 14 minecraft:snow_block
+/fill -4 -60 -2 10 -52 14 minecraft:air
+/summon minecraft:husk 3 -60 3.5 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:southern_warrior_boots",Count:1b},{id:"avatarbending:southern_warrior_leggings",Count:1b},{id:"avatarbending:southern_warrior_chestplate",Count:1b},{id:"avatarbending:southern_warrior_helmet",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]}
+/tp @s 3 -60 6.2 180 0
+wait 50
+/kill @e[type=item]
+shot sw_front
+/tp @s 3 -60 5.3 180 -2
+wait 40
+shot sw_close
+/tp @s 5.4 -60 3.5 90 -2
+wait 30
+shot sw_side_far
+/tp @s 3 -60 1.2 0 -2
+wait 30
+shot sw_back
+/tp @s 43 -60 8 180 0
+wait 60
+/fill 36 -61 -2 50 -61 14 minecraft:snow_block
+/fill 36 -60 -2 50 -52 14 minecraft:air
+/summon minecraft:husk 43 -60 3.5 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_light_boots",Count:1b},{id:"avatarbending:fire_army_light_leggings",Count:1b},{id:"avatarbending:fire_army_light_chestplate",Count:1b},{id:"avatarbending:fire_army_light_helmet",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]}
+/tp @s 43 -60 6.2 180 0
+wait 50
+/kill @e[type=item]
+shot fl_front
+/tp @s 43 -60 5.3 180 -2
+wait 40
+shot fl_close
+/tp @s 45.4 -60 3.5 90 -2
+wait 30
+shot fl_side_far
+/tp @s 43 -60 1.2 0 -2
+wait 30
+shot fl_back
+/tp @s 83 -60 8 180 0
+wait 60
+/fill 76 -61 -2 90 -61 14 minecraft:snow_block
+/fill 76 -60 -2 90 -52 14 minecraft:air
+/summon minecraft:husk 83 -60 3.5 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_light_boots",Count:1b}],ArmorDropChances:[0f,0f,0f,0f],HandItems:[{id:"avatarbending:hama_scroll",Count:1b},{}]}
+/tp @s 83 -60 6.2 180 0
+wait 50
+/kill @e[type=item]
+shot hama_front
+/tp @s 83 -60 5.0 180 -2
+wait 40
+shot hama_close
+/tp @s 123 -60 8 180 0
+wait 60
+/fill 116 -61 -2 130 -61 14 minecraft:snow_block
+/fill 116 -60 -2 130 -52 14 minecraft:air
+/summon minecraft:husk 123 -60 3.5 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_light_boots",Count:1b}],ArmorDropChances:[0f,0f,0f,0f],HandItems:[{id:"avatarbending:avatar_relic",Count:1b},{}]}
+/tp @s 123 -60 6.2 180 0
+wait 50
+/kill @e[type=item]
+shot relic_front
+/tp @s 123 -60 5.0 180 -2
+wait 40
+shot relic_close
+/tp @s 160 -60 8 180 0
+wait 40
+/fill 156 -61 -2 170 -61 14 minecraft:snow_block
+/clear @s
+/item replace entity @s weapon.mainhand with avatarbending:hama_scroll
+wait 30
+shot hand_hama
+/item replace entity @s weapon.mainhand with avatarbending:avatar_relic
+wait 30
+shot hand_relic
+/clear @s
+/summon item_frame 160 -58 10 {Facing:2b,Item:{id:"avatarbending:hama_scroll",Count:1b}}
+/summon item_frame 162 -58 10 {Facing:2b,Item:{id:"avatarbending:avatar_relic",Count:1b}}
+/fill 158 -60 10 164 -56 10 minecraft:spruce_planks
+/summon item_frame 160 -58 9 {Facing:2b,Item:{id:"avatarbending:hama_scroll",Count:1b}}
+/summon item_frame 162 -58 9 {Facing:2b,Item:{id:"avatarbending:avatar_relic",Count:1b}}
+/tp @s 161 -58 6.5 0 0
+wait 40
+shot frames
