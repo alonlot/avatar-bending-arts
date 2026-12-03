@@ -10,8 +10,10 @@ def slow(imp, s=0.4, hold=0.5, ease=0.25):
     return ramp((imp - ease, 1.0), (imp, s), (imp + hold, s), (imp + hold + ease, 1.0))
 
 PUSH = ((.5, .5, 1.0), (.5, .5, .92))      # gentle post push on top of the moving camera
+EARTH_PUSH = ((.44, .5, .88), (.44, .5, .82))  # earth: low cameras put the caster at the left edge
 def A(take, i, o, imp, snd, sec, row, grade, s=0.4, hold=0.5, **kw):
-    return shot(take, i, o, PUSH[0], PUSH[1], snd, None, sec, row, slow(imp, s, hold) if imp is not None else None, grade, **kw)
+    p = EARTH_PUSH if grade == "earth" else PUSH
+    return shot(take, i, o, p[0], p[1], snd, None, sec, row, slow(imp, s, hold) if imp is not None else None, grade, **kw)
 def V(take, i, o, crop, end, snd, sec, row, grade, **kw):
     return shot(take, i, o, crop, end, snd, None, sec, row, None, grade, **kw)
 
@@ -28,7 +30,7 @@ shots = [
  A("jet_propulsion/primary_tap", 0.05, 1.1, None, [("fire/jet_propulsion_launch", 0.05, -2), ("fire/jet_propulsion_thrust", 0.3, -8)], "FIRE", "fire.md jet_propulsion", "fire"),
  A("blazing_ring/primary_tap", 0.3, 1.4, 0.5, [("fire/blazing_ring_sweep", 0.3, -2)], "FIRE", "fire.md blazing_ring", "fire", s=0.35),
  {"card": "section", "text": "WATER", "dur": 1.1, "accent": W},
- A("water_spout/shift_tap", 0.75, 2.0, None, [("water/water_spout_release", 0.75, -3)], "WATER", "water.md water_spout_maelstrom", "water"),
+ A("water_spout/shift_tap", 1.7, 2.6, None, [("water/water_spout_release", 1.7, -3)], "WATER", "water.md water_spout_maelstrom", "water"),
  A("water_whip/primary_full", -0.3, 1.0, 0.7, [("water/water_whip_windup", -0.3, -6), ("water/whip", 0, -2), ("water/water_whip_impact", 0.7, -4)], "WATER", "water.md water_whip", "water"),
  A("water_cloak/modifier_tap", 0.0, 1.4, 0.3, [("water/water_cloak_release", 0, -2)], "WATER", "water.md water_cloak_octopus", "water"),
  A("ice_prison/shift_tap", 0.2, 1.5, 0.45, [("water/ice_prison_release", 0.2, -2), ("water/ice_freeze", 0.4, -5)], "WATER", "water.md ice_prison_line", "water"),
@@ -49,12 +51,12 @@ shots = [
  A("air_spout/primary_full", 0.8, 2.4, None, [("air/air_spout_start", 0.8, -2), ("air/air_spout_loop", 1.0, -9)], "AIR", "air.md air_spout", "air"),
  A("directed_funnel/primary_full", 0.45, 1.6, 0.6, [("air/tornado_windup", 0.45, -5)], "AIR", "air.md directed_funnel", "air"),
  A("tornado/primary_tap", 0.6, 2.4, 1.2, [("air/tornado_loop", 0.6, -3)], "AIR", "air.md tornado", "air", s=0.5, hold=0.6),
- V("gear_air/primary_glider", -5.5, -4.0, (.58, .45, .7), (.6, .45, .6), [("air/glider_snap_open", -5.5, -3), ("air/glider_flight_loop", -5.4, -9)], "AIR", "world.md Airbender staff / glider", "air"),
+ V("gear_air/primary_glider", -5.5, -4.0, (.55, .38, .85), (.55, .38, .78), [("air/glider_snap_open", -5.5, -3), ("air/glider_flight_loop", -5.4, -9)], "AIR", "world.md Airbender staff / glider", "air"),
  {"card": "section", "text": "THE WORLD", "dur": 1.2, "accent": "#d8d2c0"},
- V("scene_trailer_view_omashu/primary_tap", -0.6, 1.2, (.5, .5, 1.0), (.5, .48, .86), [], "WORLD", "world.md Omashu", "earth"),
- V("scene_trailer_view_summit_temple_close/primary_tap", -0.6, 1.2, (.5, .5, 1.0), (.5, .45, .9), [], "WORLD", "world.md Summit Air Temple", "air"),
+ V("scene_trailer_view_omashu/primary_tap", -0.6, 1.2, (.5, .52, .82), (.5, .5, .74), [], "WORLD", "world.md Omashu", "earth"),
+ V("scene_trailer_view_summit_temple_close/primary_tap", -0.6, 1.2, (.5, .5, .82), (.5, .46, .74), [], "WORLD", "world.md Summit Air Temple", "air"),
  V("scene_trailer_view_caldera_town/primary_tap", -0.6, 1.2, (.5, .5, 0.9), (.5, .52, 1.0), [], "WORLD", "world.md Caldera Town", "fire"),
- V("scene_trailer_view_earth_rumble/primary_tap", -0.6, 1.0, (.5, .5, 1.0), (.52, .5, .88), [], "WORLD", "world.md Earth Rumble arena", "earth"),
+ V("scene_trailer_view_earth_rumble/primary_tap", -0.6, 1.0, (.48, .52, .82), (.48, .5, .74), [], "WORLD", "world.md Earth Rumble arena", "earth"),
  V("scene_water_view_agna_qela/primary_tap", -0.6, 1.2, (.5, .5, 1.0), (.5, .45, .88), [], "WORLD", "world.md Agna Qel'a", "water"),
  V("creature_flying_bison/primary_ride", -15.4, -13.2, (.4, .5, .6), (.48, .47, .5), [("creatures/flying_bison/ambient", -15.3, -4)], "WORLD", "world.md Flying bison: look and ridden flight", "air"),
  # story: town at dawn -> raid -> defence -> the Avatar
@@ -66,9 +68,9 @@ shots = [
  shot("scene_story_defend_earth/primary_tap", 1.0, 2.9, (.5, .5, 1.0), (.5, .5, .9), [("earth/earth.earth_wall.release", 1.05, -1), ("fire/fire_stream_release", 1.4, -4)], None, "STORY", "story: an earthbender's wall stops the fire", slow(1.6, 0.45, 0.5), "story"),
  V("scene_story_defend_water/primary_tap", 1.0, 2.1, (.5, .5, 1.0), (.5, .5, .9), [("water/whip", 1.25, -2), ("water/water_whip_impact", 1.45, -4)], "STORY", "story: a waterbender strikes back", "story"),
  V("scene_story_defend_air/primary_tap", 0.6, 2.3, (.5, .5, 1.0), (.5, .5, .9), [("air/air_blast_release", 0.7, -1)], "STORY", "story: an airbender blasts the line", "story"),
- shot("scene_story_avatar/primary_tap", -0.5, 1.3, (.5, .45, .95), (.5, .42, .8), [], 0.7, "STORY", "world.md Avatar State (story climax)", None, "avatar"),
- shot("scene_story_avatar/primary_tap", 1.3, 3.6, (.5, .5, 1.0), (.5, .5, .9), [("air/tornado_loop", 1.4, -2)], None, "STORY", "story: the Avatar throws the line back", slow(1.8, 0.4, 0.6), "avatar", flash_out=0.6),
- V("scene_story_avatar/primary_tap", 3.7, 5.2, (.5, .5, 1.0), (.5, .5, .85), [], "STORY", "story: aftermath, the Avatar in the wind sphere", "avatar"),
+ shot("scene_story_avatar/primary_tap", -0.2, 1.1, (.5, .45, .95), (.5, .42, .8), [], 0.7, "STORY", "world.md Avatar State (story climax)", None, "story"),
+ shot("scene_story_avatar/primary_tap", 1.3, 3.8, (.5, .5, 1.0), (.5, .5, .9), [("air/tornado_loop", 1.4, -2)], None, "STORY", "story: the Avatar throws the line back", slow(1.8, 0.4, 0.6), "story", flash_out=0.6),
+ V("scene_story_avatar/primary_tap", 3.9, 5.4, (.5, .5, 1.0), (.5, .5, .85), [], "STORY", "story: aftermath, the Avatar in the wind sphere", "story"),
  {"card": "end", "text": "Avatar: Bending Arts", "sub": "Forge 1.20.1", "dur": 4.5, "dip": False},
 ]
 
