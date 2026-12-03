@@ -22,3 +22,4 @@ Batch A + B done. Next: Batch C (07, 11, 10, 05), then step 2 (02, 04, 09, 12), 
 - Batch B: 57a7b0a6 accepted after reading fire_fists 10 fps tiles, fire_stream_primary_tap sheet, barrage 10 fps tiles. Tests 2801/0 failures.
 - Ruling: FireFistsCurve.TAP_SPEED 2.5 -> 1.2 b/t (the fireball must be seen in flight, show 0.75-1.5 s on screen) - cost if wrong: tap fireballs are easier to dodge at long range; revert to about 1.8 if playtests say so.
 - Next: Batch C (07 kick wave, 11 thrown horizontal crescent, 10 continuous wall, 05 two-arm whips). fire_fists_primary_full sheet is from an earlier build: re-record with item 02.
+- Batch C1: feb229da, 4e7cdbf2, 7f4124b3, 08f29269 accepted after reading the leg_forms 10 fps tiles and the fire_blade contact sheet + 10 fps tiles. ./gradlew test 2819 green; GameTests 1584 pass (rerun). Note: feb229da/4e7cdbf2 carry a different Co-Authored-By trailer line (sub-agent error; not rewritten). Merged origin/dev (ee3a73a9).
