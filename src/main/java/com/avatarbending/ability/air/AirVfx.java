@@ -102,6 +102,27 @@ public final class AirVfx {
                         .count(1 + Math.round(p)).speed(0.03f).scale(0.35f + 0.25f * p).lifetime(12));
     }
 
+    /** CONSTANT: the packet stream's ribbon width (blocks), its history (ticks: the whole flight) and life (ticks). */
+    public static final float STREAM_WIDTH = 0.7f;
+    public static final float STREAM_EDGE_WIDTH = 0.12f;
+    public static final int STREAM_HISTORY = 14;
+    public static final int STREAM_LIFE = 10;
+
+    /**
+     * ANCHORED, sustained: the air blast's stream. A broad tapered neutral off-white ribbon follows the
+     * packet's real path from the release point to where it is now (the show's compressed-air band, a
+     * torso wide, 60-80 % opaque) with a darker grey line down it, and curled wisps shed from the head.
+     * It stays on screen for {@link #STREAM_LIFE} ticks after the packet has passed.
+     */
+    static VfxSpec.Builder streamTrail(VfxSpec.Builder b, float jitter, float power) {
+        float p = clamp(power);
+        return b
+                .ribbon(VfxSpec.Ribbon.anchorTrail(STREAM_HISTORY, STREAM_WIDTH, STREAM_LIFE, VfxRamp.AIR_STREAK, 1.0f))
+                .ribbon(VfxSpec.Ribbon.anchorTrail(STREAM_HISTORY, STREAM_EDGE_WIDTH, STREAM_LIFE, VfxRamp.AIR_GREY, 1.0f))
+                .emitter(VfxSpec.Emitter.point(Vec3.ZERO).sprite(WISP).ramp(VfxRamp.AIR).radius(Math.max(0f, Math.min(2f, jitter)))
+                        .count(1 + Math.round(p)).speed(0.03f).scale(0.35f + 0.25f * p).lifetime(12));
+    }
+
     /** The streak trail's ribbon width for a current of this size (the band of wind lines it draws). */
     static float trailWidth(float width) {
         return Math.max(0.06f, Math.min(0.3f, 0.06f + 0.08f * width));
@@ -194,6 +215,14 @@ public final class AirVfx {
         b.emitter(VfxSpec.Emitter.sphere(limb.add(d.scale(0.3)), heavy ? 0.3f : 0.2f).sprite(WISP).ramp(VfxRamp.AIR)
                 .count(heavy ? 8 : 6).speed(0.02f).scale(heavy ? 0.9f : 0.55f).lifetime(16));
         swirlRing(b, limb, heavy ? 0.35f : 0.22f, heavy ? 6 : 4, 8);
+        // the head of the stream: a broad tapered band from the limb along the strike, with a darker grey edge line
+        // beside it, standing for the first blocks of the packet's flight until its own trail takes over
+        float sw = heavy ? 0.8f : STREAM_WIDTH;
+        Vec3 sideV = side(d);
+        List<Vec3> band = VfxSpec.Ribbon.arc(limb, limb.add(d.scale(3.5)), 0.0, 6);
+        b.ribbon(new VfxSpec.Ribbon(band, sw, STREAM_LIFE, VfxRamp.AIR_STREAK, 1.0f));
+        List<Vec3> edge = VfxSpec.Ribbon.arc(limb.add(sideV.scale(sw * 0.4)), limb.add(d.scale(3.5)).add(sideV.scale(sw * 0.4)), 0.0, 6);
+        b.ribbon(new VfxSpec.Ribbon(edge, STREAM_EDGE_WIDTH, STREAM_LIFE, VfxRamp.AIR_GREY, 1.0f));
         // the ring of compressed air the packet punches through, square to the strike
         b.emitter(VfxSpec.Emitter.ring(limb.add(d.scale(0.35)), d, heavy ? 0.3f : 0.18f).sprite(WISP).ramp(VfxRamp.AIR)
                 .count(heavy ? 12 : 8).speed(heavy ? 0.09f : 0.06f).scale(heavy ? 0.45f : 0.32f).lifetime(10));
@@ -246,7 +275,7 @@ public final class AirVfx {
         Vec3 d = safe(heading);
         // The packet is fast (2-3 ticks of flight): a wider, brighter, longer-lived trail so the flight still reads.
         VfxSpec.Builder b = shape == AirProjectileConstruct.Shape.PACKET
-                ? streakTrail(VfxSpec.builder(), 0.5f + hw + 0.2f * p, 0.1f + 0.5f * hw, p, 10, 18, 1.2f)
+                ? streamTrail(VfxSpec.builder(), 0.1f + 0.5f * hw, p)
                 : streakTrail(VfxSpec.builder(), 0.2f + hw + 0.2f * p, 0.1f + 0.5f * hw, p);
         float core;
         int arcs;

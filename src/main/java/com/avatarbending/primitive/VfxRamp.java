@@ -71,6 +71,9 @@ public enum VfxRamp {
     AIR(10, com.avatarbending.primitive.air.AirRamps.AIR),
     AIR_STREAK(11, com.avatarbending.primitive.air.AirRamps.AIR_STREAK),
     AIR_DUST(12, com.avatarbending.primitive.air.AirRamps.AIR_DUST),
+    AIR_BILLOW(13, com.avatarbending.primitive.air.AirRamps.AIR_BILLOW),
+    AIR_TEAL(14, com.avatarbending.primitive.air.AirRamps.AIR_TEAL),
+    AIR_GREY(15, com.avatarbending.primitive.air.AirRamps.AIR_GREY),
 
     // Plan 2D water (Task 15): plantbending swamp ramp.
     SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),

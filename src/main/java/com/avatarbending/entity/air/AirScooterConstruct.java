@@ -53,8 +53,8 @@ public class AirScooterConstruct extends BendingConstruct {
     public static final double WHEEL_SPEED = 0.45;
     /** CONSTANT: fraction of the way to the wanted velocity the ball goes each tick (its responsiveness). */
     public static final double ACCEL = 0.22;
-    /** CONSTANT: height of the rider's feet above the ball's base (the ball's diameter), and in the wheel. */
-    public static final double RIDE_OFFSET = 0.8;
+    /** CONSTANT: height of the rider's feet above the ball's base (the ball's diameter, 2 x BALL_RADIUS), and in the wheel. */
+    public static final double RIDE_OFFSET = 1.0;
     public static final double WHEEL_OFFSET = 0.15;
     /** CONSTANT: how high the held ball levitates above the ground (blocks). */
     public static final double HOVER_HEIGHT = 0.9;

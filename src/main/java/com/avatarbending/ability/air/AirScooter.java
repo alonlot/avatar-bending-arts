@@ -220,6 +220,9 @@ public final class AirScooter {
         @Override
         public void end(ServerPlayer p, ChannelRules.EndReason why) {
             if (ball != null && !ball.isRemoved()) {
+                // the ball bursts into a spray of streaks as the ride ends (every end path comes through here)
+                double centreY = mode == AirScooterConstruct.Mode.WHEEL ? 1.0 : AirMobilityVfx.BALL_RADIUS;
+                ball.flash(AirMobilityVfx.scooterDismount(ball.position().add(0, centreY, 0), p.getLookAngle()));
                 ball.release();
                 ball.ejectPassengers();
                 ball.discard();

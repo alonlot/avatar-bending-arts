@@ -1,6 +1,7 @@
 package com.avatarbending.ability.air;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.entity.air.AirScooterConstruct;
 import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.resources.ResourceLocation;
@@ -121,8 +122,14 @@ public final class AirMobilityVfx {
     // ------------------------------------------------------------------ Air Scooter (Task 19)
 
     /** CONSTANT: the scooter ball's radius and centre height (offsets from the ball's base). */
-    public static final float BALL_RADIUS = 0.45f;
-    private static final Vec3 BALL_CENTRE = new Vec3(0, 0.4, 0);
+    public static final float BALL_RADIUS = 0.5f;
+    private static final Vec3 BALL_CENTRE = new Vec3(0, 0.5, 0);
+    /** CONSTANT: the mount's arcs (count, radius from the body, life in ticks) and the dismount's burst (ribbons, life). */
+    public static final int MOUNT_ARCS = 4;
+    public static final float MOUNT_ARC_RADIUS = 1.0f;
+    public static final int MOUNT_ARC_LIFE = 5;
+    public static final int DISMOUNT_STREAKS = 11;
+    public static final int DISMOUNT_LIFE = 7;
 
     /**
      * The mount, one-shot, cast-moment: two hands circling at knee height in front of the bender
@@ -131,13 +138,45 @@ public final class AirMobilityVfx {
      */
     public static VfxSpec scooterMount(Vec3 feet, Vec3 heading, float power) {
         float p = clamp(power);
-        Vec3 knee = feet.add(flat(heading).scale(0.45)).add(0, 0.5, 0);
-        VfxSpec.Builder b = VfxSpec.builder()
-                .emitter(VfxSpec.Emitter.sphere(knee, 0.7f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .count(10 + Math.round(6 * p)).speed(-0.06f).scale(0.8f).lifetime(10));
-        AirVfx.swirlRing(b, knee, 0.4f, 8, 10);
-        AirVfx.swirlRing(b, knee.add(0, 0.2, 0), 0.3f, 4, 10);
+        Vec3 h = flat(heading);
+        double base = Math.atan2(h.z, h.x);
+        VfxSpec.Builder b = VfxSpec.builder();
+        // Broad off-white arcs traced from the swinging hands (radius ~1 round the body, chest height) down and in
+        // to the ball at the feet: they close into the sphere as the arms finish the circle.
+        for (int k = 0; k < MOUNT_ARCS; k++) {
+            double phase = base + k * (2 * Math.PI / MOUNT_ARCS);
+            List<Vec3> pts = new ArrayList<>(8);
+            for (int i = 0; i < 8; i++) {
+                double t = i / 7.0;
+                double ang = phase + t * Math.PI * 0.9;
+                double rad = MOUNT_ARC_RADIUS * (1.0 - t) + 0.15 * t;
+                pts.add(feet.add(Math.cos(ang) * rad, 1.35 - 0.85 * t, Math.sin(ang) * rad));
+            }
+            b.ribbon(new VfxSpec.Ribbon(pts, 0.5f, MOUNT_ARC_LIFE, VfxRamp.AIR_STREAK, 1.0f));
+        }
+        b.emitter(VfxSpec.Emitter.sphere(feet.add(0, 0.5, 0), 0.8f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                .count(8 + Math.round(6 * p)).speed(-0.08f).scale(0.8f).lifetime(8));
         return AirVfx.dustSwirl(b, feet, 1.3f + 0.4f * p, 12).build();
+    }
+
+    /**
+     * The dismount, one-shot: as the rider leaves, the ball bursts into a spray of curved streak
+     * ribbons flung outward from {@code centre} (the ball's centre) that fade in a few ticks.
+     */
+    public static VfxSpec scooterDismount(Vec3 centre, Vec3 heading) {
+        Vec3 h = flat(heading);
+        double base = Math.atan2(h.z, h.x);
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int k = 0; k < DISMOUNT_STREAKS; k++) {
+            double ang = base + k * (2 * Math.PI / DISMOUNT_STREAKS) + 0.2 * (k % 3);
+            double len = 1.7 + 0.5 * (k % 3);
+            double rise = 0.15 + 0.12 * (k % 4);
+            Vec3 from = centre.add(Math.cos(ang) * 0.3, 0, Math.sin(ang) * 0.3);
+            Vec3 to = centre.add(Math.cos(ang) * len, rise * len, Math.sin(ang) * len);
+            b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 0.25 * (k % 2 == 0 ? 1 : -1), 7), 0.3f,
+                    DISMOUNT_LIFE - (k % 2), VfxRamp.AIR_STREAK, 1.0f));
+        }
+        return AirVfx.dustSwirl(b, centre.add(0, -centre.y + 0.05, 0), 1.6f, 14).build();
     }
 
     /**
@@ -154,19 +193,32 @@ public final class AirMobilityVfx {
     public static VfxSpec scooterBall(boolean hover, boolean passenger) {
         float r = passenger ? BALL_RADIUS_PASSENGER : BALL_RADIUS;
         Vec3 c = passenger ? new Vec3(0, r, 0) : BALL_CENTRE;
-        VfxSpec.Builder b = AirVfx.streakTrail(VfxSpec.builder(), 0.7f, 0.15f, 0.7f);
-        windSphere(b, c, r, 2.5f, 0.85f);
-        windBand(b, c, UP, r + 0.06f, 0.22f, -3.5f, 0.9f); // counter-rotating orbit
-        windBand(b, c, new Vec3(1, 0, 0), r + 0.03f, 0.15f, 3f, 0.6f);
-        AirVfx.swirlRing(b, c, r + 0.05f, 2, 8);
-        AirVfx.sphereLook(b.emitter(VfxSpec.Emitter.ring(c, UP, r).sprite(AirVfx.STREAK)
-                .ramp(VfxRamp.AIR_STREAK).count(1).speed(0.05f).scale(0.6f).lifetime(5)), r);
+        VfxSpec.Builder b = VfxSpec.builder();
+        // A solid, mostly opaque pale-teal sphere (SHELL with length >= 1 is a filled body), not a cage of lines.
+        b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, c).axis(UP).radius(r).length(1f).arc(180f).spin(2f)
+                .lifetime(10).ramp(VfxRamp.AIR_TEAL).intensity(1f));
+        // Two lighter horizontal swirl bands spinning fast round it, counter-rotating.
+        float dy = 0.17f * r / 0.5f;
+        float bandR = (float) Math.sqrt(r * r - dy * dy) + 0.02f;
+        b.mesh(VfxSpec.Mesh.of(MeshKind.RING, c.add(0, dy, 0)).axis(UP).radius(bandR).length(0.13f * r / 0.5f).spin(5f)
+                .lifetime(10).ramp(VfxRamp.AIR).intensity(1f));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.RING, c.add(0, -dy, 0)).axis(UP).radius(bandR).length(0.13f * r / 0.5f).spin(-6f)
+                .lifetime(10).ramp(VfxRamp.AIR).intensity(1f));
+        // A dark round shadow on the ground under it (a hovering ball casts it down the column of air).
+        double ground = hover ? -(AirScooterConstruct.HOVER_HEIGHT - 0.02) : 0.0;
+        b.mesh(VfxSpec.Mesh.of(MeshKind.POOL, new Vec3(0, ground, 0)).axis(new Vec3(0, 0, 1)).radius(r * 1.1f).length(r * 1.1f)
+                .lifetime(10).ramp(VfxRamp.AIR_GREY).intensity(1f));
+        // A rolling tan dust trail along the ball's real path, plus grit whipped up where it touches the ground.
+        b.ribbon(VfxSpec.Ribbon.anchorTrail(10, 0.55f, 12, VfxRamp.AIR_DUST, 1.0f));
+        AirVfx.swirlRing(b, c, r + 0.05f, 1, 8);
         if (hover) {
             b.emitter(VfxSpec.Emitter.line(new Vec3(0, 0, 0), new Vec3(0, -1.0, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
                     .radius(0.15f).count(1).speed(0.03f).scale(0.7f).lifetime(12));
-            AirVfx.dustSwirl(b, new Vec3(0, -0.85, 0), 1.0f, 1);
+            AirVfx.dustSwirl(b, new Vec3(0, ground, 0), 1.0f, 1);
         } else {
-            AirVfx.dustSwirl(b, new Vec3(0, 0.05, 0), 0.8f, 1);
+            AirVfx.dustSwirl(b, new Vec3(0, 0.05, 0), 1.0f, 2);
+            b.emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.15, 0), 0.4f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
+                    .count(1).speed(0.02f).scale(1.6f).lifetime(14));
         }
         return b.build();
     }
