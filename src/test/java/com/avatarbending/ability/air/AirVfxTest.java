@@ -137,9 +137,19 @@ class AirVfxTest {
         assertEquals(90f, dome.arcDegrees(), "a dome standing on the ground");
         assertEquals(2f, dome.radius(), 1e-6);
         assertTrue(dome.spin() > 0);
-        VfxSpec.Mesh cocoon = AirVfx.cocoonWrap(1.5f).meshes().stream().filter(m -> m.kind() == shellKind).findFirst().orElseThrow();
-        assertEquals(180f, cocoon.arcDegrees(), "a whole sphere round the body");
-        assertTrue(cocoon.spin() > dome.spin(), "the cocoon spins faster than the dome");
+        long bands = AirVfx.cocoonWrap(1.5f).meshes().stream()
+                .filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CRESCENT && m.ramp() == com.avatarbending.primitive.VfxRamp.AIR).count();
+        assertEquals(AirVfx.COCOON_BANDS, bands, "the cocoon is a few broad bands, not a cage");
+        for (VfxSpec.Mesh m : AirVfx.cocoonWrap(1.5f).meshes()) {
+            assertTrue(m.arcDegrees() < 120f, "open gaps between the bands");
+            assertTrue(m.length() >= 0.35f, "broad bands");
+            assertTrue(m.spin() > dome.spin(), "the cocoon spins faster than the dome");
+        }
+        assertTrue(AirVfx.cocoonWrap(1.5f).meshes().stream().anyMatch(m -> m.ramp() == com.avatarbending.primitive.VfxRamp.AIR_GREY),
+                "a darker grey edge band behind each band");
+        assertTrue(AirVfx.cocoonWrap(1.5f, Vec3.ZERO).meshes().get(0).axis().y > 0.7, "standing: bands orbit about the near-vertical");
+        assertEquals(0.0, AirVfx.cocoonWrap(1.5f, new Vec3(0, 0, 0.8)).meshes().get(0).axis().y, 1e-6,
+                "fast: the axis turns along the motion");
         assertTrue(hasMesh(AirVfx.stanceGuard(), shellKind), "the stance guard is a low wind shell");
         assertTrue(hasMesh(AirVfx.shell(1.5f, 1f), shellKind));
     }

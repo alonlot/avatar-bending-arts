@@ -230,6 +230,8 @@ public final class AirShield {
 
     /** The air cocoon (SHIFT, Master). */
     static final class CocoonChannel extends Guard {
+        private boolean drilling;
+
         CocoonChannel(AirCast c) { super(c); }
 
         @Override
@@ -240,7 +242,16 @@ public final class AirShield {
         }
 
         @Override
-        void hold(ServerPlayer p, int held) { deflectIncoming(p, COCOON_REACH, held); }
+        void hold(ServerPlayer p, int held) {
+            deflectIncoming(p, COCOON_REACH, held);
+            // fast sideways travel turns the bands along the motion (the drilling corkscrew)
+            Vec3 move = p.getDeltaMovement();
+            boolean fast = Math.hypot(move.x, move.z) > AirVfx.COCOON_DRILL_SPEED;
+            if (vfx != null && (fast || drilling)) {
+                vfx.update(AirVfx.cocoonWrap(COCOON_RADIUS, fast ? move : Vec3.ZERO));
+                drilling = fast;
+            }
+        }
 
         /** Negates one attack (AirGuard): a flash where it met the sphere, at most one cue per gap. */
         void negated(ServerPlayer p, @Nullable Entity attacker) {
