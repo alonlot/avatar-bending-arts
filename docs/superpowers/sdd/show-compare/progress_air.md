@@ -31,3 +31,8 @@ Branch `lane-show-air` from origin/dev 275bc0a6. Source: `gaps_air.md` (show com
   - Leap measured 4.5 up / 9.9 across (target 3.5-4 / 6-8); landing pose weak.
   - Scooter shadow faint; dismount checked for primary_tap only; cocoon drilling orientation not seen.
   - Tornado bands still brighter than the show's grey.
+
+## Follow-up after ACCEPT (21:28, batch 51)
+- Coordinator: blades sheet shows the rock already broken at tick 7 (before release 13): fix staging/reset.
+- In flight: main tree (blades clean take, energybending wide shot, R2-04 swipe lens band);
+  worktree branch lane-show-air-fly (10 wall-to-wall kicks, R2-09 flight in the bubble, scene avatar_state_fly).
