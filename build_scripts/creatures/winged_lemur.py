@@ -64,9 +64,9 @@ for side, sx in (("left", 1), ("right", -1)):
 # as Rz*Ry*Rx about the pivot, +y down: a limb hanging along +y turns out to the side with z = -90 on the
 # left (+x) side, and swings back (+z) with a positive x rotation, forward with a negative one.
 GLIDE_PITCH = 8.0                     # the whole animal, nose down (base bone x rotation)
-ARM_POSE = (-15.0, 0.0, -90.0)        # horizontal, straight out sideways and a little forward
+ARM_POSE = (-4.0, 0.0, -90.0)        # horizontal, straight out sideways and a little forward
 LEG_POSE = (35.0, 0.0, -100.0)        # out sideways and back, the tip a little above the hip
-ARM_REACH, LEG_REACH = 1.35, 1.8      # length scales (the legs are stretched most: a long hind-leg spar)
+ARM_REACH, LEG_REACH = 1.7, 1.9      # length scales (the legs are stretched most: a long hind-leg spar)
 
 
 def _rot(r):
@@ -88,12 +88,28 @@ _ankle = _tip(LEG_PIVOT, LEG_POSE, 8, LEG_REACH)
 # gliding membrane: a flat skin sheet anchored on the BODY flank, shown only when gliding or flapping.
 # A quad in the horizontal plane (body space, x absolute): the front edge runs along the outstretched arm to
 # the wrist, the outer edge from the wrist to the ankle, the rear edge back along the leg to the hip.
-MEM_POLY = [(5.5, -5.5), (float(_wrist[0]), float(_wrist[2]) - 1.0),
-            (float(_ankle[0]) + 1.5, float(_ankle[2]) + 1.5), (5.5, 8.5)]
+def _scallops(p0, p1, n, dip):
+    """Points along p0..p1 (excluding p1) with n shallow scallops: each arc dips toward the body (-x)."""
+    out = []
+    for k in range(n):
+        a = k / n
+        out.append((p0[0] + (p1[0] - p0[0]) * a, p0[1] + (p1[1] - p0[1]) * a))
+        m = (k + 0.5) / n
+        out.append((p0[0] + (p1[0] - p0[0]) * m - dip, p0[1] + (p1[1] - p0[1]) * m))
+    return out
+
+
+_hand = (float(_wrist[0]) + 2.0, float(_wrist[2]) - 1.5)
+_wr2 = (float(_wrist[0]) + 1.5, float(_wrist[2]) + 3.0)
+_ank = (float(_ankle[0]) + 2.0, float(_ankle[2]) + 1.5)
+_tail = (3.0, 15.0)
+# front edge along the arm to past the hand tip, the outer edge (two small scallops) to the ankle, the trailing edge
+# (three scallops) back to the tail base
+MEM_POLY = ([(5.5, -5.5), _hand, _wr2] + _scallops(_wr2, _ank, 2, 1.2)[1:] + _scallops(_ank, _tail, 3, 2.0) + [_tail])
 MEM_X0 = 5.0
-MEM_W = 15
-MEM_Z0 = -10
-MEM_D = 27
+MEM_W = 25
+MEM_Z0 = -12
+MEM_D = 31
 for side, sx in (("left", 1), ("right", -1)):
     n = f"membrane_{side}"
     M.bone(n, "body", pivot=(sx * MEM_X0, 2.0, 0))
@@ -135,9 +151,9 @@ EAR_IN = hexc("e3cfc9")
 EAR_IN_DARK = hexc("c9aea8")
 MEMBRANE = hexc("e6e0d7")
 MEMBRANE_DARK = hexc("c2b9ad")
-SKIN_NEAR = hexc("b39a82")
-SKIN_FAR = hexc("8a6f5a")
-SKIN_RIM = hexc("5c4636")
+SKIN_NEAR = hexc("ecdcc2")
+SKIN_FAR = hexc("d8c5a8")
+SKIN_RIM = hexc("a48e76")
 PAW = hexc("5b5154")
 
 _inv = {}
@@ -203,7 +219,7 @@ def poly_info(x, z):
         k = max(0.0, min(1.0, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)))
         d = math.hypot(x - (x1 + k * dx), z - (z1 + k * dz))
         if d < best:
-            best, best_root = d, (i == 3)
+            best, best_root = d, (i == len(pts) - 1)
     return inside, best, best_root
 
 

@@ -201,18 +201,18 @@ public final class WingedLemurAnimations {
 
     public static final AnimationDefinition GLIDE = AnimationDefinition.Builder.withLength(1.6F).looping()
             .addAnimation("arm_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, -87.1468F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.2F, KeyframeAnimations.degreeVec(-12.8787F, 0.0F, -87.327F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.4F, KeyframeAnimations.degreeVec(-12.0F, 0.0F, -89.0729F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.6F, KeyframeAnimations.degreeVec(-12.8787F, 0.0F, -91.362F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.8F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, -92.8532F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.0F, KeyframeAnimations.degreeVec(-17.1213F, 0.0F, -92.673F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.2F, KeyframeAnimations.degreeVec(-18.0F, 0.0F, -90.9271F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.4F, KeyframeAnimations.degreeVec(-17.1213F, 0.0F, -88.638F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.6F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, -87.1468F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, -87.1468F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.2F, KeyframeAnimations.degreeVec(-1.8787F, 0.0F, -87.327F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.4F, KeyframeAnimations.degreeVec(-1.0F, 0.0F, -89.0729F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.6F, KeyframeAnimations.degreeVec(-1.8787F, 0.0F, -91.362F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.8F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, -92.8532F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.0F, KeyframeAnimations.degreeVec(-6.1213F, 0.0F, -92.673F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.2F, KeyframeAnimations.degreeVec(-7.0F, 0.0F, -90.9271F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.4F, KeyframeAnimations.degreeVec(-6.1213F, 0.0F, -88.638F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.6F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, -87.1468F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("arm_left", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.35F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.6F, KeyframeAnimations.scaleVec(1.0F, 1.35F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.7F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.6F, KeyframeAnimations.scaleVec(1.0F, 1.7F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                 new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(0.2F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -234,21 +234,21 @@ public final class WingedLemurAnimations {
                 new Keyframe(1.4F, KeyframeAnimations.degreeVec(35.0F, 0.0F, -100.0F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(1.6F, KeyframeAnimations.degreeVec(35.0F, 0.0F, -100.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_left", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.8F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.6F, KeyframeAnimations.scaleVec(1.0F, 1.8F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.9F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.6F, KeyframeAnimations.scaleVec(1.0F, 1.9F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("arm_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, 87.1468F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.2F, KeyframeAnimations.degreeVec(-12.8787F, 0.0F, 87.327F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.4F, KeyframeAnimations.degreeVec(-12.0F, 0.0F, 89.0729F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.6F, KeyframeAnimations.degreeVec(-12.8787F, 0.0F, 91.362F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.8F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, 92.8532F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.0F, KeyframeAnimations.degreeVec(-17.1213F, 0.0F, 92.673F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.2F, KeyframeAnimations.degreeVec(-18.0F, 0.0F, 90.9271F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.4F, KeyframeAnimations.degreeVec(-17.1213F, 0.0F, 88.638F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.6F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, 87.1468F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 87.1468F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.2F, KeyframeAnimations.degreeVec(-1.8787F, 0.0F, 87.327F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.4F, KeyframeAnimations.degreeVec(-1.0F, 0.0F, 89.0729F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.6F, KeyframeAnimations.degreeVec(-1.8787F, 0.0F, 91.362F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.8F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 92.8532F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.0F, KeyframeAnimations.degreeVec(-6.1213F, 0.0F, 92.673F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.2F, KeyframeAnimations.degreeVec(-7.0F, 0.0F, 90.9271F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.4F, KeyframeAnimations.degreeVec(-6.1213F, 0.0F, 88.638F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.6F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 87.1468F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("arm_right", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.35F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.6F, KeyframeAnimations.scaleVec(1.0F, 1.35F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.7F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.6F, KeyframeAnimations.scaleVec(1.0F, 1.7F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                 new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(0.2F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -270,8 +270,8 @@ public final class WingedLemurAnimations {
                 new Keyframe(1.4F, KeyframeAnimations.degreeVec(35.0F, 0.0F, 100.0F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(1.6F, KeyframeAnimations.degreeVec(35.0F, 0.0F, 100.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_right", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.8F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.6F, KeyframeAnimations.scaleVec(1.0F, 1.8F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.9F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.6F, KeyframeAnimations.scaleVec(1.0F, 1.9F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("membrane_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                 new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 1.4266F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(0.2F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 1.3365F), AnimationChannel.Interpolations.CATMULLROM),
@@ -358,21 +358,21 @@ public final class WingedLemurAnimations {
 
     public static final AnimationDefinition FLAP = AnimationDefinition.Builder.withLength(0.6F)
             .addAnimation("arm_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, -90.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.1F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, -48.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.22F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, -120.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.34F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, -48.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.46F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, -120.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.6F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, -90.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, -90.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.1F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, -48.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.22F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, -120.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.34F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, -48.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.46F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, -120.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.6F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, -90.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("arm_left", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.35F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.6F, KeyframeAnimations.scaleVec(1.0F, 1.35F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.7F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.6F, KeyframeAnimations.scaleVec(1.0F, 1.7F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                 new Keyframe(0.0F, KeyframeAnimations.degreeVec(35.0F, 0.0F, -100.0F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(0.6F, KeyframeAnimations.degreeVec(35.0F, 0.0F, -100.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_left", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.8F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.6F, KeyframeAnimations.scaleVec(1.0F, 1.8F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.9F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.6F, KeyframeAnimations.scaleVec(1.0F, 1.9F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("membrane_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                 new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(0.1F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 21.0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -381,21 +381,21 @@ public final class WingedLemurAnimations {
                 new Keyframe(0.46F, KeyframeAnimations.degreeVec(0.0F, 0.0F, -15.0F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(0.6F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("arm_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, 90.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.1F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, 48.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.22F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, 120.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.34F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, 48.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.46F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, 120.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.6F, KeyframeAnimations.degreeVec(-15.0F, 0.0F, 90.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 90.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.1F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 48.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.22F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 120.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.34F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 48.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.46F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 120.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.6F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 90.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("arm_right", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.35F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.6F, KeyframeAnimations.scaleVec(1.0F, 1.35F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.7F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.6F, KeyframeAnimations.scaleVec(1.0F, 1.7F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                 new Keyframe(0.0F, KeyframeAnimations.degreeVec(35.0F, 0.0F, 100.0F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(0.6F, KeyframeAnimations.degreeVec(35.0F, 0.0F, 100.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_right", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.8F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.6F, KeyframeAnimations.scaleVec(1.0F, 1.8F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.scaleVec(1.0F, 1.9F, 1.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.6F, KeyframeAnimations.scaleVec(1.0F, 1.9F, 1.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("membrane_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                 new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(0.1F, KeyframeAnimations.degreeVec(0.0F, 0.0F, -21.0F), AnimationChannel.Interpolations.CATMULLROM),

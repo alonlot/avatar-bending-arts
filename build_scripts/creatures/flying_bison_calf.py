@@ -104,18 +104,18 @@ for side, sx in (("l", 1), ("r", -1)):
 for i, x in enumerate((-11.5, -4, 4, 11.5)):
     shag("head", f"ruff_{i}", (x, 10, -11), (8, 5, 4))
 
-# the broad flat beaver tail, as wide as the rear of the body and short, curled up over the rump so its flat top face
-# shows from the side 3/4: a short stem, a lower plate and a smaller upper plate (two layers, so it has mass from the
-# side) and a fringe of fur cards on the edges
-M.bone("tail", "body", pivot=(0, -4, 18), rot=(42, 0, 0))
+# the broad flat beaver paddle: it lies nearly horizontal behind the body (tilted up 10 degrees), wider than it is
+# long and about as wide as the rear of the body; two stacked layers give it mass from the side, a fringe of fur
+# cards runs round its edge, and a rear 3/4 camera from above sees its flat top
+M.bone("tail", "body", pivot=(0, -4, 18), rot=(10, 0, 0))
 M.box("tail", (-6, -3, -1), (12, 6, 6), tag="stem")
 M.bone("tail_fin", "tail", pivot=(0, 0, 5))
-M.box("tail_fin", (-13, -3.5, 0), (26, 4, 13), tag="tail")
-M.box("tail_fin", (-11, 0.2, 1), (22, 4, 11), tag="tail")
-for i, (x, z, rz) in enumerate(((-13.5, 3, -14), (-14, 8, -20), (-13.5, 12, -26), (13.5, 3, 14), (14, 8, 20), (13.5, 12, 26))):
+M.box("tail_fin", (-14, -3.5, 0), (28, 4, 11), tag="tail")
+M.box("tail_fin", (-12, 0.2, 1), (24, 4, 10), tag="tail")
+for i, (x, z, rz) in enumerate(((-14.5, 2, -14), (-15, 6, -20), (-14.5, 10, -26), (14.5, 2, 14), (15, 6, 20), (14.5, 10, 26))):
     shag("tail_fin", f"tail_edge_{i}", (x, -1, z), (4, 6, 5), rot=(jit("te", i, 6), 0, rz))
-for i, x in enumerate((-10, -3.3, 3.3, 10)):
-    shag("tail_fin", f"tail_tip_{i}", (x, -0.5, 13.5 - 0.5 * abs(x) / 3), (7, 5.5, 4), rot=(-8 + jit("tt", i, 5), jit("tt", i + 9, 8), 0))
+for i, x in enumerate((-11, -5.5, 0, 5.5, 11)):
+    shag("tail_fin", f"tail_tip_{i}", (x, -0.5, 11.5 - 0.4 * abs(x) / 3), (6.5, 5.5, 4), rot=(-6 + jit("tt", i, 5), jit("tt", i + 9, 8), 0))
 
 # ---------------------------------------------------------------- texture
 FUR = hexc("f0e4cc")
