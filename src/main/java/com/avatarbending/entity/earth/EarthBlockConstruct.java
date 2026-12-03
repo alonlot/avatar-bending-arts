@@ -335,6 +335,11 @@ public class EarthBlockConstruct extends BendingConstruct {
         return this;
     }
 
+    /** A thrown chunk of a broken fence of planks: tumbles with {@code v} under gravity, hits nothing, breaks where it lands. */
+    public EarthBlockConstruct flung(Vec3 v) {
+        return tumble(v);
+    }
+
     /** Draws the rock at {@code scale} times its box (a rock shield slab); the box is unchanged. */
     public EarthBlockConstruct drawScale(float scale) {
         setRenderScale(scale);

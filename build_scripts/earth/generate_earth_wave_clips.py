@@ -103,12 +103,19 @@ COIL = NEUTRAL.but(rf=SURF_REAR, lf=SURF_LEAD, hip=(0.0, -0.8), sink=1.0, lean=-
                    ra=(36, 8, 14), la=(36, 8, 14), head=(4, 0, 0), shrug=0.2)
 PUSH = NEUTRAL.but(rf=SURF_REAR, lf=SURF_LEAD, hip=(0.0, 1.0), sink=1.0, lean=18, tpitch=4,
                    ra=(-74, -6, 6), la=(-74, -6, 6), head=(6, 0, 0), shrug=0.5)
-clip("earth_wave_outward_surge", 1.2, [
-    (0.0, GATHER, "easeInOutSine"),
-    (0.2, COIL, "easeInExpo"),
+# Arms-overhead beat (both arms straight up, held ~0.25 s: the show's raise before the wave), then the push on the
+# same server beat (0.4 s) and a long follow-through that ends palms to the ground (arms ~-60, body bent forward,
+# knees bent) on the crash.
+OVERHEAD = NEUTRAL.but(rf=SURF_REAR, lf=SURF_LEAD, hip=(0.0, -0.6), sink=0.6, lean=-4, tpitch=-4,
+                       ra=(-170, -4, 4), la=(-170, -4, 4), head=(-8, 0, 0), shrug=0.8)
+SLAM = HORSE.but(sink=2.5, lean=28, tpitch=8, ra=(-60, 8, 8), la=(-60, 8, 8), head=(16, 0, 0), shrug=-0.3)
+clip("earth_wave_outward_surge", 1.4, [
+    (0.0, GATHER, "easeOutCubic"),
+    (0.1, OVERHEAD, "easeInOutSine"),
+    (0.25, OVERHEAD.but(sink=0.7, lean=-6), "easeInExpo"),
     (0.4, PUSH, "easeOutCubic"),
-    (0.75, PUSH.but(sink=1.1, lean=15, ra=(-66, -6, 8), la=(-66, -6, 8), head=(4, 0, 0)), "easeInOutCubic"),
-    (1.2, NEUTRAL, None)], beat=0.4)
+    (0.8, SLAM, "easeInOutCubic"),
+    (1.4, NEUTRAL, None)], beat=0.4)
 
 # --- 6. earth elevator: rooted horse stance, palms low, then lifting to the chest as the chunk rises -------------
 PALMS_LOW = HORSE.but(sink=2.5, lean=8, head=(14, 0, 0), ra=(-22, 14, 10), la=(-22, 14, 10), shrug=-0.3)

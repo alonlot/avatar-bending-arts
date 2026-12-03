@@ -2,10 +2,12 @@ package com.avatarbending.world.earth;
 
 import com.avatarbending.ability.VfxEmitter;
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.earth.EarthWavePalisade;
 import com.avatarbending.primitive.DecalKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -168,21 +170,79 @@ public final class EarthWaveVfx {
         EarthParticles.dust(level, feet.add(dir.scale(1.2)).add(0, 0.2, 0), ground, 10, 0.7);
     }
 
+    /** True when the source is loose (gravel, sand, coal, soul sand): the crest is a sheet of block particles. */
+    public static boolean loose(BlockState state) {
+        return EarthWavePalisade.isLoose(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath());
+    }
+
     /** One tick of the surge's three-wide crest racing over the ground. */
     public static void surge(ServerLevel level, Vec3 pos, Vec3 heading, BlockState state, int tick) {
         if (state.isAir()) return;
         Vec3 side = new Vec3(heading.z, 0, -heading.x);
         BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        boolean loose = loose(state);
         for (int w = -1; w <= 1; w++) {
             Vec3 c = pos.add(side.scale(w * 1.0));
             Vec3 lip = c.add(heading.scale(0.6)).add(0, 0.8, 0);
             level.sendParticles(crumb, lip.x, lip.y, lip.z, 0, heading.x * 0.5, 0.9, heading.z * 0.5, 1.0);
             level.sendParticles(crumb, lip.x, lip.y, lip.z, 3, 0.35, 0.2, 0.35, 0.1);
             EarthParticles.dust(level, c.subtract(heading.scale(0.8)).add(0, 0.3, 0), state, 3, 0.45);
+            if (loose) looseChips(level, c.add(heading.scale(EarthWavePalisade.sheetForward(3.2f))), heading, state, tick);
         }
+        if (loose) looseSheet(level, pos, heading, side, state);
         if ((tick & 1) == 0) {
             for (int s = -1; s <= 1; s += 2) {
                 Vec3 flank = pos.add(side.scale(1.7 * s)).add(0, 0.3, 0);
+                level.sendParticles(crumb, flank.x, flank.y, flank.z, 0, side.x * s * 0.7, 0.6, side.z * s * 0.7, 1.0);
+            }
+        }
+    }
+
+    /**
+     * A loose source's crest: a forward-leaning sheet of block particles 3 to 4 blocks high across the three
+     * crests, each row shifted ahead with its height so the whole sheet leans over like a breaking wave.
+     */
+    private static void looseSheet(ServerLevel level, Vec3 pos, Vec3 heading, Vec3 side, BlockState state) {
+        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        int rows = 6;
+        double dx = 0.25 + Math.abs(side.x) * 1.5, dz = 0.25 + Math.abs(side.z) * 1.5;
+        for (int row = 0; row < rows; row++) {
+            float h = EarthWavePalisade.sheetLayerHeight(row, rows);
+            Vec3 at = pos.add(heading.scale(0.3 + EarthWavePalisade.sheetForward(h) * 0.6)).add(0, h, 0);
+            level.sendParticles(crumb, at.x, at.y, at.z, 7, dx, 0.18, dz, 0.0);
+        }
+    }
+
+    /** Loose chips spraying forward off the leading edge of the crest (the rubble breaking over the top). */
+    private static void looseChips(ServerLevel level, Vec3 top, Vec3 heading, BlockState state, int tick) {
+        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        RandomSource r = level.random;
+        for (int i = 0; i < 3; i++) {
+            double jx = (r.nextDouble() - 0.5) * 0.6, jz = (r.nextDouble() - 0.5) * 0.6;
+            level.sendParticles(crumb, top.x + jx, top.y, top.z + jz, 0,
+                    heading.x * 0.7 + jx, 0.25 + r.nextDouble() * 0.3, heading.z * 0.7 + jz, 1.0);
+        }
+    }
+
+    /** One tick of the Dai Li palisade sweeping over the ground: dust at the feet of the planks, chips off the points. */
+    public static void palisade(ServerLevel level, Vec3 pos, Vec3 heading, BlockState state, int tick) {
+        if (state.isAir()) return;
+        Vec3 side = new Vec3(heading.z, 0, -heading.x);
+        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        RandomSource r = level.random;
+        for (int i = 0; i < EarthWavePalisade.PLANKS; i++) {
+            float off = EarthWavePalisade.offset(i);
+            Vec3 foot = pos.add(side.scale(off));
+            EarthParticles.dust(level, foot.subtract(heading.scale(0.5)).add(0, 0.25, 0), state, 2, 0.4);
+            if ((tick + i) % 3 == 0) {
+                Vec3 tip = foot.add(heading.scale(EarthWavePalisade.topLean(i))).add(0, EarthWavePalisade.height(i), 0);
+                level.sendParticles(crumb, tip.x, tip.y, tip.z, 0, heading.x * 0.3 + (r.nextDouble() - 0.5) * 0.2, 0.15,
+                        heading.z * 0.3 + (r.nextDouble() - 0.5) * 0.2, 1.0);
+            }
+        }
+        if ((tick & 1) == 0) {
+            for (int s = -1; s <= 1; s += 2) {
+                Vec3 flank = pos.add(side.scale((EarthWavePalisade.REACH_HALF + 0.2) * s)).add(0, 0.3, 0);
                 level.sendParticles(crumb, flank.x, flank.y, flank.z, 0, side.x * s * 0.7, 0.6, side.z * s * 0.7, 1.0);
             }
         }

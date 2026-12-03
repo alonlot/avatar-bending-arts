@@ -7,6 +7,9 @@ import com.avatarbending.ability.earth.EarthWaveEarthElevator;
 import com.avatarbending.ability.earth.EarthWaveOutwardSurge;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.EarthWavePalisade;
+import com.avatarbending.core.earth.JingMeter;
+import com.avatarbending.world.earth.EarthPlayerTracker;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.entity.earth.EarthWaveConstruct;
 import com.avatarbending.world.earth.EarthScheduler;
@@ -242,6 +245,70 @@ public class EarthWaveGameTests {
             h.assertTrue(EarthTestSupport.count(h, Blocks.STONE, 5) == 3 && EarthTestSupport.count(h, Blocks.STONE, 7) == 0,
                     "and nothing else rises, got " + EarthTestSupport.count(h, Blocks.STONE, 5));
             h.assertTrue(waves(h).isEmpty(), "the surge is spent");
+            finish(h, caster);
+            h.succeed();
+        });
+    }
+
+    /** A Jing-full release draws the Dai Li palisade: five thin planks, 1.6 to 2.2 tall, across the path. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 60)
+    public static void earthWaveOutwardSurgeJingFullIsATallPalisade(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 3f);
+        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "earth_wave");
+        for (int i = 0; i < JingMeter.TICKS_TO_FULL; i++) EarthPlayerTracker.jing(caster).tick(true, false);
+
+        h.assertTrue(EarthTestSupport.cast(caster, "earth_wave_outward_surge", 0f), "the cast must be accepted");
+        h.runAtTickTime(EarthWaveOutwardSurge.PUSH_TICKS + 2, () -> {
+            h.assertTrue(waves(h).size() == 1, "one surge entity left on the push, got " + waves(h).size());
+            EarthWaveConstruct wave = waves(h).get(0);
+            h.assertTrue(wave.palisade(), "a Jing-full release draws the palisade");
+            float min = 9f;
+            for (int i = 0; i < EarthWavePalisade.PLANKS; i++) min = Math.min(min, EarthWavePalisade.height(i));
+            h.assertTrue(min >= 1.6f, "every plank stands at least 1.6 tall, got " + min);
+            finish(h, caster);
+            h.succeed();
+        });
+    }
+
+    /** The plain tap keeps the low three-crest surge. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 60)
+    public static void earthWaveOutwardSurgeTapIsNotAPalisade(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 3f);
+        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "earth_wave");
+        EarthTestSupport.cast(caster, "earth_wave_outward_surge", 0f);
+        h.runAtTickTime(EarthWaveOutwardSurge.PUSH_TICKS + 2, () -> {
+            h.assertTrue(waves(h).size() == 1 && !waves(h).get(0).palisade(), "the tap is the low surge");
+            finish(h, caster);
+            h.succeed();
+        });
+    }
+
+    /** The palisade breaks apart on the first creature: it is flung up and outward as tumbling plank chunks. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 60)
+    public static void earthWavePalisadeBreaksApartOnHit(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 3f);
+        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "earth_wave");
+        for (int i = 0; i < JingMeter.TICKS_TO_FULL; i++) EarthPlayerTracker.jing(caster).tick(true, false);
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 6));
+        float start = husk.getHealth();
+        int[] mostChunks = {0};
+        double[] highest = {0};
+
+        h.assertTrue(EarthTestSupport.cast(caster, "earth_wave_outward_surge", 0f), "the cast must be accepted");
+        h.onEachTick(() -> {
+            var chunks = EarthTestSupport.entities(h, EarthBlockConstruct.class);
+            mostChunks[0] = Math.max(mostChunks[0], chunks.size());
+            for (var c : chunks) highest[0] = Math.max(highest[0], c.getY() - h.absolutePos(BlockPos.ZERO).getY());
+        });
+        h.runAtTickTime(EarthWaveOutwardSurge.PUSH_TICKS + 30, () -> {
+            h.assertTrue(husk.getHealth() < start, "the palisade must strike the creature in its path");
+            h.assertTrue(waves(h).isEmpty(), "and be gone: it broke apart on the hit, no berm");
+            h.assertTrue(mostChunks[0] >= EarthWavePalisade.PLANKS * 2,
+                    "each plank is flung as chunks, most at once " + mostChunks[0]);
+            h.assertTrue(highest[0] > 5.8, "the chunks are flung up, highest y " + highest[0]);
             finish(h, caster);
             h.succeed();
         });

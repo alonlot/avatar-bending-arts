@@ -259,6 +259,12 @@ public final class ShowcaseRoster {
      */
     public static final String PROFILE_STAIRCASE_AHEAD = "staircase_ahead";
 
+    /**
+     * The neutral-jing meter staged full (the caster has stood still for five seconds): the release gets the
+     * Jing-full bonus. Earth Wave's outward surge draws the Dai Li palisade on it (its modifier has no held charge).
+     */
+    public static final String PROFILE_JING_FULL = "jing_full";
+
 
     /**
      * Variants with a second staging (one extra tap take each): {@code ability id -> {hold kind label,
@@ -267,6 +273,7 @@ public final class ShowcaseRoster {
     private static final Map<String, String[]> EXTRA_TAKES = Map.of(
             "avatarbending:earth_gauntlet_earth_writing", new String[]{"tap_topdown", PROFILE_WRITING_TOPDOWN},
             "avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD},
+            "avatarbending:earth_wave_outward_surge", new String[]{"tap_jing", PROFILE_JING_FULL},
             "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
             "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE},
             "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH});
