@@ -16,7 +16,7 @@ class AirClipsTest {
             AnimationClipSet set = AirClips.of(e.id());
             assertNotNull(set.loop(), e.id() + " can be held, so it needs a loop clip");
         }
-        assertEquals(AirTuning.ROSTER.size() + 4, AirClips.all().size(), "43 techniques + glide, flight, leap and seated-scooter poses");
+        assertEquals(AirTuning.ROSTER.size() + 5, AirClips.all().size(), "43 techniques + glide, flight, leap, seated-scooter and wall-kick poses");
         assertTrue(AirClips.all().containsKey(AirClips.GLIDE_POSE));
         assertTrue(AirClips.all().containsKey(AirClips.FLIGHT_POSE));
         assertThrows(IllegalArgumentException.class, () -> AirClips.of("avatarbending:fire_fists"));
@@ -36,7 +36,7 @@ class AirClipsTest {
 
     @Test
     void sixtySixDistinctClipsAndEveryLoopingNameIsUsed() {
-        assertEquals(69, AirClips.clipNames().size());
+        assertEquals(70, AirClips.clipNames().size());
         for (String loop : AirClips.LOOPING) {
             assertTrue(AirClips.clipNames().contains("avatarbending:" + loop), loop + " is not used by any binding");
         }

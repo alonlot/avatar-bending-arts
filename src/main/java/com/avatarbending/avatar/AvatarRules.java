@@ -45,6 +45,34 @@ public final class AvatarRules {
         return Math.max(-0.08, Math.min(0.12, (target - height) * 0.3));
     }
 
+
+    /** Avatar State flight (air Avatar): vanilla flying speed while in the state (the default is 0.05), the speed above which the trailing ribbon is long, and the history it shows. */
+    public static final float FLY_SPEED = 0.06f;
+    public static final double FAST_FLIGHT_SPEED = 0.3;
+    public static final double TRAIL_HISTORY_BLOCKS = 10.0;
+    public static final int TRAIL_SHORT_TICKS = 14;
+    public static final int TRAIL_MAX_TICKS = 40;
+    /** Wall or ground impact of the flying Avatar: the speed (blocks/tick) it must have had, the fraction of it left, and the ticks between two domes. */
+    public static final double IMPACT_MIN_SPEED = 0.45;
+    public static final double IMPACT_KEEP = 0.3;
+    public static final int IMPACT_COOLDOWN = 20;
+
+    /** The state grants flight to an Avatar who bends air (spec: Aang flies inside the bubble). */
+    public static boolean shouldFly(boolean inAvatarState, boolean bendsAir) { return inAvatarState && bendsAir; }
+
+    /** Ticks of position history the trailing air ribbon shows: short when slow, about {@link #TRAIL_HISTORY_BLOCKS} blocks of path when faster than {@link #FAST_FLIGHT_SPEED}. */
+    public static int trailTicks(double speed) {
+        if (!(speed > FAST_FLIGHT_SPEED)) return TRAIL_SHORT_TICKS;
+        int ticks = (int) Math.ceil(TRAIL_HISTORY_BLOCKS / speed);
+        return Math.max(TRAIL_SHORT_TICKS, Math.min(TRAIL_MAX_TICKS, ticks));
+    }
+
+    /** True when a flier that moved {@code prevSpeed} blocks last tick has just been stopped hard ({@code speed} now). */
+    public static boolean isImpact(double prevSpeed, double speed) {
+        return Double.isFinite(prevSpeed) && Double.isFinite(speed)
+                && prevSpeed >= IMPACT_MIN_SPEED && speed <= prevSpeed * IMPACT_KEEP;
+    }
+
     public enum Recognition { OK, NOT_A_BENDER, NOT_MASTER, ALREADY_AVATAR, ANOTHER_AVATAR_LIVES }
 
     public static Recognition recognise(BenderState s, boolean anotherAvatarLives) {

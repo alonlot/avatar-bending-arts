@@ -163,6 +163,9 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WALL_SIDE.equals(roster.get(index).profile())) {
             // Side-on from the caster's right: the wall is a thin slab beyond the runner, never in front of it.
             ShowcaseCamera.frame(new double[]{4.0, 2.2, 0.2, 0.0, 2.0, 0.9, 52.0});
+        } else if (ShowcaseRoster.PROFILE_WALL_SHAFT.equals(roster.get(index).profile())) {
+            // Side-on from the caster's right, level with the gap: both walls are thin slabs, the zig-zag crosses the frame.
+            ShowcaseCamera.frame(new double[]{6.5, 2.6, -1.0, 0.0, 2.2, -1.0, 62.0});
         } else if (ShowcaseRoster.PROFILE_LIGHTNING_INCOMING.equals(roster.get(index).profile())) {
             // 3/4 front from the caster's right: the hurler stands to the caster's left, the bolt out goes
             // forward past the camera (a high front view, so the plan angle between the bolt in and the bolt out reads).
