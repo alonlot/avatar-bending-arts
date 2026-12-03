@@ -222,7 +222,7 @@ class AbilityLangTest {
         assertEquals(EXPECTED_ENTITIES, registered,
                 "FireEntities registers a different set of entity types than this test knows: add the new "
                         + "entity's entity.avatarbending.<id> lang key and then its id to EXPECTED_ENTITIES");
-        assertEquals(16, registered.size());
+        assertEquals(17, registered.size());
         for (String id : registered) assertKey("entity.avatarbending." + id);
     }
 
