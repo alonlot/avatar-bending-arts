@@ -26,6 +26,13 @@ public final class BoltPaths {
      */
     public static List<Channel> generate(double ax, double ay, double az, double bx, double by, double bz,
                                          long seed, int passes, double jaggedness, double forkChance) {
+        return generate(ax, ay, az, bx, by, bz, seed, passes, jaggedness, forkChance, Double.POSITIVE_INFINITY);
+    }
+
+    /** As above, with every fork capped at {@code maxForkLength} blocks (a long bolt's branches stay short). */
+    public static List<Channel> generate(double ax, double ay, double az, double bx, double by, double bz,
+                                         long seed, int passes, double jaggedness, double forkChance,
+                                         double maxForkLength) {
         SplittableRandom rng = new SplittableRandom(seed);
         List<Channel> out = new ArrayList<>();
         double[] main = jagged(ax, ay, az, bx, by, bz, Math.max(0, Math.min(8, passes)), jaggedness, rng);
@@ -34,13 +41,13 @@ public final class BoltPaths {
         double len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az));
         for (int i = 1; i < n - 1; i++) {
             if (rng.nextDouble() >= forkChance) continue;
-            fork(out, main, i, n, len, rng, passes, jaggedness, 1);
+            fork(out, main, i, n, len, rng, passes, jaggedness, 1, maxForkLength);
         }
         return out;
     }
 
     private static void fork(List<Channel> out, double[] parent, int i, int n, double parentLength,
-                             SplittableRandom rng, int passes, double jaggedness, int depth) {
+                             SplittableRandom rng, int passes, double jaggedness, int depth, double maxForkLength) {
         double px = parent[i * 3], py = parent[i * 3 + 1], pz = parent[i * 3 + 2];
         int j = Math.min(n - 1, i + 1);
         double dx = parent[j * 3] - px, dy = parent[j * 3 + 1] - py, dz = parent[j * 3 + 2] - pz;
@@ -51,7 +58,7 @@ public final class BoltPaths {
         double ang = rng.nextDouble() * Math.PI * 2;
         double spread = 0.5 + rng.nextDouble() * 0.6; // ~30-60 degrees off the channel
         double remaining = parentLength * (1.0 - i / (double) (n - 1));
-        double forkLen = Math.max(0.3, remaining * (0.25 + rng.nextDouble() * 0.3));
+        double forkLen = Math.min(maxForkLength, Math.max(0.3, remaining * (0.25 + rng.nextDouble() * 0.3)));
         double ox = dx + spread * (Math.cos(ang) * f.ux + Math.sin(ang) * f.vx);
         double oy = dy + spread * (Math.cos(ang) * f.uy + Math.sin(ang) * f.vy);
         double oz = dz + spread * (Math.cos(ang) * f.uz + Math.sin(ang) * f.vz);
@@ -62,7 +69,7 @@ public final class BoltPaths {
         out.add(new Channel(pts, m, depth == 1 ? 0.5f : 0.28f, depth));
         if (depth < 2) {
             for (int k = 1; k < m - 1; k++) {
-                if (rng.nextDouble() < 0.18) fork(out, pts, k, m, forkLen, rng, passes, jaggedness, depth + 1);
+                if (rng.nextDouble() < 0.18) fork(out, pts, k, m, forkLen, rng, passes, jaggedness, depth + 1, maxForkLength);
             }
         }
     }

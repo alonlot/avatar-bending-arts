@@ -567,6 +567,9 @@ final class MeshPainter {
 
     // ---------------------------------------------------------------- BOLT
 
+    /** Bolts longer than this (blocks) get extra jagged points and short, few branches. */
+    private static final double LONG_BOLT = 8.0;
+
     private static void bolt(VfxSpec.Mesh m, double x, double y, double z, double time, float a, long seed,
                              View view, VfxTextures.Palette pal, VfxQuality q) {
         if (m.length() < 0.05 || m.axis().lengthSqr() < 1e-9) return;
@@ -574,8 +577,17 @@ final class MeshPainter {
         // A new shape every 2 ticks: the bolt crackles.
         long crackle = seed * 31 + (long) Math.floor(time * 10.0);
         int passes = q.ordinal() >= VfxQuality.HIGH.ordinal() ? 5 : 4;
+        double forkChance = q.ordinal() >= VfxQuality.MEDIUM.ordinal() ? 0.14 : 0.06;
+        double maxFork = Double.POSITIVE_INFINITY;
+        if (m.length() > LONG_BOLT) {
+            // A long channel (lightning from the hand to a far wall): more points so it stays jagged,
+            // and 3-5 short side branches (about 2-3 blocks) instead of a fork at every other point.
+            passes += m.length() > 2 * LONG_BOLT ? 2 : 1;
+            forkChance = Math.min(forkChance, 4.0 / ((1 << passes) + 1));
+            maxFork = 3.0;
+        }
         List<BoltPaths.Channel> channels = BoltPaths.generate(x, y, z, x + d.x, y + d.y, z + d.z, crackle, passes,
-                0.32, q.ordinal() >= VfxQuality.MEDIUM.ordinal() ? 0.14 : 0.06);
+                0.32, forkChance, maxFork);
         paintChannels(channels, m.radius(), a, view, pal);
         Billboards.quad(VfxDrawQueue.sink(VfxTextures.GLOW, Style.GLOW), view, x, y, z, m.radius() * 4, 0,
                 0, 0, 1, 1, pal.body()[0], pal.body()[1], pal.body()[2], 0.7f * a);

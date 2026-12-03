@@ -48,8 +48,8 @@ public final class LightningVfx {
     private static final int SPARK_LIFE_TICKS = 6;
     private static final int TRAIL_TICKS = 4;
 
-    /** Longest stretch of the flying bolt drawn behind its tip, blocks. */
-    public static final float BOLT_TRAIL = 14f;
+    /** Ticks the resolved channel stays on screen (about 1.4 s: full strength for 60%, then it fades). */
+    public static final int CHANNEL_TICKS = 28;
 
     private LightningVfx() {}
 
@@ -84,10 +84,7 @@ public final class LightningVfx {
     public static VfxSpec flight(float power) {
         float p = clamp(power);
         return VfxSpec.builder()
-                // VFX engine: the bolt itself, jagged and branching, re-shaped every two ticks, from
-                // the tip back toward where it was loosed (the client clamps it to the path flown).
-                .mesh(VfxSpec.Mesh.of(MeshKind.BOLT, Vec3.ZERO).length(BOLT_TRAIL).radius(0.1f + p * 0.06f)
-                        .lifetime(4).ramp(VfxRamp.LIGHTNING).intensity(1.6f))
+                // The bolt is instant: the full channel is drawn by {@link #channel} when it resolves.
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
                         .radius(0.04f)
                         .count(2)
@@ -103,6 +100,24 @@ public final class LightningVfx {
                         .ramp(VfxRamp.LIGHTNING))
                 .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.14f + p * 0.16f, 5, VfxRamp.LIGHTNING, 2.2f))
                 .heat(Vec3.ZERO, 0.6f + p * 0.5f)
+                .build();
+    }
+
+    /**
+     * The resolved bolt: the WHOLE jagged channel from the hand to where it ended, drawn at once and
+     * held about 1.25 s (the client re-shapes it every 2 ticks, so it crackles), with 3-5 short side
+     * branches, a white core in a cyan rim, and a white flash across the fingers.
+     */
+    public static VfxSpec channel(Vec3 hand, Vec3 end, float power) {
+        float p = clamp(power);
+        Vec3 d = end.subtract(hand);
+        float len = (float) Math.min(127.0, d.length());
+        if (len < 0.3f) return VfxSpec.builder().mesh(VfxSpec.Mesh.of(MeshKind.FLASH, hand).radius(0.9f + p * 0.3f)
+                .lifetime(5).ramp(VfxRamp.LIGHTNING)).build();
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.BOLT, hand).axis(d).length(len).radius(0.09f + p * 0.05f)
+                        .lifetime(CHANNEL_TICKS).ramp(VfxRamp.LIGHTNING).intensity(2f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, hand).radius(0.9f + p * 0.3f).lifetime(6).ramp(VfxRamp.LIGHTNING))
                 .build();
     }
 
@@ -171,7 +186,7 @@ public final class LightningVfx {
         Vec3 torso = new Vec3(0, 1.0, 0);
         return VfxSpec.builder()
                 // A charge held in the body, ready to be guided through: a small crackling orb.
-                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, torso).radius(0.18f).lifetime(6).ramp(VfxRamp.LIGHTNING)
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, torso).radius(0.3f).lifetime(6).ramp(VfxRamp.LIGHTNING)
                         .intensity(0.8f))
                 .emitter(VfxSpec.Emitter.ring(torso, new Vec3(0, 1, 0), 0.8f)
                         .count(4)

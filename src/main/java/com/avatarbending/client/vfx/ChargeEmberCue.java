@@ -92,6 +92,23 @@ public final class ChargeEmberCue {
             net.minecraft.world.phys.Vec3 swing = new net.minecraft.world.phys.Vec3(player.getX() + Math.cos(a) * 0.9,
                     player.getY() + 0.9 + 0.4 * Math.sin(a * 2), player.getZ() + Math.sin(a) * 0.9);
             want.add(arc(r, swing, 0.025f + 0.04f * f));
+            // Crackling arcs along both arms (shoulder to hand, with a kink at the elbow) and a few hopping
+            // around the body; re-aimed every 2 ticks so they flicker. The windup circles the arms, so the
+            // arcs are anchored to the body, not to the fixed hand points.
+            net.minecraft.world.phys.Vec3 shR = bodyVec(player, 0.0, 1.42, -0.3), shL = bodyVec(player, 0.0, 1.42, 0.3);
+            java.util.Random rnd = new java.util.Random(player.getId() * 7919L + player.tickCount / 2);
+            float w = 0.035f + 0.03f * f;
+            net.minecraft.world.phys.Vec3 elbowR = shR.add(r.subtract(shR).scale(0.5)).add(jitter(rnd, 0.14));
+            net.minecraft.world.phys.Vec3 elbowL = shL.add(l.subtract(shL).scale(0.5)).add(jitter(rnd, 0.14));
+            want.add(arc(shR, elbowR, w));
+            want.add(arc(elbowR, r, w));
+            want.add(arc(shL, elbowL, w));
+            want.add(arc(elbowL, l, w));
+            for (int k = 0; k < 4; k++) {
+                double a0 = rnd.nextDouble() * Math.PI * 2, a1 = a0 + 1.0 + rnd.nextDouble() * 1.6;
+                double y0 = 0.3 + rnd.nextDouble() * 1.5, y1 = 0.3 + rnd.nextDouble() * 1.5;
+                want.add(arc(ringPoint(player, a0, y0, 0.55), ringPoint(player, a1, y1, 0.55), 0.03f + 0.02f * f));
+            }
             if (f > 0.15f && level.random.nextFloat() < 0.5f + f) {
                 double[] from = level.random.nextBoolean() ? right : left;
                 level.addParticle(new com.avatarbending.vfx.VfxParticleOptions(com.avatarbending.vfx.VfxSprite.SPARK,
@@ -124,6 +141,24 @@ public final class ChargeEmberCue {
 
     private static double[] chest(AbstractClientPlayer player) {
         return bodyPoint(player, 0.3, 1.1);
+    }
+
+    /** A point relative to the body: {@code ahead} along its facing, {@code up}, {@code side} to its left. */
+    private static net.minecraft.world.phys.Vec3 bodyVec(AbstractClientPlayer player, double ahead, double up, double side) {
+        double yaw = Math.toRadians(player.yBodyRot);
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        return new net.minecraft.world.phys.Vec3(player.getX() + fx * ahead - fz * side, player.getY() + up,
+                player.getZ() + fz * ahead + fx * side);
+    }
+
+    private static net.minecraft.world.phys.Vec3 ringPoint(AbstractClientPlayer player, double angle, double up, double radius) {
+        return new net.minecraft.world.phys.Vec3(player.getX() + Math.cos(angle) * radius, player.getY() + up,
+                player.getZ() + Math.sin(angle) * radius);
+    }
+
+    private static net.minecraft.world.phys.Vec3 jitter(java.util.Random rnd, double amount) {
+        return new net.minecraft.world.phys.Vec3((rnd.nextDouble() - 0.5) * 2 * amount,
+                (rnd.nextDouble() - 0.5) * 2 * amount, (rnd.nextDouble() - 0.5) * 2 * amount);
     }
 
     private static double[] bodyPoint(AbstractClientPlayer player, double ahead, double up) {
