@@ -15,12 +15,12 @@ Facts checked at start:
 | C | 03 thin slab, 01/11/13 rough and round rock, 04 bomb size | FIXED 8910f087..5495e5a8 (GameTests 1574 green per agent) |
 | D | 06 dust onset and colour, 12a storm on sand (+A2 seismic round-2 numbers) | FIXED bbc865d1..8ef30663 |
 | E | 14 lava material | FIXED fa7e6291, 5d33248d, 169ed4ad |
-| F | 02 stomp line + tilted plate | todo |
-| G | 09 rut chips, 07 arms-up wave, 11 dust wall | todo |
+| F | 02 stomp line + tilted plate | FIXED d2f3e786 (GameTests 1576 green per agent) |
+| G | 09 rut chips FIXED d2f3e786; 07 arms-up wave (+round-2 06), 11 dust wall | todo |
 | H | 12b sand sailing (new variant) | todo |
 
 ## Resume point
-Batch F (02 stomp line + plate, 09 rut chips) next.
+Step 1 done. Step 2: CLOSE items next (07+r2-06, 11 dust wall, 01 knee lift, 13 kick launch).
 
 ## Rulings
 - Owner rule (coordinator 17:43): KEEP our version where it is clearly cooler and still recognisable; mark "KEPT OURS: <why>" in the gap list.

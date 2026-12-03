@@ -61,6 +61,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   the target tilt a 3x3 plate with `rock_column_ground_shift`'s plate visual pitched 30 degrees instead of only
   chunks. Optional: a `jump` start in `earthquake_stomp_windup.json` when the charge is full.
 - Priority: M.
+- FIXED d2f3e786: a dust/chip line runs heel to each target at 2 ticks per block (StompPlate, capped 20 ticks) and the effect waits for it; a 3x3 plate tips to 30 degrees under the target over 4 ticks and the target skids sideways and up off it; chunks reduced. earthquake_stomp_stomp_tap.jpg @35-50 shows the tilted ramp with both husks thrown off it. KEPT OURS: the one-leg knee-lift stamp (no two-footed jump). Left: large heel chunks @24-30 hide the short dust line at this camera.
 
 ## 03 Slab pull and hurl (Boulder)  ->  earth_wall_rock_shield, modifier tap
 - Show: p5 4:49.8 to 4:51.8. 4:50.3: crouched, he tears a slab up out of the floor. 4:50.7: the slab stands against
@@ -202,6 +203,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   about 1 s (or only every 3rd cell as a block, the rest chip spray via `RockColumnVfx.rut`), so the travelling
   head reads as a spray, not a wall.
 - Priority: M.
+- FIXED d2f3e786: the rut raises no real blocks; each cell sprays chips with a small lump, every third cell a 0.8 phantom rock that stands 18 ticks then sinks; a crack decal scar stays. rock_column_full.jpg @52-62: chip spray, no wall, nothing standing afterwards; targets still thrown. Left: the scar is faint on the mixed floor.
 
 ## 10 Stomp, bulge runs to the target, column under the feet (Toph vs Aang)  ->  rock_column, primary tap
 - Show: p5 8:50.4 to 8:53.1. 8:50.7: weight shift. 8:50.9 to 8:51.1: heel lift and stamp, chips at the foot.
