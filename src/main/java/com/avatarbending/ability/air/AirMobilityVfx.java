@@ -55,6 +55,16 @@ public final class AirMobilityVfx {
      * ({@code wall}) the current streams down the wall behind the climber.
      */
     public static VfxSpec windRunTrail(Vec3 heading, boolean water, boolean wall) {
+        return windRunTrail(heading, water, wall, 0);
+    }
+
+    /**
+     * As above; on the ground each running step also whips up a short curled wisp ribbon at the
+     * planted foot, ankle high, trailing about 1.5 blocks behind and curling upward (show: white-tan
+     * wisps per step). {@code step} is the running step count: its parity picks the left or right foot,
+     * and the wisp's colour alternates between wind and sandy dust.
+     */
+    public static VfxSpec windRunTrail(Vec3 heading, boolean water, boolean wall, int step) {
         Vec3 back = wall ? new Vec3(0, -1, 0) : flat(heading).scale(-1);
         Vec3 hips = new Vec3(0, 0.9, 0).add(back.scale(0.35));
         // Across water the wake lingers: a long white band on the surface behind the runner (the track it has crossed).
@@ -78,10 +88,31 @@ public final class AirMobilityVfx {
             b.emitter(VfxSpec.Emitter.cone(heels.add(back.scale(0.8)), back, 20f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR).radius(0.3f)
                     .count(2).speed(0.12f).scale(1.6f).lifetime(14));
         } else if (!wall) {
+            footWisp(b, back, step);
             b.emitter(VfxSpec.Emitter.cone(heels, back.add(0, 0.6, 0), 30f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
                     .radius(0.2f).count(1).speed(0.15f).scale(0.9f).lifetime(12));
         }
         return b.build();
+    }
+
+    /** CONSTANT: how far behind the foot the step wisp trails (blocks) and how high it curls. */
+    static final float WISP_TRAIL = 1.6f;
+    static final float WISP_CURL = 0.8f;
+
+    /** A curled wisp ribbon off the planted foot on the side {@code step} picks: ankle height, back along the run, curling up. */
+    static VfxSpec.Builder footWisp(VfxSpec.Builder b, Vec3 back, int step) {
+        Vec3 side = back.cross(UP).lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : back.cross(UP).normalize();
+        double sgn = (step & 1) == 0 ? 1 : -1;
+        Vec3 foot = side.scale(0.18 * sgn);
+        java.util.List<Vec3> pts = java.util.List.of(
+                foot.add(0, 0.12, 0).add(back.scale(0.1)),
+                foot.add(0, 0.2, 0).add(back.scale(WISP_TRAIL * 0.35)).add(side.scale(0.12 * sgn)),
+                foot.add(0, 0.4, 0).add(back.scale(WISP_TRAIL * 0.7)).add(side.scale(0.2 * sgn)),
+                foot.add(0, 0.2 + WISP_CURL, 0).add(back.scale(WISP_TRAIL)).add(side.scale(0.05 * sgn)));
+        VfxRamp ramp = (step & 2) == 0 ? VfxRamp.AIR : VfxRamp.AIR_DUST;
+        b.ribbon(new VfxSpec.Ribbon(pts, 0.22f, 8, ramp, 1.0f));
+        return b.emitter(VfxSpec.Emitter.point(foot.add(0, 0.2, 0)).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
+                .radius(0.1f).count(1).speed(0.06f).scale(0.7f).lifetime(10));
     }
 
     /**

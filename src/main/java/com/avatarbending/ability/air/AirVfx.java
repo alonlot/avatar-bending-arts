@@ -602,26 +602,51 @@ public final class AirVfx {
         return dustSwirl(b, feet, 1.6f, 12).build();
     }
 
-    /**
-     * The air cocoon, ANCHORED to the bender: a full sphere of wind round the body (centre at the
-     * waist) - five swirl rings from below the feet to above the head, the widest at the equator, all
-     * spinning fast, and wisps drawn inward as it tightens. Per tick: 1-2 each.
-     */
+    /** CONSTANT: the cocoon's band count, band width (blocks), arc (degrees) and spin (turns per second). */
+    public static final int COCOON_BANDS = 3;
+    public static final float COCOON_BAND_WIDTH = 0.4f;
+    static final float COCOON_BAND_ARC = 80f;
+    static final float COCOON_SPIN = 1.6f;
+    /** Horizontal speed (blocks per tick) above which the cocoon's axis turns along the motion (the drilling corkscrew). */
+    public static final double COCOON_DRILL_SPEED = 0.4;
+
+    /** The cocoon standing still: bands orbit about the vertical axis. */
     public static VfxSpec cocoonWrap(float radius) {
-        float r = Math.max(0.8f, Math.min(3f, radius));
-        Vec3 c = new Vec3(0, 0.9, 0);
-        // A whole sphere of wind bands spinning fast round the bender, still see-through.
-        VfxSpec.Builder b = AirLook.vortexShell(VfxSpec.builder(), c, UP, r, 180f, 1.1f, 8, 1f);
-        for (double s : COCOON_RINGS) {
-            float ringR = (float) Math.max(0.3, r * Math.sqrt(1.0 - s * s));
-            swirlRing(b, c.add(0, r * s, 0), ringR, Math.abs(s) < 0.5 ? 2 : 1, 10);
-        }
-        return b.emitter(VfxSpec.Emitter.sphere(c, r + 0.2f).sprite(WISP).ramp(VfxRamp.AIR)
-                .count(2).speed(-0.06f).scale(0.8f).lifetime(10)).build();
+        return cocoonWrap(radius, Vec3.ZERO);
     }
 
-    /** Heights (as a fraction of the radius) of the cocoon's swirl rings, below and above its centre. */
-    private static final double[] COCOON_RINGS = {-0.8, -0.4, 0.0, 0.4, 0.8};
+    /**
+     * The air cocoon, ANCHORED to the bender: three broad neutral off-white bands orbit the body in a
+     * ring about twice the caster's width, each with a darker grey edge band just behind it and open
+     * gaps between, so the caster stays visible (show: two or three grey-white swirl bands). When the
+     * caster's horizontal speed in {@code motion} (blocks per tick) passes {@link #COCOON_DRILL_SPEED}
+     * the bands' axis turns along the motion: a drilling corkscrew. Re-send with {@code update}.
+     */
+    public static VfxSpec cocoonWrap(float radius, Vec3 motion) {
+        float r = Math.max(0.6f, Math.min(1.1f, radius * 0.55f));
+        Vec3 c = new Vec3(0, 0.9, 0);
+        double horizontal = Math.sqrt(motion.x * motion.x + motion.z * motion.z);
+        boolean drill = horizontal > COCOON_DRILL_SPEED;
+        Vec3 axis = drill ? new Vec3(motion.x, 0, motion.z).normalize() : UP;
+        Vec3 ref = drill ? UP : new Vec3(0, 0, 1);
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int i = 0; i < COCOON_BANDS; i++) {
+            double ang = Math.toRadians(360.0 * i / COCOON_BANDS);
+            Vec3 side = ref.cross(axis).scale(Math.sin(ang)).add(ref.scale(Math.cos(ang)));
+            double lift = (i - 1) * 0.32; // the bands climb the body in a loose spiral
+            Vec3 origin = c.add(axis.scale(lift));
+            // the darker grey edge, a little wider and turned back along the orbit, drawn first
+            Vec3 behind = ref.cross(axis).scale(Math.sin(ang - 0.35)).add(ref.scale(Math.cos(ang - 0.35)));
+            b.mesh(VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.CRESCENT, origin).axis(axis).side(behind).radius(r + 0.05f)
+                    .length(COCOON_BAND_WIDTH + 0.08f).arc(COCOON_BAND_ARC + 10f).spin(COCOON_SPIN)
+                    .lifetime(10).ramp(VfxRamp.AIR_GREY).intensity(0.9f));
+            b.mesh(VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.CRESCENT, origin).axis(axis).side(side).radius(r)
+                    .length(COCOON_BAND_WIDTH).arc(COCOON_BAND_ARC).spin(COCOON_SPIN)
+                    .lifetime(10).ramp(VfxRamp.AIR).intensity(1f));
+        }
+        return b.emitter(VfxSpec.Emitter.sphere(c, r + 0.3f).sprite(WISP).ramp(VfxRamp.AIR)
+                .count(1).speed(-0.05f).scale(0.7f).lifetime(10)).build();
+    }
 
     /** The cocoon's release, one-shot, cast-moment: the arms wrapping inward - wisps drawn to the chest, a tight orbit. */
     public static VfxSpec cocoonGather(Vec3 chest, Vec3 feet) {
