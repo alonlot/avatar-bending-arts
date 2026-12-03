@@ -3,6 +3,7 @@ package com.avatarbending.client.vfx;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.primitive.vfx.CameraShake;
+import com.avatarbending.primitive.vfx.ShakePolicy;
 import com.avatarbending.vfx.VfxConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
@@ -34,7 +35,9 @@ public final class CameraShaker {
         if (!VfxConfig.cameraShake() || mc.player == null || mc.player.isSpectator()) return;
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         double distance = cam.distanceTo(shake.position());
-        SHAKE.add(CameraShake.attenuate(shake.strength(), distance, shake.radius()));
+        // Spec section 0: only earthquakes, big landings and explosions close to the camera shake it.
+        SHAKE.add(ShakePolicy.trauma(ShakePolicy.Kind.valueOf(shake.kind().name()), shake.strength(),
+                shake.radius(), distance));
     }
 
     @SubscribeEvent

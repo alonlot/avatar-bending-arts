@@ -65,6 +65,20 @@ class VfxSpecCodecTest {
     }
 
     @Test
+    void shakeKindSurvivesTheWireAndDefaultsToHit() {
+        VfxSpec spec = VfxSpec.builder()
+                .shake(new Vec3(1, 2, 3), 0.4f, 12f)
+                .shake(new Vec3(1, 2, 3), 0.5f, 20f, VfxSpec.ShakeKind.EARTHQUAKE)
+                .shake(new Vec3(1, 2, 3), 0.6f, 14f, VfxSpec.ShakeKind.LANDING)
+                .shake(new Vec3(1, 2, 3), 0.7f, 24f, VfxSpec.ShakeKind.EXPLOSION)
+                .build();
+        VfxSpec back = VfxSpecCodec.read(encode(spec));
+        assertEquals(spec.shakes(), back.shakes());
+        assertEquals(VfxSpec.ShakeKind.HIT, back.shakes().get(0).kind());
+        assertEquals(VfxSpec.ShakeKind.EXPLOSION, back.shakes().get(3).kind());
+    }
+
+    @Test
     void roundTripPreservesEveryFieldOfEveryPart() {
         VfxSpec original = everything();
         FriendlyByteBuf buf = encode(original);

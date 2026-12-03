@@ -105,7 +105,7 @@ final class EarthquakeStompVfx {
     static void quake(ServerPlayer owner, String abilityId, Vec3 centre, double radius, float release, boolean hammer) {
         float shake = Math.min(0.7f, (hammer ? 0.46f : 0.36f) * (0.8f + 0.2f * release));
         VfxSpec.Builder b = VfxSpec.builder()
-                .shake(centre, shake, (float) Math.min(40.0, 14.0 + radius * 2.0))
+                .shake(centre, shake, (float) Math.min(40.0, 14.0 + radius * 2.0), VfxSpec.ShakeKind.EARTHQUAKE)
                 .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.12, 0), new Vec3(0, 1, 0), 0.8f)
                         .sprite(VfxSprite.DUST.id()).count(8).speed((float) Math.min(0.5, 0.2 + radius * 0.03))
                         .lifetime(10).scale(1.5f).ramp(VfxRamp.SMOKE).turbulence(0.02f))
@@ -168,7 +168,7 @@ final class EarthquakeStompVfx {
     static void fissureEnd(ServerLevel level, ServerPlayer owner, String abilityId, Vec3 cellTop, BlockState state) {
         EarthParticles.crumble(level, cellTop.add(0, 0.3, 0), state, 16);
         EarthParticles.dust(level, cellTop.add(0, 0.2, 0), state, 12, 0.7);
-        emit(owner, abilityId, VfxSpec.builder().shake(cellTop, 0.2f, 14f).build());
+        emit(owner, abilityId, VfxSpec.builder().shake(cellTop, 0.2f, 14f, VfxSpec.ShakeKind.EARTHQUAKE).build());
     }
 
     // ------------------------------------------------------------------ hold feedback
@@ -242,7 +242,7 @@ final class EarthquakeStompVfx {
                     new Vec3(Math.cos(ang), 0, Math.sin(ang)), ground, 4, 0.34);
         }
         VfxSpec.Builder b = VfxSpec.builder()
-                .shake(centre, Math.min(0.8f, 0.5f + 0.06f * radius), 24f)
+                .shake(centre, Math.min(0.8f, 0.5f + 0.06f * radius), 24f, VfxSpec.ShakeKind.EXPLOSION)
                 .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.12, 0), new Vec3(0, 1, 0), 1.0f)
                         .sprite(VfxSprite.DUST.id()).count(32).speed(0.34f).lifetime(18).scale(2.8f)
                         .ramp(VfxRamp.SMOKE).turbulence(0.02f))

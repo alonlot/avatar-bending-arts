@@ -213,7 +213,7 @@ public final class EarthLook {
                 .ramp(ramp).emissive(0f));
         b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet.add(0, 0.06, 0)).axis(UP).radius(1.3f + 1.2f * p)
                 .length(0.4f).lifetime(8).ramp(ramp).intensity(0.7f));
-        b.shake(feet, EarthLookMath.stompShake(p), 6f + 8f * p);
+        b.shake(feet, EarthLookMath.stompShake(p), 6f + 8f * p, VfxSpec.ShakeKind.LANDING);
         b.decal(feet.add(0, 0.01, 0), UP, 0.6f + 0.5f * p, DecalKind.CRACK, CRACK_TICKS);
         play(level, feet, b.build());
     }
@@ -233,7 +233,7 @@ public final class EarthLook {
                 .count(14).speed(0.3f + 0.1f * p).scale(1.8f).lifetime(22).ramp(ramp).emissive(0f));
         b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet.add(0, 0.06, 0)).axis(UP).radius(2.6f + 1.4f * p)
                 .length(0.3f).lifetime(8).ramp(ramp).intensity(0.9f));
-        b.shake(feet, 0.55f + 0.3f * p, 14f);
+        b.shake(feet, 0.55f + 0.3f * p, 14f, VfxSpec.ShakeKind.LANDING);
         play(level, feet, b.build());
     }
 

@@ -135,7 +135,7 @@ public final class LightningVfx {
                         .speed(0.45f).lifetime(10).ramp(VfxRamp.LIGHTNING))
                 .emitter(VfxSpec.Emitter.sphere(point, 0.4f).sprite(VfxSprite.SMOKE.id()).count(4).speed(0.04f)
                         .scale(1.4f).lifetime(34).ramp(VfxRamp.SMOKE).emissive(0f))
-                .shake(point, 0.45f + p * 0.3f, 28f);
+                .shake(point, 0.45f + p * 0.3f, 28f, VfxSpec.ShakeKind.EXPLOSION);
         spec.emitter(VfxSpec.Emitter.sphere(point, 0.2f)
                         .count(10 + Math.round(p * 10f))
                         .speed(0.2f)

@@ -102,7 +102,7 @@ public final class AirAreaVfx {
                     BOMB_PUFF_SCALE, BOMB_PUFF_LIFE);
         }
         AirVfx.billowRing(b, ground.add(0, 0.5, 0), UP, BOMB_RING_R, 4, 0.3f, BOMB_PUFF_SCALE * 0.9f, BOMB_PUFF_LIFE);
-        b.shake(centre, 0.2f + 0.3f * p + (sphere ? 0.15f : 0f), 8f + r);
+        b.shake(centre, 0.2f + 0.3f * p + (sphere ? 0.15f : 0f), 8f + r, VfxSpec.ShakeKind.EXPLOSION);
         return b.build();
     }
 

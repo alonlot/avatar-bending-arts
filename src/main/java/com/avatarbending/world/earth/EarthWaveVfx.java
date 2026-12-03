@@ -277,7 +277,7 @@ public final class EarthWaveVfx {
      */
     public static void slam(VfxEmitter emitter, Vec3 at, float power, BlockPos ground) {
         float p = Math.max(0f, Math.min(1f, power));
-        VfxSpec.Builder b = VfxSpec.builder().shake(at, 0.15f + 0.3f * p, 9f + 9f * p);
+        VfxSpec.Builder b = VfxSpec.builder().shake(at, 0.15f + 0.3f * p, 9f + 9f * p, VfxSpec.ShakeKind.LANDING);
         if (ground != null) {
             b.decal(Vec3.atCenterOf(ground).add(0, 0.5, 0), new Vec3(0, 1, 0), 0.7f + 0.8f * p, DecalKind.CRACK, 400);
         }

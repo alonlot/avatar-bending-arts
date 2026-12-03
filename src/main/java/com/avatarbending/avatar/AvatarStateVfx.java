@@ -55,7 +55,7 @@ public final class AvatarStateVfx {
                 .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, chest).radius(2.6f).lifetime(8).ramp(VfxRamp.LIGHTNING).intensity(2f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, player.position().add(0, 0.1, 0)).axis(UP).radius(6f)
                         .lifetime(16).ramp(VfxRamp.AIR).intensity(1.2f))
-                .shake(chest, 0.45f, 24f)
+                .shake(chest, 0.45f, 24f, VfxSpec.ShakeKind.EXPLOSION)
                 .build());
         stop(player);
         // A spinning ring of wind at the feet and the thin wind sphere below; the glowing eyes and arrow tattoos
