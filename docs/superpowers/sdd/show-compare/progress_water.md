@@ -18,6 +18,8 @@ max 3 record-judge-fix rounds per move. The lane session judges every contact sh
 - 08 bloodbending FIXED (1 round, worktree branch lane-show-water-blood merged ff). Note: its commit has a different model trailer than the lane rule asks.
 - Round 2 list arrived (origin/dev 6cf8bd03, gaps_water_2.md). Order: finish round-1 steps 1-2, then round-2 GAP/CLOSE (twin whips, octopus arms, iceberg spire, creeping spikes...), then all MISSING of both rounds. Merge origin/dev after the blast agent finishes.
 - Parallel mode: up to 2 sub-agents (one in a worktree), all Gradle via flock /tmp/avatar-gradle.lock.
+- 12/16 charged blast FIXED (2 rounds), 8ac9941e. 15 (wave/curtain from a big source) is superseded by round-2 item 13/02 (UPDATES round-1 item 15).
+- Merged origin/dev (round 2 lists).
 
 ## Resume point
 In progress: 12/16/15 charged blast (main checkout). Next: 05/01 vines dark + Huu, 07 fog, 09 drain ring, 14 shield.
