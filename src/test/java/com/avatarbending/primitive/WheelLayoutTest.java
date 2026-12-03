@@ -71,4 +71,21 @@ class WheelLayoutTest {
         assertEquals(1.0, WheelLayout.fit(5, 1000), 1e-9);
         assertTrue(WheelLayout.fit(17, 120) < 1.0);
     }
+
+    @Test
+    void fittedWheelStaysInsideTheScreen() {
+        int[][] guis = {{640, 360}, {427, 240}};
+        for (int[] g : guis) {
+            for (int n : SIZES) {
+                WheelLayout l = new WheelLayout(n, WheelLayout.fit(n, g[1] / 2.0 - 42));
+                for (int i = 0; i < n; i++) {
+                    double[] c = l.centre(i);
+                    double r = l.iconRadius() * 1.25; // hover-enlarged
+                    assertTrue(g[0] / 2.0 + c[0] - r >= 0 && g[0] / 2.0 + c[0] + r <= g[0], "x n=" + n + " " + g[0]);
+                    assertTrue(g[1] / 2.0 + c[1] - r >= 0 && g[1] / 2.0 + c[1] + r <= g[1], "y n=" + n + " " + g[0]);
+                    assertTrue(g[1] / 2.0 + c[1] + r <= g[1] - 20, "margin n=" + n + " " + g[0]);
+                }
+            }
+        }
+    }
 }

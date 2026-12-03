@@ -1525,6 +1525,7 @@
   "npc.avatarbending.name.master_ostrin_kell": "Master Ostrin Kell",
   "message.avatarbending.earth.lava_master_not_master": "Come back when the earth already calls you master. Lava does not melt for the unfinished.",
   "message.avatarbending.earth.lava_master_path_unfinished": "The earth must answer your pulse and your metal first. Feel the stone, bend the metal, then return.",
+  "gui.avatarbending.stance": "Stance",
   "gui.avatarbending.wheel.release_hint": "Release over an ability to put it in slot %s",
   "gui.avatarbending.wheel.locked": "Locked - %s",
   "gui.avatarbending.wheel.locked_how": "Learn it from a scroll or a teacher",

@@ -183,4 +183,96 @@ class LoadoutRulesTest {
         s.forceElement(Element.NONE);
         assertTrue(s.loadout().isDefault());
     }
+
+    private static BenderState arranged() {
+        BenderState s = fireBender("f1", "f2", "f3");
+        LoadoutRules.fillDefaults(s, List.of("f1", "f2", "f3"), Element.FIRE);
+        LoadoutRules.reconcile(s);
+        return s;
+    }
+
+    /** The same steps as BenderCapability.prepareLoadout. */
+    private static void prepare(BenderState s) {
+        LoadoutRules.reconcile(s);
+        LoadoutRules.fillDefaults(s, List.of("f1", "f2", "f3"), Element.FIRE);
+        LoadoutRules.reconcile(s);
+    }
+
+    @Test
+    void clearingTheActiveSlotSticksThroughASync() {
+        BenderState s = arranged();
+        assertEquals("f1", s.getEquipped());
+        assertEquals(AssignResult.OK, LoadoutRules.assign(s, Element.FIRE, 0, "", true, Element.FIRE));
+        assertEquals("", s.getEquipped());
+        prepare(s);
+        assertEquals("", s.loadout().get(Element.FIRE, 0));
+        assertEquals("", s.getEquipped());
+    }
+
+    @Test
+    void overwritingTheActiveSlotEquipsTheNewFamily() {
+        BenderState s = arranged();
+        LoadoutRules.assign(s, Element.FIRE, 0, "f3", true, Element.FIRE);
+        assertEquals("f3", s.getEquipped());
+        prepare(s);
+        assertEquals("f3", s.getEquipped());
+    }
+
+    @Test
+    void reconcileDoesNotReplaceAnUnslottedEquippedOnACustomBar() {
+        BenderState s = arranged();
+        LoadoutRules.assign(s, Element.FIRE, 0, "", true, Element.FIRE); // custom now
+        s.restoreEquipped("f3"); // learned, not slotted
+        LoadoutRules.reconcile(s);
+        assertEquals("", s.getEquipped());
+        assertEquals(-1, s.loadout().indexOf(Element.FIRE, "f3"));
+    }
+
+    @Test
+    void reconcileClearsAStaleEquippedAndFollowsTheActiveSlot() {
+        BenderState s = arranged();
+        s.restoreEquipped("ghost"); // unknown id
+        LoadoutRules.reconcile(s);
+        assertEquals("f1", s.getEquipped());
+        s.restoreEquipped("w1"); // element not bent
+        LoadoutRules.reconcile(s);
+        assertEquals("f1", s.getEquipped());
+    }
+
+    @Test
+    void barSwitchPicksFirstNonEmptySlotWhenTheActiveOneIsEmpty() {
+        BenderState s = avatar();
+        s.loadout().set(Element.WATER, 3, "w1");
+        s.loadout().setActiveSlot(0);
+        assertEquals(3, LoadoutRules.barSwitchSlot(s.loadout(), Element.WATER));
+        assertTrue(LoadoutRules.setBarElement(s, Element.WATER));
+        assertEquals(3, s.loadout().activeSlot());
+        assertEquals("w1", s.getEquipped());
+        prepare(s);
+        assertEquals(Element.WATER, s.loadout().barElement());
+        assertEquals("w1", s.getEquipped());
+    }
+
+    @Test
+    void barSwitchToAnEntirelyEmptyBarStillSwitchesAndClearsEquipped() {
+        BenderState s = avatar();
+        LoadoutRules.fillDefaults(s, List.of("f1", "f2"), Element.FIRE);
+        LoadoutRules.reconcile(s);
+        assertEquals(-1, LoadoutRules.barSwitchSlot(s.loadout(), Element.WATER));
+        assertTrue(LoadoutRules.setBarElement(s, Element.WATER));
+        assertEquals("", s.getEquipped());
+        LoadoutRules.reconcile(s);
+        assertEquals(Element.WATER, s.loadout().barElement());
+        assertEquals("", s.getEquipped());
+    }
+
+    @Test
+    void assignThatChangesEquippedIsRefusedWhileCharging() {
+        BenderState s = arranged();
+        assertEquals(AssignResult.CHARGING,
+                LoadoutRules.assign(s, Element.FIRE, 0, "", true, Element.FIRE, true));
+        assertEquals("f1", s.loadout().get(Element.FIRE, 0));
+        assertEquals(AssignResult.OK,
+                LoadoutRules.assign(s, Element.FIRE, 2, "f3", true, Element.FIRE, true));
+    }
 }

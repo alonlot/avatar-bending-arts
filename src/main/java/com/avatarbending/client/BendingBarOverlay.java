@@ -35,7 +35,7 @@ import java.util.Map;
 public final class BendingBarOverlay {
     private BendingBarOverlay() {}
 
-    private static final int SHADE = 0xAA000000;
+    private static final int SHADE = 0xB4000000;
     private static final int SLOT_BG = 0x99101010;
     private static final int NUMBER = 0x88FFFFFF;
 
@@ -59,11 +59,14 @@ public final class BendingBarOverlay {
             event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "bending_hotbar_dim", BendingBarOverlay::renderDim);
             // After health, armor, food, chi and air have claimed their rows (gui.leftHeight / rightHeight).
             event.registerAbove(VanillaGuiOverlay.AIR_LEVEL.id(), "bending_bar", BendingBarOverlay::render);
+            event.registerAbove(new ResourceLocation(AvatarBending.MODID, "bending_bar"), "ability_key_hints",
+                    KeyHintOverlay::render);
         }
     }
 
     private static BenderState visibleState(Minecraft mc) {
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator()) return null;
+        if (mc.screen instanceof RadialScreen) return null; // the wheel owns the screen
         BenderState s = BenderData.of(mc.player).resolve().map(BenderData::state).orElse(null);
         return s != null && s.getElement().isBender() ? s : null;
     }
@@ -71,7 +74,7 @@ public final class BendingBarOverlay {
     private static void renderDim(ForgeGui gui, GuiGraphics g, float partialTick, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
         if (visibleState(mc) == null || !BendingInput.stanceActive()) return;
-        g.fill(w / 2 - 91, h - 22, w / 2 + 91, h, 0x88000000);
+        g.fill(w / 2 - 91, h - 22, w / 2 + 91, h, 0xA0000000);
     }
 
     private static ResourceLocation icon(String id) {
@@ -119,6 +122,7 @@ public final class BendingBarOverlay {
         }
 
         if (BendingInput.stanceActive()) {
+            g.drawString(font, Component.translatable("gui.avatarbending.stance"), first.x(), first.y() - 10, accent, true);
             if (left) g.fill(last.x() + last.w() + 2, first.y(), last.x() + last.w() + 4, last.y() + last.h(), accent);
             else g.fill(first.x(), first.y() + first.h() + 2, last.x() + last.w(), first.y() + first.h() + 4, accent);
         }
@@ -154,9 +158,9 @@ public final class BendingBarOverlay {
         }
         String label = BendingBarMath.secondsLabel(remaining);
         g.pose().pushPose();
-        float scale = 0.75f;
-        g.pose().translate(r.x() + r.w() / 2f - font.width(label) * scale / 2f,
-                r.y() + r.h() / 2f - font.lineHeight * scale / 2f, 0);
+        float scale = 1.0f;
+        g.pose().translate(r.x() + r.w() / 2f - font.width(label) * scale / 2f + 0.5f,
+                r.y() + r.h() / 2f - font.lineHeight * scale / 2f + 0.5f, 10);
         g.pose().scale(scale, scale, 1f);
         g.drawString(font, label, 0, 0, 0xFFFFFFFF, true);
         g.pose().popPose();

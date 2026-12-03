@@ -156,38 +156,6 @@ public final class UiShotDriver {
         learn(Element.FIRE, Math.max(1, roots(Element.FIRE).size() - 2));
         then(30, () -> freshFrame());
 
-        // a) real cast of the longest-cooldown ability among slots 0,1,3,4
-        then(2, () -> {
-            BenderState st = state();
-            if (st == null) { NOTES.add("no bender state"); return; }
-            int best = 0; int bestCd = -1;
-            for (int s : new int[] {0, 1, 3, 4}) {
-                String id = st.loadout().get(st.effectiveBarElement(), s);
-                if (id.isEmpty()) continue;
-                int cd = Abilities.REGISTRY.get(id).map(Ability::cooldownTicks).orElse(0);
-                if (cd > bestCd) { bestCd = cd; best = s; }
-            }
-            LoadoutClient.selectSlot(best);
-        });
-        then(120, () -> freshFrame());
-        then(2, () -> {
-            BenderState st = state();
-            String id = st.loadout().activeId(st.effectiveBarElement());
-            Net.sendToServer(new CUseAbilityPacket(id, 1.0f));
-        });
-        then(10, () -> {
-            BenderState st = state();
-            String id = st.loadout().activeId(st.effectiveBarElement());
-            boolean real = st.cooldowns().remaining(id) > 0;
-            if (!real) {
-                int cd = Abilities.REGISTRY.get(id).map(Ability::cooldownTicks).orElse(200);
-                st.cooldowns().set(id, Math.max(cd, 120));
-                NOTES.add("bar_cooldown: cooldown set directly on the client state (the real cast did not start one)");
-            } else NOTES.add("bar_cooldown: real cast, server cooldown synced");
-            freshFrame();
-        });
-        shot("bar_cooldown");
-        then(2, () -> {});
 
         // b) switch toast
         then(60, () -> { freshFrame(); LoadoutClient.selectSlot(2); });
@@ -207,6 +175,47 @@ public final class UiShotDriver {
         closeWheel();
         openWheelAndHover("wheel_fire_locked", true);
         closeWheel();
+
+        then(2, () -> {});
+        learn(Element.FIRE, roots(Element.FIRE).size());
+        then(30, () -> {});
+        // a) real cast of the longest-cooldown learned fire ability, assigned to slot 0 when the bar has none >= 3 s
+        then(2, () -> {
+            BenderState st = state();
+            if (st == null) { NOTES.add("no bender state"); return; }
+            Ability best = null;
+            for (Ability a : roots(Element.FIRE)) {
+                if (st.hasLearned(a.id()) && (best == null || a.cooldownTicks() > best.cooldownTicks())) best = a;
+            }
+            if (best == null) { NOTES.add("bar_cooldown: no learned fire ability"); return; }
+            if (!st.loadout().get(Element.FIRE, 0).equals(best.id())) {
+                var r = com.avatarbending.core.LoadoutRules.assign(st, Element.FIRE, 0, best.id(), true, Element.FIRE);
+                if (r == com.avatarbending.core.LoadoutRules.AssignResult.OK) {
+                    Net.sendToServer(new com.avatarbending.network.CAssignSlotPacket("fire", 0, best.id()));
+                }
+            }
+            NOTES.add("bar_cooldown: ability " + best.id() + " cooldown " + best.cooldownTicks() + " ticks in slot 1");
+            LoadoutClient.selectSlot(0);
+        });
+        then(60, () -> freshFrame());
+        then(2, () -> {
+            BenderState st = state();
+            String id = st.loadout().activeId(st.effectiveBarElement());
+            Net.sendToServer(new CUseAbilityPacket(id, 1.0f));
+        });
+        then(25, () -> {
+            BenderState st = state();
+            String id = st.loadout().activeId(st.effectiveBarElement());
+            boolean real = st.cooldowns().remaining(id) > 0;
+            if (!real) {
+                int cd = Abilities.REGISTRY.get(id).map(Ability::cooldownTicks).orElse(200);
+                st.cooldowns().set(id, Math.max(cd, 120));
+                NOTES.add("bar_cooldown: cooldown set directly on the client state (the real cast did not start one)");
+            } else NOTES.add("bar_cooldown: real cast, server cooldown synced, remaining " + st.cooldowns().remaining(id));
+            freshFrame();
+        });
+        shot("bar_cooldown");
+        then(2, () -> {});
 
         // e) water
         cmds(2, "bending awaken water");

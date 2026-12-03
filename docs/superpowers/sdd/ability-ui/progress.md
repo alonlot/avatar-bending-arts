@@ -28,3 +28,11 @@ T1-T5 code done (unit 2889/0). T6 (UI screenshot mode `run_showcase.sh ui`) runn
 
 ## Open findings
 - Icons still soft at 16 px (lane review round 2): leg_forms (rough kick), ice_breath (thin snowflake), earth_armor (bands read as a striped shirt), air_shield (faint inner swirls).
+
+## Evidence (T6)
+Shots: `build_scripts/showcase/run_showcase.sh ui` (delete `run-showcase/saves/showcase` first: the world keeps the player's Avatar state). Driver: `showcase/client/UiShotDriver`. JPEGs in `docs/superpowers/evidence/ability-ui/`.
+- Every hovered state (wheel slice, loadout card) comes from dev hooks (`RadialScreen.hoverSliceForShots`, `holdOpenForShots`, `LoadoutScreen.shotMouseX/Y`), not from a real cursor. The stance is set with `BendingInput.setStanceForShots`.
+- `switch_toast.jpg`: the slot switch is real (`LoadoutClient.selectSlot(2)`), but the toast is wall-clock timed and software GL frames are slow, so it was re-armed (`showToast`) right before the captured frame.
+- `bar_cooldown.jpg`: real cast of Lightning (200 tick cooldown) after assigning it to slot 1 (so slot 3 is empty); shot a few ticks after the cast, so the pie is mostly shaded.
+- Found by the run: `BendingBarOverlay.Registration` and `ChiBarOverlay.Registration` collided in Forge's generated listener class and crashed the client at start; renamed to `BarRegistration`.
+- Known: the key-hint panel can touch the switch toast while both show.

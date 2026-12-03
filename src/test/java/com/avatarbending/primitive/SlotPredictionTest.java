@@ -52,4 +52,13 @@ class SlotPredictionTest {
         assertFalse(p.keepPrediction(0, 1));
         assertEquals(-1, p.predictedSlot());
     }
+
+    @Test
+    void aNegativeAgeIsExpired() {
+        SlotPrediction p = new SlotPrediction();
+        int seq = p.nextSeq(0);
+        p.predict(2, seq, 500);
+        assertFalse(p.keepPrediction(0, 3)); // the clock restarted
+        assertFalse(p.hasPending());
+    }
 }

@@ -48,7 +48,7 @@ public final class BendingInput {
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
         BenderState state = benderState(mc);
-        if (state == null || mc.screen != null) return;
+        if (state == null || mc.screen != null || mc.player.isSpectator()) return;
         boolean modifier = KeyBinds.MODIFIER.isDown();
         if (!modifier && !stanceActive()) return;
         double delta = event.getScrollDelta();
@@ -61,7 +61,7 @@ public final class BendingInput {
             int cur = -1;
             Element bar = state.effectiveBarElement();
             for (int i = 0; i < ORDER.length; i++) {
-                ok[i] = state.bends(ORDER[i]) && !lo.activeId(ORDER[i]).isEmpty();
+                ok[i] = state.bends(ORDER[i]) && !lo.isEmpty(ORDER[i]);
                 if (ORDER[i] == bar) cur = i;
             }
             if (cur < 0) cur = 0;
@@ -94,7 +94,7 @@ public final class BendingInput {
             while (KeyBinds.STANCE.consumeClick()) { }
             stanceToggled = false;
         }
-        if (mc.screen != null) return;
+        if (mc.screen != null || mc.player.isSpectator()) return;
         if (!KeyBinds.MODIFIER.isDown() && !stanceActive()) return;
         for (int i = 0; i < AbilityLoadout.SLOTS; i++) {
             boolean any = false;

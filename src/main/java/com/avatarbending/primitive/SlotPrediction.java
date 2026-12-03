@@ -31,7 +31,8 @@ public final class SlotPrediction {
 
     /** True if the predicted values must survive a sync carrying {@code ackSeqFromServer}; otherwise clears. */
     public boolean keepPrediction(int ackSeqFromServer, int nowTick) {
-        boolean keep = pendingSeq > 0 && ackSeqFromServer < pendingSeq && nowTick - predictedTick <= MAX_AGE_TICKS;
+        int age = nowTick - predictedTick; // negative: the clock restarted (new world), so expired
+        boolean keep = pendingSeq > 0 && ackSeqFromServer < pendingSeq && age >= 0 && age <= MAX_AGE_TICKS;
         if (!keep) clear();
         return keep;
     }

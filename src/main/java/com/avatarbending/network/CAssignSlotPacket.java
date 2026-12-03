@@ -41,7 +41,8 @@ public record CAssignSlotPacket(String element, int slot, String familyId) {
         boolean isRoot = id.isEmpty() || Abilities.REGISTRY.isFamilyRoot(id);
         Element idElement = id.isEmpty() ? element
                 : Abilities.REGISTRY.get(id).map(a -> a.element()).orElse(Element.NONE);
-        var result = LoadoutRules.assign(data.state(), element, slot, id, isRoot, idElement);
+        var result = LoadoutRules.assign(data.state(), element, slot, id, isRoot, idElement,
+                data.state().chargeStart() != null);
         BenderCapability.sync(player);
         return result;
     }

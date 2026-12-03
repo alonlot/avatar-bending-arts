@@ -111,7 +111,7 @@ public class RadialScreen extends Screen {
             java.util.Arrays.fill(scalePrev, 1f);
             java.util.Arrays.fill(scaleCur, 1f);
         });
-        layout = new WheelLayout(options.size(), WheelLayout.fit(options.size(), height / 2.0 - 4));
+        layout = new WheelLayout(options.size(), WheelLayout.fit(options.size(), height / 2.0 - 42));
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -119,7 +119,7 @@ public class RadialScreen extends Screen {
     /** The dim background only: no dirt, no blur. */
     @Override
     public void renderBackground(GuiGraphics g) {
-        g.fill(0, 0, width, height, 0x88000000);
+        g.fill(0, 0, width, height, 0xB0000000);
     }
 
     private static int elementColor(Element e) {
@@ -160,7 +160,7 @@ public class RadialScreen extends Screen {
         float wheelScale = 0.6f + 0.4f * ease;
         float alpha = ease;
 
-        g.fill(0, 0, width, height, withAlpha(0x88000000, alpha));
+        g.fill(0, 0, width, height, withAlpha(0xB0000000, alpha));
         int cx = width / 2;
         int cy = height / 2;
 

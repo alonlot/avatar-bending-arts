@@ -5,7 +5,7 @@ import java.util.List;
 /** The rules for the ability bar, over {@link BenderState} only (pure, no Minecraft types). */
 public final class LoadoutRules {
     public enum SelectResult { OK, BAD_SLOT, EMPTY_SLOT, NOT_LEARNED, CHARGING }
-    public enum AssignResult { OK, BAD_SLOT, NOT_BENT, NOT_ROOT, NOT_LEARNED, WRONG_ELEMENT }
+    public enum AssignResult { OK, BAD_SLOT, NOT_BENT, NOT_ROOT, NOT_LEARNED, WRONG_ELEMENT, CHARGING }
 
     private LoadoutRules() {}
 
@@ -36,18 +36,30 @@ public final class LoadoutRules {
         String eq = state.getEquipped();
         if (!eq.isEmpty()) {
             Element e = BenderState.elementOf(eq);
-            if (e.isBender() && state.bends(e)) {
-                int idx = lo.indexOf(e, eq);
-                if (idx >= 0) {
-                    lo.setBarElement(e);
-                    lo.setActiveSlot(idx);
-                } else if (state.hasLearned(eq)) {
-                    state.equip(eq);
-                }
+            if (!e.isBender() || !state.bends(e)) {
+                // Stale equipped (unknown id, or an element no longer bent): drop it, follow the bar.
+                equipFromActive(state);
+                return;
+            }
+            int idx = lo.indexOf(e, eq);
+            if (idx >= 0) {
+                lo.setBarElement(e);
+                lo.setActiveSlot(idx);
+            } else if (!lo.isCustom(e) && state.hasLearned(eq)) {
+                state.equip(eq);
+            } else {
+                // Unslotted on a hand-arranged bar (or not learned): equipped follows the active slot.
+                equipFromActive(state);
             }
             return;
         }
         followActive(state);
+    }
+
+    /** Equipped becomes the active slot of the bar element, or "" when that slot is empty or unlearned. */
+    private static void equipFromActive(BenderState state) {
+        String id = state.loadout().activeId(state.effectiveBarElement());
+        state.restoreEquipped(!id.isEmpty() && state.hasLearned(id) ? id : "");
     }
 
     /** Equipped follows the active slot of the bar element when that slot is non-empty and learned. */
@@ -71,27 +83,68 @@ public final class LoadoutRules {
     /** An empty {@code familyId} clears the slot. */
     public static AssignResult assign(BenderState state, Element element, int slot, String familyId,
                                       boolean isRoot, Element elementOfId) {
+        return assign(state, element, slot, familyId, isRoot, elementOfId, false);
+    }
+
+    /** As above; {@code charging} refuses an assignment that would change the equipped ability (R-UI-1). */
+    public static AssignResult assign(BenderState state, Element element, int slot, String familyId,
+                                      boolean isRoot, Element elementOfId, boolean charging) {
         if (!AbilityLoadout.validSlot(slot)) return AssignResult.BAD_SLOT;
         if (element == null || !state.bends(element)) return AssignResult.NOT_BENT;
         AbilityLoadout lo = state.loadout();
-        if (familyId != null && !familyId.isEmpty()) {
+        boolean set = familyId != null && !familyId.isEmpty();
+        if (set) {
             if (!isRoot) return AssignResult.NOT_ROOT;
             if (!state.hasLearned(familyId)) return AssignResult.NOT_LEARNED;
             if (elementOfId != element) return AssignResult.WRONG_ELEMENT;
-            lo.set(element, slot, familyId);
-        } else {
-            lo.clear(element, slot);
         }
+        boolean onBar = element == state.effectiveBarElement();
+        String eq = state.getEquipped();
+        if (charging && onBar && (slot == lo.activeSlot() || (!eq.isEmpty() && lo.get(element, slot).equals(eq))
+                || (set && lo.indexOf(element, familyId) == lo.activeSlot()))) {
+            return AssignResult.CHARGING;
+        }
+        boolean wasSlotted = !eq.isEmpty() && lo.indexOf(element, eq) >= 0;
+        if (set) lo.set(element, slot, familyId); else lo.clear(element, slot);
         lo.markCustom(element);
-        if (element == state.effectiveBarElement()) followActive(state);
+        if (onBar) {
+            if (wasSlotted && lo.indexOf(element, eq) < 0) {
+                // The equipped ability left the bar: equipped now follows the active slot, possibly empty.
+                equipFromActive(state);
+            } else {
+                followActive(state);
+            }
+        }
         return AssignResult.OK;
     }
 
-    /** Switches the shown bar (the Avatar); only to an element the player bends. */
+    /**
+     * The slot a bar switch to {@code target} lands on: its active slot if non-empty, else its first
+     * non-empty slot, else -1 (the bar is entirely empty). Shared by server and client.
+     */
+    public static int barSwitchSlot(AbilityLoadout lo, Element target) {
+        if (!lo.activeId(target).isEmpty()) return lo.activeSlot();
+        for (int i = 0; i < AbilityLoadout.SLOTS; i++) if (!lo.get(target, i).isEmpty()) return i;
+        return -1;
+    }
+
+    /**
+     * Switches the shown bar (the Avatar); only to an element the player bends. Lands on the
+     * target's active slot, else its first non-empty slot; an entirely empty bar still switches and
+     * equipped becomes "".
+     */
     public static boolean setBarElement(BenderState state, Element e) {
         if (e == null || !state.bends(e)) return false;
-        state.loadout().setBarElement(e);
-        followActive(state);
+        AbilityLoadout lo = state.loadout();
+        lo.setBarElement(e);
+        int slot = barSwitchSlot(lo, e);
+        if (slot < 0) {
+            state.restoreEquipped("");
+            return true;
+        }
+        lo.setActiveSlot(slot);
+        String id = lo.get(e, slot);
+        state.restoreEquipped(state.hasLearned(id) ? id : "");
         return true;
     }
 }

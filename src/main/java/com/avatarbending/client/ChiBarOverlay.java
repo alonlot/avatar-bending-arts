@@ -74,6 +74,7 @@ public final class ChiBarOverlay {
 
     private static void render(ForgeGui gui, GuiGraphics graphics, float partialTick,
                                int screenWidth, int screenHeight) {
+        if (Minecraft.getInstance().screen instanceof RadialScreen) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator() || !VfxConfig.showChiBar()) return;
         // Creative mode bends for free (no chi spent), so the bar is hidden there like vanilla's hunger bar.

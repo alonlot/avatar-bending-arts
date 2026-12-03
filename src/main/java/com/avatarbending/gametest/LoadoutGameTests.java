@@ -171,4 +171,61 @@ public class LoadoutGameTests {
         helper.assertTrue(state.loadout().ackSeq() == 4, "a refusal still acknowledges");
         helper.succeed();
     }
+
+    @GameTest(template = "empty", batch = "loadout")
+    public static void clearingTheActiveSlotSticksThroughSync(GameTestHelper helper) {
+        ServerPlayer player = bender(helper);
+        BenderState state = state(player);
+        var result = CAssignSlotPacket.assign(player, "fire", 0, "");
+        helper.assertTrue(result == LoadoutRules.AssignResult.OK, "clear accepted, was " + result);
+        BenderCapability.sync(player);
+        BenderCapability.sync(player);
+        helper.assertTrue(state.loadout().get(Element.FIRE, 0).isEmpty(), "slot 0 stays empty");
+        helper.assertTrue(state.getEquipped().isEmpty(), "equipped stays empty, was " + state.getEquipped());
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "loadout")
+    public static void equipIsRefusedWhileCharging(GameTestHelper helper) {
+        ServerPlayer player = bender(helper);
+        BenderState state = state(player);
+        String before = state.getEquipped();
+        state.stampChargeStart(before, 0);
+        boolean ok = com.avatarbending.network.CEquipAbilityPacket.equip(player, fireRoots().get(1));
+        helper.assertTrue(!ok, "equip refused while charging");
+        helper.assertTrue(before.equals(state.getEquipped()), "equipped unchanged");
+        var r = CAssignSlotPacket.assign(player, "fire", 0, "");
+        helper.assertTrue(r == LoadoutRules.AssignResult.CHARGING, "assign of the active slot refused, was " + r);
+        helper.assertTrue(!state.loadout().get(Element.FIRE, 0).isEmpty(), "slot 0 untouched");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "loadout")
+    public static void switchingToABarWhoseActiveSlotIsEmptyUsesItsFirstFilledSlot(GameTestHelper helper) {
+        ServerPlayer player = avatar(helper);
+        BenderState state = state(player);
+        String water = Abilities.REGISTRY.familyRoots(Element.WATER).get(0).id();
+        state.loadout().clear(Element.WATER, 0);
+        state.loadout().set(Element.WATER, 2, water);
+        boolean ok = CSetBarElementPacket.setBar(player, "water", 2);
+        helper.assertTrue(ok, "switch accepted");
+        helper.assertTrue(state.loadout().barElement() == Element.WATER, "bar is water after sync");
+        helper.assertTrue(state.loadout().activeSlot() == 2, "active slot is the first filled one");
+        helper.assertTrue(water.equals(state.getEquipped()), "equipped is the water family");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "loadout")
+    public static void switchingToAnEmptyBarClearsEquippedAndSticks(GameTestHelper helper) {
+        ServerPlayer player = avatar(helper);
+        BenderState state = state(player);
+        for (int i = 0; i < 5; i++) state.loadout().clear(Element.WATER, i);
+        state.loadout().markCustom(Element.WATER);
+        boolean ok = CSetBarElementPacket.setBar(player, "water", 3);
+        helper.assertTrue(ok, "switch accepted");
+        BenderCapability.sync(player);
+        helper.assertTrue(state.loadout().barElement() == Element.WATER, "bar stays water");
+        helper.assertTrue(state.getEquipped().isEmpty(), "equipped is empty");
+        helper.succeed();
+    }
 }
