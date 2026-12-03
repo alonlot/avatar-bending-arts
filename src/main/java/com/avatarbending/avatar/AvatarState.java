@@ -6,7 +6,6 @@ import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.network.Net;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -46,10 +45,6 @@ public final class AvatarState {
         var shout = com.avatarbending.npc.NpcBarks.avatarStateShout();
         if (shout != null) player.level().playSound(null, player.blockPosition(), shout, SoundSource.PLAYERS, 1.4f, 0.85f);
         player.level().playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.6f, 0.5f);
-        if (player.serverLevel() != null) {
-            player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1, player.getZ(),
-                    60, 0.6, 1.0, 0.6, 0.25);
-        }
         broadcast(player, s);
         AvatarStateVfx.awaken(player);
         if (player.connection != null) BenderCapability.sync(player);
@@ -108,8 +103,6 @@ public final class AvatarState {
             s.chi().setAbsolute(s.chi().getMax());
             if (left % 20 == 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 30, 1, false, false));
-                player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0,
-                        player.getZ(), 3, 1.2, 0.9, 1.2, 0.02); // few, wide: the caster stays visible
             }
         });
     }

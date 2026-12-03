@@ -85,7 +85,7 @@ public final class AvatarGlowClient {
         if (tattoos == null) return;
         float partial = event.getPartialTick();
         var pos = player.getPosition(partial);
-        float pulse = 0.85f + 0.15f * (float) Math.sin((player.tickCount + partial) * 0.3f);
+        float pulse = 1f; // steady, as in the show
         double eyeY = pos.y + player.getEyeHeight() - 0.02;
         float yaw = (float) Math.toRadians(net.minecraft.util.Mth.rotLerp(partial, player.yHeadRotO, player.yHeadRot));
         float pitch = (float) Math.toRadians(net.minecraft.util.Mth.lerp(partial, player.xRotO, player.getXRot()));
@@ -99,19 +99,19 @@ public final class AvatarGlowClient {
             double y = eyeY + fy * 0.27;
             double z = pos.z + fz * 0.27 + rz * 0.075 * side;
             com.avatarbending.primitive.vfx.Billboards.quad(core, view, x, y, z, 0.12, 0, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 1f);
-            com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(x, y, z, 0.45, 0.9f, 0.95f, 1f, pulse);
+            com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(x, y, z, 0.45, 0.98f, 0.86f, 0.62f, pulse);
         }
-        com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, eyeY, pos.z, 0.9, 0.7f, 0.85f, 1f, 0.55f * pulse);
-        com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, pos.y + 1.0, pos.z, 1.5, 0.55f, 0.7f, 1f, 0.35f * pulse);
+        com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, eyeY, pos.z, 0.9, 0.98f, 0.86f, 0.62f, 0.55f * pulse);
+        com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, pos.y + 1.0, pos.z, 1.5, 0.98f, 0.86f, 0.62f, 0.35f * pulse);
         if (tattoos) {
             float body = (float) Math.toRadians(net.minecraft.util.Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot));
             double bx = Math.cos(body), bz = Math.sin(body);
             for (int side : new int[]{-1, 1}) {
                 com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x + bx * 0.37 * side, pos.y + 0.75,
-                        pos.z + bz * 0.37 * side, 0.3, 0.7f, 0.9f, 1f, 0.8f * pulse);
+                        pos.z + bz * 0.37 * side, 0.3, 1f, 0.98f, 0.92f, 0.8f * pulse);
             }
             com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, pos.y + player.getBbHeight() + 0.05, pos.z,
-                    0.35, 0.7f, 0.9f, 1f, 0.7f * pulse);
+                    0.35, 1f, 0.98f, 0.92f, 0.7f * pulse);
         }
     }
 
