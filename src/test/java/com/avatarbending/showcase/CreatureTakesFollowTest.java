@@ -18,7 +18,7 @@ class CreatureTakesFollowTest {
     void theBisonFliesAndWalksUnderAChaseCamera() {
         assertTrue(spec("creature:flying_bison:fly").chase());
         assertTrue(spec("creature:flying_bison:move").chase());
-        assertTrue(spec("creature:flying_bison:calf").chase());
+        assertTrue(spec("creature:flying_bison:calf").fixed());
     }
 
     @Test

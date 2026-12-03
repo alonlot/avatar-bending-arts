@@ -408,5 +408,4 @@ if __name__ == "__main__":
     print(M.write_java_geometry())
     print(M.write_java_animations())
     print(M.paint(painter, uvmap="--uvmap" in sys.argv))
-    CALF = True
-    print(M.paint(painter, out_name="flying_bison_calf"))
+    # the calf has its own model and texture: build_scripts/creatures/flying_bison_calf.py
