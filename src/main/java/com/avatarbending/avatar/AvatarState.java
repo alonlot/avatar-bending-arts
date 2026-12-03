@@ -126,6 +126,7 @@ public final class AvatarState {
     private static final java.util.Map<java.util.UUID, net.minecraft.world.phys.Vec3> LAST_FLY_POS = new HashMap<>();
     private static final java.util.Map<java.util.UUID, Double> LAST_FLY_SPEED = new HashMap<>();
     private static final java.util.Map<java.util.UUID, Long> LAST_IMPACT = new HashMap<>();
+    private static final java.util.Map<java.util.UUID, net.minecraft.world.phys.Vec3> LAST_FLY_DIR = new HashMap<>();
 
     /** Whether the state's flight grant is on for {@code player} (GameTests). */
     public static boolean flightGranted(ServerPlayer player) {
@@ -157,17 +158,18 @@ public final class AvatarState {
         var last = LAST_FLY_POS.put(id, pos);
         double speed = last == null ? 0 : pos.distanceTo(last);
         Double prev = LAST_FLY_SPEED.put(id, speed);
+        if (last != null && speed > 0.2) LAST_FLY_DIR.put(id, pos.subtract(last).normalize());
         AvatarStateVfx.trail(player, speed);
         long now = player.level().getGameTime();
         if (last != null && prev != null && AvatarRules.isImpact(prev, speed)
                 && now - LAST_IMPACT.getOrDefault(id, -1000L) >= AvatarRules.IMPACT_COOLDOWN) {
             LAST_IMPACT.put(id, now);
-            var heading = last == null ? net.minecraft.world.phys.Vec3.ZERO : pos.subtract(last);
-            var dir = player.getDeltaMovement();
+            var dir = LAST_FLY_DIR.getOrDefault(id, net.minecraft.world.phys.Vec3.ZERO);
             var normal = player.onGround() ? new net.minecraft.world.phys.Vec3(0, 1, 0)
-                    : new net.minecraft.world.phys.Vec3(-dir.x, 0, -dir.z);
+                    : new net.minecraft.world.phys.Vec3(-dir.x, -dir.y * 0.5, -dir.z);
             if (normal.lengthSqr() < 1e-6) normal = new net.minecraft.world.phys.Vec3(0, 1, 0);
-            AvatarStateVfx.impact(player, pos.add(0, player.onGround() ? 0.1 : 1.0, 0), normal.normalize());
+            com.avatarbending.AvatarBending.LOGGER.info("[avatar] flight impact at {} speed {} -> {}", pos, prev, speed);
+            AvatarStateVfx.impact(player, pos.add(0, player.onGround() ? 0.1 : 1.0, 0).add(normal.normalize().scale(player.onGround() ? 0 : 0.5)), normal.normalize());
             AirLinks.playCue(player.level(), pos, "avatarbending:air_bomb_shockwave", "air_bomb", AirLinks.Phase.IMPACT);
         }
     }
@@ -178,6 +180,7 @@ public final class AvatarState {
         LAST_FLY_POS.remove(id);
         LAST_FLY_SPEED.remove(id);
         LAST_IMPACT.remove(id);
+        LAST_FLY_DIR.remove(id);
         AirMotion.revokeFloat(player, FloatGrants.Reason.AVATAR_STATE);
         Float saved = SAVED_FLY_SPEED.remove(id);
         if (saved != null) {

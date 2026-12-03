@@ -45,7 +45,7 @@ public final class AvatarStateVfx {
     private static final Map<UUID, Integer> TRAIL = new HashMap<>();
 
     /** Radius of the impact dome (blocks). */
-    public static final float IMPACT_RADIUS = 2.4f;
+    public static final float IMPACT_RADIUS = 3.4f;
 
     private AvatarStateVfx() {}
 

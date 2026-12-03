@@ -54,7 +54,7 @@ public final class NpcScenes {
     private static final List<EnergyPending> ENERGY = new ArrayList<>();
 
     /** Fixed camera of the flight scene in the caster's start frame (right, up, forward, look right/up/forward, vfov). */
-    public static final double[] FLY_CAMERA = {8.0, 12.0, -13.0, 8.0, 3.5, 0.0, 66.0};
+    public static final double[] FLY_CAMERA = {8.0, 22.0, -10.0, 8.0, -1.0, 3.0, 62.0};
 
     private NpcScenes() {}
 
@@ -187,6 +187,8 @@ public final class NpcScenes {
                     s.avatar().setStateReadyAt(0);
                 });
                 BenderCapability.sync(player);
+                // The state grants flight only to a survival Avatar (a creative player already flies and is never touched).
+                if (scene.equals("avatar_state_fly")) player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
                 AVATAR_STATE.add(new Pending(player, level.getGameTime() + 40, scene.equals("avatar_state_fly")));
             }
             case "energybend" -> {

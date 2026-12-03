@@ -224,6 +224,7 @@ public class WindRunGameTests {
         BenderState s = freshAirState(MasteryTier.ADEPT, WindRun.ID);
         cast(p, s, WindRun.WALL, 0f);
         double zWall = p.getZ();
+        double yStart = p.getY();
         for (int i = 0; i < 30; i++) {
             p.horizontalCollision = false;
             tickChannels(p, s, 1);
@@ -231,7 +232,7 @@ public class WindRunGameTests {
         }
         int kicks = AirChannels.find(p, WindRun.RunChannel.class).map(WindRun.RunChannel::kicks).orElse(-1);
         helper.assertTrue(kicks == 0, "no second wall, no kick, got " + kicks);
-        helper.assertTrue(p.getY() > 1 + 4.0, "still climbing the one wall, y " + (p.getY() - 1));
+        helper.assertTrue(p.getY() - yStart > 4.0, "still climbing the one wall, gained " + (p.getY() - yStart));
         helper.assertTrue(Math.abs(p.getZ() - zWall) < 0.4, "stayed on its wall, moved " + (p.getZ() - zWall));
         helper.succeed();
     }
