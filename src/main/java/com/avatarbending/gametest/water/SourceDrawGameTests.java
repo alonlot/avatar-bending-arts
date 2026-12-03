@@ -115,12 +115,12 @@ public class SourceDrawGameTests {
 
     @GameTest(template = TEMPLATE, batch = BATCH)
     public static void waterRingsDrawFromThePond(GameTestHelper h) {
-        pondCase(h, "water_rings", "water_rings", MasteryTier.NOVICE, 20f);
+        pondCase(h, "water_rings", "water_rings", MasteryTier.ADEPT, 20f);
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH)
     public static void waterSpoutDrawsFromThePond(GameTestHelper h) {
-        pondCase(h, "water_spout", "water_spout", MasteryTier.NOVICE, 20f);
+        pondCase(h, "water_spout", "water_spout", MasteryTier.ADEPT, 20f);
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH)
@@ -157,8 +157,8 @@ public class SourceDrawGameTests {
     @GameTest(template = TEMPLATE, batch = BATCH)
     public static void iceAndSnowSourcesKeepTheirKind(GameTestHelper h) {
         arena(h);
-        h.setBlock(3, 1, 6, Blocks.ICE);
-        ServerPlayer caster = caster(h, 3, 1, 2, 0f, 20f);
+        h.setBlock(3, 1, 4, Blocks.ICE); // 1.5 blocks away: nearer than anything a neighbouring plot has
+        ServerPlayer caster = caster(h, 3, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
         BlockPos expected = WaterSources.nearestDrawable(caster, WaterSources.DRAW_RADIUS);
         h.assertTrue(expected != null && h.getBlockState(h.relativePos(expected)).is(Blocks.ICE), "setup: the ice block is the source");
@@ -173,7 +173,7 @@ public class SourceDrawGameTests {
     public static void plantbendingDrawsFromThePlants(GameTestHelper h) {
         arena(h);
         BlockPos[] plants = {new BlockPos(4, 1, 4), new BlockPos(5, 1, 2), new BlockPos(1, 1, 5)};
-        for (BlockPos p : plants) h.setBlock(p, Blocks.GRASS);
+        for (BlockPos p : plants) h.setBlock(p, Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
         ServerPlayer caster = caster(h, 3, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.MASTER, "plantbending");
         WaterSourceDraw.Sent sent = castAndRead(h, caster, state, "plantbending_drain").get(0);
@@ -198,13 +198,15 @@ public class SourceDrawGameTests {
         BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
         ItemStack skin = new ItemStack(WaterItems.WATER_SKIN.get());
         WaterSkinItem.fill(skin, 3);
-        caster.getInventory().add(skin);
         h.assertTrue(WaterSkinItem.charges(skin) == 3, "setup: a skin with three charges");
+        caster.getInventory().add(skin); // moves the stack into the pack: read it back from there
+        h.assertTrue(WaterSkinItem.charges(WaterSources.findSkin(caster)) == 3, "setup: the skin is in the pack");
         WaterSourceDraw.Sent sent = castAndRead(h, caster, state, "water_whip").get(0);
         h.assertTrue(sent.source().kind() == SourceKind.WATER_SKIN, "the pouch is the source, got " + sent.source().kind());
         Vec3 hip = WaterSourceDraw.hip(caster);
         h.assertTrue(sent.source().pos().distanceTo(hip) < 1e-6, "the ribbon starts at the hip");
-        h.assertTrue(WaterSkinItem.charges(skin) == 2, "the cast took one charge, left " + WaterSkinItem.charges(skin));
+        h.assertTrue(WaterSkinItem.charges(WaterSources.findSkin(caster)) == 2,
+                "the cast took one charge, left " + WaterSkinItem.charges(WaterSources.findSkin(caster)));
         assertTiming(h, sent, "water_whip");
         h.succeed();
     }
