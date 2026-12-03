@@ -186,7 +186,7 @@ def cloud(i, n):
     alpha = t * t * (3 - 2 * t)
     shade = np.clip(((x + y) / math.sqrt(2) + 0.15) / 0.9, 0, 1)      # grows toward the lower right
     light = np.clip(1.0 - np.hypot(x + 0.18, y + 0.2) / 0.9, 0, 1)    # a bright core up and left
-    luma = np.clip(0.97 - 0.34 * shade ** 1.3 - 0.10 * (1 - light), 0.5, 1.0)
+    luma = np.clip(1.0 - 0.26 * shade ** 1.3 - 0.06 * (1 - light), 0.6, 1.0)
     rgba = np.zeros((CN, CN, 4))
     rgba[..., 0] = rgba[..., 1] = rgba[..., 2] = luma * alpha
     rgba[..., 3] = alpha

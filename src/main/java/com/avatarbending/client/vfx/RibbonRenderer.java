@@ -278,7 +278,7 @@ public final class RibbonRenderer {
         float[] c = WindPainter.tint(trail.rampKind);
         double maxHalf = 0;
         for (int i = 0; i < n; i++) maxHalf = Math.max(maxHalf, halfWidths[i]);
-        if ((trail.rampKind == VfxRamp.AIR_BILLOW || trail.rampKind == VfxRamp.AIR_GREY) && maxHalf >= SOLID_MIN_HALF_WIDTH) {
+        if ((trail.rampKind == VfxRamp.AIR_BILLOW || trail.rampKind == VfxRamp.AIR_GREY || trail.rampKind == VfxRamp.AIR_CYAN) && maxHalf >= SOLID_MIN_HALF_WIDTH) {
             // a broad billow / grey ribbon is a FILLED band (the show's cel-shaded gust body), not parallel wind lines
             StripMesh.build(VfxDrawQueue.sink(VfxTextures.WIND_FILL, Style.WIND), view, pts, hw, alpha, n,
                     scroll * 0.25f, 0.2f, c[0], c[1], c[2], a);

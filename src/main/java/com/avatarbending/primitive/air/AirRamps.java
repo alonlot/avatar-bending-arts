@@ -10,19 +10,26 @@ import com.avatarbending.primitive.ColorRamp.Stop;
  * ({@code VfxRampTest} enforces it). Pure: no Minecraft imports.
  */
 public final class AirRamps {
-    /** Wisps, curls, vortex shells and ribbons: neutral off-white (the show's air is grey-white, not blue), see-through
-     *  (the soft sprite edges thin it further; at a lower peak small curls vanish against a pale floor). */
+    /** Wisps, curls, vortex shells and ribbons: pale cyan-grey (the show's Book 1 air is a translucent cyan-teal, later
+     *  air greyer; this sits between: #D4E8E8 at the peak), see-through (the soft sprite edges thin it further; at a
+     *  lower peak small curls vanish against a pale floor). */
     public static final ColorRamp AIR = new ColorRamp(
-            new Stop(0.00f, 0.90f, 0.92f, 0.91f, 0.00f),
-            new Stop(0.15f, 0.894f, 0.910f, 0.902f, 0.66f),
-            new Stop(0.60f, 0.84f, 0.855f, 0.84f, 0.42f),
-            new Stop(1.00f, 0.784f, 0.800f, 0.784f, 0.00f));
-    /** Wind streaks: the same neutral hue, crisper and more opaque so a thin line still reads (show: 60-90 %). */
+            new Stop(0.00f, 0.86f, 0.93f, 0.93f, 0.00f),
+            new Stop(0.15f, 0.83f, 0.91f, 0.91f, 0.66f),
+            new Stop(0.60f, 0.78f, 0.86f, 0.86f, 0.42f),
+            new Stop(1.00f, 0.74f, 0.82f, 0.82f, 0.00f));
+    /** Wind streaks: the same cyan-grey hue, crisper and more opaque so a thin line still reads (peak #E0F0F0, 60-90 %). */
     public static final ColorRamp AIR_STREAK = new ColorRamp(
-            new Stop(0.00f, 0.90f, 0.92f, 0.91f, 0.00f),
-            new Stop(0.10f, 0.894f, 0.910f, 0.902f, 0.80f),
-            new Stop(0.50f, 0.84f, 0.855f, 0.84f, 0.52f),
-            new Stop(1.00f, 0.784f, 0.800f, 0.784f, 0.00f));
+            new Stop(0.00f, 0.90f, 0.95f, 0.95f, 0.00f),
+            new Stop(0.10f, 0.88f, 0.94f, 0.94f, 0.80f),
+            new Stop(0.50f, 0.82f, 0.89f, 0.89f, 0.52f),
+            new Stop(1.00f, 0.76f, 0.84f, 0.84f, 0.00f));
+    /** The air blast's stream: a translucent cyan tube (show Book 1: body #9FD2E0, 45-60 % opaque). */
+    public static final ColorRamp AIR_CYAN = new ColorRamp(
+            new Stop(0.00f, 0.62f, 0.82f, 0.88f, 0.00f),
+            new Stop(0.12f, 0.62f, 0.82f, 0.88f, 0.55f),
+            new Stop(0.60f, 0.55f, 0.69f, 0.69f, 0.50f),
+            new Stop(1.00f, 0.55f, 0.69f, 0.69f, 0.00f));
     /** Cel-shaded billow gusts: a cream-grey body fading to a darker shade tone (show: #D6D4C6 and #8E8C7E, 80-85 %). */
     public static final ColorRamp AIR_BILLOW = new ColorRamp(
             new Stop(0.00f, 0.839f, 0.831f, 0.776f, 0.00f),
@@ -35,12 +42,12 @@ public final class AirRamps {
             new Stop(0.15f, 0.639f, 0.757f, 0.729f, 0.75f),
             new Stop(0.55f, 0.510f, 0.753f, 0.753f, 0.75f),
             new Stop(1.00f, 0.435f, 0.608f, 0.612f, 0.00f));
-    /** A darker grey edge line beside a stream or streak (show: #979589). */
+    /** A darker grey edge line beside a stream or streak, tinted slightly cyan (#93A3A4). */
     public static final ColorRamp AIR_GREY = new ColorRamp(
-            new Stop(0.00f, 0.592f, 0.584f, 0.537f, 0.00f),
-            new Stop(0.10f, 0.592f, 0.584f, 0.537f, 0.80f),
-            new Stop(0.60f, 0.560f, 0.552f, 0.510f, 0.55f),
-            new Stop(1.00f, 0.530f, 0.522f, 0.480f, 0.00f));
+            new Stop(0.00f, 0.576f, 0.639f, 0.643f, 0.00f),
+            new Stop(0.10f, 0.576f, 0.639f, 0.643f, 0.80f),
+            new Stop(0.60f, 0.545f, 0.608f, 0.612f, 0.55f),
+            new Stop(1.00f, 0.516f, 0.576f, 0.580f, 0.00f));
     /** Dust kicked up and spun at the feet: sandy tan, dense enough to read on a pale stone floor (recorder-verified). */
     public static final ColorRamp AIR_DUST = new ColorRamp(
             new Stop(0.00f, 0.80f, 0.72f, 0.58f, 0.00f),

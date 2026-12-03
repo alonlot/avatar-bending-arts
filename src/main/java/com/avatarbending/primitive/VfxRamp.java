@@ -69,6 +69,7 @@ public enum VfxRamp {
     // Plan 4B air (ruling R4B-RAMP, drift E23). Wire ids 8-15 are reserved for air; earth takes 4-7.
     // Stop tables live in primitive/air/AirRamps.
     AIR(10, com.avatarbending.primitive.air.AirRamps.AIR),
+    AIR_CYAN(9, com.avatarbending.primitive.air.AirRamps.AIR_CYAN),
     AIR_STREAK(11, com.avatarbending.primitive.air.AirRamps.AIR_STREAK),
     AIR_DUST(12, com.avatarbending.primitive.air.AirRamps.AIR_DUST),
     AIR_BILLOW(13, com.avatarbending.primitive.air.AirRamps.AIR_BILLOW),

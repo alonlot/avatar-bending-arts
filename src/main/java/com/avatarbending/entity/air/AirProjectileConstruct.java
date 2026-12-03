@@ -622,7 +622,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         Vec3 face = at.subtract(params.direction().scale(0.5));
         vfx().play(params.shape() == Shape.BULLET ? AirVfx.acuImpact(face, params.direction()) // a small burst at the point
                 : params.shape() == Shape.BLADE ? AirVfx.bladeImpact(face, params.direction(), params.power()) // a sharp cut
-                : AirVfx.impact(face, params.power()));
+                : AirVfx.impact(face, params.power(), params.direction()));
         ResourceLocation id = abilityId();
         if (id != null) {
             String ability = id.toString();

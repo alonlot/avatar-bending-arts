@@ -279,14 +279,17 @@ clip("air_blast_kick_release", "Air Blast kick - drop into a deep crouch, low sw
 
 PUSH = A(ra=(-86, -8, 6), la=(-86, -8, 6), shrug=-0.8, lean=8, sink=1.6, rf=G(3.0, 0.2), lf=G(-3.0, 0.2),
          tyaw=0, gaze=(4, 0, 0))
-clip("air_blast_push_release", "Air Blast push - both palms out, shoulders low, walking sideways around", [
-    (0.0, PUSH, ISO),
-    (0.4, PUSH.but(rf=D(2, 22), hip=(-0.8, 0), ra=(-90, -6, 4), la=(-90, -6, 4), sink=1.7, roll=-2, tyaw=8), ISO),
-    (0.8, PUSH.but(rf=G(4.6, 0.0), lf=G(-1.6, 0.4), ltoe=-14, hip=(0.8, 0), ra=(-84, -10, 8), la=(-84, -10, 8),
-                   lean=10, roll=2), ISO),
-    (1.2, PUSH.but(rf=G(3.4, 0.0), lf=D(4, 12), hip=(1.4, 0), ra=(-90, -6, 4), la=(-90, -6, 4), sink=1.7, roll=2,
-                   tyaw=-8), ISO),
-    (1.6, PUSH, None)], strike=0.2)
+# Roku's jet: both palms joined side by side in front of the face (the cone starts at the joined palms), then driven forward.
+TOGETHER = PUSH.but(ra=(-106, -16, 0), la=(-106, -16, 0), shrug=-0.4, lean=4, gaze=(2, 0, 0))
+clip("air_blast_push_release", "Air Blast push - palms joined at the face, driven forward, walking sideways round", [
+    (0.0, TOGETHER, ISO),
+    (0.3, TOGETHER, OEXPO),      # the first 6 ticks of the release: palms together at face height
+    (0.45, PUSH.but(rf=D(2, 22), hip=(-0.8, 0), ra=(-90, -6, 4), la=(-90, -6, 4), sink=1.7, roll=-2, tyaw=8), ISO),
+    (0.85, PUSH.but(rf=G(4.6, 0.0), lf=G(-1.6, 0.4), ltoe=-14, hip=(0.8, 0), ra=(-84, -10, 8), la=(-84, -10, 8),
+                    lean=10, roll=2), ISO),
+    (1.25, PUSH.but(rf=G(3.4, 0.0), lf=D(4, 12), hip=(1.4, 0), ra=(-90, -6, 4), la=(-90, -6, 4), sink=1.7, roll=2,
+                    tyaw=-8), ISO),
+    (1.6, TOGETHER, None)], strike=0.2)
 
 # ==========================================================================================================
 # 2  Air Ball: the fruit-pie stance - square up, roll a sphere between the palms, the whole body turns

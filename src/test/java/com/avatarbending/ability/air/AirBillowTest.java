@@ -99,4 +99,54 @@ class AirBillowTest {
                 && r.anchorTrailTicks() * params.speed() >= 2.0 && r.anchorTrailTicks() * params.speed() <= 4.0), "2-3 blocks of tan trail");
         assertTrue(flight.emitters().stream().anyMatch(e -> e.ramp() == VfxRamp.AIR_DUST && e.baseCount() >= 1), "dust every tick");
     }
+
+    @Test
+    void theAirRampsAreCyanGreyAndTheBlastStreamIsACyanTube() {
+        float[] air = com.avatarbending.primitive.air.AirRamps.AIR.sample(0.15f);
+        assertEquals(0.83f, air[0], 0.01f);
+        assertEquals(0.91f, air[1], 0.01f);
+        assertEquals(0.91f, air[2], 0.01f);
+        float[] streak = com.avatarbending.primitive.air.AirRamps.AIR_STREAK.sample(0.10f);
+        assertEquals(0.88f, streak[0], 0.01f);
+        assertEquals(0.94f, streak[2], 0.01f);
+        float[] billow = com.avatarbending.primitive.air.AirRamps.AIR_BILLOW.sample(0.12f);
+        assertEquals(0.839f, billow[0], 0.01f, "big gusts keep the cream body (#D6D4C6)");
+        float[] cyan = com.avatarbending.primitive.air.AirRamps.AIR_CYAN.sample(0.12f);
+        assertTrue(cyan[3] >= 0.45f && cyan[3] <= 0.6f && cyan[2] > cyan[0], "a 45-60 % cyan body");
+        var m = AirLook.currentBody(AirProjectileConstruct.Shape.PACKET, 0.5f, 0.2f, new Vec3(0, 0, 1), 10f);
+        assertEquals(VfxRamp.AIR_CYAN, m.ramp());
+        assertEquals(10.0, m.length(), 1e-6, "continuous from where it left to where it is");
+        assertEquals(0.35, m.radius(), 1e-6);
+        assertEquals(0.125 / 0.35, m.arcDegrees() / 360.0, 1e-3, "0.25 wide at the hand, 0.7 at the head");
+        assertEquals(-10.0, AirLook.bodyShift(AirProjectileConstruct.Shape.PACKET, new Vec3(0, 0, 1), 10f).z, 1e-6);
+    }
+
+    @Test
+    void theImpactThrowsAHalfFanOfCurledStreaksBack() {
+        Vec3 d = new Vec3(0, 0, 1);
+        VfxSpec hit = AirVfx.impact(new Vec3(0, 1, 5), 0.5f, d);
+        var fan = hit.ribbons().stream().filter(r -> r.ramp() == VfxRamp.AIR_STREAK).toList();
+        assertTrue(fan.size() >= 6 && fan.size() <= 8, "6-8 curls: " + fan.size());
+        for (var r : fan) {
+            assertEquals(8, r.lifetimeTicks());
+            var pts = r.points();
+            Vec3 span = pts.get(pts.size() - 1).subtract(pts.get(0));
+            assertTrue(span.length() >= 0.7 && span.length() <= 1.3, "length " + span.length());
+            assertTrue(span.dot(d) < 0, "faces back along the heading");
+            assertTrue(span.y > -0.2, "a half fan, up from the ground");
+        }
+    }
+
+    @Test
+    void thePushIsADenseConeFromTheJoinedPalms() {
+        Vec3 d = new Vec3(0, 0, 1);
+        VfxSpec push = AirVfx.push(d, 10f, 20f);
+        var cone = push.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE).findFirst().orElseThrow();
+        assertTrue(Math.abs(cone.origin().x) < 1e-6 && cone.origin().y > 1.4 && cone.origin().y < 1.8, "at the palm midpoint, face height");
+        double half = Math.toDegrees(Math.atan(cone.radius() / cone.length()));
+        assertTrue(half >= 14 && half <= 18, "half angle about 16 degrees: " + half);
+        assertTrue(cone.radius() * 2 >= 2.5 && cone.radius() * 2 <= 3.6, "about 3 blocks across: " + cone.radius() * 2);
+        assertTrue(push.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE).allMatch(m -> m.spin() > 0),
+                "every spinning layer winds the same way");
+    }
 }

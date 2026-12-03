@@ -99,27 +99,27 @@ public final class AvatarGlowClient {
             double y = eyeY + fy * 0.27;
             double z = pos.z + fz * 0.27 + rz * 0.075 * side;
             com.avatarbending.primitive.vfx.Billboards.quad(core, view, x, y, z, 0.09, 0, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 1f);
-            com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(x, y, z, 0.3, 0.98f, 0.86f, 0.62f, 0.5f * pulse);
+            com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(x, y, z, 0.3, 0.97f, 0.99f, 1.0f, 0.5f * pulse);
         }
-        // Visible warm halo round the head (about 1.5x head size, steady): additive GLOW quad centred on the head,
+        // Visible near-white halo (faint cyan at its outer edge) round the head (about 1.5x head size, steady): additive GLOW quad centred on the head,
         // nudged toward the view so the face and hood are tinted rather than hidden inside the head.
         var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         double hx = pos.x, hy = eyeY + 0.02, hz = pos.z;
         double dx = cam.x - hx, dy = cam.y - hy, dz = cam.z - hz;
         double dl = Math.max(1e-3, Math.sqrt(dx * dx + dy * dy + dz * dz));
         hx += dx / dl * 0.35; hy += dy / dl * 0.35; hz += dz / dl * 0.35;
-        com.avatarbending.primitive.vfx.Billboards.quad(core, view, hx, hy, hz, 0.5, 0, 0f, 0f, 1f, 1f, 0.98f, 0.86f, 0.62f, 0.55f);
-        com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, eyeY, pos.z, 0.9, 0.98f, 0.86f, 0.62f, 0.55f * pulse);
-        com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, pos.y + 1.0, pos.z, 1.5, 0.98f, 0.86f, 0.62f, 0.35f * pulse);
+        com.avatarbending.primitive.vfx.Billboards.quad(core, view, hx, hy, hz, 0.5, 0, 0f, 0f, 1f, 1f, 0.97f, 0.99f, 1.0f, 0.55f);
+        com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, eyeY, pos.z, 0.9, 0.97f, 0.99f, 1.0f, 0.55f * pulse);
+        com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, pos.y + 1.0, pos.z, 1.5, 0.82f, 0.945f, 0.945f, 0.3f * pulse);
         if (tattoos) {
             float body = (float) Math.toRadians(net.minecraft.util.Mth.rotLerp(partial, player.yBodyRotO, player.yBodyRot));
             double bx = Math.cos(body), bz = Math.sin(body);
             for (int side : new int[]{-1, 1}) {
                 com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x + bx * 0.37 * side, pos.y + 0.75,
-                        pos.z + bz * 0.37 * side, 0.3, 1f, 0.98f, 0.92f, 0.8f * pulse);
+                        pos.z + bz * 0.37 * side, 0.3, 0.96f, 0.97f, 0.96f, 0.8f * pulse);
             }
             com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, pos.y + player.getBbHeight() + 0.05, pos.z,
-                    0.35, 1f, 0.98f, 0.92f, 0.7f * pulse);
+                    0.35, 0.96f, 0.97f, 0.96f, 0.7f * pulse);
         }
     }
 
