@@ -220,12 +220,14 @@ class LoadoutRulesTest {
 
     @Test
     void reconcileDoesNotReplaceAnUnslottedEquippedOnACustomBar() {
-        BenderState s = arranged();
+        BenderState s = fireBender("f1", "f2", "f3", "f4", "f5", "f6");
+        LoadoutRules.fillDefaults(s, List.of("f1", "f2", "f3", "f4", "f5", "f6"), Element.FIRE);
+        LoadoutRules.reconcile(s);
         LoadoutRules.assign(s, Element.FIRE, 0, "", true, Element.FIRE); // custom now
-        s.restoreEquipped("f3"); // learned, not slotted
+        s.restoreEquipped("f6"); // learned, not slotted
         LoadoutRules.reconcile(s);
         assertEquals("", s.getEquipped());
-        assertEquals(-1, s.loadout().indexOf(Element.FIRE, "f3"));
+        assertEquals(-1, s.loadout().indexOf(Element.FIRE, "f6"));
     }
 
     @Test
