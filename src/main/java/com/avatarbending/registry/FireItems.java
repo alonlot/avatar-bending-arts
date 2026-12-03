@@ -76,6 +76,7 @@ public final class FireItems {
     public static final RegistryObject<Item> SCROLL_FIRE_BREATHING = registerScroll("scroll_fire_breathing", "fire_breathing");
     public static final RegistryObject<Item> SCROLL_JET_PROPULSION = registerScroll("scroll_jet_propulsion", "jet_propulsion");
     public static final RegistryObject<Item> SCROLL_LIGHTNING = registerScroll("scroll_lightning", "lightning");
+    public static final RegistryObject<Item> SCROLL_COMBUSTION = registerScroll("scroll_combustion", "combustion");
 
     // Plan 1E Task 9: armor (Fire spec sections 4 and 5; the plan's ModItems additions, Ruling R12).
     // 5 sets x 4 pieces + the two regalia headpieces = 22 items. One registerArmor line per piece

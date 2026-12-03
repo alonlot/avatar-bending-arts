@@ -282,10 +282,10 @@ public class AvatarGameTests {
         var a = helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
         var b = helper.absolutePos(new net.minecraft.core.BlockPos(14, 4, 10));
         var spawned = SettlementPopulator.populate(helper.getLevel(), BoundingBox.fromCorners(a, b), roster);
-        helper.assertTrue(spawned.size() == 11, "expected 11 NPCs, got " + spawned.size());
+        helper.assertTrue(spawned.size() == 12, "expected 12 NPCs, got " + spawned.size());
         long named = spawned.stream().filter(n -> n.getRank() == NpcRank.NAMED_MASTER).count();
         long sages = spawned.stream().filter(n -> n.getRole() == NpcRole.SAGE).count();
-        helper.assertTrue(named == 1 && sages == 1, "named masters " + named + ", sages " + sages);
+        helper.assertTrue(named == 2 && sages == 1, "named masters (Hoshin and the combustion master) " + named + ", sages " + sages);
         for (NpcBenderEntity n : spawned) {
             helper.assertTrue(n.isPersistenceRequired(), "settlement NPC would despawn");
             helper.assertTrue(n.nation() == NpcNation.FIRE_NATION, "wrong nation");

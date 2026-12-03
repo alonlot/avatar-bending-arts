@@ -341,12 +341,16 @@ public final class FireCueTable {
         cue("combustion.cast",
                 l(fx("combustion_release"), 1.0f, 1.0f));
         cue("combustion.impact",
-                l(fx("combustion_explosion"), 2.0f, 1.0f));
+                l(fx("combustion_explosion"), 1.0f, 1.0f),
+                l(EXPLODE, 0.9f, 0.7f));                 // the vanilla thump under the generated boom
         variant("combustion_spark", "combustion");
+        cue("combustion_spark.charge",                 // the spark's windup is the family's hold, a quieter whine
+                l(fx("combustion_charge"), 0.7f, 1.0f));
         cue("combustion_spark.cast",
-                l(fx("combustion_release"), 0.8f, 1.35f));
-        cue("combustion_spark.impact",                 // the small shot: the same boom, higher and quieter
-                l(fx("combustion_explosion"), 1.0f, 1.6f));
+                l(fx("combustion_release"), 0.8f, 1.0f));
+        cue("combustion_spark.impact",                 // the small shot: the same boom, quieter, with a high vanilla pop
+                l(fx("combustion_explosion"), 0.8f, 1.0f),
+                l(EXPLODE, 0.5f, 1.5f));
 
         // ===================================================================== WORLD / ITEMS
         worldCue("awakening",                          // the awakening brazier: ignition swelling into light
