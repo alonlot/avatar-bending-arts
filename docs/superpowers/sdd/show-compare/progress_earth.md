@@ -11,7 +11,7 @@ Facts checked at start:
 | batch | gap items | status |
 |---|---|---|
 | A | 08 seismic sense look | FIXED c453574d, 51a167a2 |
-| B | 10 travelling bulge + heel stamp, 05 angled pillar | todo |
+| B | 10 travelling bulge + heel stamp, 05 angled pillar | FIXED e42fb93c, c5d7ff89 (full GameTest run pending) |
 | C | 03 thin slab, 01/11/13 rough and round rock, 04 bomb size | todo |
 | D | 06 dust onset and colour, 12a storm on sand | todo |
 | E | 14 lava material | todo |
@@ -20,7 +20,7 @@ Facts checked at start:
 | H | 12b sand sailing (new variant) | todo |
 
 ## Resume point
-Batch B next.
+Batch C next.
 
 ## Rulings
 - Owner rule (coordinator 17:43): KEEP our version where it is clearly cooler and still recognisable; mark "KEPT OURS: <why>" in the gap list.

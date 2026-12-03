@@ -116,6 +116,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   `heading * 0.6` to the velocity). Shorten `RISE_TICKS` from 5 to 3. `EarthRules.columnHeight` minimum 4.
   Real blocks can stay vertical; the slant can be only the construct visual plus the launch vector.
 - Priority: M.
+- FIXED e42fb93c: target column at least 4 blocks, RISE_TICKS 5 to 3, rising constructs lean 22 degrees away from the caster, launch adds heading x 0.6; rock_column_tap.jpg @30-33 shows the leaning column and the target thrown up and away. KEPT OURS: the real blocks stay a vertical column (only the visual leans), so world edits stay predictable.
 
 ## 06 Dust clouds  ->  dust_cloud, primary tap
 - Show: p5 5:59.3 to 6:05.0 (impact cloud): the cloud is full size 0.7 s after impact, opaque, pale khaki/cream
@@ -215,6 +216,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   distance-dependent, capped at about 0.8 s). Add a heel-stamp start (right leg x about -40 then slam to 0 in
   0.1 s) to `rock_column_windup.json`.
 - Priority: H (the most recognisable Toph attack, seen twice in p5).
+- FIXED e42fb93c, c5d7ff89: new upright heel-stamp release clip (leg lift @16.67, plant @19 in rock_column_tap_caster.jpg); a chip mound with a 0.5-block dirt lump runs feet to target at 0.75 block/tick (rock_column_tap.jpg @21-28), then the column erupts under the target @30. Left: the mound travel is capped at 7 ticks (0.35 s vs about 0.7 s in the show); dust is heavier than the show.
 
 ## 11 Two-palm shove, boulder and dust wave (Toph vs Aang)  ->  earth_fists, primary full
 - Show: p5 9:10.0 to 9:14.8. 9:10.3: both hands chambered at the side. 9:10.6: two-palm shove; a large rock
