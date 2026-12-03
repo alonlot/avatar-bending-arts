@@ -8,8 +8,8 @@ package com.avatarbending.core.earth;
 public final class MudStrandMath {
     private MudStrandMath() {}
 
-    public static final double MAX_STRETCH = 0.9;
-    public static final double SAG = 0.12;
+    public static final double MAX_STRETCH = 1.3;
+    public static final double SAG = 0.18;
 
     /**
      * {@code points} positions ({@code {x, y, z}}) of one strand from the foot ({@code i = 0}) to its
@@ -20,7 +20,7 @@ public final class MudStrandMath {
                                     double groundY, int points) {
         double speed = Math.sqrt(velX * velX + velZ * velZ);
         if (!(speed > 1.0E-4) || points < 2) return new double[0][];
-        double stretch = Math.min(MAX_STRETCH, speed * 6.0 + 0.25);
+        double stretch = Math.min(MAX_STRETCH, speed * 8.0 + 0.55);
         double ax = footX - velX / speed * stretch;
         double az = footZ - velZ / speed * stretch;
         double[][] out = new double[points][];

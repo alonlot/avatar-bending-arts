@@ -152,8 +152,23 @@ final class RockColumnVfx {
     static void skidLine(ServerLevel level, Vec3 base, Vec3 side, BlockState state) {
         double ex = base.x - side.x * 0.5, ez = base.z - side.z * 0.5;
         double fx = side.z, fz = -side.x; // along the edge
-        for (double[] p : EarthLookMath.skidLine(ex - fx * 0.5, ez - fz * 0.5, ex + fx * 0.5, ez + fz * 0.5, 3)) {
-            EarthParticles.dust(level, new Vec3(p[0], EarthLookMath.dustHeight(base.y + 1.1, base.y + 1.0), p[1]), state, 2, 0.12);
+        for (double[] p : EarthLookMath.skidLine(ex - fx * 0.5, ez - fz * 0.5, ex + fx * 0.5, ez + fz * 0.5, 1)) {
+            EarthParticles.dust(level, new Vec3(p[0], EarthLookMath.dustHeight(base.y + 1.1, base.y + 1.0), p[1]), state, 1, 0.08);
+        }
+    }
+
+    /**
+     * The dark seam on the trailing edge of a sliding plate: the shadowed gap where the plate has left its
+     * cell, a line of near-black specks laid at the surface along the cell's trailing edge.
+     */
+    static void seam(ServerLevel level, Vec3 base, Vec3 side) {
+        double ex = base.x - side.x * 0.5, ez = base.z - side.z * 0.5;
+        double fx = side.z, fz = -side.x;
+        net.minecraft.core.particles.DustParticleOptions dark =
+                new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.05f, 0.04f, 0.04f), 1.3f);
+        for (int i = 0; i <= 4; i++) {
+            double t = i / 4.0 - 0.5;
+            level.sendParticles(dark, ex + fx * t, base.y + 1.02, ez + fz * t, 1, 0.02, 0.0, 0.02, 0.0);
         }
     }
 

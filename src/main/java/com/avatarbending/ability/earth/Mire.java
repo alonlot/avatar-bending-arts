@@ -107,6 +107,7 @@ public class Mire extends EarthAbility {
         BlockState was = level.getBlockState(centre);
         int converted = 0;
         BlockState shown = null;
+        java.util.Map<BlockPos, BlockState> origin = new java.util.LinkedHashMap<>();
         try (EarthEditSession s = EarthWorldEdit.begin(level, player, id(), CAP)) {
             for (int depth = 0; depth < (softLanding ? SOFT_LANDING_DEPTH : DEPTH); depth++) {
                 for (int dx = -r; dx <= r; dx++) {
@@ -117,6 +118,7 @@ public class Mire extends EarthAbility {
                         BlockState to = quicksandFor(from);
                         if (s.convert(p, to, Direction.UP) == EarthEditSession.Outcome.EDITED) {
                             converted++;
+                            origin.put(p.immutable(), from);
                             if (shown == null) shown = to;
                         }
                     }
@@ -134,7 +136,7 @@ public class Mire extends EarthAbility {
         if (softLanding) {
             MireVfx.softLanding(level, centre, now);
             EarthSoundCues.play(level, at, familyPath(), "impact", 0.9f, 0.7f);
-            releaseCaster(player, level);
+            releaseCaster(player, level, origin);
         }
         int radius = r;
         for (int pass = 1; pass <= CHURN_PASSES; pass++) {
@@ -149,18 +151,19 @@ public class Mire extends EarthAbility {
      * the quicksand lets them go (a synced status, so the client agrees), and once they have been
      * seen waist deep they are thrown out of the pool along their look.
      */
-    static void releaseCaster(ServerPlayer player, ServerLevel level) {
+    static void releaseCaster(ServerPlayer player, ServerLevel level, java.util.Map<BlockPos, BlockState> origin) {
         com.avatarbending.world.earth.EarthStatuses.apply(player, com.avatarbending.core.earth.EarthStatus.MIRE_FREED,
                 QuicksandMath.FREE_TICKS, 1f);
-        awaitLanding(player, level, 0);
+        awaitLanding(player, level, 0, origin);
     }
 
     /** The cast comes while still falling: wait (up to {@link #LANDING_WAIT}) until the bender is in the pool, then lift. */
-    private static void awaitLanding(ServerPlayer player, ServerLevel level, int waited) {
+    private static void awaitLanding(ServerPlayer player, ServerLevel level, int waited,
+                                     java.util.Map<BlockPos, BlockState> origin) {
         EarthScheduler.schedule(level, 1, () -> {
             if (!player.isAlive() || player.hasDisconnected() || waited > LANDING_WAIT) return;
             if (!level.getBlockState(player.blockPosition()).is(EarthBlocks.QUICKSAND.get())) {
-                awaitLanding(player, level, waited + 1);
+                awaitLanding(player, level, waited + 1, origin);
                 return;
             }
             EarthScheduler.schedule(level, QuicksandMath.LIFT_DELAY_TICKS, () -> {
@@ -170,8 +173,25 @@ public class Mire extends EarthAbility {
                 player.setDeltaMovement(v[0], v[1], v[2]);
                 player.hurtMarked = true;
                 player.fallDistance = 0f;
+                harden(player, level, origin);
             });
         });
+    }
+
+    /**
+     * The pool that caught the caster sets firm again the moment they are thrown out of it, so they come
+     * down on solid ground, never back into their own mire: each cell goes back to the soil or sand it was.
+     */
+    static void harden(ServerPlayer player, ServerLevel level, java.util.Map<BlockPos, BlockState> origin) {
+        try (EarthEditSession s = EarthWorldEdit.begin(level, player, "avatarbending:mire", CAP)) {
+            for (java.util.Map.Entry<BlockPos, BlockState> e : origin.entrySet()) {
+                BlockPos p = e.getKey();
+                if (!level.getBlockState(p).is(EarthBlocks.QUICKSAND.get())) continue;
+                if (s.convert(p, e.getValue(), Direction.UP) == EarthEditSession.Outcome.EDITED) {
+                    com.avatarbending.world.earth.EarthParticles.crumble(level, Vec3.atCenterOf(p).add(0, 0.5, 0), e.getValue(), 3);
+                }
+            }
+        }
     }
 
     /** Ticks to wait for the falling bender to reach the pool they made. */

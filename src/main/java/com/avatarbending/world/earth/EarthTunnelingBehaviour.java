@@ -219,9 +219,39 @@ public final class EarthTunnelingBehaviour implements StatusBehaviour {
         if (ground.isAir()) ground = s.mouthState;
         EarthArmorVfx.emerge(level, player.position(), ground);
         EarthSoundCues.play(level, player.position(), EarthArmorVfx.FAMILY, "impact", 0.9f, 0.9f);
-        player.setDeltaMovement(dir.x * 0.25, 0.5, dir.z * 0.25);
+        // The bender bursts out ONTO the ground beside the hole they dug, never back into their own tunnel.
+        Vec3 spot = surfaceAhead(level, player.position(), dir);
+        if (spot != null) {
+            player.teleportTo(level, spot.x, spot.y, spot.z, player.getYRot(), player.getXRot());
+        }
+        player.setDeltaMovement(dir.x * 0.1, 0.45, dir.z * 0.1);
         player.hurtMarked = true;
         player.resetFallDistance();
+    }
+
+    /**
+     * Where the bender stands once out: the top of the ground a little ahead of the shaft they came up
+     * (1.5 to 3 blocks along the heading), the first column whose top is solid, with room for the body above.
+     */
+    static Vec3 surfaceAhead(ServerLevel level, Vec3 from, Vec3 dir) {
+        double len = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
+        double hx = len > 1.0E-6 ? dir.x / len : 0.0, hz = len > 1.0E-6 ? dir.z / len : 0.0;
+        for (double reach : new double[]{1.5, 2.0, 2.5, 3.0, 0.0}) {
+            double x = from.x + hx * reach, z = from.z + hz * reach;
+            int top = (int) Math.floor(from.y) + 4;
+            for (int y = top; y >= (int) Math.floor(from.y) - 1; y--) {
+                BlockPos below = new BlockPos((int) Math.floor(x), y - 1, (int) Math.floor(z));
+                BlockPos feet = below.above();
+                BlockState b = level.getBlockState(below);
+                boolean solid = !b.isAir() && !b.getCollisionShape(level, below).isEmpty();
+                if (!solid) continue;
+                boolean room = level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                        && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty();
+                if (room) return new Vec3(x, y, z);
+                break; // the top of this column is blocked: try the next reach
+            }
+        }
+        return null;
     }
 
     @Override

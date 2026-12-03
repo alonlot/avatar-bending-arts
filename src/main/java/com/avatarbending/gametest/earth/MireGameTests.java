@@ -161,6 +161,10 @@ public class MireGameTests {
         h.runAtTickTime(com.avatarbending.core.earth.QuicksandMath.LIFT_DELAY_TICKS + 4, () -> {
             h.assertTrue(caster.getDeltaMovement().y > 0.2,
                     "the caster is thrown up out of the pool, motion " + caster.getDeltaMovement());
+            h.assertTrue(EarthTestSupport.count(h, EarthBlocks.QUICKSAND.get(), 4) == 0,
+                    "the pool sets firm as the caster leaves it: they cannot come down into their own mire");
+            h.assertTrue(h.getLevel().getBlockState(h.absolutePos(new BlockPos(8, 4, 8))).is(Blocks.DIRT),
+                    "each cell is the soil it was");
             h.succeed();
         });
     }

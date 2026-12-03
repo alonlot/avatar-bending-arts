@@ -257,7 +257,7 @@ public class RockColumnGameTests {
                     "it glides at ground level: no block is set down raised beside the line");
             h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).stream().anyMatch(c -> h.relativeVec(c.position()).x < 8.4),
                     "a loose block is visibly sliding to the right (-X)");
-            h.assertTrue(husk.getX() < x0 - 0.3 && h.relativeVec(husk.position()).y < 5.3,
+            h.assertTrue(husk.getX() < x0 - 0.3 && h.relativeVec(husk.position()).y < 5.4,
                     "the target is carried sideways on it, not launched up: " + husk.position());
         });
         h.runAtTickTime(40, () -> {

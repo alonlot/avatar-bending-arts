@@ -24,7 +24,7 @@ public class ThickMudBlock extends Block {
         if (level instanceof ServerLevel server && MireVfx.crawlSpeedSqr(entity) > 1.0E-5) {
             if (entity.tickCount % 8 == 0) MireVfx.squelch(server, entity.position(), state);
             // sticky: strands of mud pulling between the feet and the ground while it drags through
-            if (entity.tickCount % 2 == 0) MireVfx.strands(server, entity, state, pos.getY() + 1.0);
+            MireVfx.strands(server, entity, state, pos.getY() + 1.0);
         }
         super.stepOn(level, pos, state, entity);
     }

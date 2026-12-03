@@ -109,6 +109,9 @@ public final class MireVfx {
         return dx * dx + dz * dz;
     }
 
+    private static final net.minecraft.core.particles.DustParticleOptions STRAND_BEAD =
+            new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.20f, 0.13f, 0.08f), 1.5f);
+
     /**
      * Thick mud stretching off a foot: a few particles strung along a sagging strand from the lifted
      * foot back to where it was stuck to the ground ({@link MudStrandMath}), glossy dark mud pulled thin.
@@ -120,9 +123,15 @@ public final class MireVfx {
         for (int leg = -1; leg <= 1; leg += 2) {
             double fx = entity.getX() - Math.cos(yaw) * side * leg;
             double fz = entity.getZ() - Math.sin(yaw) * side * leg;
-            double[][] s = MudStrandMath.strand(fx, groundY + 0.28, fz, vx, vz, groundY + 0.02, 5);
+            double[][] s = MudStrandMath.strand(fx, groundY + 0.5, fz, vx, vz, groundY + 0.02, 9);
             for (double[] p : s) {
+                // a thick glossy thread: a sized dark dust bead with a crumb of the mud in it
+                level.sendParticles(STRAND_BEAD, p[0], p[1], p[2], 1, 0.0, 0.0, 0.0, 0.0);
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mud), p[0], p[1], p[2], 1, 0.0, 0.0, 0.0, 0.0);
+            }
+            if (s.length > 0) {
+                // the glob clinging to the lifted foot, pulled up with it
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mud), fx, groundY + 0.55, fz, 2, 0.05, 0.05, 0.05, 0.02);
             }
         }
     }
