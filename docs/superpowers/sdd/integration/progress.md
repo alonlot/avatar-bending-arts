@@ -493,3 +493,24 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   sits on creative page 1 (Forge fills the free slot); the other 5 on page 2. Accepted.
 - Tests on the merge: unit exit 0; GameTests 1574/1574.
 - Also: owner request "each water ability shows where it takes the water from, animated to the caster" sent to lane-show-water as top priority.
+
+## Batch 51: lane-show-air round 1 + round 2 (2026-12-03 ~21:45Z)
+- Merged lane-show-air ed8e1267 (session_01RfGAouBv6ja9oCMX2ZQb7K), fast-forward onto dev. Lane report: 22 fixed (round 1:
+  01 02 04 05 06 07 08 11 12 13 14 15; round 2: R2-01 02 03 05 06 07 08 09 10 11), not fixed: 10 wall-to-wall kicks, R2-04 swipe
+  lens. New: wind_run leap, seated scooter, Avatar State element rings.
+- Coordinator checked sheets: air_scooter.jpg (ball visible in all 6 takes; the earlier rejection is closed), avatar_state_all_close
+  (white glow, four element rings), energybending_r2 (blue and orange beams, target loses bending). Not seen: energybending wide shot.
+- Finding sent back: air_blades_primary_tap shows the boulder already broken with dust at tick 7, before release at tick 13
+  (leftover state from an earlier take), so the rock-split beat is not proven.
+- Separate: playtest 4851980b GameTests 1591/1591 passed (first run had died from a shell error, rerun clean).
+- Tests on the merge: unit 2836 tests, 0 failures; GameTests 1582/1582 required passed.
+
+## Batch 52: fight-feel spec (2026-12-03 ~22:55Z)
+- Owner re-uploaded the 13 parts (byte-identical to the 17:43Z upload) with a new request: fights must feel like the show.
+- Three local analysis agents measured 113 beats in 23 fights (fire 38, water/earth 39, air/Avatar 36). Reports and the
+  combined spec are in docs/superpowers/sdd/fight-feel/ (text only; footage and frames stay in the scratchpad).
+- Spec decisions: hit-stop is optional (default off), flash replaces most camera shake, clash table, visible dodges,
+  shared timing table, duel showcase scenes as acceptance evidence. VfxRamp 50-51 reserved for lane-combustion, 52-55 for
+  lane-combat-core.
+- New lanes started: lane-combustion (owner request "add combustion bending"), lane-ability-ui (owner request: faster
+  switching and a visual selection GUI), lane-combat-core (this spec, sections 1.x).
