@@ -99,30 +99,59 @@ public final class EarthHeadgear {
         };
     }
 
+    /**
+     * Builds the layer. A box may carry an optional {@code "rotation": [xDeg, yDeg, zDeg]} and
+     * {@code "pivot": [x, y, z]} (default 0,0,0 in the humanoid part's own frame): it then becomes a child part
+     * posed at the pivot with the box origin read relative to the pivot. Boxes without rotation are unchanged.
+     */
     public static LayerDefinition definition(Style style) {
         Map<String, CubeListBuilder> parts = new LinkedHashMap<>();
         for (String part : PARTS) parts.put(part, CubeListBuilder.create());
+        java.util.List<JsonObject> rotated = new java.util.ArrayList<>();
         for (JsonElement el : style.boxes()) {
             JsonObject box = el.getAsJsonObject();
             String part = box.has("part") ? box.get("part").getAsString() : "head";
             CubeListBuilder builder = parts.get(part);
             if (builder == null) throw new IllegalStateException("unknown humanoid part " + part);
-            JsonArray uv = box.getAsJsonArray("uv");
-            JsonArray origin = box.getAsJsonArray("origin");
-            JsonArray size = box.getAsJsonArray("size");
-            boolean mirror = box.has("mirror") && box.get("mirror").getAsBoolean();
-            builder.texOffs(uv.get(0).getAsInt(), uv.get(1).getAsInt()).mirror(mirror)
-                    .addBox(origin.get(0).getAsFloat(), origin.get(1).getAsFloat(), origin.get(2).getAsFloat(),
-                            size.get(0).getAsFloat(), size.get(1).getAsFloat(), size.get(2).getAsFloat(),
-                            new CubeDeformation(box.get("inflate").getAsFloat()))
-                    .mirror(false);
+            if (box.has("rotation")) {
+                rotated.add(box);
+                continue;
+            }
+            addBox(builder, box, 0f, 0f, 0f);
         }
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
+        Map<String, PartDefinition> defs = new LinkedHashMap<>();
         for (Map.Entry<String, CubeListBuilder> e : parts.entrySet()) {
-            root.addOrReplaceChild(e.getKey(), e.getValue(), pose(e.getKey()));
+            defs.put(e.getKey(), root.addOrReplaceChild(e.getKey(), e.getValue(), pose(e.getKey())));
+        }
+        int n = 0;
+        for (JsonObject box : rotated) {
+            String part = box.has("part") ? box.get("part").getAsString() : "head";
+            float[] pv = box.has("pivot") ? floats(box.getAsJsonArray("pivot")) : new float[3];
+            float[] rot = floats(box.getAsJsonArray("rotation"));
+            CubeListBuilder b = CubeListBuilder.create();
+            addBox(b, box, pv[0], pv[1], pv[2]);
+            String name = (box.has("name") ? box.get("name").getAsString() : "box") + "_r" + n++;
+            defs.get(part).addOrReplaceChild(name, b, PartPose.offsetAndRotation(pv[0], pv[1], pv[2],
+                    (float) Math.toRadians(rot[0]), (float) Math.toRadians(rot[1]), (float) Math.toRadians(rot[2])));
         }
         return LayerDefinition.create(mesh, style.textureWidth(), style.textureHeight());
+    }
+
+    private static float[] floats(JsonArray a) {
+        return new float[] {a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat()};
+    }
+
+    private static void addBox(CubeListBuilder builder, JsonObject box, float px, float py, float pz) {
+        JsonArray uv = box.getAsJsonArray("uv");
+        float[] o = floats(box.getAsJsonArray("origin"));
+        float[] sz = floats(box.getAsJsonArray("size"));
+        boolean mirror = box.has("mirror") && box.get("mirror").getAsBoolean();
+        builder.texOffs(uv.get(0).getAsInt(), uv.get(1).getAsInt()).mirror(mirror)
+                .addBox(o[0] - px, o[1] - py, o[2] - pz, sz[0], sz[1], sz[2],
+                        new CubeDeformation(box.get("inflate").getAsFloat()))
+                .mirror(false);
     }
 
     @SubscribeEvent

@@ -77,20 +77,37 @@ class WaterHeadgearGeometryTest {
         int u = b.getAsJsonArray("uv").get(0).getAsInt();
         int v = b.getAsJsonArray("uv").get(1).getAsInt();
         int fx = u + 8, fy = v + 8;   // the front face
-        for (int x : new int[] {1, 2, 5, 6})
+        for (int x : new int[] {2, 5})
             assertEquals(0, img.getRGB(fx + x, fy + 4) >>> 24, "eye clear at " + x);
-        for (int x = 0; x < 8; x++) {
+        for (int x : new int[] {1, 2, 5, 6}) {
             int rgb = img.getRGB(fx + x, fy + 3);
-            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "black band over the eyes at " + x);
+            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "eye patch at " + x);
         }
-        for (int x = 1; x < 7; x++) {
+        for (int x : new int[] {3, 4})
+            assertEquals(0, img.getRGB(fx + x, fy + 3) >>> 24, "two separate patches: clear between them above the bridge " + x);
+        for (int y = 0; y < 8; y++) {
+            assertEquals(0, img.getRGB(u + 0 + (y % 8), v + 8 + y) >>> 24, "side face clear (no edge lines)");
+            assertEquals(0, img.getRGB(u + 16 + (y % 8), v + 8 + y) >>> 24, "side face clear (no edge lines)");
+        }
+        for (int x : new int[] {3, 4}) {
+            int rgb = img.getRGB(fx + x, fy + 4);
+            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "black nose bridge at " + x);
+        }
+        for (int[] p : new int[][] {{1, 5}, {6, 5}, {1, 6}, {6, 6}}) {
+            int rgb = img.getRGB(fx + p[0], fy + p[1]);
+            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "black cheek stripe at " + p[0] + "," + p[1]);
+        }
+        for (int x = 2; x < 6; x++) {
             int rgb = img.getRGB(fx + x, fy + 6);
-            assertTrue((rgb & 0xFF) > 200 && ((rgb >> 8) & 0xFF) > 200, "white chin and cheeks at " + x);
+            assertTrue((rgb & 0xFF) > 200 && ((rgb >> 8) & 0xFF) > 200, "white lower face at " + x);
         }
         for (int x = 0; x < 8; x++)
             assertEquals(0, img.getRGB(fx + x, fy + 0) >>> 24, "skin shows at the top of the forehead at " + x);
-        int rgb = img.getRGB(fx + 3, fy + 2);
-        assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "a small black mark on the forehead");
+        for (int x : new int[] {3, 4}) {
+            int rgb = img.getRGB(fx + x, fy + 1);
+            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "small black V at the forehead centre " + x);
+            assertEquals(0, img.getRGB(fx + x, fy + 2) >>> 24, "forehead below the V is skin " + x);
+        }
     }
 
     @Test

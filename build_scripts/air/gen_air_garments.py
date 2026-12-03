@@ -117,9 +117,28 @@ def wood(img, uv, size):
                 px[x + i, y + j] = (0, 0, 0, 0) if ch == '.' else (G if ch == 'G' else L)
 
 
-def box(name, part, uv, origin, size, inflate, mirror=False):
-    return {'name': name, 'part': part, 'uv': list(uv), 'origin': list(origin), 'size': list(size),
-            'inflate': inflate, 'mirror': mirror}
+def box(name, part, uv, origin, size, inflate, mirror=False, rot=None, pivot=None):
+    """rot (degrees xyz) + pivot (xyz, part-local) tilt the box about the pivot (optional, see EarthHeadgear)."""
+    out = {'name': name, 'part': part, 'uv': list(uv), 'origin': list(origin), 'size': list(size),
+           'inflate': inflate, 'mirror': mirror}
+    if rot is not None:
+        out['rotation'] = list(rot)
+        out['pivot'] = list(pivot if pivot is not None else (0, 0, 0))
+    return out
+
+
+def shelf(items, x0=0, y0=0, width=64):
+    """Shelf-pack (name, (w, h, d)) boxes into UV origins starting at (x0, y0)."""
+    out = {}
+    x, y, row = x0, y0, 0
+    for name, (w, h, d) in items:
+        bw, bh = 2 * d + 2 * w, d + h
+        if x + bw > width:
+            x, y, row = x0, y + row, 0
+        out[name] = (x, y)
+        x += bw
+        row = max(row, bh)
+    return out
 
 
 PEND_UV = (8, 44)  # 7x7x1 pendant: 16 x 8 px (u 8..24, v 44..52)
@@ -172,41 +191,99 @@ PALE = (240, 204, 76)
 SASH_TAN = (214, 140, 58)
 
 
+def band(img, uv, size, rows, delta):
+    """Darken (delta < 0) or lighten the listed rows of the four side faces of a painted box: soft horizontal fold bands."""
+    px = img.load()
+    w, h, d = size
+    for name, (x, y, fw, fh) in faces(uv[0], uv[1], w, h, d).items():
+        if name in ('top', 'bottom'):
+            continue
+        for j in rows:
+            if 0 <= j < fh:
+                for i in range(fw):
+                    r, g, b, a = px[x + i, y + j]
+                    if a:
+                        px[x + i, y + j] = shade((r, g, b), delta)
+
+
 def anointing_robe():
-    """Plain yellow ceremonial robe: soft fold shading, an orange-tan sash at the waist, no pendant."""
-    return robe(PALE, SASH_TAN, False, False, plain=True)
+    """Yellow ceremonial robe with fold shading and an orange-tan sash, plus a wide soft cowl collar on the body:
+    a shoulder ring, a front drape and a longer back drape tilted outward, and two sloping shoulder flaps."""
+    img, boxes = robe(PALE, SASH_TAN, False, False, plain=True)
+    parts = [('cowl_top', (12, 1, 6)), ('cowl_f', (10, 4, 1)), ('cowl_b', (11, 4, 1)),
+             ('cowl_r', (3, 2, 5)), ('cowl_l', (3, 2, 5))]
+    uv = shelf(parts, 0, 32)
+    for name, size in parts:
+        cloth(img, uv[name], size, PALE, hem=name in ('cowl_f', 'cowl_b'))
+        band(img, uv[name], size, [1] if size[1] >= 3 else [], -9)
+    boxes += [
+        box('cowl_top', 'body', uv['cowl_top'], (-6, -1.2, -3), (12, 1, 6), 0.3),
+        box('cowl_f', 'body', uv['cowl_f'], (-5, -0.5, -3.3), (10, 4, 1), 0.25, rot=(-20, 0, 0), pivot=(0, -0.5, -3.3)),
+        box('cowl_b', 'body', uv['cowl_b'], (-5.5, -0.2, 2.3), (11, 4, 1), 0.15, rot=(12, 0, 0), pivot=(0, -0.2, 2.3)),
+        box('cowl_r', 'body', uv['cowl_r'], (-8.2, -1.4, -2.5), (3, 2, 5), 0.2, rot=(0, 0, -30), pivot=(-5.2, -1.4, 0)),
+        box('cowl_l', 'body', uv['cowl_l'], (5.2, -1.4, -2.5), (3, 2, 5), 0.2, mirror=True, rot=(0, 0, 30), pivot=(5.2, -1.4, 0)),
+    ]
+    return img, boxes
+
+
+# arch-shaped face opening on the 8 wide x 9 tall front face of the hood: columns that are cut away, per row
+ARCH = {3: (3, 4), 4: (2, 5), 5: (1, 6), 6: (1, 6), 7: (1, 6), 8: (1, 6)}
 
 
 def anointing_hood():
-    """Soft cloth hood, not a helm: the face opening is framed by a rolled edge in the SAME cloth (a lighter lip on the
-    brow, no dark slot), the top is a low slump that sits back and shades from light (rear) to dark (front), a
-    pooled tail of cloth hangs behind the head and a wide cowl drapes over the neck and both shoulders."""
+    """Soft cloth hood: a tall main box whose front face is cut to an ARCH (rounded top edge) with a thin lighter rolled
+    rim around it, three stepped tiers narrowing to a crown that peaks slightly backward, side drapes that flare
+    outward toward the bottom, and a tail of cloth behind. Fold bands are painted as shade stripes. The shoulder cowl
+    lives on the robe (body part), not here."""
+    parts = [('hood', (8, 9, 8)), ('tier2', (7, 2, 7)), ('tier3', (5, 2, 5)), ('peak', (3, 3, 3)),
+             ('side_r', (1, 6, 7)), ('side_l', (1, 6, 7)), ('rim_top', (5, 1, 1)), ('rim_r', (1, 6, 1)),
+             ('rim_l', (1, 6, 1)), ('tail', (5, 10, 1))]
+    uv = shelf(parts)
     img = Image.new('RGBA', SIZE, (0, 0, 0, 0))
-    cloth(img, (0, 0), (8, 8, 8), PALE, hem=False)
+    sizes = dict(parts)
+    for name, size in parts:
+        base = PALE
+        cloth(img, uv[name], size, base, hem=name in ('hood', 'side_r', 'side_l', 'tail'),
+              inner='left' if name == 'side_r' else ('right' if name == 'side_l' else None))
     px = img.load()
-    # top face: gradient front (dark) -> back (light) so the top reads as a rounded, slumped cloth
-    tx, ty, tw, th = faces(0, 0, 8, 8, 8)['top']
-    for j in range(th):
-        for i in range(tw):
-            px[tx + i, ty + j] = shade(PALE, -22 + 40 * j / max(1, th - 1))
-    fx, fy, fw, fh = faces(0, 0, 8, 8, 8)['front']
-    for j in range(fh):
-        for i in range(fw):
-            if 1 <= i <= 6 and 2 <= j <= 7:
-                px[fx + i, fy + j] = (0, 0, 0, 0)          # face opening, 6 wide x 6 tall
-            elif j == 1 and 0 <= i <= 7:
-                px[fx + i, fy + j] = shade(PALE, 14)       # the rolled brow edge: lighter cloth
-            elif i in (0, 7) and j >= 2:
-                px[fx + i, fy + j] = shade(PALE, -12)      # soft cheek fold, same hue
-    cloth(img, (32, 16), (6, 1, 7), PALE, hem=False)       # low slump over the crown
-    cloth(img, (0, 16), (6, 5, 3), PALE, hem=True)         # cloth pooled behind the head
-    cloth(img, (0, 24), (12, 3, 6), PALE, hem=True)        # wide cowl over the shoulders
-    cloth(img, (40, 26), (7, 2, 2), PALE, hem=False)       # soft brow fold over the face opening
-    boxes = [box('hood', 'head', (0, 0), (-4, -8, -4), (8, 8, 8), 0.6),
-             box('crown', 'head', (32, 16), (-3, -8.6, -2), (6, 1, 7), 0.5),
-             box('tail', 'head', (0, 16), (-3, -6.5, 4.2), (6, 5, 3), 0.4),
-             box('brow', 'head', (40, 26), (-3.5, -8.2, -5.0), (7, 2, 2), 0.3),
-             box('cowl', 'head', (0, 24), (-6, -0.6, -3), (12, 3, 6), 0.4)]
+    # soft fold bands across the big box and the drapes
+    band(img, uv['hood'], sizes['hood'], [2, 6], -10)
+    band(img, uv['hood'], sizes['hood'], [4], 8)
+    for n in ('side_r', 'side_l', 'tail'):
+        band(img, uv[n], sizes[n], [1, 4], -9)
+        band(img, uv[n], sizes[n], [2], 7)
+    for n in ('tier2', 'tier3'):
+        band(img, uv[n], sizes[n], [1], -12)
+    # top faces: shade from front (dark) to back (light), so the dome reads rounded
+    for n in ('hood', 'tier2', 'tier3', 'peak'):
+        tx, ty, tw, th = faces(uv[n][0], uv[n][1], *sizes[n])['top']
+        for j in range(th):
+            for i in range(tw):
+                px[tx + i, ty + j] = shade(PALE, -24 + 44 * j / max(1, th - 1))
+    for n in ('rim_top', 'rim_r', 'rim_l'):
+        cloth(img, uv[n], sizes[n], shade(PALE, 22)[:3], hem=False, shoulder=False)
+    # arch opening: the front face of the hood
+    fx, fy, fw, fh = faces(uv['hood'][0], uv['hood'][1], *sizes['hood'])['front']
+    for j, (c0, c1) in ARCH.items():
+        for i in range(c0, c1 + 1):
+            px[fx + i, fy + j] = (0, 0, 0, 0)
+    # cheek folds just beside the opening
+    for j in range(3, 9):
+        for i in (0, 7):
+            r, g, b, a = px[fx + i, fy + j]
+            px[fx + i, fy + j] = shade((r, g, b), -8)
+    boxes = [
+        box('hood', 'head', uv['hood'], (-4, -9, -4), (8, 9, 8), 0.5),
+        box('tier2', 'head', uv['tier2'], (-3.5, -11, -3.5), (7, 2, 7), 0.25),
+        box('tier3', 'head', uv['tier3'], (-2.5, -12.5, -2.5), (5, 2, 5), 0.1),
+        box('peak', 'head', uv['peak'], (-1.5, -14, -0.5), (3, 3, 3), 0.0, rot=(-28, 0, 0), pivot=(0, -11.5, 1)),
+        box('side_r', 'head', uv['side_r'], (-5.1, -3.5, -3.5), (1, 6, 7), 0.0, rot=(0, 0, 14), pivot=(-4.6, -3.5, 0)),
+        box('side_l', 'head', uv['side_l'], (4.1, -3.5, -3.5), (1, 6, 7), 0.0, mirror=True, rot=(0, 0, -14), pivot=(4.6, -3.5, 0)),
+        box('rim_top', 'head', uv['rim_top'], (-2.5, -7.3, -5.0), (5, 1, 1), 0.0),
+        box('rim_r', 'head', uv['rim_r'], (-4, -6.3, -5.0), (1, 6, 1), 0.0),
+        box('rim_l', 'head', uv['rim_l'], (3, -6.3, -5.0), (1, 6, 1), 0.0),
+        box('tail', 'head', uv['tail'], (-2.5, -3, 2.9), (5, 10, 1), 0.1, rot=(5, 0, 0), pivot=(0, -3, 2.9)),
+    ]
     return img, boxes
 
 

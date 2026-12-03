@@ -207,23 +207,38 @@ class FireHeadgearGeometryTest {
     }
 
     @Test
-    void fireArmyLightHelmetIsOpenFacedWithRidgeAndFlaredGuards() throws Exception {
+    void fireArmyLightHelmetIsADomeWithCrestFlaredFlapsAndWideNeckGuard() throws Exception {
         var boxes = boxes("fire_army_light_helmet");
-        assertTrue(boxes.containsKey("ridge"), "low central ridge crest");
-        assertTrue(f(boxes.get("ridge"), "size", 1) <= 1f && f(boxes.get("ridge"), "origin", 1) < -9f, "ridge is low, on top");
         assertTrue(!boxes.containsKey("face") && !boxes.containsKey("mask"), "no faceplate (open face)");
         for (var e : boxes.entrySet()) {
             JsonObject b = e.getValue();
+            if (b.has("rotation")) continue;   // rotated boxes: checked by their pivots below
             float frontZ = f(b, "origin", 2) - b.get("inflate").getAsFloat();
             float bottom = f(b, "origin", 1) + f(b, "size", 1) + b.get("inflate").getAsFloat();
             if (frontZ < -4f) assertTrue(bottom <= -3.5f, e.getKey() + " must not cover the eyes and mouth");
         }
-        assertTrue(f(boxes.get("brow"), "size", 1) <= 1f && boxes.get("brow").get("inflate").getAsFloat() <= 0.1f, "brow is a 1 px line");
-        assertTrue(f(boxes.get("dome"), "size", 1) <= 2f, "dome hugs the head");
-        assertTrue(f(boxes.get("gr2"), "origin", 0) < f(boxes.get("gr1"), "origin", 0), "right guard flares outward");
-        assertTrue(f(boxes.get("gl2"), "origin", 0) > f(boxes.get("gl1"), "origin", 0), "left guard flares outward");
+        // dome: 3+ tiers, each narrower than the one below, each higher
+        float prevWidth = 99, prevTop = 99;
+        for (String t : new String[] {"tier0", "tier1", "tier2", "tier3"}) {
+            JsonObject b = boxes.get(t);
+            float w = f(b, "size", 0) + 2 * b.get("inflate").getAsFloat();
+            float top = f(b, "origin", 1) - b.get("inflate").getAsFloat();
+            assertTrue(w < prevWidth, t + " narrower than the tier below");
+            assertTrue(top < prevTop, t + " higher than the tier below");
+            prevWidth = w;
+            prevTop = top;
+        }
+        assertTrue(prevWidth <= 4f, "the dome ends in a small top");
+        // crest: runs front to back, its front piece reaches past the dome front and is tilted
+        JsonObject rf = boxes.get("ridge_f");
+        assertTrue(rf.has("rotation") && f(rf, "origin", 2) < f(boxes.get("tier1"), "origin", 2) - 0.4f, "crest ends in a point at the front");
+        assertTrue(boxes.get("ridge_b").has("rotation") && boxes.containsKey("ridge_m"), "crest runs over the dome to the back");
+        // side flaps flare outward (rotated away from the head), neck guard is wide and angled back
+        assertTrue(f(boxes.get("fr2"), "rotation", 2) > 0 && f(boxes.get("fl2"), "rotation", 2) < 0, "flaps flare outward");
+        assertTrue(f(boxes.get("fr2"), "origin", 1) + f(boxes.get("fr2"), "size", 1) >= -0.5f, "flaps hang to the jaw");
+        assertTrue(f(boxes.get("neck3"), "size", 0) >= 16f && f(boxes.get("neck3"), "rotation", 0) > 0, "neck guard is wide and flares back");
         assertTrue(f(boxes.get("neck2"), "size", 0) > f(boxes.get("neck1"), "size", 0), "neck guard flares");
-        assertTrue(!boxes("fire_army_heavy_helmet").containsKey("ridge"), "differs from the heavy helmet");
+        assertTrue(!boxes("fire_army_heavy_helmet").containsKey("ridge_f"), "differs from the heavy helmet");
     }
 
     @Test

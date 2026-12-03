@@ -74,3 +74,10 @@ No WIP branches. The gear worktree branch `worktree-agent-a2df214a83b03fce0` is 
   rectangular wings, evidence added). Anointing robe: WEAK (front is still a box with a window). Air small items: WEAK
   (bison whistle reads as a drumstick).
 - Next: anointing hood as two stepped boxes; a better whistle silhouette (show whistle).
+
+## lane-gear-d (2026-12-03, 2 rounds per row, max)
+- Evidence: evidence/gear/gear_d_r{1,2}_{warrior,fire_light,anointing,air_items}.jpg. Scenes build_scripts/air/scenes/gear_d_r1.txt, gear_d_r2.txt.
+- Shared change: EarthHeadgear box parser accepts optional `rotation` + `pivot` per box (EarthHeadgearRotationTest).
+- Verdicts: Southern warrior WEAK (paint overhangs the head sides like goggles); Fire Army light WEAK (near PASS) (the front dome is a tall stepped beehive);
+  Anointing robe WEAK (the side peak reads as a horn, the cheek panels are flat); Air small items WEAK (near PASS) (the whistle is close to a cow head and big in hand).
+- Resume point: each row's "Next:" in final-review/world.md. All 4 rows have used their rounds for this lane.

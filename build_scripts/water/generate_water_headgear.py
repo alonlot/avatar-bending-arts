@@ -40,25 +40,17 @@ WOOD_DARK = (84, 56, 30)
 # 8x8 paint on the front of the head: W white, B black, . clear (skin shows)
 FRONT = [
     "........",
-    "........",
     "...BB...",
-    "BBBBBBBB",
-    "B..BB..B",
-    "W......W",
-    "WWWWWWWW",
+    "........",
+    ".BB..BB.",
+    "BB.BB.BB",
+    ".B....B.",
+    "WBWWWWBW",
     ".WWWWWW.",
 ]
-# the wearer's right side, col 7 touches the front: only a 1 px wrap at the front edge (left is mirrored)
-SIDE = [
-    "........",
-    "........",
-    ".......B",
-    ".......B",
-    ".......B",
-    ".......B",
-    ".......W",
-    ".......W",
-]
+# the side faces of the paint box stay clear (no lines at the edge of the head)
+SIDE = ["........"] * 8
+
 
 # brim strips (z0, depth, half-width): a round disc, 18 px across, 1 px thick
 BRIM_Y = -7.5
