@@ -175,6 +175,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   add a short grey-out (desaturate and darken the world 60 percent for about 0.6 s on each tap) with a fullscreen
   overlay or post pass. Keep the cavity box but use a white wire.
 - Priority: H (Toph's signature, shown at length and very stylised).
+- FIXED c453574d, 51a167a2: world greys out to 60 percent for 0.6 s per tap, 4 white rings 0.3 block wide spaced 1.5 blocks per pulse, felt bodies grey with 3 white bands sliding down (kind tint only as a faint edge), white cavity wire. Seen in seismic_sense_primary_tap.jpg @23.67-36 and frame 75. Left: the grey-out keeps a blue-grey tint (no true desaturation shader).
 
 ## 09 Kick, line runs across the floor (Toph vs Boulder)  ->  rock_column, primary full (rut stream); also earthquake_stomp_fissure, full
 - Show: p5 7:40.3 to 7:46.3. 7:40.3 to 7:40.8: high lift of the lead leg (side kick). 7:41.3: the foot plants
