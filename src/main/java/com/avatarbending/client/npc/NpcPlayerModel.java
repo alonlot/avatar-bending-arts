@@ -1,6 +1,7 @@
 package com.avatarbending.client.npc;
 
 import com.avatarbending.client.anim.NpcAnimDriver;
+import com.avatarbending.client.anim.RigAttachmentModel;
 import com.avatarbending.npc.NpcBenderEntity;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -16,6 +17,7 @@ public class NpcPlayerModel extends PlayerModel<NpcBenderEntity> {
                           float netHeadYaw, float headPitch) {
         super.setupAnim(npc, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         if (NpcAnimDriver.apply(npc, this, ageInTicks - npc.tickCount)) {
+            RigAttachmentModel.apply(this);
             hat.copyFrom(head);
             jacket.copyFrom(body);
             leftSleeve.copyFrom(leftArm);
