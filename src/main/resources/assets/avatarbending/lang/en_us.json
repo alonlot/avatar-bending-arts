@@ -336,7 +336,7 @@
   "message.avatarbending.air.misfire": "Your airbending falters",
   "entity.avatarbending.air_projectile": "Air Current",
   "ability.avatarbending.wind_run": "Wind Run",
-  "ability.avatarbending.wind_run.desc": "Lean past the point of falling and let the wind you make behind you carry you: you sprint far faster than any runner with a smooth, step-taking stride. Hold to run longer. Cast again while running to cannonball into whatever is ahead. Jump while running to leap about three and a half blocks up and seven across, tucked in the air, and land soft without a scratch (costs chi).",
+  "ability.avatarbending.wind_run.desc": "Lean past the point of falling and let the wind you make behind you carry you: you sprint far faster than any runner with a smooth, step-taking stride. Hold to run longer. Cast again while running to cannonball into whatever is ahead. Jump while running to leap about four blocks up and eight to ten across, tucked in the air, and land soft without a scratch (costs chi).",
   "ability.avatarbending.wind_run_wall": "Wind Run: Wall Run",
   "ability.avatarbending.wind_run_wall.desc": "Run with the wind at your back and keep going up: while you press into a wall you run straight up it, arms cutting down and back each stride. Hold the modifier key when you release.",
   "ability.avatarbending.wind_run_water": "Wind Run: Water Run",
