@@ -6,9 +6,10 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 /**
- * The 48 generated fire sound events (44 ability cues, 4 world cues) and the fire kiai shouts (Plan 1E Task 12; the plan's {@code ModSounds}, named per Ruling R12).
+ * The 51 generated fire sound events (44 ability cues, 4 world cues, 3 combustion cues) and the fire kiai shouts (Plan 1E Task 12; the plan's {@code ModSounds}, named per Ruling R12).
  * One event per generated file: {@code avatarbending:fire.<cue>} plays
  * {@code assets/avatarbending/sounds/fire/<cue>.ogg} through {@code sounds.json}. The names are the
  * manifest's ({@code build_scripts/fire_sounds_manifest.json}); {@code FireSoundAssetsTest} keeps this list,
@@ -41,8 +42,20 @@ public final class FireSounds {
             "fire_breathing_wall", "fire_breathing_smoke", "lightning_charge",
             "lightning_strike", "lightning_redirect",
             // world (lane-fire run 2): the Ran and Shaw rite, the awakening brazier, the Dancing Dragon
-            "ran_shaw_roar", "ran_shaw_rainbow_fire", "awakening", "dancing_dragon_complete"
+            "ran_shaw_roar", "ran_shaw_rainbow_fire", "awakening", "dancing_dragon_complete",
+            // combustion (lane-combustion run 3): charge whine, supersonic crack, fireball boom
+            "combustion_charge", "combustion_release", "combustion_explosion"
     };
+
+    /** Handles to the Combustion events (registered by the CUE_NAMES loop below; resolved lazily). */
+    public static final RegistryObject<SoundEvent> COMBUSTION_CHARGE = handle("combustion_charge");
+    public static final RegistryObject<SoundEvent> COMBUSTION_RELEASE = handle("combustion_release");
+    public static final RegistryObject<SoundEvent> COMBUSTION_EXPLOSION = handle("combustion_explosion");
+
+    private static RegistryObject<SoundEvent> handle(String cue) {
+        return RegistryObject.create(new ResourceLocation(AvatarBending.MODID, "fire." + cue),
+                ForgeRegistries.SOUND_EVENTS, AvatarBending.MODID);
+    }
 
     /**
      * Kiai shouts (Fish Audio TTS, {@code build_scripts/fire_shouts_manifest.json}); each becomes the event
