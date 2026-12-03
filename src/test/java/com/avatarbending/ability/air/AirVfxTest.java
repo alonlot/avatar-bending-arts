@@ -77,8 +77,8 @@ class AirVfxTest {
         for (VfxSpec spec : all) {
             for (VfxSpec.Ribbon r : spec.ribbons()) {
                 if (r.isAnchorTrail() || spec.ribbons().size() > 1) {
-                    boolean stream = r.ramp() == VfxRamp.AIR_STREAK && r.width() >= 0.6f && r.width() <= 0.8f
-                            && r.lifetimeTicks() <= 10; // the air blast's stream (the show's band, a torso wide)
+                    boolean stream = r.ramp() == VfxRamp.AIR_GREY && r.width() >= 0.6f && r.width() <= 0.8f
+                            && r.lifetimeTicks() <= AirVfx.STREAM_LIFE; // the air blast's stream (the show's band, a torso wide)
                     assertTrue(r.width() <= 0.3f || stream || r.ramp() == VfxRamp.AIR_DUST && r.width() <= 0.6f || r.ramp() == VfxRamp.AIR_STREAK && r.lifetimeTicks() <= 7,
                             "bands of wind lines, not sheets: width " + r.width());
                 }
@@ -275,8 +275,8 @@ class AirVfxTest {
             assertTrue(spec.emitters().stream().anyMatch(e -> AirVfx.STREAK.equals(e.sprite())), "streaks off the fist");
         }
         assertEquals(2, tap.ribbons().size(), "a tap is a packet: one stream band and its grey edge line, no wall of wind");
-        assertTrue(tap.ribbons().stream().anyMatch(r -> r.ramp() == VfxRamp.AIR_STREAK && r.width() >= 0.6f && r.width() <= 0.8f),
-                "the stream is 0.6-0.8 block wide");
+        assertTrue(tap.ribbons().stream().anyMatch(r -> r.ramp() == VfxRamp.AIR_GREY && r.width() >= 0.6f && r.width() <= 0.8f),
+                "the stream is a filled grey band 0.6-0.8 block wide");
         assertTrue(tap.ribbons().stream().anyMatch(r -> r.ramp() == VfxRamp.AIR_GREY), "with a darker grey edge line");
         assertFalse(gust.ribbons().isEmpty(), "the thundering gust moves a cone of air (bowed ribbons)");
         assertTrue(gust.emitters().size() > tap.emitters().size());

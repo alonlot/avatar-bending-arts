@@ -107,7 +107,9 @@ public final class AirVfx {
     public static final float STREAM_WIDTH = 0.7f;
     public static final float STREAM_EDGE_WIDTH = 0.12f;
     public static final int STREAM_HISTORY = 14;
-    public static final int STREAM_LIFE = 10;
+    public static final int STREAM_LIFE = 18;   // the trail fades out over its second half: ~9 ticks after the packet is gone
+    /** CONSTANT: how far the release band reaches from the limb (blocks): a typical target distance. */
+    public static final double STREAM_BAND_LEN = 9.0;
 
     /**
      * ANCHORED, sustained: the air blast's stream. A broad tapered neutral off-white ribbon follows the
@@ -118,7 +120,7 @@ public final class AirVfx {
     static VfxSpec.Builder streamTrail(VfxSpec.Builder b, float jitter, float power) {
         float p = clamp(power);
         return b
-                .ribbon(VfxSpec.Ribbon.anchorTrail(STREAM_HISTORY, STREAM_WIDTH, STREAM_LIFE, VfxRamp.AIR_STREAK, 1.0f))
+                .ribbon(VfxSpec.Ribbon.anchorTrail(STREAM_HISTORY, STREAM_WIDTH, STREAM_LIFE, VfxRamp.AIR_GREY, 1.0f))
                 .ribbon(VfxSpec.Ribbon.anchorTrail(STREAM_HISTORY, STREAM_EDGE_WIDTH, STREAM_LIFE, VfxRamp.AIR_GREY, 1.0f))
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO).sprite(WISP).ramp(VfxRamp.AIR).radius(Math.max(0f, Math.min(2f, jitter)))
                         .count(1 + Math.round(p)).speed(0.03f).scale(0.35f + 0.25f * p).lifetime(12));
@@ -254,9 +256,9 @@ public final class AirVfx {
         // beside it, standing for the first blocks of the packet's flight until its own trail takes over
         float sw = heavy ? 0.8f : STREAM_WIDTH;
         Vec3 sideV = side(d);
-        List<Vec3> band = VfxSpec.Ribbon.arc(limb, limb.add(d.scale(3.5)), 0.0, 6);
-        b.ribbon(new VfxSpec.Ribbon(band, sw, STREAM_LIFE, VfxRamp.AIR_STREAK, 1.0f));
-        List<Vec3> edge = VfxSpec.Ribbon.arc(limb.add(sideV.scale(sw * 0.4)), limb.add(d.scale(3.5)).add(sideV.scale(sw * 0.4)), 0.0, 6);
+        List<Vec3> band = VfxSpec.Ribbon.arc(limb, limb.add(d.scale(STREAM_BAND_LEN)), 0.0, 8);
+        b.ribbon(new VfxSpec.Ribbon(band, sw, STREAM_LIFE, VfxRamp.AIR_GREY, 1.0f));
+        List<Vec3> edge = VfxSpec.Ribbon.arc(limb.add(sideV.scale(sw * 0.4)), limb.add(d.scale(STREAM_BAND_LEN)).add(sideV.scale(sw * 0.4)), 0.0, 8);
         b.ribbon(new VfxSpec.Ribbon(edge, STREAM_EDGE_WIDTH, STREAM_LIFE, VfxRamp.AIR_GREY, 1.0f));
         // the ring of compressed air the packet punches through, square to the strike
         b.emitter(VfxSpec.Emitter.ring(limb.add(d.scale(0.35)), d, heavy ? 0.3f : 0.18f).sprite(WISP).ramp(VfxRamp.AIR)
@@ -461,12 +463,28 @@ public final class AirVfx {
         return swirlRing(b, head, 0.45f, 6, 16).build();
     }
 
-    /** CONSTANTS: the push's billow wall: where along the range it stands, half its height (it spans 0.3 to 4.3 blocks),
-     *  its puff scale and life (ticks). */
-    static final float PUSH_WALL_AT = 0.45f;
-    static final float PUSH_WALL_HALF_HEIGHT = 2.0f;
-    static final float PUSH_WALL_SCALE = 2.6f;
-    static final int PUSH_WALL_LIFE = 12;
+    /** CONSTANTS: the push's one rolling billow wave: puff launch speeds (a puff coasts about 5.7 times its speed in 8 ticks
+     *  and 8 times in 11), half height of the spawn box (spans 0.3 to 3.5 blocks), puff scale, life (ticks). */
+    static final float[] PUSH_WAVE_SPEEDS = {0.9f, 1.2f, 1.5f};
+    static final float PUSH_WAVE_HALF_HEIGHT = 1.6f;
+    static final float PUSH_WAVE_SCALE = 2.4f;
+    static final int PUSH_WAVE_LIFE = 11;
+
+    /**
+     * The push's single rolling wave, ONE-SHOT at the release (world space): a wall of opaque billow puffs thrown fast
+     * along {@code dir} from just in front of the palms, three speed bands so it rolls out in depth; it passes the
+     * targets within about 0.4 s and is gone by about 0.6 s. The sustained {@link #push} then keeps only streaks.
+     */
+    public static VfxSpec pushWave(Vec3 origin, Vec3 dir, float range) {
+        Vec3 d = safe(dir);
+        VfxSpec.Builder b = VfxSpec.builder();
+        Vec3 at = origin.add(0, 0.3 + PUSH_WAVE_HALF_HEIGHT, 0).add(d.scale(1.0));
+        float reachScale = Math.max(0.5f, Math.min(1.2f, range / 10f));
+        for (float v : PUSH_WAVE_SPEEDS) {
+            billowBurst(b, at, d, 5f, PUSH_WAVE_HALF_HEIGHT, 6, v * reachScale, PUSH_WAVE_SCALE, PUSH_WAVE_LIFE);
+        }
+        return b.build();
+    }
 
     /**
      * The sustained push, ANCHORED to the bender and re-aimed with update(): the {@link #stream} of
@@ -495,13 +513,6 @@ public final class AirVfx {
                 .emitter(VfxSpec.Emitter.cone(mid, d, half * 0.5f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
                         .radius((float) (r * 0.4 * Math.tan(Math.toRadians(half)))).count(2).speed(Math.min(1.4f, r / 8f))
                         .scale(1.3f).lifetime(10));
-        // the rolling billow wall at the gust front: opaque cream-grey puffs, 3-5 blocks tall, advancing with the push
-        float frontD = Math.max(1.5f, r * PUSH_WALL_AT);
-        float wallR = (float) Math.max(1.4, Math.min(PUSH_WALL_HALF_HEIGHT, Math.tan(Math.toRadians(half)) * frontD + 0.9));
-        billowBurst(b, new Vec3(0, PUSH_WALL_HALF_HEIGHT + 0.3, 0).add(d.scale(frontD)), d, 8f, wallR, 4,
-                Math.min(0.45f, 0.18f + r / 40f), PUSH_WALL_SCALE, PUSH_WALL_LIFE);
-        billowBurst(b, new Vec3(0, 1.0, 0).add(d.scale(Math.min(2.5f, frontD * 0.4f))), d, 10f, 1.0f, 2,
-                Math.min(0.4f, 0.15f + r / 50f), PUSH_WALL_SCALE * 0.75f, PUSH_WALL_LIFE - 2);
         // grit dragged along the ground down the cone, and spun round the feet as the bender circles
         Vec3 flat = new Vec3(d.x, 0, d.z).lengthSqr() < 1e-6 ? d : new Vec3(d.x, 0, d.z).normalize();
         b.emitter(VfxSpec.Emitter.cone(new Vec3(0, 0.15, 0).add(flat.scale(1.2)), flat, half).sprite(DUST)

@@ -192,6 +192,7 @@ public final class AirBlast {
             Vec3 look = p.getLookAngle();
             if (vfx == null) {
                 vfx = emitter.startAnchored(AirVfx.push(look, range, PUSH_HALF_ANGLE));
+                emitter.play(AirVfx.pushWave(p.position(), look, range)); // the one rolling billow wave
                 AirLinks.playCue(p.level(), p.position(), abilityId, familyId, AirLinks.Phase.RELEASE);
             } else if ((age - strikeAge) % 5 == 0) {
                 vfx.update(AirVfx.push(look, range, PUSH_HALF_ANGLE)); // re-aim; also renews the lease

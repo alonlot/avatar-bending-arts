@@ -32,23 +32,31 @@ class AirBillowTest {
             assertTrue(e.lifetimeTicks() >= 12 && e.lifetimeTicks() <= 16, "life 12-16 ticks: " + e.lifetimeTicks());
         }
         // a puff coasts about speed * 7.7 in 14 ticks (friction 0.9): the upward ones reach 3-4 blocks
-        double rise = p.stream().filter(e -> e.shape() == EmitterShape.CONE).mapToDouble(e -> e.speed() * 7.7).max().orElse(0);
+        double rise = p.stream().filter(e -> e.shape() == EmitterShape.CONE)
+                .mapToDouble(e -> e.speed() * 7.7 * e.axis().normalize().y).max().orElse(0);
         assertTrue(rise >= 3.0 && rise <= 4.5, "rise " + rise);
+        int puffCount = p.stream().mapToInt(VfxSpec.Emitter::baseCount).sum();
+        assertTrue(puffCount >= 8 && puffCount <= 12, "about 10 puffs, not a wall: " + puffCount);
+        assertTrue(p.stream().filter(e -> e.shape() == EmitterShape.CONE).allMatch(e -> e.origin().horizontalDistance() >= 1.0),
+                "the jets start outside the caster so the bender stays visible");
     }
 
     @Test
-    void thePushRollsAThickBillowWallAtItsFront() {
+    void thePushIsOneRollingWaveThenOnlyStreaks() {
         Vec3 dir = new Vec3(0, 0, 1);
-        VfxSpec push = AirVfx.push(dir, 10f, 20f);
-        List<VfxSpec.Emitter> p = puffs(push);
-        assertFalse(p.isEmpty());
-        VfxSpec.Emitter wall = p.stream().filter(e -> e.radius() >= 1.4f).findFirst().orElseThrow();
-        assertTrue(wall.axis().normalize().dot(dir) > 0.99 && wall.speed() > 0.1f, "advances with the push");
-        assertTrue(wall.scale() >= 2f && wall.scale() <= 3f && wall.lifetimeTicks() >= 10 && wall.lifetimeTicks() <= 14);
-        double span = 2 * wall.radius();   // the box the puffs spawn in is as tall as it is wide
-        assertTrue(span >= 3.0 && span <= 5.0, "3-5 blocks tall at the front: " + span);
-        assertTrue(wall.origin().z > 3.0, "stands out at the front of the cone, not at the hands");
-        assertTrue(push.emitters().stream().anyMatch(e -> AirVfx.STREAK.equals(e.sprite())), "a few streaks stay on top");
+        assertTrue(puffs(AirVfx.push(dir, 10f, 20f)).isEmpty(), "the sustained push holds no wall that would hide the targets");
+        VfxSpec wave = AirVfx.pushWave(Vec3.ZERO, dir, 10f);
+        List<VfxSpec.Emitter> p = puffs(wave);
+        assertTrue(p.size() >= 3, "puffs in depth");
+        for (VfxSpec.Emitter e : p) {
+            assertTrue(e.axis().normalize().dot(dir) > 0.99);
+            assertTrue(e.scale() >= 2f && e.scale() <= 3f);
+            assertTrue(e.lifetimeTicks() <= 12, "gone by about 0.6 s: " + e.lifetimeTicks());
+            assertTrue(e.speed() * 5.7 >= 5.0, "reaches the targets within ~0.4 s (8 ticks)");
+            double span = 2 * e.radius();
+            assertTrue(span >= 3.0 && span <= 5.0, "3-5 blocks tall: " + span);
+        }
+        assertTrue(AirVfx.push(dir, 10f, 20f).emitters().stream().anyMatch(e -> AirVfx.STREAK.equals(e.sprite())), "streaks go on");
     }
 
     @Test

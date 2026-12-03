@@ -170,7 +170,10 @@ def cloud(i, n):
     """A soft round lumpy billow puff: bright core, darker lower-right shade (cel-shade tone), alpha fading
     to 0 at the edge. Frames are four different lumpy silhouettes, nearly opaque in the middle."""
     rng = np.random.default_rng(500 + i)
-    x, y = grid()
+    CS, CSS = 128, 3          # the cloud is drawn big on screen: 128 px, 3x supersampled, so its edge is soft
+    CN = CS * CSS
+    g = (np.arange(CN) + 0.5) / CN * 2.0 - 1.0
+    x, y = np.meshgrid(g, g)
     field = np.zeros_like(x)
     lobes = [(0.0, 0.0, 0.40)]
     for k in range(7):
@@ -184,10 +187,10 @@ def cloud(i, n):
     shade = np.clip(((x + y) / math.sqrt(2) + 0.15) / 0.9, 0, 1)      # grows toward the lower right
     light = np.clip(1.0 - np.hypot(x + 0.18, y + 0.2) / 0.9, 0, 1)    # a bright core up and left
     luma = np.clip(0.97 - 0.34 * shade ** 1.3 - 0.10 * (1 - light), 0.5, 1.0)
-    rgba = np.zeros((N, N, 4))
+    rgba = np.zeros((CN, CN, 4))
     rgba[..., 0] = rgba[..., 1] = rgba[..., 2] = luma * alpha
     rgba[..., 3] = alpha
-    small = rgba.reshape(SIZE, SS, SIZE, SS, 4).mean(axis=(1, 3))
+    small = rgba.reshape(CS, CSS, CS, CSS, 4).mean(axis=(1, 3))
     a = small[..., 3:4]
     rgb = np.where(a > 1e-6, small[..., :3] / np.maximum(a, 1e-6), 1.0)
     out = np.concatenate([rgb, a], axis=-1)
