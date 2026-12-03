@@ -20,11 +20,14 @@ Branch `lane-show-air` from origin/dev 275bc0a6. Source: `gaps_air.md` (show com
   step 3 (incl. Avatar State orbiting element rings R2-09, air jump, seated scooter).
 - KEEP OURS (coordinator): bold air blades crescent (add the rock-split-to-dust beat); energybending 55 ticks.
 
-## Resume point (19:50)
-- Done and seen: round-1 01-15 except 01 (reopened: evidence framing), 10 (not ours / deferred); gust round 2; glow R2-10.
-- In flight after a container restart (all resumed):
-  - main tree: round-2 R2-01/02/03/04/07/08 (commits up to c092d91a); recording + gap lines pending.
-  - worktree branch lane-show-air-new: wind_run_leap (09), seated scooter (03), scooter framing + dismount (01/02).
-  - worktree branch lane-show-air-avs2: energybending scale (R2-11), Avatar State element rings (R2-09),
-    scene avatar_state_all; ENERGY_ORANGE_* ids 32/33.
-- Then: merge both branches, merge origin/dev, full test + GameTest server, READY message.
+## Resume point (21:30, READY)
+- All lane work merged into lane-show-air with origin/dev; unit 2836/0 failures, GameTest 1582 required passed.
+- Fix lines: end of gaps_air.md and gaps_air_2.md. Evidence: docs/superpowers/evidence/air/.
+- Open findings (next session):
+  - R2-04 air swipe lens band: code added, NOT visible on the sheet (camera behind the caster).
+  - 10 wall-to-wall kicks not done; red particles are the recorder's RED_CONCRETE marks.
+  - R2-09 flying bubble not done (needs a design ok).
+  - Energybending wide shot not recorded (scene camera overrides SHOWCASE_CAMERA).
+  - Leap measured 4.5 up / 9.9 across (target 3.5-4 / 6-8); landing pose weak.
+  - Scooter shadow faint; dismount checked for primary_tap only; cocoon drilling orientation not seen.
+  - Tornado bands still brighter than the show's grey.
