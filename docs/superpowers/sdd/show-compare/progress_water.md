@@ -1,0 +1,17 @@
+# lane-show-water progress
+
+Branch `lane-show-water` from origin/dev 275bc0a6. Source: `gaps_water.md` (show vs mod gap list).
+Process: LANE_RULES token-efficient mode. Coding by sonnet sub-agents, one Gradle build at a time,
+max 3 record-judge-fix rounds per move. The lane session judges every contact sheet itself.
+
+## Work order
+1. Top fixes in order: 02 whip, 13 ice daggers, 12/16/15 charged blast, 08 bloodbending pose, 03 crescent
+   (step 3), 05/01 vines, 01 Huu, 07 fog, 09 drain ring, 14 shield translucency.
+2. CLOSE items with a concrete gap: 04, 06, 10, 11.
+3. MISSING 03: thrown crescent water blade (water_rings launch variant).
+
+## Log
+- (start) branch created, docs read.
+
+## Resume point
+Next: fix 02 (water whip).
