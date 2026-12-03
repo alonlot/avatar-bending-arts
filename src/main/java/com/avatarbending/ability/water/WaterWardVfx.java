@@ -141,6 +141,42 @@ public final class WaterWardVfx {
     /** Ring radii (blocks): three separate hoops about a block and a half out, so the bender shows between them. */
     public static final double[] RING_RADII = {1.4, 1.5, 1.6};
 
+    /** Razor (ice) rings sweep wide: the show's razor band is 2-2.5 blocks out, not the 1.4 of the water hoops. */
+    public static final double RAZOR_RING_RADIUS = 2.0;
+
+    /** Radius of ring {@code i} (0 = waist) for a ward of {@code radius}. */
+    public static double ringRadius(int i, double radius, boolean razor) {
+        if (razor) return Math.min(8.0, Math.max(RAZOR_RING_RADIUS, radius) + 0.1 * i);
+        return Math.min(RING_RADII[i], Math.max(1.0, radius));
+    }
+
+    /** Ribbon width (blocks) of a water ring: the show's ribbon is about 0.3 block. */
+    public static final float RING_RIBBON_WIDTH = 0.3f;
+
+    /** Ticks before the ring forms that the grass streaks rise. */
+    public static final int GRASS_DRAW_TICKS = 8;
+    /** Streaks drawn up out of the grass. */
+    public static final int GRASS_STREAKS = 16;
+
+    /**
+     * Water drawn out of the grass: {@link #GRASS_STREAKS} thin vertical ribbons, about 1.5 blocks tall,
+     * standing up from a ground ring round the bender (the show's draw before the waist ring forms).
+     */
+    public static VfxSpec grassDraw(Vec3 feet) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int k = 0; k < GRASS_STREAKS; k++) {
+            double a = 2 * Math.PI * k / GRASS_STREAKS + 0.37 * (k % 3);
+            double rr = 1.2 + 0.35 * ((k * 5) % 4) / 3.0;
+            double h = 1.3 + 0.25 * ((k * 7) % 3) / 2.0;
+            Vec3 base = feet.add(Math.cos(a) * rr, 0.05, Math.sin(a) * rr);
+            b.ribbon(new VfxSpec.Ribbon(List.of(base, base.add(0, h * 0.5, 0), base.add(0, h, 0)),
+                    0.12f, GRASS_DRAW_TICKS, VfxRamp.WATER, 1.3f));
+        }
+        b.emitter(drop(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), new Vec3(0, 1, 0), 1.4f), VfxRamp.WATER)
+                .count(n(14)).speed(0.12f).scale(px(0.5f)).lifetime(GRASS_DRAW_TICKS));
+        return b.build();
+    }
+
     public static VfxSpec rings(Vec3 center, double radius, int rings, boolean razor, WaterPhase phase, int age) {
         VfxRamp ramp = razor ? VfxRamp.ICE : WaterVfx.ramp(phase);
         VfxSpec.Builder b = VfxSpec.builder();
@@ -148,14 +184,14 @@ public final class WaterWardVfx {
         // The ward is centred 1.1 above the feet; the rings sit at their own heights round the bender.
         double base = center.y - 1.1;
         for (int i = 0; i < count; i++) {
-            double r = Math.min(RING_RADII[i], Math.max(1.0, radius));
+            double r = ringRadius(i, radius, razor);
             Vec3 at = new Vec3(center.x, base + RING_HEIGHTS[i], center.z);
             Vec3 tilt = new Vec3(0.03 * Math.sin(age * 0.2 + i), 1, 0.03 * Math.cos(age * 0.2 + i));
             b.emitter(drop(VfxSpec.Emitter.ring(at, tilt, (float) r), ramp)
                     .count(n(razor ? 5 : 5)).speed(0f).scale(px(razor ? 0.3f : 0.38f)).lifetime(razor ? 5 : 6)
                     .emissive(razor ? 0.45f : 0f));
             b.ribbon(new VfxSpec.Ribbon(loop(at, basis(tilt.normalize()), r, 28,
-                    age * (i % 2 == 0 ? 0.3 : -0.3) + i, razor ? 0.0 : 0.03 * r, 4), razor ? 0.1f : 0.13f, 4, ramp,
+                    age * (i % 2 == 0 ? 0.3 : -0.3) + i, razor ? 0.0 : 0.03 * r, 4), razor ? 0.1f : RING_RIBBON_WIDTH, 4, ramp,
                     razor ? 1.6f : 1.2f));
         }
         return b.build();
