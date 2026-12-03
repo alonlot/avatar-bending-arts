@@ -8,6 +8,7 @@ import com.avatarbending.core.earth.LavabendingRules;
 import com.avatarbending.entity.earth.LavaColumnConstruct;
 import com.avatarbending.entity.earth.LavaDiscConstruct;
 import com.avatarbending.entity.earth.LavaMoatConstruct;
+import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.world.earth.EarthBindings;
 import com.avatarbending.world.earth.EarthConfig;
 import com.avatarbending.world.earth.EarthEditJournal;
@@ -117,6 +118,29 @@ public class LavabendingGameTests {
     }
 
     // ---------------------------------------------------------------- lava disc
+
+    // Red if: the glob flies a straight line (no loft, no fall), or falls before it rises, or never leaves its launch line.
+    @GameTest(template = EarthTestSupport.ARENA, batch = BATCH, timeoutTicks = 60)
+    public static void lavaGlobArcsUnderGravity(GameTestHelper h) {
+        arena(h);
+        ServerPlayer caster = lavabender(h, 8.5, 5, 1.5, 0f, 0f);
+        net.minecraft.world.phys.Vec3 from = h.absoluteVec(new net.minecraft.world.phys.Vec3(8.5, 6.1, 2.3));
+        LavaDiscConstruct glob = LavaDiscConstruct.fling(h.getLevel(), EarthEntities.LAVA_DISC.get(), caster,
+                "avatarbending:lavabending", from, new net.minecraft.world.phys.Vec3(0, 0, 1), 1f);
+        final double[] y = new double[3];
+        h.runAtTickTime(2, () -> y[0] = glob.getY());
+        h.runAtTickTime(5, () -> y[1] = glob.getY());
+        h.runAtTickTime(9, () -> {
+            y[2] = glob.getY();
+            h.assertTrue(y[0] > from.y + 0.05, "it is lofted at first, y " + (y[0] - from.y) + " above the launch line");
+            h.assertTrue(y[1] > y[0], "and still rising on tick 5: " + y[0] + " then " + y[1]);
+            h.assertTrue(y[2] < y[1] - 0.05, "then it falls: " + y[1] + " then " + y[2]);
+            h.assertTrue(Math.abs(y[1] - from.y - LavabendingRules.globRise(5)) < 0.1,
+                    "the path follows the rules' arc, rise " + (y[1] - from.y) + " expected " + LavabendingRules.globRise(5));
+            glob.discard();
+            h.succeed();
+        });
+    }
 
     // Red if: the disc stops at the first plank, leaves the pig behind unhurt or unlit, or its edits are not journalled and undoable.
     @GameTest(template = EarthTestSupport.ARENA, batch = BATCH, timeoutTicks = 80)
