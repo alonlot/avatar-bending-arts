@@ -39,6 +39,7 @@ public final class WaterWardVfx {
         Vec3 n = unit(normal, new Vec3(0, 0, 1));
         VfxRamp ramp = WaterVfx.ramp(phase);
         float loose = 1f - c;
+        if (phase == WaterPhase.LIQUID) return liquidDisc(center, n, r, c, age);
         VfxSpec.Builder b = VfxSpec.builder();
         float[] radii = {r, r * 0.68f, r * 0.36f};
         for (int i = 0; i < radii.length; i++) {
@@ -65,6 +66,45 @@ public final class WaterWardVfx {
         if (loose > 0.4f) {
             // An uncompressed disc sheds: drops falling off its lower rim.
             b.emitter(drop(VfxSpec.Emitter.cone(center.subtract(0, r * 0.7, 0), new Vec3(0, -1, 0), 25f), ramp)
+                    .count(n(2)).speed(0.08f).scale(px(0.4f)).lifetime(14));
+        }
+        return b.build();
+    }
+
+    /** Alpha of the liquid shield's sheet (the show's is a translucent mid-blue sheet you can see the bender through). */
+    public static final float SHEET_ALPHA = 0.55f;
+
+    /**
+     * The liquid shield: one smooth translucent sheet of mid-blue water (soft drops of the {@link VfxRamp#WATER_SHEET}
+     * ramp, alpha {@value #SHEET_ALPHA}, laid in two rings and a slow swirl so it reads as a surface, not a hoop), a
+     * bright foam edge on the rim and a few white glints. No ice facets, no chips, no stripes of ribbon: the bender
+     * shows through it. An uncompressed (tapped) sheet is looser and sheds drops off its lower rim.
+     */
+    static VfxSpec liquidDisc(Vec3 center, Vec3 n, float r, float c, int age) {
+        float loose = 1f - c;
+        VfxSpec.Builder b = VfxSpec.builder();
+        // The sheet: soft translucent water across the whole face.
+        float[] fill = {r * 0.86f, r * 0.55f, r * 0.2f};
+        for (int i = 0; i < fill.length; i++) {
+            b.emitter(drop(VfxSpec.Emitter.ring(center, n, fill[i]), VfxRamp.WATER_SHEET)
+                    .count(n(7 + 4 * c - i)).speed(0f).scale(px(2.1f)).lifetime(8).turbulence(0.01f));
+        }
+        Vec3[] basis = basis(n);
+        // A slow swirl through the sheet (the flow), kept faint.
+        b.ribbon(new VfxSpec.Ribbon(loop(center, basis, r * 0.6, 20, age * 0.18, 0.05 * r, 3),
+                0.28f + 0.12f * c, 4, VfxRamp.WATER, 0.5f));
+        // The bright edge.
+        // (two loops half a turn apart: a ribbon tapers to nothing at its ends, so one alone would leave a gap)
+        for (int k = 0; k < 2; k++) {
+            b.ribbon(new VfxSpec.Ribbon(loop(center, basis, r, 24, age * 0.3 + k * Math.PI, (0.02 + 0.06 * loose) * r, 4),
+                    0.12f + 0.06f * c, 4, VfxRamp.WATER, 1.7f));
+        }
+        // A few white glints running round the rim.
+        double a = age * 0.45;
+        Vec3 rim = basis[0].scale(Math.cos(a)).add(basis[1].scale(Math.sin(a))).scale(r);
+        b.emitter(WaterLook.glints(VfxSpec.Emitter.sphere(center.add(rim), 0.12f), 1.1f).count(1).speed(0.02f).lifetime(6));
+        if (loose > 0.4f) {
+            b.emitter(drop(VfxSpec.Emitter.cone(center.subtract(0, r * 0.7, 0), new Vec3(0, -1, 0), 25f), VfxRamp.WATER)
                     .count(n(2)).speed(0.08f).scale(px(0.4f)).lifetime(14));
         }
         return b.build();
