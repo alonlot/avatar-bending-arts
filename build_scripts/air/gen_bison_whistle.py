@@ -39,13 +39,13 @@ PAL = {
 }
 
 # --- 3D model texture: face art for the head front and the lip, plus plain tiles for every other face ------------
-HEAD_FRONT = (          # 10 x 6 at uv (0, 0): a solid arrowhead pointing down at the nose, a 2 px shaft above it
-    'wwwwKKwwww',
+HEAD_FRONT = (          # 10 x 6 at uv (0, 0): a wide chevron (8 px at its top edge, 4 rows, 2 px point over the nose)
+    'wwwwKKwwww',       # under a 2 px shaft that stops at the chevron's top edge; eyes are 1 px just below its corners
     'WWWWKKWWWW',
+    'WKKKKKKKKW',
     'WWKKKKKKWW',
-    'WWWKKKKWWW',
-    'WKWWKKWWKW',
-    'mWWWWWWWWm',
+    'WKWKKKKWKW',
+    'mWWWKKWWWm',
 )
 LIP_FRONT = (           # 9 x 2 at uv (0, 6): wide flat upper lip with two nostrils and the mouth line
     'WWKWWWKWW',
@@ -114,7 +114,7 @@ def icon_rows():
         put(x, 11, 'm')
     put(3, 6, 'm')
     put(12, 6, 'm')
-    # horns: out sideways from the top corners, then curving up and outward (bone), floppy ears below
+    # horns: out sideways from the top corners, then curving up and outward (bone), ears in the main wood tone
     for sx in (1, -1):
         def hx(x):
             return x if sx == 1 else 15 - x
@@ -124,15 +124,14 @@ def icon_rows():
         put(hx(1), 8, 'h')
         put(hx(2), 8, 'h')
         put(hx(0), 6, 'h')
-        put(hx(2), 10, 'd')
-        put(hx(2), 9, 'd')
-        put(hx(1), 9, 'd')
-    # arrow inlay: a 2 px shaft from the top edge, a solid triangle pointing at the nose, no side arms
+        rect(min(hx(1), hx(2)), 9, max(hx(1), hx(2)), 10, 'W')
+    # 2 px shaft above a wide chevron (8 px top edge, 4 rows) pointing at the nose
     rect(7, 6, 8, 7, 'K')
-    rect(5, 8, 10, 8, 'K')
-    rect(6, 9, 9, 9, 'K')
-    rect(7, 10, 8, 10, 'K')
-    # eyes: small, low, wide apart
+    rect(4, 8, 11, 8, 'K')
+    rect(5, 9, 10, 9, 'K')
+    rect(6, 10, 9, 10, 'K')
+    rect(7, 11, 8, 11, 'K')
+    # eyes: 1 px, just below the chevron's outer corners
     put(4, 10, 'K')
     put(11, 10, 'K')
     # upper lip (flat, nearly the head width) with nostrils, and the mouth line
@@ -141,7 +140,6 @@ def icon_rows():
     put(9, 12, 'K')
     rect(4, 13, 11, 13, 'm')
     return [''.join(r) for r in g]
-
 
 def icon():
     """The icon with a 1 px dark outline round the head; the thin cord loop is drawn after the outline (it stays 1 px)."""
@@ -206,8 +204,8 @@ def whistle_model():
         el('horn_base_r', [13, 7.5, 6.5], [15, 10, 9.5], all_faces('bone')),
         el('horn_tip_r', [14, 9.5, 7], [16, 13, 9], all_faces('bone'), ('z', -22.5, [14.5, 9.5, 8])),
         # floppy ears under the horns
-        el('ear_l', [1.5, 5, 7], [3, 7.5, 9], all_faces('dark')),
-        el('ear_r', [13, 5, 7], [14.5, 7.5, 9], all_faces('dark')),
+        el('ear_l', [1.5, 5, 7], [3, 7.5, 9], all_faces('wood')),
+        el('ear_r', [13, 5, 7], [14.5, 7.5, 9], all_faces('wood')),
     ]
     # mouthpiece out of the top-back: a collar and a 2x2 tube with a dark hole, and a cord loop of 1 px pieces
     els += [

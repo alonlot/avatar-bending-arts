@@ -282,7 +282,7 @@ def anointing_hood():
     hood = lambda P: np.maximum.reduce([shell_out(P), -shell_in(P), P[:, 1] - bottom])
     grown = vs.offset(shell_out, -0.5)   # rolled rim: the outer surface pushed out 0.5
     grown = lambda P: shell_out(P) - 0.5
-    rim_zone = lambda P: np.maximum.reduce([grown(P), -shell_in(P), P[:, 1] - bottom, P[:, 2] - 0.0,
+    rim_zone = lambda P: np.maximum.reduce([grown(P), -shell_in(P), P[:, 1] - bottom, P[:, 2] + 3.2,
                                             _opening(P) - 0.75])
 
     def front_open(P):
@@ -293,6 +293,7 @@ def anointing_hood():
         depth = -shell_out(P)
         # a lit crown, shaded lower back, and four vertical fold bands (wide, so the runs merge)
         keys = np.where(n[:, 1] < -0.8, 'light', 'base')
+        keys = np.where((P[:, 1] > -1.5) & (keys == 'base'), 'shade', keys)     # darker toward the lower edge
         th = np.arctan2(P[:, 0], -(P[:, 2] - 0.5)) / np.pi          # -1..1 around the head, 0 = front
         slant = P[:, 1] * 0.012
         for c0, w0, k in ((0.34, 0.04, 'shade'), (0.62, 0.045, 'deep'), (0.9, 0.05, 'shade')):
@@ -307,14 +308,14 @@ def anointing_hood():
 
     # cowl (a helmet item only draws the head part, so it is head-part geometry too): a bell that widens toward the shoulders plus a flat shoulder cap
     def cowl(P):
-        t = np.clip((P[:, 1] - 0.0) / 4.6, 0, 1)
-        rx = 6.2 + 0.9 * t
-        rz = 3.8 + 0.8 * t
-        q = (np.abs(P[:, 0] / rx) ** 4 + np.abs(P[:, 2] / rz) ** 4) ** (1 / 4)
+        t = np.clip(P[:, 1] / 3.4, 0, 1)
+        rx = 7.5 + 0.7 * t
+        rz = 3.9 + 0.6 * t
+        q = (np.abs(P[:, 0] / rx) ** 5 + np.abs(P[:, 2] / rz) ** 5) ** (1 / 5)
         d_out = (q - 1.0) * rz
         d_in = q * rz - (rz - 1.0)
-        bell = np.maximum.reduce([d_out, -d_in, -0.25 - P[:, 1], P[:, 1] - 4.6])
-        cap = vs.subtract(vs.ellipsoid((0, -1.0, 0), (6.9, 1.0, 4.4)), vs.ellipsoid((0, -1.0, 0), (6.1, 0.4, 3.6)))(P)
+        bell = np.maximum.reduce([d_out, -d_in, -0.25 - P[:, 1], P[:, 1] - 3.4])
+        cap = vs.subtract(vs.ellipsoid((0, -1.1, 0), (8.3, 1.2, 4.4)), vs.ellipsoid((0, -1.1, 0), (7.4, 0.5, 3.6)))(P)
         return np.minimum(bell, cap)
 
     def cowl_carve(P, h):
@@ -323,20 +324,20 @@ def anointing_hood():
 
     def cowl_color(P):
         ph = _fold(P, 0.0, 5)
-        keys = np.where(P[:, 1] < -0.6, 'light', np.where(ph < 0.22, 'deep', np.where(ph < 0.5, 'base', 'shade')))
+        keys = np.where(P[:, 1] < -0.6, 'light', np.where(ph < 0.2, 'shade', 'base'))
         return keys.astype(object)
 
     drape_out = lambda P: vs.ellipsoid((0, -1.0, -0.5), (3.6, 7.0, 4.6))(P)
 
     def drape(P):
         return np.maximum.reduce([drape_out(P), -(vs.ellipsoid((0, -1.0, -0.5), (2.9, 6.2, 3.8))(P)),
-                                  P[:, 2] + 2.5, 0.3 - P[:, 1], P[:, 1] - 5.2])
+                                  P[:, 2] + 2.5, 0.3 - P[:, 1], P[:, 1] - 5.4])
 
     def drape_color(P):
-        return np.where(P[:, 1] > 4.4, 'drape_hem', np.where(_fold(P, 0.0, 6) < 0.3, 'drape_sh', 'drape')).astype(object)
+        return np.where(P[:, 1] > 4.6, 'drape_hem', np.where(_fold(P, 0.0, 6) < 0.3, 'drape_sh', 'drape')).astype(object)
 
     head_carve = lambda P, h: _in_head(P, h) | front_open(P)
-    fine = lambda P: (P[:, 2] < 1.5) | (P[:, 1] < -8.0) | (np.abs(P[:, 0]) > 4.4)   # all but the back centre in 0.5 px
+    fine = lambda P: (P[:, 2] < 0.5) | (P[:, 1] < -8.0) | (np.abs(P[:, 0]) > 4.4)   # all but the back centre in 0.5 px
     body_layers = [
         vs.voxelize(cowl, cowl_color, (-8, 8), (-3, 6), (-6, 6), res=1.0, carve=cowl_carve),
         vs.voxelize(drape, drape_color, (-5, 5), (-1, 6), (-7, 0), res=1.0, carve=cowl_carve),

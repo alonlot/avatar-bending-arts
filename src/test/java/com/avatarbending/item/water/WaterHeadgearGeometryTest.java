@@ -124,21 +124,25 @@ class WaterHeadgearGeometryTest {
         assertEquals(-4.05f, f(paint, "origin", 2), 1e-4f, "just in front of the face (z = -4)");
         assertEquals(8f, f(paint, "size", 0));
         assertEquals(8f, f(paint, "size", 1));
-        for (int x : new int[] {1, 6}) {
-            assertTrue(dark(img, paint, x, 3), "black over the eyes at " + x);
+        for (int x = 0; x < 8; x++) {
+            assertTrue(dark(img, paint, x, 3) && dark(img, paint, x, 4), "solid black band over the eyes at " + x);
         }
-        for (int x : new int[] {3, 4}) {
-            assertTrue(dark(img, paint, x, 3) && dark(img, paint, x, 4), "black joined across the nose at " + x);
+        for (int y : new int[] {1, 2}) {
+            for (int x = 1; x < 7; x++) {
+                int rgb = img.getRGB(paint.getAsJsonArray("uv").get(0).getAsInt() + x, paint.getAsJsonArray("uv").get(1).getAsInt() + y);
+                assertTrue(rgb >>> 24 != 0 && (rgb & 0xFF) > 200 && ((rgb >> 8) & 0xFF) > 200, "white forehead band at " + x + "," + y);
+            }
         }
-        assertTrue(dark(img, paint, 3, 2) && dark(img, paint, 4, 2), "black rises from the nose bridge");
-        for (int x : new int[] {2, 5}) {
-            assertEquals(0, alpha(img, paint, x, 4), "pupils stay clear at " + x);
+        for (int y : new int[] {5, 6}) {
+            for (int x : new int[] {1, 6}) assertTrue(dark(img, paint, x, y), "black cheek stripe at " + x + "," + y);
+            for (int x : new int[] {0, 2, 3, 4, 5, 7}) assertEquals(0, alpha(img, paint, x, y), "skin shows beside the stripes " + x + "," + y);
         }
-        for (int x : new int[] {0, 1, 2, 5, 6, 7}) {
-            int rgb = img.getRGB(paint.getAsJsonArray("uv").get(0).getAsInt() + x, paint.getAsJsonArray("uv").get(1).getAsInt() + 6);
-            assertTrue((rgb & 0xFF) > 200 && ((rgb >> 8) & 0xFF) > 200 && rgb >>> 24 != 0, "white cheek at " + x);
+        for (int y = 5; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                int rgb = img.getRGB(paint.getAsJsonArray("uv").get(0).getAsInt() + x, paint.getAsJsonArray("uv").get(1).getAsInt() + y);
+                assertTrue(rgb >>> 24 == 0 || ((rgb >> 8) & 0xFF) < 70, "no white below the eyes " + x + "," + y);
+            }
         }
-        for (int x : new int[] {3, 4}) assertEquals(0, alpha(img, paint, x, 6), "mouth row stays skin at " + x);
         // the paint plane's other faces (back, and the zero-width sides) carry no pixels beyond the 8x8 front
         for (int y = 0; y < 8; y++) {
             for (int x = 8; x < 16; x++) assertEquals(0, alpha(img, paint, x, y), "back of the plane is clear");
