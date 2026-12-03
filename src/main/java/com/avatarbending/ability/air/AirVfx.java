@@ -1126,6 +1126,21 @@ public final class AirVfx {
     }
 
     /**
+     * A thrown rock cut in two by a crescent, one-shot: the boulder bursts into a cloud of tan dust puffs about
+     * twice its size (12 billow puffs thrown out in a ball, a few carried on along {@code heading}) with gritty
+     * specks and a thin cut ring, all gone in 14 ticks.
+     */
+    public static VfxSpec rockSplit(Vec3 at, Vec3 heading) {
+        Vec3 d = safe(heading);
+        VfxSpec.Builder b = VfxSpec.builder();
+        Vec3[] axes = {UP, UP.scale(-0.4).add(d), side(d), side(d).scale(-1), d.add(0, 0.4, 0), d.scale(-1).add(0, 0.3, 0)};
+        for (Vec3 axis : axes) billowBurst(b, at, axis, 38f, 0.35f, 2, 0.16f, 2.3f, 14);
+        b.emitter(VfxSpec.Emitter.sphere(at, 0.4f).sprite(DUST).ramp(VfxRamp.AIR_DUST).count(14).speed(0.22f).scale(1.2f).lifetime(14));
+        AirLook.compressedRing(b, at, d, 0.9f, 0.05f, 6);
+        return b.build();
+    }
+
+    /**
      * Where a blade cuts a block, one-shot: a short bright slash across the cut, sparks off it and
      * chips flung forward along {@code heading} (the cut block's own chips - wood, leaf bits - are sent
      * with it by the current).

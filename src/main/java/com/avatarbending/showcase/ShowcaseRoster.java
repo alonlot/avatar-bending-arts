@@ -148,6 +148,8 @@ public final class ShowcaseRoster {
     public static final String PROFILE_STANCE_BLOW = "stance_blow";
     /** Six loose items lie round the caster (air lane: Air Pull's gather draws them in). */
     public static final String PROFILE_ITEMS_SCATTERED = "items_scattered";
+    /** A rival's boulder flies in at the caster down the lane (air lane: a crescent splits it into dust). */
+    public static final String PROFILE_ROCK_INCOMING = "rock_incoming";
     /** An Air Nomad stands beside a funnel of its own (air lane: the tornado merge takes both into one). */
     public static final String PROFILE_ALLY_FUNNEL = "ally_funnel";
 
@@ -235,6 +237,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:air_pull_augment", PROFILE_AUGMENT_THROWN),
             Map.entry("avatarbending:directed_funnel_aim", PROFILE_FUNNEL_PLACED),
             Map.entry("avatarbending:air_blades_staff", PROFILE_AIR_STAFF),
+            Map.entry("avatarbending:air_blades", PROFILE_ROCK_INCOMING),
             Map.entry("avatarbending:breath_of_wind_amplify", PROFILE_CHIMES),
             Map.entry("avatarbending:air_ball_levitate", PROFILE_LEVITATE_LOAD),
             Map.entry("avatarbending:air_shield", PROFILE_BLASTS_INCOMING),

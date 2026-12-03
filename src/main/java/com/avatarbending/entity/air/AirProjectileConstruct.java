@@ -430,6 +430,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         Entity root = candidate instanceof PartEntity<?> part ? part.getParent() : candidate;
         if (!root.isAlive() || root.isSpectator() || isOwner(root)) return false;
         if (root instanceof BendingConstruct) {
+            if (splitsRocks() && isThrownRock(root)) return true; // the show's beat: a crescent splits a thrown boulder
             return params.deflects() && (root instanceof AirProjectileConstruct || AirForce.absorbable(root));
         }
         if (carried != null && carried.equals(root.getUUID())) return false;
@@ -457,8 +458,31 @@ public class AirProjectileConstruct extends BendingConstruct {
         if (params.shape() == Shape.BULLET) Aircupressure.pressurePoint(target, level.getGameTime()); // Tagah's pressure points
     }
 
+    /** The blade and the crescent cut a boulder in the air (the show: Aang's crescent meets a thrown rock). */
+    private boolean splitsRocks() {
+        return params.shape() == Shape.BLADE || params.shape() == Shape.CRESCENT;
+    }
+
+    /** A rock in flight: thrown or falling, not a held slab, a shield, a hand or a platform. */
+    private static boolean isThrownRock(Entity e) {
+        return e instanceof com.avatarbending.entity.earth.EarthBlockConstruct rock && !rock.isHand()
+                && (rock.mode() == com.avatarbending.entity.earth.EarthBlockConstruct.Mode.FLY
+                || rock.mode() == com.avatarbending.entity.earth.EarthBlockConstruct.Mode.FALL)
+                && !rock.heldUnreleased();
+    }
+
+    /** The rock bursts into a cloud of dust at the cut and is deleted (never dropped); the crescent flies on. */
+    private void splitRock(com.avatarbending.entity.earth.EarthBlockConstruct rock) {
+        vfx().play(AirVfx.rockSplit(rock.getBoundingBox().getCenter(), params.direction()));
+        rock.smash();
+    }
+
     private void pushLoose(@Nullable ServerPlayer owner, Entity e) {
         if (!pushed.tryHit(e.getUUID())) return;
+        if (splitsRocks() && isThrownRock(e)) {
+            splitRock((com.avatarbending.entity.earth.EarthBlockConstruct) e);
+            return;
+        }
         if (params.deflects() && (e instanceof Projectile || e instanceof BendingConstruct)) {
             AirForce.redirectAlong(owner, e, params.direction());
             return;

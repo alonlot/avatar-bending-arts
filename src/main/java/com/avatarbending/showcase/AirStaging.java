@@ -38,6 +38,7 @@ final class AirStaging {
         if (ShowcaseRoster.PROFILE_STANCE_BLOW.equals(profile)) stanceBlow(player, level, y0, take);
         if (ShowcaseRoster.PROFILE_ITEMS_SCATTERED.equals(profile)) itemsScattered(level, y0);
         if (ShowcaseRoster.PROFILE_ALLY_FUNNEL.equals(profile)) allyFunnel(level, y0);
+        if (ShowcaseRoster.PROFILE_ROCK_INCOMING.equals(profile)) rockIncoming(level, y0, take);
         if (ShowcaseRoster.PROFILE_CLOUD_MOB.equals(profile)) cloudMob(level, y0, take);
         if (ShowcaseRoster.PROFILE_SHOUT_NEAR.equals(profile)) shoutNear(level, y0);
         if (ShowcaseRoster.PROFILE_SPIRIT_BOND.equals(profile)) spiritBond(player, level, y0);
@@ -46,7 +47,8 @@ final class AirStaging {
     /** Takes whose subject needs the lane clear: the stock dummies stand well off to the side instead of behind it. */
     static boolean clearLane(String profile) {
         return ShowcaseRoster.PROFILE_STANCE_BLOW.equals(profile) || ShowcaseRoster.PROFILE_LEVITATE_LOAD.equals(profile)
-                || ShowcaseRoster.PROFILE_AUGMENT_THROWN.equals(profile);
+                || ShowcaseRoster.PROFILE_AUGMENT_THROWN.equals(profile)
+                || ShowcaseRoster.PROFILE_ROCK_INCOMING.equals(profile);
     }
 
     /** Ticks from the release to the strike keyframe of {@code abilityId}'s release clip. */
@@ -117,6 +119,29 @@ final class AirStaging {
         rivalBall(level, at.add(0, 1.3, 0), chest, 0.6, blow, 0f);
         EarthScheduler.schedule(level, blow, () -> {
             if (striker.isAlive()) AirGuard.adjust(player, level.damageSources().mobAttack(striker), 3f);
+        });
+    }
+
+    /**
+     * Air Blades: a rival's boulder is thrown at the caster along the lane at chest height (0.3 blocks per tick,
+     * no damage), timed to be about 4.5 blocks ahead when the crescent leaves, so the two meet 2 to 3 ticks later.
+     */
+    private static void rockIncoming(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        net.minecraft.world.entity.player.Player rival = net.minecraftforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("showcase-rival".getBytes()), "rival"));
+        double[] from = {CASTER_X + 0.5, y0 + 1.7, CASTER_Z + 0.5 + 9.0};
+        double[] to = {CASTER_X + 0.5, y0 + 1.7, CASTER_Z + 0.5};
+        double speed = 0.3;
+        double[] v = com.avatarbending.core.earth.ShowcaseRockFlight.velocity(from, to, speed);
+        int spawn = Math.max(2, release(take) + strikeTicks(take.abilityId()) - (int) Math.round(4.5 / speed));
+        EarthScheduler.schedule(level, spawn, () -> {
+            if (!(rival instanceof ServerPlayer fake)) return;
+            com.avatarbending.entity.earth.EarthBlockConstruct.create(level,
+                            com.avatarbending.registry.EarthEntities.EARTH_BLOCK.get(), fake,
+                            new Vec3(from[0], from[1] - 0.3, from[2]), net.minecraft.world.level.block.Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
+                            "avatarbending:earth_fists", 80)
+                    .phantom().scaled(1.0f).damage(0f, 0.0).aim(new Vec3(v[0], v[1], v[2]))
+                    .fly(new Vec3(v[0], v[1], v[2]));
         });
     }
 
