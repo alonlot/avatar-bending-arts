@@ -45,11 +45,20 @@ public class EarthquakeStompEarthBomb extends EarthAbility {
     /** The rock climbs out of the ground and over the bender's head in this many ticks. */
     public static final int RISE_TICKS = 10;
     static final double RISE_HEIGHT = 2.6;
-    /** The rock is drawn this many blocks across (show: about 2 m, wider than the bender's torso). */
-    static final float BOMB_SCALE = 1.8f;
+    /** The rock is drawn this many blocks across (a thick disc about 2.2 x 2.2 x 0.6 blocks, as in the show). */
+    static final float BOMB_SCALE = 2.25f;
     /** Once the tear-out clears the ground the rock glides to over the bender's head, its foot this high above their feet. */
-    static final double OVERHEAD_BOTTOM = 2.5;
+    static final double OVERHEAD_BOTTOM = 2.6;
     static final int CARRY_FROM_TICK = 5;
+    /** Looking up more than this many degrees, the rock is thrown along the look (it can hit fliers), not lobbed. */
+    public static final float SKY_PITCH = 30f;
+    static final double SKY_RANGE = 16.0, SKY_SPEED = 1.3;
+    static final int SKY_LIFE = 13;
+
+    /** True when a look pitch (Minecraft: negative is up) is steeply upward enough for the straight throw. */
+    public static boolean skyShot(float pitchDeg) {
+        return pitchDeg < -SKY_PITCH;
+    }
     static final double RANGE = 14.0;
     static final double LEVEL_REACH = 8.0;
     static final double MIN_RANGE = 2.5;
@@ -69,8 +78,9 @@ public class EarthquakeStompEarthBomb extends EarthAbility {
         ServerLevel level = player.serverLevel();
         float release = EarthCastContext.release(player);
         double range = EarthCastContext.range(player, RANGE);
-        Aim aim = aim(player, level, range);
-        if (aim == null) {
+        boolean sky = skyShot(player.getXRot());
+        Aim aim = sky ? null : aim(player, level, range);
+        if (!sky && aim == null) {
             fizzle(player, level);
             return;
         }
@@ -96,7 +106,7 @@ public class EarthquakeStompEarthBomb extends EarthAbility {
                     .damage(EarthRules.scaled(DAMAGE, release), 0)
                     .rise(LAUNCH_TICKS + 3, 0.0, Direction.UP, RISE_HEIGHT)
                     .drawScale(BOMB_SCALE)
-                    .rough();
+                    .disc();
             if (take.phantom()) bomb.phantom();
         }
         EarthquakeStompVfx.bombTearOut(level, mouth, rockState);
@@ -113,6 +123,14 @@ public class EarthquakeStompEarthBomb extends EarthAbility {
                 Vec3 glide = bomb.position().add(over.subtract(bomb.position()).scale(0.4));
                 bomb.hold(glide, BOMB_SCALE);
             });
+        }
+        if (sky) {
+            EarthScheduler.schedule(level, LAUNCH_TICKS, () -> {
+                if (bomb.isRemoved() || player.isRemoved()) return;
+                bomb.phantom().hurl(player.getLookAngle().scale(SKY_SPEED), EarthRules.scaled(DAMAGE, release), 0.6, SKY_LIFE);
+                EarthSoundCues.play(level, bomb.position(), familyPath(), "release", 1.0f, 0.8f);
+            });
+            return;
         }
         BlockPos under = EarthTargets.groundBelow(level, BlockPos.containing(aim.point().x, aim.point().y - 0.5,
                 aim.point().z), 3);

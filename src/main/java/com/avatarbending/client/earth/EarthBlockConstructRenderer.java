@@ -110,6 +110,9 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
                         && mode != EarthBlockConstruct.Mode.CONVERGE) {
                     pose.mulPose(Axis.YP.rotationDegrees(entity.getId() * 71 % 360));
                 }
+                if (look == RockShapes.Look.DISC && mode != EarthBlockConstruct.Mode.FLY) {
+                    pose.mulPose(Axis.YP.rotationDegrees(50f)); // held: turned so the broad face shows from the side
+                }
                 for (double[] b : RockShapes.boxes(look)) {
                     rockBox(pose, buffers, light, state, s, b);
                 }

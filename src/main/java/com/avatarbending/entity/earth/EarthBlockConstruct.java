@@ -118,7 +118,7 @@ public class EarthBlockConstruct extends BendingConstruct {
     static final double RISE_PER_TICK = 0.25;
     private static final double MAX_RISE = 4.0;
     private static final float MIN_SCALE = 0.2f;
-    private static final float MAX_SCALE = 2.0f;
+    private static final float MAX_SCALE = 2.4f;
 
     private Vec3 velocity = Vec3.ZERO;
     private double launchSpeed = 1.5;
@@ -359,6 +359,9 @@ public class EarthBlockConstruct extends BendingConstruct {
     /** Draws the rock as a round boulder of stacked boxes that rolls in flight. */
     public EarthBlockConstruct boulder() { return look(RockShapes.Look.BOULDER); }
 
+    /** Draws the rock as a thick flat disc that tumbles in flight (the earth bomb). */
+    public EarthBlockConstruct disc() { return look(RockShapes.Look.DISC); }
+
     public EarthBlockConstruct look(RockShapes.Look look) {
         if (look() != look) this.entityData.set(DATA_LOOK, (byte) look.ordinal());
         return this;
@@ -441,7 +444,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         return this;
     }
 
-    /** Draw scale (clamped 0.2..2.0). */
+    /** Draw scale (clamped 0.2..2.4). */
     public EarthBlockConstruct scaled(float scale) {
         setRenderScale(scale);
         return this;

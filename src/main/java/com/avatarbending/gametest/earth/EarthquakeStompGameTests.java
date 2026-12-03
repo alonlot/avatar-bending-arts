@@ -326,8 +326,8 @@ public class EarthquakeStompGameTests {
                             && rock.getY() > caster.getY() + 2.0
                             && Math.hypot(rock.getX() - caster.getX(), rock.getZ() - caster.getZ()) < 0.8,
                     "the rock is carried over the bender's head, " + rock.mode() + " at +" + (rock.getY() - y0));
-            h.assertTrue(rock.look() == com.avatarbending.core.earth.RockShapes.Look.ROUGH && rock.renderScale() > 1.7f,
-                    "a big rough rock, scale " + rock.renderScale());
+            h.assertTrue(rock.look() == com.avatarbending.core.earth.RockShapes.Look.DISC && rock.renderScale() > 2.0f,
+                    "a big disc, scale " + rock.renderScale());
             h.assertTrue(husk.getHealth() == start, "nothing lands yet");
         });
         h.runAtTickTime(EarthquakeStompEarthBomb.LAUNCH_TICKS + 3, () ->

@@ -46,4 +46,21 @@ class RockShapesTest {
         RockShapes.rough()[0][3] = 9;
         assertEquals(0.9, RockShapes.rough()[0][3], 1e-9);
     }
+
+    @Test
+    void discIsThickFlatAndRound() {
+        double[][] b = RockShapes.disc();
+        double[] e = RockShapes.extent(b);
+        assertTrue(e[2] >= 0.99 && e[1] - e[0] >= 0.99, "about as tall as wide");
+        for (double[] box : b) assertTrue(box[5] < 0.3, "thin along z (0.6 of 2.2)");
+    }
+
+    @Test
+    void earthBombThrowsStraightOnlyWhenLookingSteeplyUp() {
+        assertTrue(com.avatarbending.ability.earth.EarthquakeStompEarthBomb.skyShot(-45f));
+        assertTrue(com.avatarbending.ability.earth.EarthquakeStompEarthBomb.skyShot(-30.5f));
+        assertFalse(com.avatarbending.ability.earth.EarthquakeStompEarthBomb.skyShot(-30f));
+        assertFalse(com.avatarbending.ability.earth.EarthquakeStompEarthBomb.skyShot(0f));
+        assertFalse(com.avatarbending.ability.earth.EarthquakeStompEarthBomb.skyShot(40f));
+    }
 }

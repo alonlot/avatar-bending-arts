@@ -11,7 +11,7 @@ public final class RockShapes {
     private RockShapes() {}
 
     /** The synced look of a rock (ordinals are wire values: append only). */
-    public enum Look { CUBE, ROUGH, BOULDER }
+    public enum Look { CUBE, ROUGH, BOULDER, DISC }
 
     private static final double[][] ROUGH = {
             {0.00, 0.00, 0.00, 0.90, 1.20, 0.75, 10, 6},
@@ -26,6 +26,15 @@ public final class RockShapes {
             {0, 0.36, 0, 0.60, 0.28, 0.60, 0, 0},
     };
 
+    /** A thick flat disc (the show's earth bomb: about 2.2 x 2.2 x 0.6 blocks), thin along local Z. */
+    private static final double[][] DISC = {
+            {0, 0, 0, 1.00, 0.70, 0.27, 0, 0},
+            {0, 0, 0, 0.70, 1.00, 0.26, 0, 0},
+            {0, 0, 0, 0.84, 0.84, 0.25, 0, 45},
+    };
+
+    public static double[][] disc() { return copy(DISC); }
+
     public static double[][] rough() { return copy(ROUGH); }
 
     public static double[][] boulder() { return copy(BOULDER); }
@@ -35,6 +44,7 @@ public final class RockShapes {
         return switch (look) {
             case ROUGH -> rough();
             case BOULDER -> boulder();
+            case DISC -> disc();
             case CUBE -> new double[0][];
         };
     }
