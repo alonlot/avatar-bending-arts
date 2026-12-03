@@ -80,7 +80,7 @@ public final class ChargeEmberCue {
             want.add(orb(chest(player), 0.12f + 0.2f * f, ramp, 0.4f + 0.6f * f));
         } else if (!lightning) {
             boolean stream = abilityId.equals(com.avatarbending.ability.fire.FireStream.ID);
-            want.add(orb(right, stream ? 0.12f + 0.36f * f : 0.1f + 0.26f * f, fireRampOf(player), 0.8f + 0.6f * f));
+            want.add(orb(right, stream ? 0.12f + 0.36f * f : fistsOrbRadius(f), fireRampOf(player), 0.8f + 0.6f * f));
         } else {
             want.add(orb(right, 0.07f + 0.1f * f, VfxRamp.LIGHTNING, 1f + f));
             want.add(orb(left, 0.07f + 0.1f * f, VfxRamp.LIGHTNING, 1f + f));
@@ -130,9 +130,36 @@ public final class ChargeEmberCue {
         SEEN.add(player.getId());
     }
 
+    /** Fire Fists' charge orb radius in blocks: small at the first tick, about head-sized when drawn (the mesh paints at roughly 0.85 of its radius) at a full charge. */
+    public static float fistsOrbRadius(float charge) {
+        float f = Math.max(0f, Math.min(1f, charge));
+        return 0.1f + 0.7f * f;
+    }
+
+    /** Where the {@code i}-th of {@code n} ring embers sits around the orb: a spiral that turns with time and tightens as it climbs. */
+    public static double[] ringOffset(double orbRadius, int i, int n, int tick) {
+        double a = tick * 0.9 + i * (Math.PI * 2 / Math.max(1, n));
+        double r = orbRadius * (1.25 + 0.25 * Math.sin(tick * 0.35 + i));
+        return new double[] {Math.cos(a) * r, Math.sin(a * 0.5 + i) * r * 0.55, Math.sin(a) * r};
+    }
+
     /** Fire Breathing (and its wall / smoke variants) charge without a hand: the breath gathers at mouth and chest. */
     private static boolean isBreathing(String abilityId) {
         return abilityId.startsWith("avatarbending:fire_breathing");
+    }
+
+    /** The spiral of embers circling the charge orb (a ring that grows with the charge). */
+    private static void ringEmbers(ClientLevel level, AbstractClientPlayer player, int heldTicks, double[] c) {
+        float f = Math.min(1f, heldTicks / (float) ChargeClock.MAX_CHARGE_TICKS);
+        if (f < 0.1f) return;
+        int n = VfxConfig.get().scaleParticles(2 + Math.round(f * 4f));
+        double r = fistsOrbRadius(f) * 0.55;
+        for (int i = 0; i < n; i++) {
+            double[] o = ringOffset(r, i, n, player.tickCount);
+            level.addParticle(new com.avatarbending.vfx.VfxParticleOptions(com.avatarbending.vfx.VfxSprite.EMBER,
+                            fireRampOf(player), 0.55f + 0.3f * f, 6, 0f, 1f),
+                    c[0] + o[0], c[1] + o[1], c[2] + o[2], -o[2] * 0.12, 0.0, o[0] * 0.12);
+        }
     }
 
     private static double[] mouth(AbstractClientPlayer player) {
@@ -222,7 +249,9 @@ public final class ChargeEmberCue {
                     player.getZ() + fz * 0.85 + rz * 0.2};
         }
         if (!Double.isFinite(fist[0]) || !Double.isFinite(fist[1]) || !Double.isFinite(fist[2])) return;
+        if (abilityId.equals(Abilities.FIRE_FISTS.id())) fist[1] -= 0.1; // the stance sits lower now
         glow(level, player, abilityId, heldTicks, fist, left);
+        if (abilityId.equals(Abilities.FIRE_FISTS.id())) ringEmbers(level, player, heldTicks, fist);
         if (isBreathing(abilityId)) return; // no fist embers either: the hands stay down
         int count = ChargeEmberRamp.count(heldTicks, ChargeClock.MAX_CHARGE_TICKS);
         if (count == 0 || pose == null) return;

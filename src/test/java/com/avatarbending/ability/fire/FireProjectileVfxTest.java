@@ -76,6 +76,16 @@ class FireProjectileVfxTest {
     }
 
     @Test
+    void theBallIsAboutAMetreAcrossAndTheChargedTailIsAboutOneBlockWide() {
+        VfxSpec tap = FireProjectileVfx.flight(VfxRamp.FIRE, 0f);
+        VfxSpec full = FireProjectileVfx.flight(VfxRamp.FIRE, 1f);
+        assertEquals(0.85f, tap.meshes().get(0).radius(), 1e-4f);
+        assertEquals(1.05f, full.meshes().get(0).radius(), 1e-4f);
+        assertEquals(1.0f, full.ribbons().get(0).width(), 1e-4f);
+        assertEquals(0.6f, tap.ribbons().get(0).width(), 1e-4f);
+    }
+
+    @Test
     void sustainedEmitterCountsStaySmallBecauseTheyArePerClientTick() {
         for (VfxSpec.Emitter e : FireProjectileVfx.flight(VfxRamp.FIRE, 1f).emitters()) {
             assertTrue(e.baseCount() >= 1 && e.baseCount() <= 8, "per-tick base count " + e.baseCount());

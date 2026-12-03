@@ -267,8 +267,8 @@ public final class FireFistsAnimation {
     // breathing wider), and the left-lead bow stance the release pivots into (lead leg well
     // forward, rear leg back, both with roll for width). The body drop is derived from the legs
     // (groundDrop), exactly as the clip generator derives it.
-    private static final float HORSE_ROLL_DEG = 32f;
-    private static final float HORSE_BREATH_ROLL_DEG = 35f;
+    private static final float HORSE_ROLL_DEG = 48f;
+    private static final float HORSE_BREATH_ROLL_DEG = 52f;
     private static final float BOW_REAR_PITCH_DEG = 35f;
     private static final float BOW_LEAD_PITCH_DEG = -40f;
     private static final float BOW_ROLL_DEG = 15f;
@@ -341,7 +341,7 @@ public final class FireFistsAnimation {
         build(Clip.WINDUP,
                 key(0.0f, 0f, 0f, 0f, 0f, 0f, horse(0f), sine, sine),
                 key(0.3f, -45f, -18f, -45f, 18f, 0f, horse(18f), back, Ease.EASE_OUT_CUBIC),
-                key(0.55f, 34f, 6f, 34f, -6f, WOUND_YAW - 2f, horse(34f), sine, sine),
+                key(0.55f, 34f, 6f, 34f, -6f, WOUND_YAW - 2f, horse(46f), sine, sine),
                 key(0.8f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), Ease.LINEAR, Ease.LINEAR));
 
         // --- charge loop: the horse stance breathes (wider, deeper, elbows back, hips wind further) ---
@@ -357,7 +357,7 @@ public final class FireFistsAnimation {
         build(Clip.RELEASE,
                 key(0.0f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), Ease.EASE_OUT_CUBIC, sine),
                 // the cock-back: the striking arm drawn back past the head, the other hand forward
-                key(0.2f, 70f, 8f, -55f, -8f, WOUND_YAW - 18f, horse(40f), expo, expo),
+                key(0.2f, 70f, 8f, -55f, -8f, WOUND_YAW - 18f, horse(54f), expo, expo),
                 key(0.25f, -78f, 0f, OFF_HAND_PULL_PITCH, -cr, 45f, legs(30f, 12f, -34f, -12f), circ, circ),
                 key(STRIKE_SECONDS, -90f, 90f, 38f, -cr, 42f, bow, sine, sine),
                 key(0.45f, -88f, 90f, OFF_HAND_PULL_PITCH, -cr, 40f, bow, Ease.EASE_IN_CUBIC, sine),
@@ -372,12 +372,12 @@ public final class FireFistsAnimation {
         build(Clip.CHARGED_RELEASE,
                 key(0.0f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), circ, circ),
                 // anticipation: the cock-back (fists drawn to the waist, hips wound further, stance sunk)
-                key(0.3f, 44f, 8f, 44f, -8f, WOUND_YAW - 18f, horse(40f), expo, expo),
-                key(0.35f, -72f, 0f, -72f, 0f, -6f, horse(34f), circ, circ),
-                key(CHARGED_STRIKE_SECONDS, -92f, 0f, -92f, 0f, 0f, horse(36f), back, sine),
-                key(0.5f, -106f, 0f, -106f, 0f, 0f, horse(36f), sine, sine),
-                key(0.75f, -94f, 0f, -94f, 0f, 0f, horse(35f), back, sine),
-                key(0.95f, cp, cr, cp, -cr, -8f, horse(30f), sine, sine),
+                key(0.3f, 44f, 8f, 44f, -8f, WOUND_YAW - 18f, horse(54f), expo, expo),
+                key(0.35f, -72f, 0f, -72f, 0f, -6f, horse(48f), circ, circ),
+                key(CHARGED_STRIKE_SECONDS, -92f, 0f, -92f, 0f, 0f, horse(50f), back, sine),
+                key(0.5f, -106f, 0f, -106f, 0f, 0f, horse(50f), sine, sine),
+                key(0.75f, -94f, 0f, -94f, 0f, 0f, horse(50f), back, sine),
+                key(0.95f, cp, cr, cp, -cr, -8f, horse(42f), sine, sine),
                 key(CHARGED_RELEASE_SECONDS, 0f, 0f, 0f, 0f, 0f, horse(0f), Ease.LINEAR, Ease.LINEAR));
     }
 

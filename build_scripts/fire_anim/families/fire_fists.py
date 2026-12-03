@@ -36,8 +36,8 @@ CHARGED_STRIKE_SECONDS = 0.4  # both palms fully out; the server spawns the char
 CHAMBER_PITCH = 30     # full chamber: fist at the waist, elbow well behind the body
 CHAMBER_ROLL = 5       # outward, so the fist clears the thigh (and the corkscrew stays straight)
 OFF_PULL = 36          # the off-hand rips back at the ribs as the punch goes out
-HORSE_ROLL = 32        # deep horse stance: legs splayed, body dropped by the sole lift
-HORSE_BREATH_ROLL = 35
+HORSE_ROLL = 48        # deep horse stance: legs splayed, body dropped by the sole lift
+HORSE_BREATH_ROLL = 52
 BOW_REAR = (35, 0, 15)     # bow stance: rear (right) leg back, plus width
 BOW_LEAD = (-40, 0, -15)   # lead (left) leg well forward, plus width
 WOUND_YAW = 20         # torso JSON yaw: + = right shoulder drawn back (hips wound)
@@ -58,7 +58,7 @@ def pose(ra, la, torso, legs, head):
 
 BOW = (BOW_REAR, BOW_LEAD)
 GATHER = pose((-45, 0, -18), (-45, 0, 18), (8, 0, 0), horse(18), (20, 0, 0))
-SNAP = pose((34, 0, 6), (34, 0, -6), (2, WOUND_YAW + 2, 0), horse(34), (-8, 0, 0))
+SNAP = pose((34, 0, 6), (34, 0, -6), (2, WOUND_YAW + 2, 0), horse(46), (-8, 0, 0))
 HOLD = pose((CHAMBER_PITCH, 0, CHAMBER_ROLL), (CHAMBER_PITCH, 0, -CHAMBER_ROLL), (4, WOUND_YAW, 0),
             horse(HORSE_ROLL), (12, 0, 0))
 
@@ -85,7 +85,7 @@ RELEASE = Clip("fire_fists_release", RELEASE_SECONDS, [
     (0.0, HOLD, ease("easeOutCubic", "easeInOutSine", "easeInOutSine")),
     # COCK-BACK (the show's 0.3 s windup): the striking arm is drawn back past the head, the other hand
     # thrust forward with an open palm, the hips wound further, the stance sunk
-    (0.2, pose((70, 0, 8), (-55, 0, -8), (6, WOUND_YAW + 18, 0), horse(40), (8, -16, 0)),
+    (0.2, pose((70, 0, 8), (-55, 0, -8), (6, WOUND_YAW + 18, 0), horse(54), (8, -16, 0)),
      ease("easeOutExpo", "easeOutExpo", "easeOutExpo")),
     # one tick before the strike: the hip has already whipped round (it leads the arm by a tick), the
     # feet pivot from the horse into the bow stance, the fist is nearly out
@@ -113,20 +113,20 @@ RELEASE = Clip("fire_fists_release", RELEASE_SECONDS, [
 # both fists rip back and settle.
 CHARGED_RELEASE = Clip("fire_fists_charged_release", CHARGED_RELEASE_SECONDS, [
     (0.0, HOLD, ease("easeOutCirc", "easeOutCirc", "easeInOutSine")),
-    (0.3, pose((44, 0, 8), (44, 0, -8), (6, WOUND_YAW + 18, 0), horse(40), (8, -16, 0)),
+    (0.3, pose((44, 0, 8), (44, 0, -8), (6, WOUND_YAW + 18, 0), horse(54), (8, -16, 0)),
      ease("easeOutExpo", "easeOutExpo", "easeOutExpo")),
-    (0.35, pose((-72, 0, 0), (-72, 0, 0), (14, 6, 0), horse(34), (18, 0, 0)),
+    (0.35, pose((-72, 0, 0), (-72, 0, 0), (14, 6, 0), horse(48), (18, 0, 0)),
      ease("easeOutCirc", "easeOutCirc", "easeOutCirc")),
-    (CHARGED_STRIKE_SECONDS, pose((-92, 0, 0), (-92, 0, 0), (20, 0, 0), horse(36), (22, 0, 0)),
+    (CHARGED_STRIKE_SECONDS, pose((-92, 0, 0), (-92, 0, 0), (20, 0, 0), horse(50), (22, 0, 0)),
      ease("easeOutBack", "easeInOutSine", "easeOutExpo")),
     # the blast kicks both arms up and rocks the head back
-    (0.5, pose((-106, 0, 0), (-106, 0, 0), (12, 0, 0), horse(36), (-4, 0, 0)),
+    (0.5, pose((-106, 0, 0), (-106, 0, 0), (12, 0, 0), horse(50), (-4, 0, 0)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
     # the push is held, leaning back in
-    (0.75, pose((-94, 0, 0), (-94, 0, 0), (16, 0, 0), horse(35), (14, 0, 0)),
+    (0.75, pose((-94, 0, 0), (-94, 0, 0), (16, 0, 0), horse(50), (14, 0, 0)),
      ease("easeOutBack", "easeInOutSine", "easeOutCubic")),
     # both fists rip back to the waist (overshooting the chamber)
-    (0.95, pose((CHAMBER_PITCH, 0, CHAMBER_ROLL), (CHAMBER_PITCH, 0, -CHAMBER_ROLL), (6, 8, 0), horse(30), (6, 0, 0)),
+    (0.95, pose((CHAMBER_PITCH, 0, CHAMBER_ROLL), (CHAMBER_PITCH, 0, -CHAMBER_ROLL), (6, 8, 0), horse(42), (6, 0, 0)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
     (CHARGED_RELEASE_SECONDS, NEUTRAL, None),
 ])

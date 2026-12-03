@@ -37,7 +37,7 @@ public final class FireProjectileVfx {
     private static final int IMPACT_LIFE_TICKS = 20;
     /** Client ticks of path history the trail ribbon is built from (0.4 s: a 2-4 block tail at flight speed). */
     private static final int TRAIL_TICKS = 8;
-    private static final int RIBBON_LIFE_TICKS = 12;
+    private static final int RIBBON_LIFE_TICKS = 8;
 
     private FireProjectileVfx() {}
 
@@ -47,7 +47,7 @@ public final class FireProjectileVfx {
                 // The fireball itself (VFX engine): a layered, flickering ball with a white-hot heart,
                 // drawn by the construct's renderer at its interpolated position.
                 .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO)
-                        .radius(0.65f + p * 0.3f)
+                        .radius(0.85f + p * 0.2f)
                         .lifetime(4)
                         .ramp(ramp)
                         .intensity(1.0f + p * 0.3f))
@@ -76,7 +76,7 @@ public final class FireProjectileVfx {
                         .lifetime(8)
                         .ramp(ramp))
                 // The comet tail: a textured flame ribbon along the fireball's real path.
-                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.5f + p * 0.3f, RIBBON_LIFE_TICKS,
+                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.6f + p * 0.4f, RIBBON_LIFE_TICKS,
                         ramp, 0.8f + p * 0.2f))
                 .heat(Vec3.ZERO, 0.3f + p * 0.4f)
                 .build();
