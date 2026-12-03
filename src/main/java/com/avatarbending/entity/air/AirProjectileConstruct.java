@@ -83,8 +83,9 @@ import java.util.UUID;
  */
 public class AirProjectileConstruct extends BendingConstruct {
 
-    /** The silhouettes of a travelling current: each has its own look ({@link AirVfx#flight}). */
-    public enum Shape { PACKET, BULLET, BALL, CRESCENT, BLADE, WAKE }
+    /** The silhouettes of a travelling current: each has its own look ({@link AirVfx#flight}). SWEEP is the air kick's
+     *  packet: a ground-hugging gust at ankle height that rakes up a tan dust trail. */
+    public enum Shape { PACKET, BULLET, BALL, CRESCENT, BLADE, WAKE, SWEEP }
 
     public record Params(Vec3 direction, double speed, double range, float hitRadius, float halfWidth,
                          float halfHeight, float damage, float knockback, float lift, boolean pierce,

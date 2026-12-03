@@ -261,16 +261,19 @@ clip("air_blast_release", "Air Blast - coil, AA-1 long-line punch off the turnin
     (0.7, GUARD.but(rf=G(2.0, 2.2), rtoe=34, lf=G(-2.0, -1.6), tyaw=-24, sink=1.2, lean=6, gaze=(4, 0, 0)), ISO),
     (1.0, NEUTRAL, None)], strike=0.3)
 
-KICK = A(tyaw=8, rf=D(-98, 2), lf=G(-1.0, 0.8), ltoe=14, hip=(-1.1, 0.2), lean=-12, la=(-70, 44, 46),
-         ra=(-24, 22, 44), sink=0.4, gaze=(14, -8, 0))
-clip("air_blast_kick_release", "Air Blast kick - circling step, front snap kick, hip driving through", [
+# The ground sweep: a deep crouch (the body ~0.4 block lower, sink 6.4 px) on the planted left leg, the right leg
+# swept low and wide across the floor, the arms thrown out for balance (the show's low kick that rakes the street).
+CROUCH_PX = 2.4   # on top of the ~4.2 px the wide planted leg already gives: the body ends ~0.4 block lower
+KICK = A(tyaw=14, rf=D(-82, 22), lf=G(-9.0, 6.0), ltoe=16, hip=(-0.4, 0.4), lean=14, la=(-64, 54, 40),
+         ra=(-20, 30, 52), sink=CROUCH_PX, gaze=(18, -10, 0))
+clip("air_blast_kick_release", "Air Blast kick - drop into a deep crouch, low sweeping leg raking the ground", [
     (0.0, BLAST, ISO),
-    # the circling step: weight onto the front foot, the rear leg comes through low, arms circle up
-    (0.25, BLAST.but(tyaw=0, lf=G(-1.0, 1.4), ltoe=24, rf=D(-30, 6), hip=(-1.0, 0.6), lean=2, la=(-92, 36, 20),
-                     ra=(-44, -16, 6), sink=1.0, gaze=(4, 0, 0)), OQUART),
+    # drop: the weight sinks onto the left leg and the rear leg gathers low
+    (0.25, BLAST.but(tyaw=0, lf=G(-7.5, 4.5), ltoe=20, rf=D(-60, 8), rtoe=0, hip=(-0.6, 0.5), lean=8, la=(-92, 36, 20),
+                     ra=(-44, -16, 6), sink=CROUCH_PX, gaze=(14, 0, 0)), OQUART),
     (0.35, KICK, LIN),
-    (0.5, KICK.but(rf=D(-92, 4), lean=-10), ICUB),
-    (0.75, A(tyaw=-30, rf=G(1.8, 2.8), rtoe=36, lf=G(-1.6, -2.2), ltoe=0, hip=(0.4, 0.6), sink=1.4, lean=4,
+    (0.5, KICK.but(rf=D(-88, 46), tyaw=-6, lean=16, hip=(-0.2, 0.6)), ICUB),
+    (0.75, A(tyaw=-24, rf=G(2.0, 2.6), rtoe=30, lf=G(-1.8, -1.6), ltoe=0, hip=(0.4, 0.6), sink=2.4, lean=6,
              la=(-96, 30, 6), ra=(-62, -34, 0), gaze=(4, -6, 0)), ISO),
     (1.2, NEUTRAL, None)], strike=0.35)
 

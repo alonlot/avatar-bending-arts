@@ -92,15 +92,26 @@ public final class AirBlast {
                 .build();
     }
 
+    /** CONSTANT: the kick packet's hit-box half height (blocks): it covers 0.3 to 0.9 above the ground while flying at ankle height. */
+    static final float KICK_HALF_HEIGHT = 0.6f;
+
+    /** {@code dir} flattened onto the ground (a ground sweep ignores the look's pitch); level along the body yaw when it points straight up or down. Pure. */
+    static Vec3 level(Vec3 dir) {
+        Vec3 h = new Vec3(dir.x, 0, dir.z);
+        return h.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : h.normalize();
+    }
+
     /** The kick's current: a little heavier than a tap, the hold driving it harder. */
     static AirProjectileConstruct.Params kick(Vec3 dir, float charge, float rangeMul, float damageMul) {
         float p = clamp(charge);
-        return AirProjectileConstruct.Params.builder(dir)
-                .speed(1.8).range(14f * rangeMul).hitRadius(0.3f).size(0.3f, 0.3f)
+        // The packet itself skims the ground (ankle height, level heading); its hit box is tall (0.6 half height, so the
+        // 0.3 to 0.9 blocks above the floor) and wide enough that it still strikes a standing target's legs and hips.
+        return AirProjectileConstruct.Params.builder(level(dir))
+                .speed(1.8).range(14f * rangeMul).hitRadius(0.3f).size(0.3f, KICK_HALF_HEIGHT)
                 .damage((2f + p) * damageMul)
                 .knockback(1.0f + 0.5f * p, 0.3f)
                 .gusts(true).editBudget(EDIT_BUDGET).hit(AirLinks.Hit.GUST)
-                .shape(AirProjectileConstruct.Shape.PACKET)
+                .shape(AirProjectileConstruct.Shape.SWEEP)
                 .power(Math.max(0.3f, p))
                 .build();
     }
@@ -131,11 +142,11 @@ public final class AirBlast {
     static void kick(AirCast c) {
         float p = c.charge();
         c.atStrike(() -> {
-            AirProjectileConstruct.launch(c.player(), c.abilityId(), c.foot(),
-                    kick(c.look(), p, c.range(1f), c.damage(1f)));
+            AirProjectileConstruct.launch(c.player(), c.abilityId(), c.ankle(),
+                    kick(c.horizontalLook(), p, c.range(1f), c.damage(1f)));
             c.cue(AirLinks.Phase.RELEASE);
         });
-        c.castLook(AirVfx.blastRelease(c.foot(), c.look(), c.feet(), Math.max(0.4f, p), false));
+        c.castLook(AirVfx.blastRelease(c.ankle(), c.horizontalLook(), c.feet(), Math.max(0.4f, p), false));
     }
 
     /**
