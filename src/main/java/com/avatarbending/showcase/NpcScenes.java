@@ -67,7 +67,9 @@ public final class NpcScenes {
         if (take.profile().equals(PREFIX + AvatarAwakenScene.NAME)) return AvatarAwakenScene.camera();
         if (NpcRoleScenes.NAMES.contains(take.profile().substring(Math.min(PREFIX.length(), take.profile().length()))))
             return NpcRoleScenes.camera(take.profile().substring(PREFIX.length()));
-        if (take.profile().equals(PREFIX + "energybend")) return new double[]{2.7, 1.45, 0.1, 0.0, 1.4, 0.45, 50.0};
+        // SHOWCASE_CAMERA set: honour it (a wide shot) instead of the close framing; unset keeps the close framing
+        if (take.profile().equals(PREFIX + "energybend") && System.getProperty("avatarbending.showcase.camera", "").isBlank())
+            return new double[]{2.7, 1.45, 0.1, 0.0, 1.4, 0.45, 50.0};
         return null;
     }
 
