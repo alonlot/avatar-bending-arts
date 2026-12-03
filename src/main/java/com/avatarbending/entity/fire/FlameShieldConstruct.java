@@ -276,6 +276,7 @@ public class FlameShieldConstruct extends BendingConstruct {
             if (normal == null) continue;
             budget--;
             vfx().play(FlameShieldVfx.flare(fire.position(), normal, ramp));
+            splitAround(fire.position(), normal);
             FireCues.playBeat(level, fire.position(), abilityId().toString(), Beat.ABSORB);
             fire.absorb();
         }
@@ -289,6 +290,7 @@ public class FlameShieldConstruct extends BendingConstruct {
             if (normal == null) continue;
             budget--;
             vfx().play(FlameShieldVfx.flare(projectile.position(), normal, ramp));
+            if (absorbs(projectile)) splitAround(projectile.position(), normal);
             if (absorbs(projectile)) {
                 FireCues.playBeat(level, projectile.position(), abilityId().toString(), Beat.ABSORB);
                 projectile.discard();
@@ -319,6 +321,12 @@ public class FlameShieldConstruct extends BendingConstruct {
      */
     static boolean absorbsConstruct(FireProjectileConstruct p) {
         return !(p instanceof LightningBoltConstruct);
+    }
+
+    /** A blocked fire attack parts round the caster: two flame ribbons from the impact round each shoulder. */
+    private void splitAround(Vec3 impact, Vec3 normal) {
+        if (mode != Mode.DEFLECT) return;
+        vfx().play(FlameShieldVfx.split(impact, position(), normal, ramp));
     }
 
     /** Fire and energy projectiles are swallowed; everything else is knocked away. */

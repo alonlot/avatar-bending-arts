@@ -6,6 +6,9 @@ import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The look of Flame Shield as data (Plan 1D Task 12); builds {@link VfxSpec}s only, nothing here
  * touches a renderer or the client.
@@ -151,6 +154,58 @@ public final class FlameShieldVfx {
                         .count(5).speed(0.05f).scale(0.8f).lifetime(FLARE_LIFE_TICKS).ramp(ramp))
                 .heat(at, 0.3f)
                 .build();
+    }
+
+    /** Control points per split ribbon. */
+    static final int SPLIT_POINTS = 9;
+    /** Ticks a split ribbon lives (about 0.5 s). */
+    static final int SPLIT_LIFE_TICKS = 10;
+    /** How far to either side of the caster's centre line the split flame sweeps, blocks. */
+    static final double SPLIT_SWING = 1.0;
+
+    /**
+     * The two paths of a blocked attack splitting round the body: from {@code impact} on the shield face, one
+     * curves out round the caster's left arm and shoulder, the other round the right, and each ends behind
+     * the shoulder line. {@code normal} points from the shield toward the threat, {@code centre} is the shield's
+     * centre (the caster stands {@link FlameShieldMath#DEFLECT_DISTANCE} behind it). Index 0 is the
+     * caster's left (+side), index 1 the right.
+     */
+    public static List<List<Vec3>> splitPaths(Vec3 impact, Vec3 centre, Vec3 normal) {
+        Vec3 n = new Vec3(normal.x, 0, normal.z);
+        n = n.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : n.normalize();
+        Vec3 side = new Vec3(-n.z, 0, n.x); // the caster's left when it faces -n
+        Vec3 chest = centre.subtract(n.scale(FlameShieldMath.DEFLECT_DISTANCE)).add(0, -0.15, 0);
+        Vec3 rel = impact.subtract(chest);
+        double depth0 = rel.dot(n);
+        double lat0 = rel.dot(side);
+        double h0 = rel.y;
+        List<List<Vec3>> out = new ArrayList<>(2);
+        for (int sign = 1; sign >= -1; sign -= 2) {
+            List<Vec3> pts = new ArrayList<>(SPLIT_POINTS);
+            for (int i = 0; i < SPLIT_POINTS; i++) {
+                double t = i / (double) (SPLIT_POINTS - 1);
+                double out1 = Math.sin(t * Math.PI / 2); // swings out fast, then settles
+                double lat = lat0 * (1 - out1) + sign * SPLIT_SWING * out1;
+                double depth = depth0 * (1 - t) - 0.8 * t; // from the shield face to past the shoulder line
+                double h = h0 * (1 - t) + 0.25 * t + 0.45 * Math.sin(t * Math.PI);
+                pts.add(chest.add(n.scale(depth)).add(side.scale(lat)).add(0, h, 0));
+            }
+            out.add(pts);
+        }
+        return out;
+    }
+
+    /**
+     * A blocked attack parting round the body: two short flame ribbons (an orange body over a pale core) that
+     * start at {@code impact} and curve out round each side of the caster, fading over about half a second.
+     */
+    public static VfxSpec split(Vec3 impact, Vec3 centre, Vec3 normal, VfxRamp ramp) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (List<Vec3> path : splitPaths(impact, centre, normal)) {
+            b.ribbon(new VfxSpec.Ribbon(path, 0.5f, SPLIT_LIFE_TICKS, ramp, 0.9f));
+            b.ribbon(new VfxSpec.Ribbon(path, 0.2f, SPLIT_LIFE_TICKS, ramp, 1.4f));
+        }
+        return b.build();
     }
 
     /**

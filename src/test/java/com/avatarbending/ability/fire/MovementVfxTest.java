@@ -73,6 +73,21 @@ class MovementVfxTest {
     }
 
     @Test
+    void theFlightTrailIsOneThickContinuousRibbonBehindTheFeetWithNoLongLivedEmbers() {
+        VfxSpec spec = JetPropulsionVfx.exhaust(AT, new Vec3(0, 0, 1), VfxRamp.FIRE);
+        VfxSpec.Ribbon body = spec.ribbons().get(0);
+        assertEquals(1.0f, body.width(), 1e-6, "about one block wide");
+        Vec3 far = body.points().get(0), near = body.points().get(body.points().size() - 1);
+        assertEquals(JetPropulsionVfx.TRAIL_LENGTH, AT.z - far.z, 1e-4, "the trail is TRAIL_LENGTH long");
+        assertTrue(far.z < AT.z - 5.0, "the far end is several blocks behind the feet: " + far);
+        assertTrue(near.z > AT.z, "and it starts inside the body, ahead of the soles: " + near);
+        for (VfxSpec.Emitter e : spec.emitters()) {
+            assertTrue(e.lifetimeTicks() <= 6, "no loose embers left hanging after the caster has passed");
+        }
+        assertTrue(body.lifetimeTicks() <= 8, "the trail fades in under half a second");
+    }
+
+    @Test
     void theWallBurstFiresDownAndAwayFromTheWall() {
         VfxSpec spec = JetPropulsionVfx.wallBurst(AT, 0, 1, VfxRamp.BLUE_FIRE); // wall toward +Z
         Vec3 axis = spec.emitters().get(0).axis();

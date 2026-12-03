@@ -169,6 +169,8 @@ public final class ShowcaseRoster {
 
     /** A Fire Nation master hurls a real bolt at the caster once the redirection stance is up (fire lane). */
     public static final String PROFILE_LIGHTNING_INCOMING = "lightning_incoming";
+    /** A Fire Nation master hurls a real fireball at the caster's flame shield once the disc is up (fire lane). */
+    public static final String PROFILE_FIREBALL_INCOMING = "fireball_incoming";
     /**
      * Earth writing: the caster, holding a note named {@link ShowcaseStage#WRITING_TEXT}, looks at the floor
      * just short of the first dummy, so the text lies on the ground between caster and dummy. The
@@ -191,6 +193,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:lavabending_lava_moat", PROFILE_LAVA_MOAT),
             Map.entry("avatarbending:lavabending_cool_to_stone", PROFILE_LAVA_COOL),
             Map.entry("avatarbending:lightning_redirect", PROFILE_LIGHTNING_INCOMING),
+            Map.entry("avatarbending:flame_shield", PROFILE_FIREBALL_INCOMING),
             // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
             Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
             Map.entry("avatarbending:water_bullet_snowball", PROFILE_SNOW),
