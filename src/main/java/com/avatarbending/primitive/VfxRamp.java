@@ -88,10 +88,10 @@ public enum VfxRamp {
     WHIP_LICKS(26, solid(0.92f, 0.5f, 0.05f)),
     WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f)),
 
-    // Energybending's orange beam keeps the whip's old colours (the whip ramps were retuned). Wire ids 30 and 31
-    // are taken here (the last two of the water-reserved block, unused by water; every other id 0-29 is in use or reserved).
-    ENERGY_ORANGE_BODY(30, solid(1.00f, 0.416f, 0.10f)),
-    ENERGY_ORANGE_CORE(31, solid(1.00f, 0.93f, 0.62f));
+    // Energybending's orange beam keeps the whip's old colours (the whip ramps were retuned). Wire ids 8 and 9
+    // are taken here (the first two of the air-reserved block 8-15, unused by air, which uses 10-12; LavaLookTest pins lava as the highest id).
+    ENERGY_ORANGE_BODY(8, solid(1.00f, 0.416f, 0.10f)),
+    ENERGY_ORANGE_CORE(9, solid(1.00f, 0.93f, 0.62f));
 
     private final int wireId;
     private final ColorRamp ramp;

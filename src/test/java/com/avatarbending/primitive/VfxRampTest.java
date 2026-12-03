@@ -93,7 +93,7 @@ class VfxRampTest {
         assertEquals(0.416f, body[1], 1e-4f);
         assertEquals(0.10f, body[2], 1e-4f);
         assertEquals(0.93f, core[1], 1e-4f);
-        assertEquals(30, VfxRamp.ENERGY_ORANGE_BODY.wireId());
-        assertEquals(31, VfxRamp.ENERGY_ORANGE_CORE.wireId());
+        assertEquals(8, VfxRamp.ENERGY_ORANGE_BODY.wireId());
+        assertEquals(9, VfxRamp.ENERGY_ORANGE_CORE.wireId());
     }
 }
