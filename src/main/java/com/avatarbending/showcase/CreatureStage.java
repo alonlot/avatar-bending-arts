@@ -466,14 +466,23 @@ public final class CreatureStage {
     private static com.avatarbending.entity.creatures.KoiEntity koi(ServerLevel level, double x, double y, double z) {
         shallowPond(level, x, y, z);
         com.avatarbending.entity.creatures.KoiEntity first = null;
+        java.util.List<com.avatarbending.entity.creatures.KoiEntity> school = new ArrayList<>();
         var patterns = com.avatarbending.entity.creatures.KoiEntity.Pattern.values();
         for (int i = 0; i < patterns.length; i++) {
-            var k = spawn(level, CreatureEntities.KOI.get(), x + 0.8 * i - 1.2, y - 0.3, z + (i % 2), 0f);
+            var k = spawn(level, CreatureEntities.KOI.get(), x + 0.6 * i - 0.9, y - 0.22, z + (i % 2), 0f);
             k.setPattern(patterns[i]);
-            k.setCirclingAnchor(net.minecraft.core.BlockPos.containing(x, y - 0.3, z + 1), 0.8 + 0.35 * i);
+            k.setCirclingAnchor(net.minecraft.core.BlockPos.containing(x, y - 0.5, z + 1), 0.6 + 0.28 * i);
+            school.add(k);
             if (first == null) first = k;
         }
-        run(first, t -> { });
+        // they swim with their backs at the surface (half out of the water), so the water does not wash the patterns out
+        run(first, t -> {
+            for (var k : school) {
+                k.setPos(k.getX(), y - 0.22, k.getZ());
+                net.minecraft.world.phys.Vec3 v = k.getDeltaMovement();
+                k.setDeltaMovement(v.x, 0, v.z);
+            }
+        });
         return first;
     }
 

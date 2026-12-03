@@ -129,7 +129,7 @@ public final class CreatureTakes {
         // ------------------------------------------------ pond fauna (spec 3.9, 3.10): the stage gets a pool
         add(new Spec("turtle_duck", "swim", 160, new double[]{4.0, 2.4, 3.0, 0.0, -0.6, 0.5, 50}, false, List.of()));
         add(new Spec("turtle_duck", "idle", 120, new double[]{2.6, 1.2, 2.2, 0.0, 0.3, 0.0, 48}, false, List.of()));
-        add(new Spec("koi", "swim", 160, new double[]{0.0, 4.4, 0.95, 0.0, -0.6, 1.0, 44}, false, List.of()));
+        add(new Spec("koi", "swim", 160, new double[]{0.0, 2.7, 1.0, 0.0, -0.6, 1.0, 50}, false, List.of()));
         // ------------------------------------------------ winged lemur (spec 3.2): a small animal, framed close
         add(new Spec("winged_lemur", "idle", 140, new double[]{1.0, 0.55, 1.3, 0.0, 0.3, 0.0, 38}, false, List.of()));
         add(new Spec("winged_lemur", "move", 150, new double[]{2.6, 2.4, 2.6, 0.0, 0.0, 1.0, 52}, false, List.of()));
