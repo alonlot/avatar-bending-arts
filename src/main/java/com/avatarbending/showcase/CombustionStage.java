@@ -39,7 +39,10 @@ public final class CombustionStage {
         if (CombustionCharge.heldTicks(caster) >= BLOW_AT) {
             ServerPlayer hit = caster;
             caster = null;
-            hit.hurt(hit.serverLevel().damageSources().generic(), BLOW);
+            // The showcase caster is creative (invulnerable to ordinary damage, so the hurt event would never fire):
+            // the blow uses a source that bypasses invulnerability, which still runs the real LivingHurtEvent path.
+            hit.invulnerableTime = 0;
+            hit.hurt(hit.serverLevel().damageSources().genericKill(), BLOW);
         }
     }
 }
