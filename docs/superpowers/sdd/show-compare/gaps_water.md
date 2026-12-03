@@ -163,6 +163,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Marionette variant: arms spread wide (roll about ±80 degrees) with forearms raised.
   - `ability/water/BloodbendingVfx.java` line 25: drop the brightness from 3.2 to about 0.6 and the alpha, or show the strings only to the caster or in first person.
 - Priority: H (the defining move of the Hama episode, and our pose reads differently).
+- FIXED fefa5f68: both forearms forward at chest height (arm pitch -72, yaw +/-12), torso hunch 15 deg, 8-deg string-pull jerks every ~0.5 s in the hold; marionette upright with arms spread at roll +/-80; strings brightness 3.2 -> 0.6, width 0.035 -> 0.02; victim lift 0.6 -> -0.4 (held about 0.3 block off the ground). Seen in evidence/water/final/bloodbending_primary_full_caster_10fps.jpg (Hama hold, limbs attached in all 15 frames) and bloodbending_modifier_full_caster_10fps.jpg (spread arms). Limits: the marionette reads as a T-pose (forearms not angled up); strings still thin red lines (KEPT OURS for readability); the low victim hold was not seen in an image.
 
 ## 09 Drawing water out of plants
 
