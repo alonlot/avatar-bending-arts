@@ -158,6 +158,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   `world/earth/EarthWaveVfx.java`.
 - Priority: L.
 - NOT FIXED (round 1 of 3) 290b8d53, 769c8949: the clip now has an arms-overhead beat (0.1 to 0.25 s) and a palms-to-ground end, and loose sources draw a 3 to 4 block particle crest with chips. earth_wave_outward_surge_tap_jing_caster.jpg @16.67-19 shows a forward lunge; both arms overhead is not readable at this camera. The loose crest is not seen (the stage floor is dirt and stone). Next round: longer overhead hold, loose-floor take.
+- FIXED 96daf25a, 4870e14b (round 2): both arms held up in a spread V for 0.4 s, upright, torso turned to the camera, then the push at 0.7 s (PUSH_TICKS 8 to 14) and a palms-to-ground slam. earth_wave_outward_surge_tap_jing_caster.jpg @18-23.33 hands up either side of the head, push stance @26. On loose ground (new tap_gravel take) the crest is a dense gravel spray 3 to 4 blocks high with chips ahead (earth_wave_outward_surge_tap_gravel.jpg @31-33). Left: arms in a V, not straight up (straight up hides behind the head from the side); the gravel crest reads as a tall rubble burst, not a clean forward-curling sheet.
 
 ## 08 Seismic sense (Toph)  ->  seismic_sense, primary tap
 - Show: p5 7:22.7 to 7:39.7. 7:26.7 to 7:28.0: close-up of the bare foot on the floor; the picture turns

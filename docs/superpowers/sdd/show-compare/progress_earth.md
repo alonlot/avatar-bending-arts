@@ -16,11 +16,11 @@ Facts checked at start:
 | D | 06 dust onset and colour, 12a storm on sand (+A2 seismic round-2 numbers) | FIXED bbc865d1..8ef30663 |
 | E | 14 lava material | FIXED fa7e6291, 5d33248d, 169ed4ad |
 | F | 02 stomp line + tilted plate | FIXED d2f3e786 (GameTests 1576 green per agent) |
-| G | 09 rut chips FIXED d2f3e786; 01 knee lift, 11 dust wall, 13 kick launch FIXED 943ec4cd (GameTests 1581 green per agent); r2-05 palisade FIXED 290b8d53, 769c8949; 07/r2-06 arms-up pose and loose crest round 2 | in progress |
+| G | 09 rut chips FIXED d2f3e786; 01 knee lift, 11 dust wall, 13 kick launch FIXED 943ec4cd (GameTests 1581 green per agent); r2-05 palisade FIXED 290b8d53, 769c8949; 07/r2-06 arms-up pose and gravel crest FIXED 96daf25a, 4870e14b (GameTests 1584 per agent) | done |
 | H | 12b sand sailing (new variant) | todo |
 
 ## Resume point
-Step 1 done. Step 2: earth fists done (943ec4cd); palisade done; earth wave round 2 (overhead hold, loose-floor take) running, then status to coordinator, then round-2 01/02/03. Queued after the lane steps: fight-feel SPEC section 2.3 (dev 41fe07fe).
+Step 1 done. Step 2: earth fists done (943ec4cd); Step 2 done. Next: round-2 01 wall, 02 sinking, 03 dome; then step 3 MISSING (sand sailing, flying island, mud surge). Queued after the lane steps: fight-feel SPEC section 2.3 (dev 41fe07fe).
 
 ## Rulings
 - Owner rule (coordinator 17:43): KEEP our version where it is clearly cooler and still recognisable; mark "KEPT OURS: <why>" in the gap list.

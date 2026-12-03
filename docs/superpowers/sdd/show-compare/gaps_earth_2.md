@@ -164,6 +164,7 @@ Catalogue corrections found while extracting:
   not listed as its own item.
 - Priority: L.
 - NOT FIXED (round 1 of 3) 290b8d53: see round-1 item 07: palms-to-ground end key added, overhead beat not readable, loose-rubble crest coded but not yet seen in a take.
+- FIXED 96daf25a, 4870e14b (round 2): see round-1 item 07: 0.4 s arms-up hold, palms-to-ground slam, gravel rubble crest 3 to 4 blocks high (earth_wave_outward_surge_tap_gravel.jpg @31-33). Left: the crest bursts upward more than it curls over; it is not 4 to 5 body heights.
 
 ## 07 Heap lifted into a flying island with people on it (Tyro's prisoners)  ->  MISSING
 - Show: part2_2 2:15.5 to 2:22.0. 2:15.5: one arm raised. 2:16.0 to 2:17.0 (overhead): a round coal heap about
