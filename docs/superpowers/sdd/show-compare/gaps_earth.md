@@ -307,6 +307,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   final review says lavabending is deferred (no roster id), but the classes and sheets exist; confirm whether it
   ships before spending on it.
 - Priority: M.
+- FIXED fa7e6291, 5d33248d, 169ed4ad: lavabending ships (EarthRosterTest). New procedural Voronoi crust/crack textures (build_scripts/vfx/gen_lava_textures.py) and LavaPainter: the column is an opaque uneven dark-red crust with emissive orange/yellow cracks, no helix (lavabending_primary_full.jpg @66-125); the cooled black pillar is kept (@133). The tap is a tumbling cracked glob under gravity (0.02 b/t^2), with crust chips and a few drops on impact, no flash or ring (lavabending_primary_tap.jpg @26-37). Left: the crack cells are large and regular; the column top and drops are out of the recorder frame; the arc is small at crate range.
 
 ---
 
