@@ -185,6 +185,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
   - Root two of the six tendrils at the forearms (wrapped 1.5 turns round each forearm) and the other four at the shoulders and hips, so none crosses the chest.
   - Keep the ice-spear variant's pointed tips.
 - Priority: H (a signature move from the Crossroads fight, and ours reads as a different thing).
+- FIXED bc3c36ec (with ec78ec7a): liquid tendrils are 8-sided tubes, radius 0.17 at the root tapering to 0.08, rounded caps and a 0.25 half-loop curl at every tip; two arms root at the forearms (1.5-turn wrap elbow to wrist), four at the shoulders and hips leaving sideways and back, then curving forward above the shoulders or below the hips; no path enters the chest box (tested); translucent water blue (~#4f9fd8, alpha ~0.55 + fresnel rim); old flat ribbons and the chest band removed; min reach kept at 2.7. Seen in evidence/water/final/water_cloak_modifier_tap_10fps.jpg (round arms with curled tips; head visible in every frame, body visible through the water). Limits: busy near the caster from the recorder camera; shaded parts look blue-grey; the ice-spears take (shift tap) was re-recorded but not judged.
 
 ## 09 Torus, mound ride and radial crash wave (W14)
 
