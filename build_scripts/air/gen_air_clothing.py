@@ -61,7 +61,7 @@ def young_garb():
     rows(l1, BODY, 0, 4, ORANGE)                                # orange shawl over the shoulders
     rows(l1, BODY, 7, 8, ORANGE)                                # orange sash
     rows(l1, ARM, 0, 12, YELLOW); rows(l1, ARM, 0, 3, ORANGE); cap(l1, ARM, ORANGE)
-    rows(l1, LEG, 5, 12, BROWN); cap(l1, LEG, DARK_BROWN, 'bottom')   # high boots below the knee
+    rows(l1, LEG, 10, 12, BROWN); cap(l1, LEG, DARK_BROWN, 'bottom')   # ankle boots: the gathered trouser cuff shows above them
     rows(l2, BODY, 8, 12, BROWN)                                # waist
     rows(l2, LEG, 0, 12, BROWN); rows(l2, LEG, 0, 8, YELLOW, ('right', 'front', 'left'))  # double layer
     return l1, l2
@@ -94,9 +94,69 @@ def anointing_robe():
     return l1, l2
 
 
+def _tone(c, f):
+    return tuple(max(0, min(255, int(v * (100 + f) / 100))) for v in c[:3]) + (255,)
+
+
 def pilgrim_wrap():
-    l1, l2 = robes(TAN, BROWN)
-    rows(l1, BODY, 6, 7, BROWN)
+    """Travel-worn tan cloth: three fold tones, a diagonal brown wrap band across the chest, a twisted rope belt,
+    darker patched hems and cloth wraps at the wrists and shins."""
+    BAND = (128, 92, 56, 255)
+    ROPE = (176, 140, 78, 255)
+    PATCH = (146, 112, 74, 255)
+    l1, l2 = blank(), blank()
+    folds = (0, -9, -16, -5)
+
+    def cloth_rows(img, box, top, bottom, sides=('right', 'front', 'left', 'back')):
+        px = img.load()
+        for name in sides:
+            x, y, w, h = faces(box)[name]
+            for j in range(top, min(bottom, h)):
+                for i in range(w):
+                    f = folds[(i + len(name)) % 4] - (6 if name in ('left', 'right') else 0) - j
+                    px[x + i, y + j] = _tone(TAN, f)
+    cap(l1, BODY, _tone(TAN, 8)); cap(l1, BODY, _tone(TAN, -30), 'bottom')
+    cloth_rows(l1, BODY, 0, 12)
+    cloth_rows(l1, ARM, 0, 12); cap(l1, ARM, _tone(TAN, 8)); cap(l1, ARM, _tone(TAN, -30), 'bottom')
+    px = l1.load()
+    bx, by, bw, bh = faces(BODY)['front']
+    for j in range(0, 8):                       # diagonal band from the left shoulder to the right hip
+        for i in range(bw):
+            d = i - (1 + j)
+            if -1 <= d <= 1:
+                px[bx + i, by + j] = _tone(BAND, -12 if d else 4)
+    for name in ('front', 'right', 'left', 'back'):   # rope belt, twisted: light/dark alternate
+        x, y, w, h = faces(BODY)[name]
+        for i in range(w):
+            px[x + i, y + 7] = ROPE if i % 2 == 0 else _tone(ROPE, -30)
+            px[x + i, y + 8] = _tone(ROPE, -24) if i % 2 == 0 else _tone(ROPE, -4)
+    for i in range(bw):                          # worn, patched hem
+        px[bx + i, by + 11] = _tone(BAND, -6)
+    for (i, j, pw, ph) in ((1, 9, 2, 2), (5, 3, 2, 2)):
+        for a in range(pw):
+            for b in range(ph):
+                px[bx + i + a, by + j + b] = PATCH if (a + b) % 2 else _tone(PATCH, 12)
+    for name in ('right', 'front', 'left', 'back'):   # wrist wraps on the sleeves
+        x, y, w, h = faces(ARM)[name]
+        for j in range(8, 12):
+            for i in range(w):
+                px[x + i, y + j] = _tone(BAND, -8 if j % 2 else 6)
+    # leggings: tan legs, patched knee, shin wraps in alternating bands, ragged dark hem
+    cloth_rows(l2, BODY, 8, 12)
+    cloth_rows(l2, LEG, 0, 12)
+    p2 = l2.load()
+    for name in ('right', 'front', 'left', 'back'):
+        x, y, w, h = faces(LEG)[name]
+        for j in range(6, 12):
+            for i in range(w):
+                p2[x + i, y + j] = _tone(BAND, 6 if j % 2 == 0 else -14)
+        for j in (11,):
+            for i in range(w):
+                p2[x + i, y + j] = _tone(BAND, -30)
+    fx, fy, fw, fh = faces(LEG)['front']
+    for a in range(2):
+        for b in range(2):
+            p2[fx + 1 + a, fy + 3 + b] = PATCH if (a + b) % 2 else _tone(PATCH, 12)
     return l1, l2
 
 

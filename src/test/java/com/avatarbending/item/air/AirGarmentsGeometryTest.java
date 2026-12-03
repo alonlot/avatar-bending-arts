@@ -56,8 +56,10 @@ class AirGarmentsGeometryTest {
                 }
             }
         }
-        assertEquals(3, checked, "young shawl, monk robe, nun robe");
-        assertEquals(6, styles.size(), "three chest styles + three robe skirts");
+        assertEquals(4, checked, "young shawl, monk robe, nun robe, anointing robe");
+        assertEquals(8, styles.size(), "four chest styles, three leg styles, the anointing hood");
+        assertEquals("anointing_hood", AirClothing.headStyle(AirClothing.Garment.ANOINTING_ROBE));
+        assertTrue(styles.has("anointing_hood"));
         assertTrue(styles.getAsJsonObject("monk_robe").getAsJsonArray("boxes").size() >= 5, "torso, sash, two sleeves, pendant");
     }
 
@@ -93,15 +95,22 @@ class AirGarmentsGeometryTest {
             int dark = 0, light = 0;
             for (int y = 0; y < 5; y++) for (int x = 0; x < 5; x++) {
                 if (img.getRGB(px + x, py + y) >>> 24 == 0) continue;
-                if (lum(img.getRGB(px + x, py + y)) < 100) dark++; else light++;
+                boolean isDark = lum(img.getRGB(px + x, py + y)) < 100;
+                if (isDark) dark++; else light++;
             }
-            assertTrue(dark >= 8 && light >= 5, style + " disc: dark rim/curl on tan wood, dark=" + dark + " light=" + light);
-            // the spiral has an inner turn: the middle row is dark, light, dark... not a solid blob
-            assertTrue(lum(img.getRGB(px + 2, py + 2)) < lum(img.getRGB(px + 1, py + 3)) - 40, style + " curl starts at the centre pixel, tan face around it");
+            assertTrue(dark >= 10 && light >= 7, style + " disc: thin dark spiral on a tan face, dark=" + dark + " light=" + light);
+            // the spiral starts at the centre and leaves tan between its turns
+            assertTrue(lum(img.getRGB(px + 2, py + 2)) < lum(img.getRGB(px + 1, py + 2)) - 40, style + " swirl centre dark, tan gap beside it");
+            assertTrue(lum(img.getRGB(px + 1, py + 1)) > lum(img.getRGB(px + 2, py + 2)) + 40, style + " tan between the turns");
+            // transparent pixels around the disc carry tan, not black, so mip-mapping cannot darken the edge
+            assertEquals(0, img.getRGB(px + 6, py) >>> 24, style + " pendant side faces clear");
+            assertTrue(lum(img.getRGB(px + 6, py)) > 100, style + " clear texels are tan, not black");
             // cord pixels painted on the torso front: collar sides (monk) or strands below the mantle (nun)
             int cordRow = style.equals("nun_robe") ? 8 : 5;
-            assertTrue(lum(img.getRGB(5, cordRow)) < lum(img.getRGB(4, cordRow)) - 5, style + " cord left");
-            assertTrue(lum(img.getRGB(10, cordRow)) < lum(img.getRGB(11, cordRow)) - 5, style + " cord right");
+            int cordL = style.equals("nun_robe") ? 5 : 6;
+            assertTrue(lum(img.getRGB(cordL, cordRow)) < lum(img.getRGB(cordL - 1, cordRow)) - 5, style + " cord left");
+            int cordR = style.equals("nun_robe") ? 10 : 9;
+            assertTrue(lum(img.getRGB(cordR, cordRow)) < lum(img.getRGB(cordR + 1, cordRow)) - 5, style + " cord right");
         }
     }
 
@@ -133,7 +142,18 @@ class AirGarmentsGeometryTest {
             }
             assertEquals(6, legBoxes, style + ": upper, lower, hem per leg");
             assertEquals(2, hems, style + " hem per leg");
-            assertTrue(maxInflate >= 1.0f, style + " flares out past the leg");
+            if (g == AirClothing.Garment.YOUNG_GARB) {
+                // loose gathered trousers: some volume, but the cuff is narrower than the baggy lower leg (not a flare)
+                float cuffInflate = 9f;
+                for (var e : s.getAsJsonArray("boxes")) {
+                    JsonObject b = e.getAsJsonObject();
+                    if (b.get("name").getAsString().startsWith("hem")) cuffInflate = Math.min(cuffInflate, b.get("inflate").getAsFloat());
+                }
+                assertTrue(maxInflate >= 0.7f && maxInflate < 1.0f, style + " baggy but not a flared skirt");
+                assertTrue(cuffInflate < maxInflate - 0.2f, style + " cuff gathered tighter than the lower leg");
+            } else {
+                assertTrue(maxInflate >= 1.0f, style + " flares out past the leg");
+            }
             assertTrue(bottom <= 10.5f && bottom >= 9f, style + " ends just above the ankle");
             assertNotNull(AirClothing.chestStyle(g));
             BufferedImage img;
