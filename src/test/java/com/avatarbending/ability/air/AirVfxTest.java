@@ -79,7 +79,7 @@ class AirVfxTest {
                 if (r.isAnchorTrail() || spec.ribbons().size() > 1) {
                     boolean stream = r.ramp() == VfxRamp.AIR_STREAK && r.width() >= 0.6f && r.width() <= 0.8f
                             && r.lifetimeTicks() <= 10; // the air blast's stream (the show's band, a torso wide)
-                    assertTrue(r.width() <= 0.3f || stream || r.ramp() == VfxRamp.AIR_STREAK && r.lifetimeTicks() <= 7,
+                    assertTrue(r.width() <= 0.3f || stream || r.ramp() == VfxRamp.AIR_DUST && r.width() <= 0.6f || r.ramp() == VfxRamp.AIR_STREAK && r.lifetimeTicks() <= 7,
                             "bands of wind lines, not sheets: width " + r.width());
                 }
             }

@@ -116,7 +116,7 @@ public final class WindPainter {
         float vRep = (float) Math.max(1.0, 1.6 * cap / Math.PI * Math.max(1.0, r));
         if (m.length() >= 1f) { // a solid body: a white cumulus puff, or (teal / billow ramps) a tinted ball
             if (m.ramp() == VfxRamp.AIR_TEAL || m.ramp() == VfxRamp.AIR_BILLOW) {
-                SURFACE.color(c[0], c[1], c[2], 0.78f * Math.min(1f, a)).fresnel(0.5f, 1f, 1f).uv(1f, 1f, 0f, 0f);
+                SURFACE.color(c[0], c[1], c[2], 0.85f * Math.min(1f, a)).fresnel(1f, 1f, 1f).uv(1f, 1f, 0f, 0f); // even alpha: opaque body, no glass centre
             } else {
                 SURFACE.color(0.98f, 0.99f, 1.0f, 1.0f).fresnel(1f, 1f, 1f).uv(1f, 1f, 0f, 0f);
             }

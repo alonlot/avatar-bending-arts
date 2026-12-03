@@ -215,7 +215,10 @@ public class AirScooterConstruct extends BendingConstruct {
     @Override
     protected void positionRider(Entity passenger, MoveFunction move) {
         if (!hasPassenger(passenger)) return;
-        double y = getY() + getPassengersRidingOffset() + passenger.getMyRidingOffset();
+        // The standing rider's soles are placed exactly RIDE_OFFSET above the ball's base (the ball top); the
+        // player's own riding offset (-0.35) would sink the feet into the ball. The wheel keeps its old placement.
+        double y = getY() + getPassengersRidingOffset()
+                + (mode() == Mode.WHEEL || ridesSeated(passenger) ? passenger.getMyRidingOffset() : 0.0);
         Vec3 at = new Vec3(getX(), y, getZ());
         if (ridesSeated(passenger)) {
             at = new Vec3(getX(), getY() + PASSENGER_SEAT, getZ()); // sitting on the ball's top, not standing in it
