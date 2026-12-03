@@ -252,7 +252,7 @@ PASS. A row like "PASS (elevator); stairs take WEAK" counts as PASS (the second 
 | earth.md | 37 | 37 | 0 | 0 | 0 | After the final polish round (lane-earth 028b8da1): ground shift, mire, thick mud and tunnelling fixed. |
 | fire.md | 30 | 30 | 0 | 0 | 0 | Matches: "30 PASS / 0 WEAK / 0 FAIL" after group 2. |
 | water.md | 47 | 32 | 15 | 0 | 0 | Matches the last line "47 PASS (15 of them weak) / 0 WEAK / 0 FAIL" (Group 3). The line headed "Totals" at the top says 20/18/9: that is the original review. |
-| world.md | 102 | 90 | 0 | 12 | 0 | After the last-WEAK round (dev, 2026-12-03 07:00Z). The Totals table at the top of the file is the original review; table rows are newer. |
+| world.md | 102 | 94 | 0 | 8 | 0 | After the Opus WEAK round (dev, 2026-12-03 10:06Z). The Totals table at the top of the file is the original review; table rows are newer. |
 
 World rows by part (same counting method):
 
@@ -379,3 +379,9 @@ The 12 WEAK rows (each names its next fix in world.md): raided Southern village,
 cavern; bison calf, lemur glide, eel hound; Air Nomad bender fight, energybending; Southern warrior kit, Fire
 Army light set, anointing robe, air small items. Coordinator note: the monk and nun pendant is a 7x7 chest-wide
 swirl; it reads as an air symbol but is larger than the show's pendant.
+
+Update 2026-12-03 10:06Z (after the Opus WEAK round, 4 sessions): world.md is 94 PASS / 8 WEAK / 0 FAIL. Newly PASS:
+raided Southern village (full Fire Navy ship through the wall), Air Nomad bender fight, energybending (cause: the
+scene's fire_fists tap replaced energybend_pose), eel hound (borderline). The 8 WEAK rows: Sun Warrior ruins (near
+PASS), badgermole cavern, bison calf (near PASS), lemur glide, Southern warrior kit, Fire Army light set (near PASS),
+anointing robe, air small items (near PASS). The trailer is in docs/trailer/ (build: build_scripts/trailer/).
