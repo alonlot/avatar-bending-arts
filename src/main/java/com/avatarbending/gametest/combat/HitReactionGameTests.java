@@ -42,6 +42,8 @@ import static com.avatarbending.gametest.AbilityGameTestSupport.newNetworkedServ
 @PrefixGameTestTemplate(false)
 public class HitReactionGameTests {
     private static final String BATCH = "HitReactionGameTests";
+    /** The in-memory downTicks every test of this batch uses (the override is global and the tests run together). */
+    private static final int DOWN = 24;
 
     private HitReactionGameTests() {}
 
@@ -104,7 +106,7 @@ public class HitReactionGameTests {
     @GameTest(template = "empty", batch = BATCH, timeoutTicks = 220)
     public static void aHeavyHitKnocksAZombieDownForDownTicksAndItGetsUp(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        CombatConfig.overrideDownTicks(30);
+        CombatConfig.overrideDownTicks(DOWN); // one value for the whole batch: tests run side by side
         Zombie z = zombie(helper, 2.5, 6.5);
         helper.assertTrue(z.hurt(water(helper), 10f), "setup: the zombie takes the hit");
         long[] downAt = {-1}, getUpAt = {-1};
@@ -124,7 +126,7 @@ public class HitReactionGameTests {
                 helper.assertTrue(slowedWhileDown[0], "the body is slowed while it lies");
                 helper.assertFalse(slowed(z), "the slow is removed at get-up");
                 long lay = getUpAt[0] - downAt[0];
-                helper.assertTrue(lay >= 29 && lay <= 31, "stays down for downTicks (30), was " + lay);
+                helper.assertTrue(lay >= DOWN - 1 && lay <= DOWN + 1, "stays down for downTicks (" + DOWN + "), was " + lay);
                 helper.assertFalse(HitReactions.isDown(z), "up again");
                 helper.succeed();
             }
@@ -135,7 +137,7 @@ public class HitReactionGameTests {
     @GameTest(template = "empty", batch = BATCH, timeoutTicks = 200)
     public static void anAirKnockdownThrowsFartherThanAWaterOne(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        CombatConfig.overrideDownTicks(24);
+        CombatConfig.overrideDownTicks(DOWN);
         Zombie wet = zombie(helper, 1.5, 3.5);
         Zombie airy = zombie(helper, 1.5, 8.5);
         Vec3 wetStart = wet.position(), airStart = airy.position();
@@ -158,7 +160,7 @@ public class HitReactionGameTests {
     @GameTest(template = "empty", batch = BATCH, timeoutTicks = 260)
     public static void aDownedPlayerCannotCastAndCastsAfterGettingUp(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        CombatConfig.overrideDownTicks(24);
+        CombatConfig.overrideDownTicks(DOWN);
         CombatConfig.overridePlayerKnockdowns(true);
         ServerPlayer player = firePlayer(helper);
         BenderState state = BenderData.of(player).resolve().orElseThrow().state();
@@ -264,12 +266,34 @@ public class HitReactionGameTests {
     public static void aFlinchOnItsOwnPushesTheBodyAboutAThirdOfAStep(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         Zombie z = zombie(helper, 6.5, 6.5);
+        // let the zombie settle onto the floor first: a body still falling slides farther
+        helper.runAfterDelay(4, () -> {
+            Vec3 start = z.position();
+            helper.assertTrue(z.onGround(), "setup: the zombie stands on the floor");
+            helper.assertTrue(HitReactions.apply(z, HitReaction.FLINCH, start.subtract(1, 0, 0), Element.FIRE), "flinch applied");
+            helper.runAfterDelay(30, () -> {
+                double d = horizontal(z.position(), start);
+                helper.assertTrue(d >= 0.5 && d <= 1.0, "flinch pushes 0.5-1 block, was " + d);
+                helper.assertTrue(z.getX() > start.x, "pushed away from the hit");
+                helper.succeed();
+            });
+        });
+    }
+
+    // Red if a body that takes no knockback is pushed, skidded or thrown by a reaction.
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 80)
+    public static void aKnockbackImmuneBodyIsNotMovedByReactions(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        Zombie z = zombie(helper, 6.5, 6.5);
+        z.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
         Vec3 start = z.position();
-        helper.assertTrue(HitReactions.apply(z, HitReaction.FLINCH, start.subtract(1, 0, 0), Element.FIRE), "flinch applied");
+        helper.assertFalse(HitReactions.apply(z, HitReaction.KNOCKDOWN, start.subtract(1, 0, 0), Element.EARTH),
+                "no reaction starts on an immune body");
+        z.hurt(water(helper), 3f);
+        z.hurt(water(helper), 12f);
         helper.runAfterDelay(30, () -> {
-            double d = horizontal(z.position(), start);
-            helper.assertTrue(d >= 0.45 && d <= 1.2, "flinch pushes 0.5-1 block, was " + d);
-            helper.assertTrue(z.getX() > start.x, "pushed away from the hit");
+            helper.assertTrue(horizontal(z.position(), start) < 0.2, "not moved, was " + horizontal(z.position(), start));
+            helper.assertFalse(HitReactions.isDown(z), "not knocked down");
             helper.succeed();
         });
     }

@@ -56,7 +56,8 @@ import java.util.UUID;
  * damage ({@link ReactionClassifier}) unless an ability {@linkplain #markNext marked} the reaction
  * of its next hit; the reaction is applied at the end of the same server tick, after the ability
  * gave its own knockback, so a flinch or a skid only tops that push up to the minimum distance and
- * never doubles it (a knockdown replaces the velocity, see {@link ReactionMotion}). Abilities can
+ * never doubles it (a knockdown replaces the velocity, see {@link ReactionMotion}); a body with full
+ * knockback resistance is not moved at all. Abilities can
  * also call {@link #apply} and {@link #trap} directly.
  *
  * <p>State is a server-side map keyed by entity id, ticked at the end of each server tick and
@@ -171,6 +172,11 @@ public final class HitReactions {
         HitReaction kind = ReactionPolicy.soften(requested, target instanceof Player,
                 CombatConfig.playerKnockdowns(), since);
         if (!ReactionPolicy.canStart(phase, current == null ? null : current.timeline.kind(), kind)) return false;
+        // Knockback resistance: a body that takes no knockback is not pushed, skidded or thrown at
+        // all; a partly resistant one gets a proportionally smaller push (a trap holds regardless).
+        double resistance = kind == HitReaction.TRAP ? 0.0
+                : Math.max(0.0, Math.min(1.0, target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)));
+        if (resistance >= 1.0) return false;
         if (current != null) release(current);
 
         interruptWindup(target);
@@ -182,7 +188,8 @@ public final class HitReactions {
             target.setDeltaMovement(0, Math.min(0, v.y), 0);
         } else {
             ReactionMotion.Push p = ReactionMotion.resolve(kind, element, v.x, v.y, v.z, away.x, away.z);
-            target.setDeltaMovement(p.x(), p.y(), p.z());
+            double keep = 1.0 - resistance;
+            target.setDeltaMovement(v.x + (p.x() - v.x) * keep, v.y + (p.y() - v.y) * keep, v.z + (p.z() - v.z) * keep);
             if (kind == HitReaction.KNOCKDOWN) target.setOnGround(false);
         }
         target.hurtMarked = true;
