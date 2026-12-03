@@ -210,18 +210,18 @@ def anointing_robe():
     """Yellow ceremonial robe with fold shading and an orange-tan sash, plus a wide soft cowl collar on the body:
     a shoulder ring, a front drape and a longer back drape tilted outward, and two sloping shoulder flaps."""
     img, boxes = robe(PALE, SASH_TAN, False, False, plain=True)
-    parts = [('cowl_top', (12, 1, 6)), ('cowl_f', (10, 3, 1)), ('cowl_b', (11, 4, 1)),
-             ('cowl_r', (2, 2, 5)), ('cowl_l', (2, 2, 5))]
+    parts = [('cowl_top', (12, 1, 6)), ('cowl_f', (10, 4, 1)), ('cowl_b', (11, 4, 1)),
+             ('cowl_r', (3, 2, 5)), ('cowl_l', (3, 2, 5))]
     uv = shelf(parts, 0, 32)
     for name, size in parts:
         cloth(img, uv[name], size, PALE, hem=name in ('cowl_f', 'cowl_b'))
         band(img, uv[name], size, [1] if size[1] >= 3 else [], -9)
     boxes += [
         box('cowl_top', 'body', uv['cowl_top'], (-6, -1.2, -3), (12, 1, 6), 0.3),
-        box('cowl_f', 'body', uv['cowl_f'], (-5, -0.2, -3.3), (10, 3, 1), 0.15, rot=(-12, 0, 0), pivot=(0, -0.2, -3.3)),
+        box('cowl_f', 'body', uv['cowl_f'], (-5, -0.5, -3.3), (10, 4, 1), 0.25, rot=(-20, 0, 0), pivot=(0, -0.5, -3.3)),
         box('cowl_b', 'body', uv['cowl_b'], (-5.5, -0.2, 2.3), (11, 4, 1), 0.15, rot=(12, 0, 0), pivot=(0, -0.2, 2.3)),
-        box('cowl_r', 'body', uv['cowl_r'], (-7.2, -1.4, -2.5), (2, 2, 5), 0.2, rot=(0, 0, 22), pivot=(-5.2, -1.4, 0)),
-        box('cowl_l', 'body', uv['cowl_l'], (5.2, -1.4, -2.5), (2, 2, 5), 0.2, mirror=True, rot=(0, 0, -22), pivot=(5.2, -1.4, 0)),
+        box('cowl_r', 'body', uv['cowl_r'], (-8.2, -1.4, -2.5), (3, 2, 5), 0.2, rot=(0, 0, -30), pivot=(-5.2, -1.4, 0)),
+        box('cowl_l', 'body', uv['cowl_l'], (5.2, -1.4, -2.5), (3, 2, 5), 0.2, mirror=True, rot=(0, 0, 30), pivot=(5.2, -1.4, 0)),
     ]
     return img, boxes
 
@@ -237,7 +237,7 @@ def anointing_hood():
     lives on the robe (body part), not here."""
     parts = [('hood', (8, 9, 8)), ('tier2', (7, 2, 7)), ('tier3', (5, 2, 5)), ('peak', (3, 3, 3)),
              ('side_r', (1, 6, 7)), ('side_l', (1, 6, 7)), ('rim_top', (5, 1, 1)), ('rim_r', (1, 6, 1)),
-             ('rim_l', (1, 6, 1)), ('tail', (6, 6, 2))]
+             ('rim_l', (1, 6, 1)), ('tail', (5, 10, 1))]
     uv = shelf(parts)
     img = Image.new('RGBA', SIZE, (0, 0, 0, 0))
     sizes = dict(parts)
@@ -282,7 +282,7 @@ def anointing_hood():
         box('rim_top', 'head', uv['rim_top'], (-2.5, -7.3, -5.0), (5, 1, 1), 0.0),
         box('rim_r', 'head', uv['rim_r'], (-4, -6.3, -5.0), (1, 6, 1), 0.0),
         box('rim_l', 'head', uv['rim_l'], (3, -6.3, -5.0), (1, 6, 1), 0.0),
-        box('tail', 'head', uv['tail'], (-3, -6, 4.5), (6, 6, 2), 0.2, rot=(10, 0, 0), pivot=(0, -6, 4.5)),
+        box('tail', 'head', uv['tail'], (-2.5, -3, 2.9), (5, 10, 1), 0.1, rot=(5, 0, 0), pivot=(0, -3, 2.9)),
     ]
     return img, boxes
 

@@ -101,7 +101,7 @@ SWIRL_ROWS = ('.GLLLG.',
 
 
 WHISTLE_PAL = {'.': (0, 0, 0, 0), 'W': (150, 104, 60, 255), 'w': (190, 140, 84, 255), 'd': (96, 64, 36, 255),
-               'H': (240, 226, 186, 255), 'h': (188, 160, 108, 255), 'B': (62, 128, 214, 255),
+               'H': (240, 226, 186, 255), 'h': (188, 160, 108, 255), 'B': (84, 52, 26, 255),
                'K': (30, 18, 10, 255), 'M': (118, 76, 42, 255), 'm': (166, 112, 66, 255)}
 # Bison whistle seen from the front: a rounded carved head with the blue arrow on the forehead, two cream horns that
 # curve out to the sides and up, a muzzle with nostrils and a short mouthpiece underneath (air hole at its tip).
@@ -118,9 +118,9 @@ WHISTLE_ROWS = (
     '....wWHHHHWw....',
     '....wWKHHKWw....',
     '....dwwwwwwd....',
-    '......MmmM......',
-    '......MmmM......',
-    '......MKKM......',
+    '.......Mm.......',
+    '.......Mm.......',
+    '.......KK.......',
     '................')
 # extra tiles for the 3D model's side faces, in the empty corners of the model texture
 WHISTLE_TILES = (('wood', (0, 8), 'W', 'w'), ('dark', (0, 12), 'd', 'W'), ('horn', (12, 8), 'H', 'h'),
@@ -136,6 +136,7 @@ def whistle(tiles=False):
                 img.putpixel((i, j), WHISTLE_PAL[ch])
     outline16(img)
     if tiles:
+        img.putpixel((0, 7), WHISTLE_PAL['K'])   # the dark air hole at the end of the mouthpiece
         for _n, (x0, y0), c1, c2 in WHISTLE_TILES:
             for j in range(4):
                 for i in range(4):
@@ -159,7 +160,7 @@ def whistle_model():
         {'name': 'horn_up_r', 'from': [0, 11, 6], 'to': [2, 15, 10], 'faces': faces([0, 1, 2, 5], horn)},
         {'name': 'horn_base_l', 'from': [12, 9, 6], 'to': [16, 11, 10], 'faces': faces([12, 5, 16, 7], horn)},
         {'name': 'horn_up_l', 'from': [14, 11, 6], 'to': [16, 15, 10], 'faces': faces([14, 1, 16, 5], horn)},
-        {'name': 'mouthpiece', 'from': [6, 1, 5.5], 'to': [10, 4, 10.5], 'faces': faces([6, 12, 10, 15], mouth, dark)},
+        {'name': 'mouthpiece', 'from': [7, 0, 7], 'to': [9, 4, 9], 'faces': faces([7, 12, 9, 15], mouth, [0, 7, 1, 8])},
     ]
     return {
         'textures': {'t': 'avatarbending:item/bison_whistle_3d', 'particle': 'avatarbending:item/bison_whistle'},
@@ -167,13 +168,13 @@ def whistle_model():
         'elements': els,
         'display': {
             'gui': {'rotation': [0, 0, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
-            'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.5, 0.5, 0.5]},
+            'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.3, 0.3, 0.3]},
             'head': {'rotation': [0, 180, 0], 'translation': [0, 13, 7], 'scale': [1, 1, 1]},
-            'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
-            'thirdperson_righthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.55, 0.55, 0.55]},
-            'thirdperson_lefthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.55, 0.55, 0.55]},
-            'firstperson_righthand': {'rotation': [0, -90, 25], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68, 0.68, 0.68]},
-            'firstperson_lefthand': {'rotation': [0, 90, -25], 'translation': [1.13, 3.2, 1.13], 'scale': [0.68, 0.68, 0.68]}}}
+            'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [0.5, 0.5, 0.5]},
+            'thirdperson_righthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.3, 0.3, 0.3]},
+            'thirdperson_lefthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.3, 0.3, 0.3]},
+            'firstperson_righthand': {'rotation': [0, -90, 25], 'translation': [1.13, 3.2, 1.13], 'scale': [0.38, 0.38, 0.38]},
+            'firstperson_lefthand': {'rotation': [0, 90, -25], 'translation': [1.13, 3.2, 1.13], 'scale': [0.38, 0.38, 0.38]}}}
 
 
 def triskele(d, cx, cy, colour):

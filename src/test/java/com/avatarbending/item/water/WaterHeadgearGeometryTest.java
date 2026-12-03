@@ -79,9 +79,15 @@ class WaterHeadgearGeometryTest {
         int fx = u + 8, fy = v + 8;   // the front face
         for (int x : new int[] {2, 5})
             assertEquals(0, img.getRGB(fx + x, fy + 4) >>> 24, "eye clear at " + x);
-        for (int x = 0; x < 8; x++) {
+        for (int x : new int[] {1, 2, 5, 6}) {
             int rgb = img.getRGB(fx + x, fy + 3);
-            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "black band over the eyes at " + x);
+            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "eye patch at " + x);
+        }
+        for (int x : new int[] {3, 4})
+            assertEquals(0, img.getRGB(fx + x, fy + 3) >>> 24, "two separate patches: clear between them above the bridge " + x);
+        for (int y = 0; y < 8; y++) {
+            assertEquals(0, img.getRGB(u + 0 + (y % 8), v + 8 + y) >>> 24, "side face clear (no edge lines)");
+            assertEquals(0, img.getRGB(u + 16 + (y % 8), v + 8 + y) >>> 24, "side face clear (no edge lines)");
         }
         for (int x : new int[] {3, 4}) {
             int rgb = img.getRGB(fx + x, fy + 4);
@@ -99,7 +105,8 @@ class WaterHeadgearGeometryTest {
             assertEquals(0, img.getRGB(fx + x, fy + 0) >>> 24, "skin shows at the top of the forehead at " + x);
         for (int x : new int[] {3, 4}) {
             int rgb = img.getRGB(fx + x, fy + 1);
-            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "brow notch point at " + x);
+            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "small black V at the forehead centre " + x);
+            assertEquals(0, img.getRGB(fx + x, fy + 2) >>> 24, "forehead below the V is skin " + x);
         }
     }
 

@@ -108,15 +108,15 @@ STYLES = {
     'fire_army_light_helmet': ('fire_army_light', [
         ('tier0', (-4, -8, -4), (8, 3, 8), 0.7, DARK_RED),
         ('tier1', (-4, -10, -4), (8, 2, 8), -0.1, DARK_RED),
-        ('tier2', (-3, -11.5, -3), (6, 2, 6), -0.4, DARK_RED),
-        ('tier3', (-2, -13, -2), (4, 2, 4), -0.5, DARK_RED),
+        ('tier2', (-3.5, -11.5, -3.5), (7, 2, 7), -0.4, DARK_RED),
+        ('tier3', (-2.5, -13, -2.5), (5, 2, 5), -0.5, DARK_RED),
         ('ridge_f', (-1, -12, -4.5), (2, 1, 6), 0.0, BLACK, {'rot': (30, 0, 0), 'pivot': (0, -11.5, -1.5)}),
         ('ridge_m', (-0.5, -13.4, -1.5), (1, 1, 3), 0.0, BLACK),
         ('ridge_b', (-0.5, -13.2, 0), (1, 1, 4), 0.0, BLACK, {'rot': (-25, 0, 0), 'pivot': (0, -12.7, 2)}),
-        ('fr1', (-5.1, -5.5, -3.5), (1, 4, 7), 0.0, DARK_RED, {'rot': (0, 0, 8), 'pivot': (-4.6, -5.5, 0)}),
-        ('fr2', (-5.7, -1.7, -3), (1, 4, 6), 0.0, DARK_RED, {'rot': (0, 0, 20), 'pivot': (-5.2, -1.7, 0)}),
-        ('fl1', (4.1, -5.5, -3.5), (1, 4, 7), 0.0, DARK_RED, {'rot': (0, 0, -8), 'pivot': (4.6, -5.5, 0)}),
-        ('fl2', (4.7, -1.7, -3), (1, 4, 6), 0.0, DARK_RED, {'rot': (0, 0, -20), 'pivot': (5.2, -1.7, 0)}),
+        ('fr1', (-7.1, -5.5, -3.5), (3, 4, 7), 0.0, DARK_RED, {'rot': (0, 0, 10), 'pivot': (-4.6, -5.5, 0)}),
+        ('fr2', (-8.0, -1.7, -3), (3, 4, 6), 0.0, DARK_RED, {'rot': (0, 0, 24), 'pivot': (-5.2, -1.7, 0)}),
+        ('fl1', (4.1, -5.5, -3.5), (3, 4, 7), 0.0, DARK_RED, {'rot': (0, 0, -10), 'pivot': (4.6, -5.5, 0)}),
+        ('fl2', (5.0, -1.7, -3), (3, 4, 6), 0.0, DARK_RED, {'rot': (0, 0, -24), 'pivot': (5.2, -1.7, 0)}),
         ('neck1', (-5, -5, 3.7), (10, 3, 1), 0.0, DARK_RED),
         ('neck2', (-6.5, -2.3, 4.4), (13, 4, 1), 0.0, DARK_RED, {'rot': (18, 0, 0), 'pivot': (0, -2.3, 4.4)}),
         ('neck3', (-8, 1.3, 5.2), (16, 3, 1), 0.0, DARK_RED, {'rot': (26, 0, 0), 'pivot': (0, 1.3, 5.2)}),
@@ -321,7 +321,7 @@ def decor(img, style, name, fc):
             for fn in ('front', 'right', 'left', 'back'):
                 x, y, w, h = fc[fn]
                 rect(img, x, y + h - 1, x + w, y + h, shade(GOLD, -12))                            # gold brow band
-                rect(img, x, y + h - 2, x + w, y + h - 1, BLACK)                                   # dark line above it
+                rect(img, x, y + h - 2, x + w, y + h - 1, shade(DARK_RED, -45))                    # dark crimson line above it
         if name in ('tier1', 'tier2', 'tier3'):
             for fn in ('front', 'right', 'left', 'back'):
                 x, y, w, h = fc[fn]
