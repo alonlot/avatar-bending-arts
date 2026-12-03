@@ -18,9 +18,16 @@ final class AirTakeCameras {
 
     static Optional<double[]> of(ShowcaseRoster.Take take) {
         boolean full = take.holdTicks() > ShowcaseRoster.TAP_TICKS;
+        // staged air takes keyed by their profile: a side view of the whole Avatar State column, a wide view across the lava
+        if (ShowcaseRoster.PROFILE_SPOUT_AVATAR_SAND.equals(take.profile())) return Optional.of(new double[]{7.0, 3.6, 0.0, 0.0, 3.2, 0.0, 70.0});
+        if (ShowcaseRoster.PROFILE_LAVA_AHEAD.equals(take.profile())) return Optional.of(new double[]{7.5, 3.0, 3.0, 0.0, 1.4, 5.0, 62.0});
         return switch (take.abilityId()) {
             // the static vortex stands where the caster looks (about 12 blocks ahead): the lens is on it, not beside it
             case "avatarbending:tornado" -> full ? Optional.of(new double[]{14.0, 6.0, 5.0, 0.0, 3.5, 10.0, 66.0}) : Optional.empty();
+            // the coal cannon: a 3/4 front view at about 3 blocks, off the funnel's axis, so the palms and the intake show
+            case "avatarbending:directed_funnel" -> Optional.of(new double[]{3.0, 1.7, 2.2, 0.0, 1.2, 0.6, 50.0});
+            // the air ball held in the cupped palms: close, from the front quarter
+            case "avatarbending:air_ball" -> Optional.of(new double[]{1.7, 1.7, 2.4, 0.0, 1.3, 0.4, 46.0});
             // the thrown volley leaves the caster's side and runs down the lane: nearer, level with the throw
             case "avatarbending:air_pull_augment" -> Optional.of(new double[]{5.5, 2.3, -2.0, 0.0, 1.8, 4.0, 58.0});
             // the levitated creature hangs about 5 blocks ahead of the caster in an empty lane: both in one close frame

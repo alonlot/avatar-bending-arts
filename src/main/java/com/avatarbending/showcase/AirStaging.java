@@ -39,6 +39,8 @@ final class AirStaging {
         if (ShowcaseRoster.PROFILE_ITEMS_SCATTERED.equals(profile)) itemsScattered(level, y0);
         if (ShowcaseRoster.PROFILE_ALLY_FUNNEL.equals(profile)) allyFunnel(level, y0);
         if (ShowcaseRoster.PROFILE_ROCK_INCOMING.equals(profile)) rockIncoming(level, y0, take);
+        if (ShowcaseRoster.PROFILE_SPOUT_AVATAR_SAND.equals(profile)) spoutAvatarSand(player, level, y0);
+        if (ShowcaseRoster.PROFILE_LAVA_AHEAD.equals(profile)) lavaAhead(level, y0);
         if (ShowcaseRoster.PROFILE_CLOUD_MOB.equals(profile)) cloudMob(level, y0, take);
         if (ShowcaseRoster.PROFILE_SHOUT_NEAR.equals(profile)) shoutNear(level, y0);
         if (ShowcaseRoster.PROFILE_SPIRIT_BOND.equals(profile)) spiritBond(player, level, y0);
@@ -48,7 +50,7 @@ final class AirStaging {
     static boolean clearLane(String profile) {
         return ShowcaseRoster.PROFILE_STANCE_BLOW.equals(profile) || ShowcaseRoster.PROFILE_LEVITATE_LOAD.equals(profile)
                 || ShowcaseRoster.PROFILE_AUGMENT_THROWN.equals(profile)
-                || ShowcaseRoster.PROFILE_ROCK_INCOMING.equals(profile);
+                || ShowcaseRoster.PROFILE_ROCK_INCOMING.equals(profile) || ShowcaseRoster.PROFILE_LAVA_AHEAD.equals(profile);
     }
 
     /** Ticks from the release to the strike keyframe of {@code abilityId}'s release clip. */
@@ -145,6 +147,44 @@ final class AirStaging {
                     .phantom().scaled(1.0f).damage(0f, 0.0).aim(new Vec3(v[0], v[1], v[2]))
                     .fly(new Vec3(v[0], v[1], v[2]));
         });
+    }
+
+    /**
+     * Air Spout in the Avatar State over sand: a sand floor under and round the caster, a dark sandstone below it, and the
+     * caster an air Avatar (water opened) who enters the Avatar State a few ticks after staging, before the key press.
+     */
+    private static void spoutAvatarSand(ServerPlayer player, ServerLevel level, int y0) {
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 6; x <= CASTER_X + 6; x++) {
+            for (int z = CASTER_Z - 6; z <= CASTER_Z + 8; z++) {
+                level.setBlock(p.set(x, y0, z), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState(), 2);
+                level.setBlock(p.set(x, y0 - 1, z), net.minecraft.world.level.block.Blocks.SANDSTONE.defaultBlockState(), 2);
+            }
+        }
+        com.avatarbending.core.BenderData.of(player).ifPresent(d -> {
+            var s = d.state();
+            s.avatar().setAvatar(true);
+            s.avatar().openElement(com.avatarbending.core.Element.WATER);
+            s.avatar().setStateTicks(0);
+            s.avatar().setStateReadyAt(0);
+        });
+        com.avatarbending.core.BenderCapability.sync(player);
+        EarthScheduler.schedule(level, 4, () -> com.avatarbending.avatar.AvatarState.tryEnter(player, false));
+    }
+
+    /**
+     * Air Swipe, held: a lava trough 5 wide and 5 deep in a blackstone rim, 4 to 8 blocks ahead, lava at the height of the
+     * swing's volume (a block above the floor), so the crescent crosses it and turns it to basalt.
+     */
+    private static void lavaAhead(ServerLevel level, int y0) {
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 3; x <= CASTER_X + 3; x++) {
+            for (int z = CASTER_Z + 3; z <= CASTER_Z + 9; z++) {
+                boolean rim = x == CASTER_X - 3 || x == CASTER_X + 3 || z == CASTER_Z + 3 || z == CASTER_Z + 9;
+                level.setBlock(p.set(x, y0 + 1, z), (rim ? net.minecraft.world.level.block.Blocks.BLACKSTONE
+                        : net.minecraft.world.level.block.Blocks.LAVA).defaultBlockState(), 2);
+            }
+        }
     }
 
     /** Air Pull's gather: six loose items on the floor round the caster, 3 to 7 blocks out, in front and behind. */

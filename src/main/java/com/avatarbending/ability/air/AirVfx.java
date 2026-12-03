@@ -792,9 +792,13 @@ public final class AirVfx {
         Vec3 d = safe(heading);
         float w = Math.max(0.3f, Math.min(4f, halfWidth));
         List<Vec3> edge = crescentEdge(Vec3.ZERO, d, w, 11);
+        // The show's slice is ONE solid lens band (cyan, about half opaque) with a bright core line and a couple of thin
+        // edge lines, not a fan of thin lines: a filled AIR_CYAN ribbon along the chord, the white core over it.
         VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.3f + 0.4f * w, 0.2f + 0.2f * w, p)
-                .ribbon(new VfxSpec.Ribbon(edge, 0.35f + 0.25f * p, 6, VfxRamp.AIR, 1.1f))
-                .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 0.85f, 9), 0.2f, 6, VfxRamp.AIR, 0.55f));
+                .ribbon(new VfxSpec.Ribbon(edge, 0.5f + 0.2f * p, 6, VfxRamp.AIR_CYAN, 1.1f))
+                .ribbon(new VfxSpec.Ribbon(edge, 0.09f, 6, VfxRamp.AIR_STREAK, 1.6f))
+                .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.3), d, w * 0.9f, 9), 0.12f, 6, VfxRamp.AIR, 0.7f))
+                .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.55), d, w * 0.8f, 9), 0.1f, 6, VfxRamp.AIR, 0.5f));
         // No streak sprites off the blade: they read as thin vertical forks cluttering its centre (the crescent
         // ribbon, its echo and the trail already carry the motion). Only curls at the two horns.
         for (Vec3 tip : new Vec3[] {edge.get(0), edge.get(edge.size() - 1)}) {
@@ -1123,6 +1127,13 @@ public final class AirVfx {
                     .count(staff ? 3 : 2).speed(0.3f).scale((staff ? 0.8f : 0.6f) + 0.2f * p).lifetime(staff ? 8 : 6));
         }
         return b.build();
+    }
+
+    /** Where a swept crescent turns lava to stone, one-shot: a dust billow and a few gritty specks thrown up. */
+    public static VfxSpec lavaCooled(Vec3 at, Vec3 heading) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        billowBurst(b, at, UP.add(safe(heading).scale(0.4)), 30f, 0.2f, 1, 0.1f, 1.4f, 14);
+        return b.emitter(VfxSpec.Emitter.sphere(at, 0.3f).sprite(DUST).ramp(VfxRamp.AIR_DUST).count(3).speed(0.12f).scale(0.8f).lifetime(12)).build();
     }
 
     /**

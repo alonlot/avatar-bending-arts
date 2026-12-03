@@ -150,6 +150,10 @@ public final class ShowcaseRoster {
     public static final String PROFILE_ITEMS_SCATTERED = "items_scattered";
     /** A rival's boulder flies in at the caster down the lane (air lane: a crescent splits it into dust). */
     public static final String PROFILE_ROCK_INCOMING = "rock_incoming";
+    /** An air Avatar over a sand floor (air lane: the spout rises on a sand-loaded column, bigger in the Avatar State). */
+    public static final String PROFILE_SPOUT_AVATAR_SAND = "spout_avatar_sand";
+    /** A lava trough lies 4 to 8 blocks ahead at the height of the swing (air lane: a held swipe cools it to basalt). */
+    public static final String PROFILE_LAVA_AHEAD = "lava_ahead";
     /** An Air Nomad stands beside a funnel of its own (air lane: the tornado merge takes both into one). */
     public static final String PROFILE_ALLY_FUNNEL = "ally_funnel";
 
@@ -265,7 +269,10 @@ public final class ShowcaseRoster {
             "avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD},
             "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
             "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE},
-            "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH});
+            "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH},
+            // air lane: a third entry makes the extra take a full-length hold
+            "avatarbending:air_spout", new String[]{"full_avatar_sand", PROFILE_SPOUT_AVATAR_SAND, "full"},
+            "avatarbending:air_swipe", new String[]{"full_lava", PROFILE_LAVA_AHEAD, "full"});
 
     /** Abilities whose held ("full") take is staged differently from their tap: {@code ability id -> profile}. */
     private static final Map<String, String> FULL_PROFILES = Map.of(
@@ -414,7 +421,8 @@ public final class ShowcaseRoster {
         }
         String[] extra = EXTRA_TAKES.get(ability.id());
         if (extra != null) {
-            out.add(new Take(root.id(), ability.id(), ability.variant(), extra[0], TAP_TICKS, extra[1], root.element()));
+            out.add(new Take(root.id(), ability.id(), ability.variant(), extra[0], extra.length > 2 ? FULL_TICKS : TAP_TICKS,
+                    extra[1], root.element()));
         }
     }
 }

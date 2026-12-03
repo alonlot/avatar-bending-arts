@@ -500,24 +500,33 @@ public final class AirAreaVfx {
         Vec3 a = safe(axis);
         float l = Math.max(1f, Math.min(8f, length));
         Vec3 intake = a.scale(-l / 2), muzzle = a.scale(l / 2);
-        // A horizontal funnel on its side: narrow at the caster's end, wide toward the target, two dense
-        // layers wound opposite ways and five spinning bands that grow along it.
-        float wide = 1.15f, narrow = 0.22f;
+        // A horizontal funnel on its side, the show's coal cannon: narrow at the palms, wide toward the target. A FILLED,
+        // tinted translucent cone (cyan, about half opaque) with a few broad darker spiral stripes and a bright rim, not a
+        // cage of thin lines; the forearms sit inside its narrow end.
+        float wide = 1.0f, narrow = 0.22f;
         VfxSpec.Builder b = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.CONE, intake).axis(a).length(l).radius(wide)
-                        .arc(360f * narrow / wide).spin(1.5f).lifetime(8).ramp(VfxRamp.AIR).intensity(1.5f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, intake).axis(a).length(l * 0.95f).radius(wide * 0.72f)
-                        .arc(360f * narrow / wide).spin(-2.2f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.3f));
-        float[] fs = {0.12f, 0.3f, 0.5f, 0.7f, 0.9f};
+                        .arc(360f * narrow / wide).spin(1.5f).lifetime(8).ramp(VfxRamp.AIR_CYAN).intensity(1.0f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, intake).axis(a).length(l * 0.95f).radius(wide * 0.78f)
+                        .arc(360f * narrow / wide).spin(-2.2f).lifetime(8).ramp(VfxRamp.AIR_TEAL).intensity(0.9f));
+        // 3 broad darker stripes wound along the barrel (teal-grey), plus the 5 thin bands now only 2 and lighter.
+        for (int i = 0; i < 3; i++) {
+            float ph = (float) (i * 2 * Math.PI / 3);
+            b.ribbon(new VfxSpec.Ribbon(AirLook.helix(intake, muzzle, narrow * 1.05f, wide * 1.0f, 1.25f, ph, 20), 0.3f, 8,
+                    VfxRamp.AIR_GREY, 0.9f));
+        }
+        float[] fs = {0.35f, 0.75f};
         for (int i = 0; i < fs.length; i++) {
             float f = fs[i];
             b.mesh(VfxSpec.Mesh.of(MeshKind.RING, intake.add(a.scale(l * f))).axis(a)
-                    .radius((narrow + (wide - narrow) * f) * 1.05f).length(0.3f)
-                    .spin(i % 2 == 0 ? 3.2f : -3.8f).lifetime(8)
-                    .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(1.6f));
+                    .radius((narrow + (wide - narrow) * f) * 1.05f).length(0.25f)
+                    .spin(i % 2 == 0 ? 3.2f : -3.8f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.1f));
         }
+        // the white rim line at the mouth
+        b.mesh(VfxSpec.Mesh.of(MeshKind.RING, muzzle).axis(a).radius(wide * 1.03f).length(0.1f).spin(2.5f)
+                .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.3f));
         return b.emitter(VfxSpec.Emitter.line(intake, muzzle).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius(0.4f).count(5).speed(0.4f).scale(1.3f).lifetime(10))
+                        .radius(0.3f).count(3).speed(0.4f).scale(1.2f).lifetime(10))
                 .emitter(VfxSpec.Emitter.ring(muzzle, a, wide).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
                         .count(3).speed(0.1f).scale(1.0f).lifetime(10))
                 .build();

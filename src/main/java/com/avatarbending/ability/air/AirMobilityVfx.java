@@ -303,41 +303,99 @@ public final class AirMobilityVfx {
         return b.build();
     }
 
+    /** CONSTANTS: the spout column's shape (show, Avatar State rise): radius at the ground and under the feet, and how
+     *  much bigger and taller it is in the Avatar State (radius x, extra visual height). */
+    static final float SPOUT_GROUND_R = 1.2f;
+    static final float SPOUT_FEET_R = 0.35f;
+    static final float SPOUT_AVATAR_SCALE = 1.5f;
+    static final float SPOUT_AVATAR_EXTRA = 4f;
+
+    public static VfxSpec spoutColumn(float height) { return spoutColumn(height, false, false); }
+
     /**
      * ANCHORED to the bender, sustained: the spinning column they stand on, from the ground
-     * {@code height} blocks below the feet up to the soles. Stacked orbits flaring toward the top
-     * (Roku rising to meet Sozin), streaks racing up its core, grit whirled out at its foot, and
-     * a tight orbit right under the feet. Re-sent when the height changes.
+     * {@code height} blocks below the feet up to the soles. It is a trumpet: {@link #SPOUT_GROUND_R} wide where it
+     * meets the ground and {@link #SPOUT_FEET_R} under the feet (the show's rising column), a filled body of two
+     * counter-wound cones, 6 to 8 stacked spinning bands and broad spiral ribbons wound up it, with puffs
+     * boiling at the foot. {@code sand}: the ground is sand, dirt or gravel, so the column is carried in the dusty
+     * tan ramp (sand-loaded, mostly opaque). {@code avatar}: the Avatar State, radius x{@link #SPOUT_AVATAR_SCALE}
+     * and the bands climb on {@link #SPOUT_AVATAR_EXTRA} blocks past the feet. Re-sent when the height changes.
      */
-    public static VfxSpec spoutColumn(float height) {
+    public static VfxSpec spoutColumn(float height, boolean sand, boolean avatar) {
         float h = Math.max(0.5f, Math.min(16f, height));
-        Vec3 base = new Vec3(0, -h, 0);
+        float k = avatar ? SPOUT_AVATAR_SCALE : 1f;
+        float rg = SPOUT_GROUND_R * k, rf = SPOUT_FEET_R * k;
+        float extra = avatar ? SPOUT_AVATAR_EXTRA : 0f;
+        VfxRamp lit = sand ? VfxRamp.AIR_DUST : VfxRamp.AIR_BILLOW;
+        VfxRamp shade = sand ? VfxRamp.AIR_DUST : VfxRamp.AIR_GREY;
+        float bright = sand ? 1.25f : 1.0f;
+        Vec3 ground = new Vec3(0, -h, 0);
         VfxSpec.Builder b = VfxSpec.builder();
-        // The column itself: two counter-wound solid cones from the ground to the soles, widening upward (a body of
-        // wind a viewer can see all the way down, not a few wisps).
-        AirLook.column(b, base, UP, h, 0.55f, 1.15f, 1.6f, 10, 1f);
-        AirLook.column(b, base, UP, h * 0.98f, 0.4f, 0.85f, -2.2f, 10, 1f);
-        // Dense spinning bands stacked up it, one about every 0.7 block, alternating the way they turn.
-        int bands = Math.max(3, Math.min(10, Math.round(h / 0.7f)));
+        // The body: two counter-wound filled cones from the soles (narrow end) down to the ground (wide end).
+        float ratio = rf / rg;
+        b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, Vec3.ZERO).axis(new Vec3(0, -1, 0)).length(h).radius(rg)
+                .arc(360f * ratio).spin(1.6f).lifetime(10).ramp(lit).intensity(bright));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, Vec3.ZERO).axis(new Vec3(0, -1, 0)).length(h * 0.97f).radius(rg * 0.78f)
+                .arc(360f * ratio * 0.85f).spin(-2.2f).lifetime(10).ramp(shade).intensity(bright * 0.9f));
+        // 6 to 8 stacked spiral bands (spinning rings), widest at the ground, alternating lit and shaded.
+        int bands = Math.max(6, Math.min(8, Math.round(h * 1.4f)));
         for (int i = 0; i < bands; i++) {
-            float f = (i + 0.5f) / bands;
-            windBand(b, base.add(0, h * f, 0), UP, 0.6f + 0.5f * f, 0.38f, i % 2 == 0 ? 3.0f : -3.4f, 1.5f);
+            float f = (i + 0.5f) / bands; // 0 at the ground, 1 at the soles
+            float rad = (rg + (rf - rg) * f) * 1.04f;
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, ground.add(0, h * f, 0)).axis(UP).radius(rad).length(0.34f + 0.2f * (1f - f))
+                    .spin(i % 2 == 0 ? 3.0f : -3.4f).lifetime(10).ramp(i % 2 == 0 ? lit : shade).intensity(bright));
         }
-        // Two helices of streaks wound up the whole height, and a few swirl arcs at the middle.
-        for (int k = 0; k < 2; k++) {
-            AirLook.twist(b, base, new Vec3(0, -0.2, 0), 0.65f, 1.1f, 1.5f + h * 0.35f, (float) (k * Math.PI), 0.3f, 10, 1.6f);
+        // Avatar State: the column rises on past the feet, banded round the rider.
+        for (int i = 0; i < 3 && avatar; i++) {
+            float y = 1.0f + i * (extra - 1f) / 2f;
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, y, 0)).axis(UP).radius(rf * 1.5f + 0.15f * i).length(0.4f)
+                    .spin(i % 2 == 0 ? -3.0f : 3.4f).lifetime(10).ramp(i % 2 == 0 ? shade : lit).intensity(bright));
         }
-        AirVfx.swirlRing(b, base.add(0, h * 0.5f, 0), 0.9f, 2, 12);
-        AirVfx.swirlRing(b, new Vec3(0, -0.15, 0), 0.7f, 2, 8);
-        windBand(b, new Vec3(0, -0.35, 0), UP, 0.95f, 0.4f, 3f, 1.2f); // the spinning lip under the soles
-        b.emitter(VfxSpec.Emitter.cone(base, UP, 6f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.45f)
-                .count(3).speed(0.55f).scale(1.2f).lifetime(Math.max(4, Math.min(30, Math.round(h / 0.55f)))));
-        b.emitter(VfxSpec.Emitter.line(base, new Vec3(0, -0.2, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                .radius(0.5f).count(3).speed(0.04f).scale(1.1f).lifetime(12));
-        // Grit whirled out from the ground at the column's foot (it is a spout: the ground shows it).
-        b.mesh(VfxSpec.Mesh.of(MeshKind.RING, base.add(0, 0.12, 0)).axis(UP).radius(1.6f).length(0.5f).spin(2.5f)
-                .lifetime(10).ramp(VfxRamp.AIR).intensity(1.4f));
-        return AirVfx.dustSwirl(b, base.add(0, 0.1, 0), 3.0f, 8).build();
+        // Broad ribbons wound up it (four lit, four shaded), the loose ones the show peels off the column's edge.
+        Vec3 to = new Vec3(0, extra, 0);
+        for (int i = 0; i < 4; i++) {
+            float ph = (float) (i * Math.PI / 2);
+            b.ribbon(new VfxSpec.Ribbon(AirLook.helix(ground, to, rg * 0.95f, rf * 1.1f, 1.6f, ph, 22), 0.4f * k, 8, lit, 0.85f * bright));
+            b.ribbon(new VfxSpec.Ribbon(AirLook.helix(ground, to, rg * 0.8f, rf * 0.9f, 1.6f, ph + (float) (Math.PI / 4), 22),
+                    0.32f * k, 8, shade, 0.8f * bright));
+        }
+        // Grit and puffs at the foot: the ground shows it.
+        b.mesh(VfxSpec.Mesh.of(MeshKind.RING, ground.add(0, 0.12, 0)).axis(UP).radius(rg * 1.3f).length(0.45f).spin(2.5f)
+                .lifetime(10).ramp(sand ? VfxRamp.AIR_DUST : VfxRamp.AIR_BILLOW).intensity(1.1f));
+        if (sand) {
+            b.emitter(VfxSpec.Emitter.cone(ground.add(0, 0.3, 0), UP, 22f).sprite(AirVfx.CLOUD).ramp(VfxRamp.AIR_DUST)
+                    .radius(rg * 0.8f).count(3).speed(0.14f).scale(1.6f * k).lifetime(18));
+        } else {
+            AirVfx.billowBurst(b, ground.add(0, 0.3, 0), UP, 22f, rg * 0.8f, 2, 0.14f, 1.5f * k, 18);
+        }
+        AirVfx.dustSwirl(b, ground.add(0, 0.1, 0), 3.0f * k, 6);
+        b.emitter(VfxSpec.Emitter.cone(ground, UP, 6f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK).radius(rf)
+                .count(2).speed(0.55f).scale(1.2f).lifetime(Math.max(4, Math.min(30, Math.round(h / 0.55f)))));
+        return b.build();
+    }
+
+    /**
+     * The column's end, one-shot at the ground: a ring of dust billows thrown out and up (the show's round dust cloud),
+     * larger in the Avatar State, tan where the ground is sand. {@code ground} is the world point under the rider.
+     */
+    public static VfxSpec spoutBlast(Vec3 ground, boolean sand, boolean avatar) {
+        float k = avatar ? SPOUT_AVATAR_SCALE : 1f;
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int i = 0; i < 6; i++) {
+            double ang = 2 * Math.PI * (i + 0.5) / 6;
+            Vec3 out = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+            Vec3 axis = out.scale(1.6).add(0, 1, 0);
+            Vec3 at = ground.add(out.scale(0.8 * k)).add(0, 0.4, 0);
+            if (sand) {
+                b.emitter(VfxSpec.Emitter.cone(at, axis, 14f).sprite(AirVfx.CLOUD).ramp(VfxRamp.AIR_DUST).radius(0.15f)
+                        .count(2).speed(0.2f * k).scale(2.4f * k).lifetime(16));
+            } else {
+                AirVfx.billowBurst(b, at, axis, 14f, 0.15f, 2, 0.2f * k, 2.4f * k, 16);
+            }
+        }
+        AirVfx.billowRing(b, ground.add(0, 0.5, 0), UP, 1.2f * k, 5, 0.35f * k, 2.0f * k, 16);
+        AirVfx.dustSwirl(b, ground.add(0, 0.1, 0), 3.2f * k, 14);
+        return b.build();
     }
 
     /** The board's forming, one-shot, cast-moment: a puff of cloud gathering under the feet. */

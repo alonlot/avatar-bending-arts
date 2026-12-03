@@ -50,8 +50,10 @@ public final class DirectedFunnel {
     /** CONSTANT: the returning-wind cyclone's radius and height. */
     public static final float RETURN_RADIUS = 3.5f;
     static final float RETURN_HEIGHT = 3.2f;
-    /** CONSTANT: how far ahead of the eye the funnel's centre hangs, and how far the bender can steer it from. */
-    static final double PLACE_AHEAD = 2.5;
+    /** CONSTANT: how far ahead of the eye the funnel's centre hangs (its intake, half a barrel back, is at the palms), and how far the bender can steer it from. */
+    static final double PLACE_AHEAD = 1.9;
+    /** CONSTANT: the funnel hangs this far below the eye, so its narrow end sits at the palms (the show's coal cannon). */
+    static final double PLACE_DROP = -0.6;
     static final double AIM_REACH = 24;
     /** CONSTANT: the funnel lasts 10 s, a full hold 20 s; returning wind 4 s, a full hold 8 s. */
     static final int FUNNEL_TICKS = 200;
@@ -78,7 +80,7 @@ public final class DirectedFunnel {
     }
 
     /** Where the funnel hangs: {@link #PLACE_AHEAD} along the look from the eye, a little below it. Pure apart from Vec3. */
-    static Vec3 placeAt(Vec3 eye, Vec3 look) { return eye.add(look.normalize().scale(PLACE_AHEAD)).add(0, -0.4, 0); }
+    static Vec3 placeAt(Vec3 eye, Vec3 look) { return eye.add(look.normalize().scale(PLACE_AHEAD)).add(0, PLACE_DROP, 0); }
 
     /**
      * {@link #placeAt} pulled back so the barrel (centre plus half its length along the look) stays in front
@@ -91,7 +93,7 @@ public final class DirectedFunnel {
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (hit.getType() == HitResult.Type.MISS) return placeAt(eye, look);
         double ahead = Math.max(0, Math.min(PLACE_AHEAD, hit.getLocation().distanceTo(eye) - half - 0.1));
-        return eye.add(l.scale(ahead)).add(0, -0.4, 0);
+        return eye.add(l.scale(ahead)).add(0, PLACE_DROP, 0);
     }
 
     /** Discards the bender's previous funnel: the remembered one wherever it is, plus a 64-block sweep. */
