@@ -21,6 +21,10 @@
 #   SHOWCASE_FPT          frames rendered per game tick under lockstep (default 3)
 #   SHOWCASE_CAMERA       camera override "rx,uy,fz,lookRx,lookUy,lookFz,vfov" (caster frame)
 #   SHOWCASE_SKIP_MEDIA   1 to skip make_media.py
+#   SHOWCASE_RENDER_DISTANCE  client render distance in chunks (default 6); simulationDistance follows as
+#                         min(it, 12) when it is above 6, else stays 5 (scenes may still raise it themselves)
+#   AVATARBENDING_SHOWCASE_TRAILER=1  trailer look: grass meadow arena with plants and trees instead of the
+#                         test lab (scale marks, rim, pillars); AVATARBENDING_SHOWCASE_NIGHT=1 stages midnight
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -62,13 +66,14 @@ else
 fi
 
 # --- options.txt (merged: keys below win, anything else the file has is kept) --------------------
-python3 - "$GAME_DIR/options.txt" <<'PY'
+python3 - "$GAME_DIR/options.txt" "${SHOWCASE_RENDER_DISTANCE:-6}" <<'PY'
 import sys, os
 path = sys.argv[1]
+rd = int(sys.argv[2])
 want = {
     "pauseOnLostFocus": "false", "onboardAccessibility": "false", "tutorialStep": "none",
     "skipMultiplayerWarning": "true", "joinedFirstServer": "true", "narrator": "0",
-    "soundCategory_master": "0.0", "renderDistance": "6", "simulationDistance": "5",
+    "soundCategory_master": "0.0", "renderDistance": str(rd), "simulationDistance": str(min(rd, 12) if rd > 6 else 5),
     "guiScale": "2", "maxFps": "260", "enableVsync": "false", "bobView": "false",
     "graphicsMode": "1", "renderClouds": "\"false\"", "particles": "0", "autoJump": "false",
     "toggleCrouch": "false", "toggleSprint": "false", "fullscreen": "false",
