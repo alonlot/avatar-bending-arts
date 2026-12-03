@@ -1,0 +1,75 @@
+# lane-gear-f evidence: bison whistle mouthpiece from the front
+/difficulty easy
+/time set 6000
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/gamerule doWeatherCycle false
+/weather clear
+/gamerule sendCommandFeedback false
+hud off
+view first
+/kill @e[type=!player]
+/tp @s 130 -60 0 0 0
+wait 60
+/fill 118 -61 -3 146 -61 8 minecraft:grass_block
+/fill 118 -60 3 142 -54 3 minecraft:white_concrete
+/summon item_display 130 -57.5 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:bison_whistle",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[4.0f,4.0f,4.0f],translation:[0f,0f,0f]}}
+/summon item_display 125.5 -57.5 2.3 {Rotation:[150f,0f],item:{id:"avatarbending:bison_whistle",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[4.0f,4.0f,4.0f],translation:[0f,0f,0f]}}
+/summon item_display 134.5 -57.5 2.3 {Rotation:[210f,0f],item:{id:"avatarbending:bison_whistle",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[4.0f,4.0f,4.0f],translation:[0f,0f,0f]}}
+/summon item_display 121.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:prayer_beads",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 123.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:air_nomad_necklace",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 125.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:airball",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 127.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:sand_vial_red",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 129.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:sand_vial_blue",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 131.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:fruit_pie_orange",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 133.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:egg_custard_tart",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 135.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:moon_peach",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_frame 137 -58 2 {Facing:2b,Item:{id:"avatarbending:bison_whistle",Count:1b},Fixed:1b}
+/summon item_frame 138 -58 2 {Facing:2b,Item:{id:"avatarbending:prayer_beads",Count:1b},Fixed:1b}
+/summon item_frame 139 -58 2 {Facing:2b,Item:{id:"avatarbending:boomerang",Count:1b},Fixed:1b}
+/summon item_frame 140 -58 2 {Facing:2b,Item:{id:"avatarbending:battle_club",Count:1b},Fixed:1b}
+wait 30
+/tp @s 130 -60 -0.3 0 -2
+wait 30
+shot items_whistle_big
+/tp @s 125.5 -59.6 0.4 0 0
+wait 30
+shot items_whistle_left34
+/tp @s 127 -59.5 -0.8 0 5
+wait 30
+shot items_row_left
+/tp @s 133 -59.5 -0.8 0 5
+wait 30
+shot items_row_right
+/tp @s 138.5 -59.5 -0.6 0 0
+wait 30
+shot items_frames
+/tp @s 137.5 -59.5 0.6 0 0
+wait 30
+shot items_frame_close
+/summon minecraft:husk 150 -60 0 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,HandItems:[{id:"avatarbending:bison_whistle",Count:1b},{}],ArmorItems:[],ArmorDropChances:[0f,0f,0f,0f]}
+/tp @s 150 -60 2.4 180 5
+wait 40
+shot whistle_held_third
+/tp @s 160 -60 0 90 0
+hud on
+/item replace entity @s weapon.mainhand with avatarbending:bison_whistle
+wait 14
+shot hand_bison_whistle
+/item replace entity @s weapon.mainhand with avatarbending:prayer_beads
+wait 14
+shot hand_prayer_beads
+/item replace entity @s weapon.mainhand with avatarbending:air_nomad_necklace
+wait 14
+shot hand_air_nomad_necklace
+/item replace entity @s weapon.mainhand with avatarbending:airball
+wait 14
+shot hand_airball
+/item replace entity @s weapon.mainhand with avatarbending:sand_vial_red
+wait 14
+shot hand_sand_vial_red
+/item replace entity @s weapon.mainhand with avatarbending:fruit_pie_orange
+wait 14
+shot hand_fruit_pie_orange
+hud off
+quit

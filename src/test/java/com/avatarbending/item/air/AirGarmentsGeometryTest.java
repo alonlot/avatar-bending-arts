@@ -190,41 +190,42 @@ class AirGarmentsGeometryTest {
     }
 
     @Test
-    void anointingHoodIsSoftTieredArchedClothAndTheCowlLivesOnTheRobe() throws Exception {
+    void anointingHoodIsASoftVoxelClothHoodWithAFaceOpeningAndAShoulderCowl() throws Exception {
         JsonObject root;
         try (InputStream in = getClass().getResourceAsStream(ASSETS + "headgear/air_garments.json")) {
             root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
         }
-        var hood = new java.util.LinkedHashMap<String, JsonObject>();
-        for (var e : root.getAsJsonObject("styles").getAsJsonObject("anointing_hood").getAsJsonArray("boxes"))
-            hood.put(e.getAsJsonObject().get("name").getAsString(), e.getAsJsonObject());
-        assertFalse(hood.containsKey("brow") || hood.containsKey("crown") || hood.containsKey("cowl"), "old slab boxes are gone");
-        assertTrue(hood.size() >= 7, "several small boxes");
-        float w1 = hood.get("hood").getAsJsonArray("size").get(0).getAsFloat();
-        float w2 = hood.get("tier2").getAsJsonArray("size").get(0).getAsFloat();
-        float w3 = hood.get("tier3").getAsJsonArray("size").get(0).getAsFloat();
-        assertTrue(w1 > w2 && w2 > w3, "tiers narrow toward the top");
-        assertTrue(hood.get("peak").has("rotation"), "the crown peaks backward");
-        assertTrue(hood.get("side_r").getAsJsonArray("rotation").get(2).getAsFloat() > 0
-                && hood.get("side_l").getAsJsonArray("rotation").get(2).getAsFloat() < 0, "sides widen toward the bottom");
-        for (var b : hood.values()) assertEquals("head", b.get("part").getAsString(), "a head item only renders head parts");
+        JsonObject style = root.getAsJsonObject("styles").getAsJsonObject("anointing_hood");
+        JsonArray boxes = style.getAsJsonArray("boxes");
+        assertTrue(boxes.size() >= 100 && boxes.size() <= 320, "voxel sculpt box count " + boxes.size());
+        float top = 99, cowlHalfWidth = 0;
+        for (var e : boxes) {
+            JsonObject b = e.getAsJsonObject();
+            assertEquals("head", b.get("part").getAsString(), "a head item only renders head parts");
+            assertTrue(!b.has("rotation"), "pure voxel boxes");
+            float x0 = b.getAsJsonArray("origin").get(0).getAsFloat(), y0 = b.getAsJsonArray("origin").get(1).getAsFloat();
+            float z0 = b.getAsJsonArray("origin").get(2).getAsFloat();
+            float sx = b.getAsJsonArray("size").get(0).getAsFloat(), sz = b.getAsJsonArray("size").get(2).getAsFloat();
+            float sy = b.getAsJsonArray("size").get(1).getAsFloat();
+            top = Math.min(top, y0);
+            if (y0 + sy > -0.5f && y0 > -3f) cowlHalfWidth = Math.max(cowlHalfWidth, Math.max(Math.abs(x0), Math.abs(x0 + sx)));
+            // the face stays open: nothing in front of the head face between the cheeks above the chin
+            boolean inFront = z0 < -4.2f && y0 < 0f && y0 + sy > -8f && x0 + sx > -3.5f && x0 < 3.5f;
+            assertTrue(!inFront, "face opening must stay clear: " + b.get("name").getAsString());
+        }
+        assertTrue(top <= -9.5f && top >= -11.5f, "rounded top a little above the head: " + top);
+        assertTrue(cowlHalfWidth >= 7.5f && cowlHalfWidth <= 8.5f, "cowl up to 16 px wide at the bottom: " + cowlHalfWidth * 2);
         BufferedImage img;
         try (InputStream in = getClass().getResourceAsStream(ASSETS + "textures/models/armor/garments/anointing_hood.png")) {
             img = ImageIO.read(in);
         }
-        JsonArray uv = hood.get("hood").getAsJsonArray("uv");
-        int fx = uv.get(0).getAsInt() + 8, fy = uv.get(1).getAsInt() + 8;   // front face of the 8x9x8 box
-        assertEquals(0, img.getRGB(fx + 3, fy + 3) >>> 24, "arch apex is open");
-        assertEquals(255, img.getRGB(fx + 1, fy + 3) >>> 24, "arch corners are cloth: the top edge is rounded");
-        assertEquals(0, img.getRGB(fx + 1, fy + 6) >>> 24, "full opening width lower down");
-        boolean cowl = false;
-        for (var e : root.getAsJsonObject("styles").getAsJsonObject("anointing_robe").getAsJsonArray("boxes")) {
-            JsonObject b = e.getAsJsonObject();
-            if (b.get("name").getAsString().startsWith("cowl")) {
-                cowl = true;
-                assertEquals("body", b.get("part").getAsString());
-            }
+        assertEquals(style.getAsJsonArray("texture_size").get(0).getAsInt(), img.getWidth());
+        for (var e : boxes) {
+            JsonArray uv = e.getAsJsonObject().getAsJsonArray("uv");
+            assertEquals(255, img.getRGB(uv.get(0).getAsInt() + 1, uv.get(1).getAsInt() + 1) >>> 24, "every box sits on a solid swatch");
         }
-        assertTrue(cowl, "robe carries the drape");
+        for (var e : root.getAsJsonObject("styles").getAsJsonObject("anointing_robe").getAsJsonArray("boxes")) {
+            assertTrue(!e.getAsJsonObject().get("name").getAsString().startsWith("cowl"), "the cowl lives on the hood");
+        }
     }
 }

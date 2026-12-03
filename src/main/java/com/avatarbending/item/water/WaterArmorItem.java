@@ -42,10 +42,16 @@ public class WaterArmorItem extends ArmorItem implements SculptedArmor {
         super(material, type, properties);
     }
 
-    /** Sculpted helmet style (build_scripts/water/generate_water_headgear.py), or null for vanilla's model. */
+    /**
+     * Sculpted style (build_scripts/water/generate_water_headgear.py): the Southern warrior's hair, wolf tail and
+     * face paint, its fur-collared parka, the Foggy Swamp hat; null for vanilla's model.
+     */
     @Override
     @Nullable
     public String sculptStyle() {
+        if (getType() == ArmorItem.Type.CHESTPLATE) {
+            return waterMaterial() == WaterArmorMaterials.SOUTHERN_WARRIOR ? "southern_parka" : null;
+        }
         if (getType() != ArmorItem.Type.HELMET) return null;
         return switch (waterMaterial()) {
             case SOUTHERN_WARRIOR -> "southern_face_paint";
@@ -64,7 +70,9 @@ public class WaterArmorItem extends ArmorItem implements SculptedArmor {
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, @Nullable String type) {
         String style = sculptStyle();
         if (style == null || slot != getEquipmentSlot()) return null;
-        return SculptedArmor.headgearTexture(style, getMaterial().getName());
+        return getType() == ArmorItem.Type.CHESTPLATE
+                ? SculptedArmor.garmentTexture(style, getMaterial().getName())
+                : SculptedArmor.headgearTexture(style, getMaterial().getName());
     }
 
     public WaterArmorMaterials waterMaterial() {

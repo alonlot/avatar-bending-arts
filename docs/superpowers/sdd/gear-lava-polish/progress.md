@@ -81,3 +81,10 @@ No WIP branches. The gear worktree branch `worktree-agent-a2df214a83b03fce0` is 
 - Verdicts: Southern warrior WEAK (paint overhangs the head sides like goggles); Fire Army light WEAK (near PASS) (the front dome is a tall stepped beehive);
   Anointing robe WEAK (the side peak reads as a horn, the cheek panels are flat); Air small items WEAK (near PASS) (the whistle is close to a cow head and big in hand).
 - Resume point: each row's "Next:" in final-review/world.md. All 4 rows have used their rounds for this lane.
+
+## lane-gear-e (2026-12-03, at most 3 rounds per row)
+- Evidence: evidence/gear/gear_e_r{1,2,3}_*.jpg. Scene build_scripts/gear/scenes/gear_e.txt (run with build_scripts/water/gear_photo.sh; build_scripts/earth/gear_showcase.sh uses a different scene language).
+- New tool: build_scripts/gear/voxel_sculpt.py (signed-distance shapes, 0.5 px voxels, greedy box merge, solid swatch UVs) and build_scripts/gear/preview_sculpt.py (offline preview).
+- Verdicts: Southern warrior PASS (sculpted hair and wolf tail, front-only paint plane, sculpted parka `southern_parka` with fur collar, hem and cuffs); Fire Army light PASS (voxel dome and flared guard);
+  Anointing robe PASS (voxel hood with arch opening, folds and cowl); Air small items WEAK (near PASS) (whistle reads as a bison head with Appa's arrow; mouthpiece hidden from the front).
+- Open: whistle mouthpiece visible from the front; anointing robe without the hood has a bare neck (the cowl moved onto the hood).

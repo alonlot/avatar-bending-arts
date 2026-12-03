@@ -18,7 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from creature_model import Model, hexc, mix, shade, smooth_noise3, hash_noise  # noqa: E402
 
-M = Model("flying_bison_calf", "FlyingBisonCalf", (256, 240))
+M = Model("flying_bison_calf", "FlyingBisonCalf", (256, 288))
 
 # ---------------------------------------------------------------- geometry (units, +y down)
 BODY_CY = -23.0   # body bone height above the ground (base space, ground y = 0)
@@ -26,10 +26,12 @@ LEG_TOP = -14.0
 M.bone("base", None, pivot=(0, 24, 0))
 M.bone("body", "base", pivot=(0, BODY_CY, 0))
 
-# the barrel: a main drum with a narrower crown and belly lofted over/under it, so it reads round
+# the barrel: a main drum with chamfer boxes on every edge (octagonal section, rounded ends), so it reads round and fluffy
 M.box("body", (-14, -9, -18), (28, 18, 36), tag="fur")
 M.box("body", (-11, -12, -15), (22, 3, 30), tag="fur")
 M.box("body", (-11, 9, -15), (22, 3, 30), tag="fur")
+M.box("body", (-12.5, -11, -16.5), (25, 22, 33), tag="fur")
+M.box("body", (-11.5, -10.5, -19.5), (23, 21, 39), tag="fur")
 
 
 def jit(name, k, spread):
@@ -43,33 +45,18 @@ def shag(parent, name, centre, size, tag="shag", rot=None, spread=7.0):
     M.box(name, (-size[0] / 2, -size[1] / 2, -size[2] / 2), size, tag=tag)
 
 
-# flanks: staggered cards of varied length, tilt and hang, plus a few upright tufts, so the side reads as fluffy fur
+# flanks: two long, low, softly outward-tilted lappets per side (ragged lower edge), so the barrel stays round above them
 for side, sx in (("l", 1), ("r", -1)):
-    for i, z in enumerate((-13.5, -4.5, 4.5, 13.5)):
-        h = 7.5 + 4.5 * hash_noise(i, 1 if sx > 0 else 2, seed=31)
-        cy = -7 + 0.5 * h + 3.0 * hash_noise(i, 3 if sx > 0 else 4, seed=32)
-        zz = z + jit(f"fa{side}{i}", 7, 1.5)
-        shag("body", f"flank_a_{side}{i}", (sx * 14.5, cy, zz), (4, h, 8 + 3 * hash_noise(i, 5, seed=33)),
-             rot=(jit(f"fa{side}{i}", 1, 7), jit(f"fa{side}{i}", 2, 6), sx * jit(f"fa{side}{i}", 3, 11) + sx * 4))
-    for i, z in enumerate((-9, 0, 9)):
-        h = 6 + 5.5 * hash_noise(i, 6 if sx > 0 else 7, seed=34)
-        cy = 1.5 + 0.5 * h + 2.5 * hash_noise(i, 8, seed=35)
-        zz = z + jit(f"fb{side}{i}", 7, 2.0)
-        shag("body", f"flank_b_{side}{i}", (sx * 14.7, cy, zz), (4, h, 7 + 4 * hash_noise(i, 9, seed=36)),
-             rot=(jit(f"fb{side}{i}", 1, 8), jit(f"fb{side}{i}", 2, 7), sx * jit(f"fb{side}{i}", 3, 12) - sx * 3))
-    for i, (z, y) in enumerate(((-15, 0), (-6.5, 2), (2, -2), (10, 3), (15.5, -1))):
-        shag("body", f"flank_t_{side}{i}", (sx * 15.2, y, z), (3, 11 + 2 * (i % 2), 3.5),
-             rot=(jit(f"ft{side}{i}", 1, 6), jit(f"ft{side}{i}", 2, 10), sx * (8 + jit(f"ft{side}{i}", 3, 8))))
-# the back: a shaggy saddle of cards along the crown
-for i, z in enumerate((-12, -2, 8)):
-    for j, x in enumerate((-6, 6)):
-        shag("body", f"back_{i}{j}", (x, -12.5, z), (11, 5, 9))
-# chest bib, rump and belly skirt
-for j, x in enumerate((-8, 0, 8)):
-    shag("body", f"chest_{j}", (x, 4, -19), (10, 9, 4))
-    shag("body", f"rump_{j}", (x, 3, 19), (10, 9, 4))
-for i, z in enumerate((-10, 0, 10)):
-    shag("body", f"belly_{i}", (0, 10.5, z), (22, 3, 9))
+    for i, z in enumerate((-6, 8)):
+        h = 11 + 2 * hash_noise(i, 1 if sx > 0 else 2, seed=31)
+        shag("body", f"flank_a_{side}{i}", (sx * 13.6, 3.0 + 0.5 * h, z), (3, h, 15),
+             rot=(jit(f"fa{side}{i}", 1, 2), 0, sx * (9 + jit(f"fa{side}{i}", 3, 2))))
+# chest bib, rump and a belly skirt
+for j, x in enumerate((-7, 7)):
+    shag("body", f"chest_{j}", (x, 4, -19.5), (12, 9, 3), rot=(jit("ch", j, 3), 0, 0))
+    shag("body", f"rump_{j}", (x, 3, 19.5), (12, 9, 3), rot=(jit("ru", j, 3), 0, 0))
+for i, z in enumerate((-8, 6)):
+    shag("body", f"belly_{i}", (0, 11, z), (22, 2.5, 13), rot=(0, 0, 0))
 
 # six short thick legs (three a side), each with a fur cuff and a dark foot pad
 LEG_Z = {"front": -13.5, "middle": 0, "back": 13.5}
@@ -104,18 +91,23 @@ for side, sx in (("l", 1), ("r", -1)):
 for i, x in enumerate((-11.5, -4, 4, 11.5)):
     shag("head", f"ruff_{i}", (x, 10, -11), (8, 5, 4))
 
-# the broad flat beaver paddle: it lies nearly horizontal behind the body (tilted up 10 degrees), wider than it is
-# long and about as wide as the rear of the body; two stacked layers give it mass from the side, a fringe of fur
-# cards runs round its edge, and a rear 3/4 camera from above sees its flat top
-M.bone("tail", "body", pivot=(0, -4, 18), rot=(10, 0, 0))
-M.box("tail", (-6, -3, -1), (12, 6, 6), tag="stem")
-M.bone("tail_fin", "tail", pivot=(0, 0, 5))
-M.box("tail_fin", (-14, -3.5, 0), (28, 4, 11), tag="tail")
-M.box("tail_fin", (-12, 0.2, 1), (24, 4, 10), tag="tail")
-for i, (x, z, rz) in enumerate(((-14.5, 2, -14), (-15, 6, -20), (-14.5, 10, -26), (14.5, 2, 14), (15, 6, 20), (14.5, 10, 26))):
-    shag("tail_fin", f"tail_edge_{i}", (x, -1, z), (4, 6, 5), rot=(jit("te", i, 6), 0, rz))
-for i, x in enumerate((-11, -5.5, 0, 5.5, 11)):
-    shag("tail_fin", f"tail_tip_{i}", (x, -0.5, 11.5 - 0.4 * abs(x) / 3), (6.5, 5.5, 4), rot=(-6 + jit("tt", i, 5), jit("tt", i + 9, 8), 0))
+# the broad beaver paddle: a thick root that droops down-back in a gentle curve and flattens into one wide rounded fan.
+# It is a chain of four abutting slabs (width swells then rounds off, thickness tapers 7 -> 2) bent a little more at
+# each joint, so the side view shows depth and a curve and the top view one solid oval with a fur fringe.
+M.bone("tail", "body", pivot=(0, -3, 18), rot=(-14, 0, 0))
+M.box("tail", (-8, -4.5, -1), (16, 9, 6), tag="stem")
+# the fan: ONE broad slab (one flat top surface, 6 units thick at the root) with a thinner rounded tip slab bent down a
+# little more, so it droops in a gentle curve; fur cards on the corners and tip round the outline
+M.bone("tail_fin", "tail", pivot=(0, 0, 5.0), rot=(-6, 0, 0))
+M.box("tail_fin", (-14, -3.0, 0), (28, 6.0, 14), tag="tail")
+M.bone("tail_fin2", "tail_fin", pivot=(0, 0, 13.0), rot=(-10, 0, 0))
+M.box("tail_fin2", (-11, -2.2, 0), (22, 4.4, 5), tag="tail")
+for i, (x, z, rz) in enumerate(((-14.6, 3.0, -14), (14.6, 3.0, 14), (-14.6, 9.0, -10), (14.6, 9.0, 10))):
+    shag("tail_fin", f"tail_edge_{i}", (x, 0, z), (2.6, 3.2, 6), rot=(0, 0, rz))
+for i, (x, rz) in enumerate(((-11.6, -12), (11.6, 12))):
+    shag("tail_fin2", f"tail_corner_{i}", (x, 0, 1.5), (2.6, 3.0, 4), rot=(0, 0, rz))
+for i, x in enumerate((-8, -2.7, 2.7, 8)):
+    shag("tail_fin2", f"tail_tip_{i}", (x, 0, 5.4), (5.6, 3.0, 2.4), rot=(-8 + jit("tt", i, 4), 0, 0))
 
 # ---------------------------------------------------------------- texture
 FUR = hexc("f0e4cc")
@@ -165,8 +157,6 @@ def painter(p, n, box, face, s, t):
     tint = 0.93 + 0.12 * hash_noise(int(box.origin[0] * 3), int(box.origin[2] * 3), len(box.bone.name) * 7 + int(p[1] // 8), seed=17)
     if tag == "fur":
         c = fur_colour(p, n)
-        if box.bone.name == "body" and face == "top" and box.origin[1] > -9.5 and box.origin[1] < 0:
-            c = shade(c, 0.8)
         return c + (255,)
     if tag == "face":
         c = fur_colour(p, n)
@@ -186,13 +176,13 @@ def painter(p, n, box, face, s, t):
         if face == "north" and w > 19:
             i, j = s * w, t * h
             # a soft dark-grey nose shape, wider than tall, low on the muzzle, with feathered edges; no nostril dots
-            dx, dy = (i - 10.0) / 3.9, (j - 4.8) / 1.7
+            dx, dy = (i - 10.0) / 5.4, (j - 4.8) / 1.5
             d = dx * dx + dy * dy
             if d < 1.6:
                 k = max(0.0, min(1.0, (1.6 - d) / 0.9))
-                c = mix(c, mix(NOSE, hexc("7a6a64"), 0.5 * (1 - t)), 0.9 * k)
+                c = mix(c, hexc("a89888"), 0.8 * k)
             if j > 6.6 and 5.5 < i < 14.5 and abs(i - 10) > 0.5 and int(j) == 7:
-                c = mix(c, MOUTH, 0.55)
+                c = mix(c, MOUTH, 0.3)
         return c + (255,)
     if tag == "brow":
         c = shade(fur_colour(p, n), 0.9 + 0.08 * t)
@@ -272,7 +262,8 @@ def walk_anim(length, swing, lift, bob):
     }
     ch["head"] = {"rotation": loop_channel(length, 8, lambda ph: (3 * math.sin(4 * math.pi * ph + 0.6), 3 * math.sin(2 * math.pi * ph), 0))}
     ch["tail"] = {"rotation": loop_channel(length, 8, lambda ph: (3 * math.sin(4 * math.pi * ph), 9 * math.sin(2 * math.pi * ph), 0))}
-    ch["tail_fin"] = {"rotation": loop_channel(length, 8, lambda ph: (4 * math.sin(4 * math.pi * ph - 1.0), 0, 0))}
+    ch["tail_fin"] = {"rotation": loop_channel(length, 8, lambda ph: (2 * math.sin(4 * math.pi * ph - 1.0), 0, 0))}
+    ch["tail_fin2"] = {"rotation": loop_channel(length, 8, lambda ph: (3 * math.sin(4 * math.pi * ph - 1.6), 0, 0))}
     ch["ear_left"] = {"rotation": loop_channel(length, 8, lambda ph: (0, 0, 6 * math.sin(4 * math.pi * ph)))}
     ch["ear_right"] = {"rotation": loop_channel(length, 8, lambda ph: (0, 0, -6 * math.sin(4 * math.pi * ph)))}
     return ch
@@ -287,7 +278,7 @@ M.anim("idle", 4.0, True, {
     "ear_left": {"rotation": [kf(0, (0, 0, 0)), kf(2.6, (0, 0, 0)), kf(2.75, (0, 0, -22)), kf(2.9, (0, 0, 0)), kf(4.0, (0, 0, 0))]},
     "ear_right": {"rotation": [kf(0, (0, 0, 0)), kf(1.0, (0, 0, 0)), kf(1.15, (0, 0, 22)), kf(1.3, (0, 0, 0)), kf(4.0, (0, 0, 0))]},
     "tail": {"rotation": loop_channel(4.0, 8, lambda ph: (4 * math.sin(2 * math.pi * ph + 0.5), 7 * math.sin(2 * math.pi * ph + 1), 0))},
-    "tail_fin": {"rotation": loop_channel(4.0, 8, lambda ph: (3 * math.sin(2 * math.pi * ph - 0.6), 0, 0))},
+    "tail_fin": {"rotation": loop_channel(4.0, 8, lambda ph: (2 * math.sin(2 * math.pi * ph - 0.6), 0, 0))},
 })
 
 # the groan: a deep breath (the barrel swells), the head lifts and tips back, the ears go back

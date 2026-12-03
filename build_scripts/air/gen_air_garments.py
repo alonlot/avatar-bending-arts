@@ -8,12 +8,19 @@ Styles (chest pieces plus robe-skirt leggings; boots stay on the vanilla layers)
   nun_robe    : yellow robe, orange mantle/sash/cuffs, wooden insignia necklace
 Box coordinates are vanilla HumanoidModel part-local. The necklace is 8 bead boxes in a U across
 the upper chest and a 7x7x1 flat wooden medallion (painted Air Nomad spiral) at the sternum, ~0.5 px proud.
-  anointing_robe / anointing_hood : plain yellow robe with sash; hooded head piece with a dark face rim.
+  anointing_robe / anointing_hood : plain yellow robe with sash; a procedural voxel-sculpt cloth hood (arch face
+  opening, rolled rim, fold bands) whose cowl and front drape lie over the shoulders (head-part boxes, since a helmet item draws only the head part).
   young_skirt (loose gathered trousers) / monk_skirt / nun_skirt : leggings slot, a flared robe skirt per leg + hip box, dark hem.
 """
 import json
 import os
+import sys
+
+import numpy as np
 from PIL import Image
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'gear'))
+import voxel_sculpt as vs  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'avatarbending')
@@ -207,84 +214,139 @@ def band(img, uv, size, rows, delta):
 
 
 def anointing_robe():
-    """Yellow ceremonial robe with fold shading and an orange-tan sash, plus a wide soft cowl collar on the body:
-    a shoulder ring, a front drape and a longer back drape tilted outward, and two sloping shoulder flaps."""
-    img, boxes = robe(PALE, SASH_TAN, False, False, plain=True)
-    parts = [('cowl_top', (12, 1, 6)), ('cowl_f', (10, 4, 1)), ('cowl_b', (11, 4, 1)),
-             ('cowl_r', (3, 2, 5)), ('cowl_l', (3, 2, 5))]
-    uv = shelf(parts, 0, 32)
-    for name, size in parts:
-        cloth(img, uv[name], size, PALE, hem=name in ('cowl_f', 'cowl_b'))
-        band(img, uv[name], size, [1] if size[1] >= 3 else [], -9)
-    boxes += [
-        box('cowl_top', 'body', uv['cowl_top'], (-6, -1.2, -3), (12, 1, 6), 0.3),
-        box('cowl_f', 'body', uv['cowl_f'], (-5, -0.5, -3.3), (10, 4, 1), 0.25, rot=(-20, 0, 0), pivot=(0, -0.5, -3.3)),
-        box('cowl_b', 'body', uv['cowl_b'], (-5.5, -0.2, 2.3), (11, 4, 1), 0.15, rot=(12, 0, 0), pivot=(0, -0.2, 2.3)),
-        box('cowl_r', 'body', uv['cowl_r'], (-8.2, -1.4, -2.5), (3, 2, 5), 0.2, rot=(0, 0, -30), pivot=(-5.2, -1.4, 0)),
-        box('cowl_l', 'body', uv['cowl_l'], (5.2, -1.4, -2.5), (3, 2, 5), 0.2, mirror=True, rot=(0, 0, 30), pivot=(5.2, -1.4, 0)),
-    ]
-    return img, boxes
+    """Yellow ceremonial robe with fold shading and an orange-tan sash. The shoulder cowl belongs to the hood style
+    (head-part boxes of anointing_hood), so the robe itself stays a plain robe."""
+    return robe(PALE, SASH_TAN, False, False, plain=True)
 
 
-# arch-shaped face opening on the 8 wide x 9 tall front face of the hood: columns that are cut away, per row
-ARCH = {3: (3, 4), 4: (2, 5), 5: (1, 6), 6: (1, 6), 7: (1, 6), 8: (1, 6)}
+HOOD_PALETTE = {
+    'light': (242, 207, 107), 'base': (227, 179, 65), 'shade': (184, 134, 42), 'deep': (156, 110, 30),
+    'rim': (248, 224, 146), 'inner': (140, 98, 28),
+    'drape': (214, 164, 54), 'drape_sh': (176, 126, 38), 'drape_hem': (150, 104, 30),
+}
+HEAD_BLOCK = dict(x=4.2, z=4.2, y0=-8.2, y1=0.2)
+
+
+def _in_head(P, margin=0.0):
+    """True where a voxel (centre P, half size margin) reaches more than 0.25 px into the head cube."""
+    margin = max(0.0, margin - 0.25)
+    return ((np.abs(P[:, 0]) < HEAD_BLOCK['x'] + margin) & (np.abs(P[:, 2]) < HEAD_BLOCK['z'] + margin)
+            & (P[:, 1] > HEAD_BLOCK['y0'] - margin) & (P[:, 1] < HEAD_BLOCK['y1'] + margin))
+
+
+def _superdome(ax, az, zc, cy, ry, power=3.0):
+    """Soft rounded-square plan, cylinder below cy, ellipse above: the hood body."""
+    def g(P):
+        q = (np.abs(P[:, 0] / ax) ** power + np.abs((P[:, 2] - zc) / az) ** power) ** (1.0 / power)
+        v = np.maximum(cy - P[:, 1], 0) / ry
+        return q * q + v * v - 1.0
+    return vs.implicit(g)
+
+
+def _arch_half_width(y):
+    """Half width of the face opening: round arch on top, vertical along the cheeks, tapering in toward the chin."""
+    top, yc, hw = -9.6, -4.8, 4.45
+    arch = hw * np.clip(1.0 - (np.abs(np.minimum(y - yc, 0)) / (yc - top)) ** 2.4, 0, 1) ** (1 / 2.4)
+    taper = 1.0 - 1.35 * np.clip((y + 0.5) / 2.2, 0, 1)
+    return np.where(y < yc, arch, hw) * np.where(y > -0.5, taper, 1.0)
+
+
+ARCH_TOP = -9.6
+
+
+def _opening(P):
+    """Signed distance (approx, px) to the arch opening in the xy plane: negative inside the opening."""
+    ox = _arch_half_width(P[:, 1])
+    return np.maximum(np.abs(P[:, 0]) - ox, ARCH_TOP - P[:, 1]) * 0.8 + 0.0
+
+
+def _fold(P, centre_z, count=4):
+    """Fold phase 0..1 running diagonally around the head: dark bands where the phase is below 0.28."""
+    th = np.arctan2(P[:, 0], -(P[:, 2] - centre_z))
+    u = th / np.pi * count * 0.5 + P[:, 1] * 0.09
+    return u - np.floor(u)
 
 
 def anointing_hood():
-    """Soft cloth hood: a tall main box whose front face is cut to an ARCH (rounded top edge) with a thin lighter rolled
-    rim around it, three stepped tiers narrowing to a crown that peaks slightly backward, side drapes that flare
-    outward toward the bottom, and a tail of cloth behind. Fold bands are painted as shade stripes. The shoulder cowl
-    lives on the robe (body part), not here."""
-    parts = [('hood', (8, 9, 8)), ('tier2', (7, 2, 7)), ('tier3', (5, 2, 5)), ('peak', (3, 3, 3)),
-             ('side_r', (1, 6, 7)), ('side_l', (1, 6, 7)), ('rim_top', (5, 1, 1)), ('rim_r', (1, 6, 1)),
-             ('rim_l', (1, 6, 1)), ('tail', (5, 10, 1))]
-    uv = shelf(parts)
-    img = Image.new('RGBA', SIZE, (0, 0, 0, 0))
-    sizes = dict(parts)
-    for name, size in parts:
-        base = PALE
-        cloth(img, uv[name], size, base, hem=name in ('hood', 'side_r', 'side_l', 'tail'),
-              inner='left' if name == 'side_r' else ('right' if name == 'side_l' else None))
-    px = img.load()
-    # soft fold bands across the big box and the drapes
-    band(img, uv['hood'], sizes['hood'], [2, 6], -10)
-    band(img, uv['hood'], sizes['hood'], [4], 8)
-    for n in ('side_r', 'side_l', 'tail'):
-        band(img, uv[n], sizes[n], [1, 4], -9)
-        band(img, uv[n], sizes[n], [2], 7)
-    for n in ('tier2', 'tier3'):
-        band(img, uv[n], sizes[n], [1], -12)
-    # top faces: shade from front (dark) to back (light), so the dome reads rounded
-    for n in ('hood', 'tier2', 'tier3', 'peak'):
-        tx, ty, tw, th = faces(uv[n][0], uv[n][1], *sizes[n])['top']
-        for j in range(th):
-            for i in range(tw):
-                px[tx + i, ty + j] = shade(PALE, -24 + 44 * j / max(1, th - 1))
-    for n in ('rim_top', 'rim_r', 'rim_l'):
-        cloth(img, uv[n], sizes[n], shade(PALE, 22)[:3], hem=False, shoulder=False)
-    # arch opening: the front face of the hood
-    fx, fy, fw, fh = faces(uv['hood'][0], uv['hood'][1], *sizes['hood'])['front']
-    for j, (c0, c1) in ARCH.items():
-        for i in range(c0, c1 + 1):
-            px[fx + i, fy + j] = (0, 0, 0, 0)
-    # cheek folds just beside the opening
-    for j in range(3, 9):
-        for i in (0, 7):
-            r, g, b, a = px[fx + i, fy + j]
-            px[fx + i, fy + j] = shade((r, g, b), -8)
-    boxes = [
-        box('hood', 'head', uv['hood'], (-4, -9, -4), (8, 9, 8), 0.5),
-        box('tier2', 'head', uv['tier2'], (-3.5, -11, -3.5), (7, 2, 7), 0.25),
-        box('tier3', 'head', uv['tier3'], (-2.5, -12.5, -2.5), (5, 2, 5), 0.1),
-        box('peak', 'head', uv['peak'], (-1.5, -14, -0.5), (3, 3, 3), 0.0, rot=(-28, 0, 0), pivot=(0, -11.5, 1)),
-        box('side_r', 'head', uv['side_r'], (-5.1, -3.5, -3.5), (1, 6, 7), 0.0, rot=(0, 0, 14), pivot=(-4.6, -3.5, 0)),
-        box('side_l', 'head', uv['side_l'], (4.1, -3.5, -3.5), (1, 6, 7), 0.0, mirror=True, rot=(0, 0, -14), pivot=(4.6, -3.5, 0)),
-        box('rim_top', 'head', uv['rim_top'], (-2.5, -7.3, -5.0), (5, 1, 1), 0.0),
-        box('rim_r', 'head', uv['rim_r'], (-4, -6.3, -5.0), (1, 6, 1), 0.0),
-        box('rim_l', 'head', uv['rim_l'], (3, -6.3, -5.0), (1, 6, 1), 0.0),
-        box('tail', 'head', uv['tail'], (-2.5, -3, 2.9), (5, 10, 1), 0.1, rot=(5, 0, 0), pivot=(0, -3, 2.9)),
+    """Soft cloth hood built as a voxel sculpt (see build_scripts/gear/voxel_sculpt.py): an egg-shaped hood shell with a
+    soft point toward the back, an ARCH face opening with a lighter rolled rim, cheek panels that taper in toward the
+    chin, vertical fold bands, and a cowl that widens over the shoulders with a front drape (all on the head part:
+    a helmet item only renders head parts)."""
+    outer = _superdome(5.3, 5.5, 0.5, -5.0, 5.4)
+    inner = _superdome(4.3, 4.5, 0.5, -5.0, 4.4)
+    tail_o = vs.capsule((0, -7.4, 2.2), (0, -7.0, 5.9), 2.8, 1.2)
+    tail_i = vs.capsule((0, -7.4, 2.2), (0, -7.0, 5.9), 1.8, 0.2)
+    shell_out = vs.union(outer, tail_o)
+    shell_in = vs.union(inner, tail_i)
+    bottom = 1.3
+    hood = lambda P: np.maximum.reduce([shell_out(P), -shell_in(P), P[:, 1] - bottom])
+    grown = vs.offset(shell_out, -0.5)   # rolled rim: the outer surface pushed out 0.5
+    grown = lambda P: shell_out(P) - 0.5
+    rim_zone = lambda P: np.maximum.reduce([grown(P), -shell_in(P), P[:, 1] - bottom, P[:, 2] + 3.2,
+                                            _opening(P) - 0.75])
+
+    def front_open(P):
+        return (P[:, 2] < -0.5) & (_opening(P) < 0)
+
+    def hood_color(P):
+        n = vs.normals(shell_out, P)
+        depth = -shell_out(P)
+        # a lit crown, shaded lower back, and four vertical fold bands (wide, so the runs merge)
+        keys = np.where(n[:, 1] < -0.8, 'light', 'base')
+        keys = np.where((P[:, 1] > -1.5) & (keys == 'base'), 'shade', keys)     # darker toward the lower edge
+        th = np.arctan2(P[:, 0], -(P[:, 2] - 0.5)) / np.pi          # -1..1 around the head, 0 = front
+        slant = P[:, 1] * 0.012
+        for c0, w0, k in ((0.34, 0.04, 'shade'), (0.62, 0.045, 'deep'), (0.9, 0.05, 'shade')):
+            d = np.abs(np.abs(th) - c0 - slant)
+            keys = np.where((d < w0) & (n[:, 1] > -0.8) & (P[:, 1] > -8.6) & (P[:, 2] > -1.5), k, keys)
+        near_open = (_opening(P) < 1.1) & (P[:, 2] < 0.5)
+        keys = np.where((depth > 0.5) & near_open & (P[:, 1] > -7.5), 'inner', keys)
+        return keys.astype(object)
+
+    def rim_color(P):
+        return np.full(len(P), 'rim', dtype=object)
+
+    # cowl (a helmet item only draws the head part, so it is head-part geometry too): a bell that widens toward the shoulders plus a flat shoulder cap
+    def cowl(P):
+        t = np.clip(P[:, 1] / 3.4, 0, 1)
+        rx = 8.0 + 0.5 * t
+        rz = 3.9 + 0.6 * t
+        q = (np.abs(P[:, 0] / rx) ** 5 + np.abs(P[:, 2] / rz) ** 5) ** (1 / 5)
+        d_out = (q - 1.0) * rz
+        d_in = q * rz - (rz - 1.0)
+        bell = np.maximum.reduce([d_out, -d_in, -0.25 - P[:, 1], P[:, 1] - 3.4])
+        cap = vs.subtract(vs.ellipsoid((0, -1.1, 0), (9.0, 1.2, 4.4)), vs.ellipsoid((0, -1.1, 0), (8.0, 0.5, 3.6)))(P)
+        return np.minimum(bell, cap)
+
+    def cowl_carve(P, h):
+        arm = (np.abs(P[:, 0]) > 3.8) & (P[:, 1] > -0.3) & (np.abs(P[:, 2]) < 2.6)
+        return arm | _in_head(P, h)
+
+    def cowl_color(P):
+        ph = _fold(P, 0.0, 5)
+        keys = np.where(P[:, 1] < -0.6, 'light', np.where(ph < 0.2, 'shade', 'base'))
+        return keys.astype(object)
+
+    drape_out = lambda P: vs.ellipsoid((0, -1.0, -0.5), (3.6, 7.0, 4.6))(P)
+
+    def drape(P):
+        return np.maximum.reduce([drape_out(P), -(vs.ellipsoid((0, -1.0, -0.5), (2.9, 6.2, 3.8))(P)),
+                                  P[:, 2] + 2.5, 0.3 - P[:, 1], P[:, 1] - 5.4])
+
+    def drape_color(P):
+        return np.where(P[:, 1] > 4.6, 'drape_hem', np.where(_fold(P, 0.0, 6) < 0.3, 'drape_sh', 'drape')).astype(object)
+
+    head_carve = lambda P, h: _in_head(P, h) | front_open(P)
+    fine = lambda P: (P[:, 2] < 0.5) | (P[:, 1] < -8.0) | (np.abs(P[:, 0]) > 4.4)   # all but the back centre in 0.5 px
+    body_layers = [
+        vs.voxelize(cowl, cowl_color, (-8, 8), (-3, 6), (-6, 6), res=1.0, carve=cowl_carve),
+        vs.voxelize(drape, drape_color, (-5, 5), (-1, 6), (-7, 0), res=1.0, carve=cowl_carve),
     ]
-    return img, boxes
+    head_boxes = vs.sculpt_boxes(hood, hood_color, (-6, 6), (-11, 2), (-7, 8), fine=fine, carve=head_carve,
+                                 overlay=(rim_zone, rim_color))
+    body_boxes = vs.merge_boxes(vs.merge_layers(body_layers), res=1.0)
+    jb, img, ts = vs.pack_boxes({'head': head_boxes + body_boxes}, HOOD_PALETTE, name_prefix='k')
+    return img, jb, ts
 
 
 def young_shawl():
@@ -379,16 +441,20 @@ def main():
     os.makedirs(TEX_OUT, exist_ok=True)
     os.makedirs(os.path.dirname(JSON_OUT), exist_ok=True)
     styles = {}
+    hood_img, hood_boxes, hood_ts = anointing_hood()
     for name, (img, boxes) in {'young_shawl': young_shawl(),
                                'monk_robe': robe(ORANGE, YELLOW, True, False),
                                'nun_robe': robe(YELLOW, ORANGE, True, True),
                                'anointing_robe': anointing_robe(),
-                               'anointing_hood': anointing_hood(),
+                               'anointing_hood': (hood_img, (hood_boxes, [hood_ts, hood_ts])),
                                'young_skirt': trousers((238, 156, 44), (176, 82, 22)),
                                'monk_skirt': skirt(ORANGE, shade(ORANGE, -38)[:3]),
                                'nun_skirt': skirt(YELLOW, shade(YELLOW, -38)[:3])}.items():
+        ts = list(SIZE)
+        if name == 'anointing_hood':
+            boxes, ts = boxes
         img.save(os.path.join(TEX_OUT, name + '.png'))
-        styles[name] = {'texture_size': list(SIZE), 'boxes': boxes}
+        styles[name] = {'texture_size': ts, 'boxes': boxes}
     with open(JSON_OUT, 'w', encoding='utf-8') as fh:
         json.dump({'texture_size': list(SIZE), 'styles': styles}, fh, indent=2)
     print('wrote', len(styles), 'air garment styles')

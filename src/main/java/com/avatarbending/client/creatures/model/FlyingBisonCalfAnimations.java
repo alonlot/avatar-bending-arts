@@ -174,15 +174,25 @@ public final class FlyingBisonCalfAnimations {
                 new Keyframe(1.05F, KeyframeAnimations.degreeVec(-3.0F, -6.364F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(1.2F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tail_fin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-3.3659F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.15F, KeyframeAnimations.degreeVec(2.1612F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.3F, KeyframeAnimations.degreeVec(3.3659F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.45F, KeyframeAnimations.degreeVec(-2.1612F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.6F, KeyframeAnimations.degreeVec(-3.3659F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.75F, KeyframeAnimations.degreeVec(2.1612F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.9F, KeyframeAnimations.degreeVec(3.3659F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.05F, KeyframeAnimations.degreeVec(-2.1612F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.2F, KeyframeAnimations.degreeVec(-3.3659F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-1.6829F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.15F, KeyframeAnimations.degreeVec(1.0806F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.3F, KeyframeAnimations.degreeVec(1.6829F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.45F, KeyframeAnimations.degreeVec(-1.0806F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.6F, KeyframeAnimations.degreeVec(-1.6829F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.75F, KeyframeAnimations.degreeVec(1.0806F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.9F, KeyframeAnimations.degreeVec(1.6829F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.05F, KeyframeAnimations.degreeVec(-1.0806F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.2F, KeyframeAnimations.degreeVec(-1.6829F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("tail_fin2", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-2.9987F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.15F, KeyframeAnimations.degreeVec(-0.0876F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.3F, KeyframeAnimations.degreeVec(2.9987F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.45F, KeyframeAnimations.degreeVec(0.0876F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.6F, KeyframeAnimations.degreeVec(-2.9987F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.75F, KeyframeAnimations.degreeVec(-0.0876F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.9F, KeyframeAnimations.degreeVec(2.9987F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.05F, KeyframeAnimations.degreeVec(0.0876F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.2F, KeyframeAnimations.degreeVec(-2.9987F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ear_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                 new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(0.15F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 6.0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -255,15 +265,15 @@ public final class FlyingBisonCalfAnimations {
                 new Keyframe(3.5F, KeyframeAnimations.degreeVec(-1.1262F, 1.4907F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
                 new Keyframe(4.0F, KeyframeAnimations.degreeVec(1.9177F, 5.8903F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tail_fin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-1.6939F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(0.5F, KeyframeAnimations.degreeVec(0.553F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.0F, KeyframeAnimations.degreeVec(2.476F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(1.5F, KeyframeAnimations.degreeVec(2.9486F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(2.0F, KeyframeAnimations.degreeVec(1.6939F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(2.5F, KeyframeAnimations.degreeVec(-0.553F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(3.0F, KeyframeAnimations.degreeVec(-2.476F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(3.5F, KeyframeAnimations.degreeVec(-2.9486F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
-                new Keyframe(4.0F, KeyframeAnimations.degreeVec(-1.6939F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-1.1293F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(0.5F, KeyframeAnimations.degreeVec(0.3687F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.0F, KeyframeAnimations.degreeVec(1.6507F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(1.5F, KeyframeAnimations.degreeVec(1.9657F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(2.0F, KeyframeAnimations.degreeVec(1.1293F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(2.5F, KeyframeAnimations.degreeVec(-0.3687F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(3.0F, KeyframeAnimations.degreeVec(-1.6507F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(3.5F, KeyframeAnimations.degreeVec(-1.9657F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM),
+                new Keyframe(4.0F, KeyframeAnimations.degreeVec(-1.1293F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition GROAN = AnimationDefinition.Builder.withLength(1.4F)

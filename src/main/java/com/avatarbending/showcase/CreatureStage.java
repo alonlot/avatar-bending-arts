@@ -222,7 +222,7 @@ public final class CreatureStage {
                 mother.goalSelector.removeAllGoals(g -> true);
                 run(b, t -> {
                     if (t == 30) level.broadcastEntityEvent(b, FlyingBisonEntity.EVENT_GROAN);
-                    if (t < 80) {
+                    if (t < 58) {
                         // hold the pose and the stance: no wandering before the walk
                         b.setYRot(14f);
                         b.setYBodyRot(14f);
