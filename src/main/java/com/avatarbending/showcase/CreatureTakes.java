@@ -67,14 +67,23 @@ public final class CreatureTakes {
         return new Segment(from, to, Set.of(keys), yawRate, pitch);
     }
 
+    /** Forward in pulses (2 ticks on in every 5) from {@code from} to {@code to}, the rider turning {@code yawRate} deg/tick throughout. */
+    private static void pulses(List<Segment> out, int from, int to, float yawRate) {
+        for (int t = from; t < to; t += 5) {
+            out.add(seg(t, Math.min(t + 2, to), yawRate, 0f, "forward"));
+            if (t + 2 < to) out.add(seg(t + 2, Math.min(t + 5, to), yawRate, 0f));
+        }
+    }
+
     static {
         // ------------------------------------------------ flying bison (spec 3.1)
         double[] bisonSide = {10.0, 6.5, 6.0, 0.0, 1.4, -1.0, 52};
         add(new Spec("flying_bison", "idle", 160, bisonSide, false, List.of()));
         // chase: 12 blocks behind and 4 above, a little to the right so the tail stroke and the tucked legs read
         double[] bisonChase = {5.5, 3.2, -8.5, 0.0, 1.2, 1.5, 50};
-        // the calf: front 3/4 and low, the face, the six legs and the flat tail in frame (the mother stays behind the camera)
-        add(new Spec("flying_bison", "calf", 140, new double[]{3.2, 1.0, 2.0, 0.0, 0.7, -0.2, 52}, false, List.of(), FOLLOW_CHASE));
+        // the calf, filmed from a fixed spot 3.4 blocks ahead of where it stands: first front 3/4 (face, eyes, nose, near legs,
+        // one groan), then it turns and walks across the frame so all six legs and the raised flat tail show side-on
+        add(new Spec("flying_bison", "calf", 160, new double[]{-1.3, 0.9, 3.4, -1.3, 0.5, 0.0, 40}, false, List.of(), FOLLOW_FIXED));
         // front 3/4 chase: the camera leads the bison, so the face, the arrow and the tucked legs show
         double[] bisonFront = {5.0, 2.4, 8.0, 0.0, 1.0, 0.0, 52};
         add(new Spec("flying_bison", "move", 140, bisonFront, false, List.of(), FOLLOW_CHASE));
@@ -120,12 +129,16 @@ public final class CreatureTakes {
         // ------------------------------------------------ eel hound (spec 3.6): the stage gets a pool
         add(new Spec("eel_hound", "swim", 160, new double[]{2.6, 2.4, -3.2, 0.0, -0.7, 1.2, 55}, false, List.of(), FOLLOW_CHASE));
         add(new Spec("eel_hound", "idle", 120, new double[]{5.5, 2.5, 4.5, 0.0, 0.6, 0.0, 52}, false, List.of()));
-        add(new Spec("eel_hound", "ride", 110, new double[]{2.5, 3.2, -5.5, 0.0, 0.4, 1.5, 58}, true, List.of(
-                seg(10, 40, 0f, 0f, "forward"),
-                seg(40, 44, 0f, 0f, "forward", "jump"),
-                seg(44, 56, 0f, 0f, "forward"),
-                seg(56, 78, -4.0f, 0f, "forward"),
-                seg(78, 105, 0f, 0f, "forward")), FOLLOW_CHASE));
+        // a long pool (see CreatureStage.RIDE_POOL_*): a straight run, a leap that lands back on the surface, then
+        // one gentle left turn, the hound at the surface the whole time. The throttle is pulsed (2 ticks in 5):
+        // held down the hound swims 14 blocks a second and would cross even this pool in three seconds.
+        List<Segment> ride = new java.util.ArrayList<>();
+        pulses(ride, 10, 60, 0f);
+        ride.add(seg(60, 64, 0f, 0f, "forward", "jump"));
+        pulses(ride, 64, 82, 0f);
+        pulses(ride, 82, 132, -1.5f);
+        add(new Spec("eel_hound", "ride", 140, new double[]{3.6, 2.7, -5.0, 0.0, 0.5, 1.5, 55}, true,
+                List.copyOf(ride), FOLLOW_CHASE));
     }
 
     static {
@@ -136,8 +149,8 @@ public final class CreatureTakes {
         // ------------------------------------------------ winged lemur (spec 3.2): a small animal, framed close
         add(new Spec("winged_lemur", "idle", 140, new double[]{1.0, 0.55, 1.3, 0.0, 0.3, 0.0, 38}, false, List.of()));
         add(new Spec("winged_lemur", "move", 150, new double[]{2.6, 2.4, 2.6, 0.0, 0.0, 1.0, 52}, false, List.of()));
-        // a chase from ahead of the lemur, 3/4 and below it (the leap and the glide down), looking up at the lemur's pass under the pillar top: the spread wings show their underside
-        add(new Spec("winged_lemur", "glide", 150, new double[]{1.0, -0.1, 1.5, 0.0, 0.3, 0.0, 62}, false, List.of(), FOLLOW_CHASE));
+        // a chase from below and to the side, 3/4: the flat flank skin (wrist to ankle) is seen face-on as a kite against the sky (the chase camera never sinks below 1.3 blocks above the floor)
+        add(new Spec("winged_lemur", "glide", 125, new double[]{1.0, -0.85, 0.35, 0.0, 0.25, 0.0, 55}, false, List.of(), FOLLOW_CHASE));
         // the fetch is filmed at about four blocks, chasing the lemur from behind and to the side
         add(new Spec("winged_lemur", "fetch", 240, new double[]{1.7, 0.4, 1.7, 0.0, 0.3, 0.0, 50}, false, List.of(), FOLLOW_CHASE));
         // the subject is the player: the lemur rides as shoulder data, not as an entity

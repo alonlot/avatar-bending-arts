@@ -23,4 +23,32 @@ public final class SwimLift {
     public static double verticalSpeed(double vy, double fluidHeight) {
         return vy * DAMPING + lift(fluidHeight);
     }
+
+    // ------------------------------------------------------------------ eel hound
+
+    /**
+     * Depth of water over a ridden eel hound's feet (blocks) at which it floats: the waterline stays below the
+     * rider's seat (the saddle is 0.9 above the feet), so the rider rides dry.
+     */
+    public static final double EEL_FLOAT_DEPTH = 0.6;
+    /** Strongest upward speed the float rule adds in one tick. */
+    public static final double EEL_MAX_LIFT = 0.1;
+
+    /**
+     * Upward push this tick for a ridden eel hound with {@code fluidHeight} blocks of water over its feet: none
+     * while the rider holds descend (it dives as asked) and none at or above the surface float depth.
+     */
+    public static double eelLift(double fluidHeight, boolean descend) {
+        if (descend || fluidHeight <= EEL_FLOAT_DEPTH) return 0.0;
+        return Math.min(EEL_MAX_LIFT, 0.01 + (fluidHeight - EEL_FLOAT_DEPTH) * 0.12);
+    }
+
+    /**
+     * The ridden eel hound's new vertical speed: untouched while diving or at the float depth, else eased
+     * toward the lift speed (a hound that splashed down at -0.7 is turned around over a few ticks, not at once).
+     */
+    public static double eelVerticalSpeed(double vy, double fluidHeight, boolean descend) {
+        if (descend || fluidHeight <= EEL_FLOAT_DEPTH) return vy;
+        return vy + (eelLift(fluidHeight, false) - vy) * 0.35;
+    }
 }

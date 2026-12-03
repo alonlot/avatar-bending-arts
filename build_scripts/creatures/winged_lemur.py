@@ -22,7 +22,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from creature_model import Model, hexc, mix, shade, smooth_noise3, edge_factor  # noqa: E402
 
-M = Model("winged_lemur", "WingedLemur", (128, 128))
+M = Model("winged_lemur", "WingedLemur", (128, 160))
 
 # ---------------------------------------------------------------- geometry (units, +y down)
 # base space: ground at y = 0, up is negative, the lemur faces -z
@@ -60,6 +60,17 @@ for side, sx in (("left", 1), ("right", -1)):
     M.bone(w, n, pivot=(sx * 1.6, 0.5, 1.0))
     M.box(w, (-0.5, 0, 0), (1, WING_H, WING_D), tag="wing")
 
+# gliding membrane: a flat skin sheet anchored on the BODY flank, shown only when gliding or flapping.
+# Trapezoid in the horizontal plane (body space, x absolute): shoulder (5,-5.5) to hip (5,7) on the
+# body, the outer edge from the wrist (17.5,-7.5) to the ankle (12,10.5) of the glide pose.
+MEM_X0, MEM_W = 5.0, 13
+MEM_Z0, MEM_D = -8, 19
+MEM_POLY = [(5.0, -5.5), (17.5, -7.5), (12.0, 10.5), (5.0, 7.0)]
+for side, sx in (("left", 1), ("right", -1)):
+    n = f"membrane_{side}"
+    M.bone(n, "body", pivot=(sx * MEM_X0, 4.0, 0))
+    M.box(n, (0 if sx > 0 else -MEM_W, 0, MEM_Z0), (MEM_W, 1, MEM_D), tag="membrane")
+
 # hind legs: big haunches for leaping
 for side, sx in (("left", 1), ("right", -1)):
     n = f"leg_{side}"
@@ -96,6 +107,9 @@ EAR_IN = hexc("e3cfc9")
 EAR_IN_DARK = hexc("c9aea8")
 MEMBRANE = hexc("e6e0d7")
 MEMBRANE_DARK = hexc("c2b9ad")
+SKIN_NEAR = hexc("b39a82")
+SKIN_FAR = hexc("8a6f5a")
+SKIN_RIM = hexc("5c4636")
 PAW = hexc("5b5154")
 
 _inv = {}
@@ -146,6 +160,23 @@ def mask(p):
     dx = p[0] / 7.8
     dy = (gy(p) + 21.0) / 5.3
     return dx * dx + dy * dy <= 1.0
+
+
+def poly_info(x, z):
+    """(inside, distance to the nearest OUTER edge, nearest edge is the body-side one) for MEM_POLY."""
+    pts = MEM_POLY
+    inside = False
+    best, best_root = 1e9, False
+    for i in range(len(pts)):
+        (x1, z1), (x2, z2) = pts[i], pts[(i + 1) % len(pts)]
+        if (z1 > z) != (z2 > z) and x < (x2 - x1) * (z - z1) / (z2 - z1) + x1:
+            inside = not inside
+        dx, dz = x2 - x1, z2 - z1
+        k = max(0.0, min(1.0, ((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz)))
+        d = math.hypot(x - (x1 + k * dx), z - (z1 + k * dz))
+        if d < best:
+            best, best_root = d, (i == 3)
+    return inside, best, best_root
 
 
 def painter(p, n, box, face, s, t):
@@ -248,6 +279,24 @@ def painter(p, n, box, face, s, t):
                 c = shade(c, 0.85)
                 alpha = 190
         return c + (alpha,)
+    if tag == "membrane":
+        lp = local(box, p)
+        x = MEM_X0 + abs(lp[0])
+        z = lp[2]
+        inside, dist, root = poly_info(x, z)
+        if not inside:
+            return (0, 0, 0, 0)
+        u = abs(lp[0]) / MEM_W
+        c = mix(SKIN_NEAR, SKIN_FAR, min(1.0, u * 1.1))
+        # faint veins fanning from the shoulder toward the outer edge
+        ang = math.atan2(z + 5.5, max(0.1, x - MEM_X0))
+        if abs(((ang * 7.0) % 1.0) - 0.5) < 0.07 and u > 0.1:
+            c = shade(c, 0.86)
+        alpha = 232
+        if not root and dist < 1.3:
+            c = SKIN_RIM
+            alpha = 245
+        return c + (alpha,)
     if tag == "tail":
         c = fur(p, n)
         lp = local(box, p)
@@ -320,12 +369,13 @@ def spread(sx):
     return {
         f"arm_{sx[0]}": (-12, 0, -82 * sx[1]),
         f"wing_{sx[0]}": (0, 0, 0),
-        f"leg_{sx[0]}": (62, 0, -22 * sx[1]),
+        f"leg_{sx[0]}": (35, 0, -70 * sx[1]),
     }
 
 
 SIDES = (("left", 1), ("right", -1))
 
+GLIDE_REACH = 1.3
 GLIDE = {}
 for side in SIDES:
     for bone, rot in spread(side).items():
@@ -334,6 +384,11 @@ glide_ch = {bone: {"rotation": loop_channel(1.6, 8, lambda ph, r=rot, b=bone: (
     r[0] + (3 * SIN(ph) if b.startswith("arm") else 0), r[1],
     r[2] + (4 * SIN(ph, 1, 0.2) * (1 if "left" in b else -1) if b.startswith("arm") else 0)))}
     for bone, rot in GLIDE.items()}
+for side, sx in SIDES:
+    # the limbs reach further in the glide so the skin spans about 3x the body width
+    glide_ch[f"arm_{side}"]["scale"] = const(1.6, (1, GLIDE_REACH, 1))
+    glide_ch[f"leg_{side}"]["scale"] = const(1.6, (1, GLIDE_REACH, 1))
+    glide_ch[f"membrane_{side}"] = {"rotation": loop_channel(1.6, 8, lambda ph, k=sx: (0, 0, 2 * SIN(ph, 1, 0.2) * k))}
 glide_ch["body"] = {"rotation": loop_channel(1.6, 8, lambda ph: (0, 0, 4 * SIN(ph)))}
 glide_ch["head"] = {"rotation": const(1.6, (-14, 0, 0))}
 glide_ch["ear_left"] = {"rotation": const(1.6, (0, -22, 10))}
@@ -350,7 +405,11 @@ for side, sx in SIDES:
     flap_ch[f"arm_{side}"] = {"rotation": [
         kf(0.0, (-12, 0, -82 * sx)), kf(0.1, (-20, 0, -40 * sx)), kf(0.22, (-6, 0, -112 * sx)),
         kf(0.34, (-20, 0, -40 * sx)), kf(0.46, (-6, 0, -112 * sx)), kf(0.6, (-12, 0, -82 * sx))]}
-    flap_ch[f"leg_{side}"] = {"rotation": const(0.6, (62, 0, -22 * sx))}
+    flap_ch[f"arm_{side}"]["scale"] = const(0.6, (1, GLIDE_REACH, 1))
+    flap_ch[f"leg_{side}"] = {"rotation": const(0.6, (35, 0, -70 * sx)), "scale": const(0.6, (1, GLIDE_REACH, 1))}
+    # the skin follows the beat at half the arm's swing
+    flap_ch[f"membrane_{side}"] = {"rotation": [kf(t, (0, 0, (az + 82 * sx) * 0.5)) for t, az in (
+        (0.0, -82 * sx), (0.1, -40 * sx), (0.22, -112 * sx), (0.34, -40 * sx), (0.46, -112 * sx), (0.6, -82 * sx))]}
 flap_ch["body"] = {"position": [kf(0, (0, 0, 0)), kf(0.22, (0, 1.2, 0)), kf(0.34, (0, 0, 0)), kf(0.46, (0, 1.2, 0)),
                                 kf(0.6, (0, 0, 0))]}
 flap_ch["head"] = {"rotation": const(0.6, (-14, 0, 0))}

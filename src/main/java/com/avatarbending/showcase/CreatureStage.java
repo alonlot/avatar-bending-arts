@@ -212,12 +212,24 @@ public final class CreatureStage {
             });
             case "calf" -> {
                 b.setAge(FlyingBisonEntity.CALF_AGE);
-                FlyingBisonEntity mother = spawn(level, CreatureEntities.FLYING_BISON.get(), x + 3.5, y, z + 7.5, 200f);
+                // the calf stands at the stage spot facing the camera a little off-axis (front 3/4); the mother
+                // stays well behind it, to the side, partly in frame for scale
+                b.moveTo(x, y, z, 14f, 0f);
+                b.setYHeadRot(14f);
+                b.setYBodyRot(14f);
+                FlyingBisonEntity mother = spawn(level, CreatureEntities.FLYING_BISON.get(), x - 4.5, y, z - 8.0, 270f);
                 mother.setAge(0);
                 mother.goalSelector.removeAllGoals(g -> true);
                 run(b, t -> {
                     if (t == 30) level.broadcastEntityEvent(b, FlyingBisonEntity.EVENT_GROAN);
-                    if (t > 50 && t < 110) b.getMoveControl().setWantedPosition(x - 1.5, y, z + 3, 1.2);
+                    if (t < 80) {
+                        // hold the pose and the stance: no wandering before the walk
+                        b.setYRot(14f);
+                        b.setYBodyRot(14f);
+                    } else if (t < 150) {
+                        // turn slowly and walk a few blocks across the camera's view, then stop
+                        b.getMoveControl().setWantedPosition(x + 2.6, y, z, 0.9);
+                    }
                 });
             }
             case "move" -> {
@@ -355,11 +367,21 @@ public final class CreatureStage {
 
     /** A pool in the arena floor: x -7..7, z -12..16 around the stage spot, three blocks deep, over the bedrock. */
     private static void pool(ServerLevel level, double x, double y, double z) {
+        pool(level, x, y, z, -7, 7, -12, 16);
+    }
+
+    /**
+     * The eel hound ride's own pool: 21 wide (x -10..10) and 44 long (z -18..25 around the stage spot, so about
+     * z -24..19 in the world: it runs past the arena platform's back edge into the cleared margin).
+     */
+    private static final int[] RIDE_POOL = {-10, 10, -18, 25};
+
+    private static void pool(ServerLevel level, double x, double y, double z, int dx0, int dx1, int dz0, int dz1) {
         int y0 = (int) Math.floor(y) - 1;
         net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
-        for (int dx = -7; dx <= 7; dx++) for (int dz = -12; dz <= 16; dz++) {
+        for (int dx = dx0; dx <= dx1; dx++) for (int dz = dz0; dz <= dz1; dz++) {
             int bx = (int) Math.floor(x) + dx, bz = (int) Math.floor(z) + dz;
-            boolean rim = dx == -7 || dx == 7 || dz == -12 || dz == 16;
+            boolean rim = dx == dx0 || dx == dx1 || dz == dz0 || dz == dz1;
             // the superflat world's bedrock is 3 blocks under the floor: never dig through it
             for (int dy = -2; dy <= 0; dy++) {
                 level.setBlock(p.set(bx, y0 + dy, bz), rim ? net.minecraft.world.level.block.Blocks.PRISMARINE_BRICKS.defaultBlockState()
@@ -370,10 +392,17 @@ public final class CreatureStage {
 
     private static com.avatarbending.entity.creatures.EelHoundEntity eelHound(ServerLevel level, ServerPlayer player,
             CreatureTakes.Spec spec, double x, double y, double z) {
-        pool(level, x, y, z);
-        var h = spawn(level, CreatureEntities.EEL_HOUND.get(), x, y - 1.4, spec.action().equals("ride") ? z - 11 : z, 0f);
+        boolean ride = spec.action().equals("ride");
+        if (ride) {
+            pool(level, x, y, z, RIDE_POOL[0], RIDE_POOL[1], RIDE_POOL[2], RIDE_POOL[3]);
+            // the arena's landmark pillars and back wall stand inside this pool: clear them
+            openArena(level, (int) Math.floor(y) - 1);
+        } else {
+            pool(level, x, y, z);
+        }
+        // the ride starts at the pool's near end, off to one side: the one left turn then ends in mid-pool
+        var h = spawn(level, CreatureEntities.EEL_HOUND.get(), ride ? x - 6 : x, y - 1.4, ride ? z - 16 : z, 0f);
         h.setAge(0);
-        if (spec.action().equals("ride")) openArena(level, (int) Math.floor(y) - 1); // the arena's back wall stands inside the pool's far end
         h.setInvulnerable(true); // spawn inside the pool wall (in-wall damage) flashed the hound red
         switch (spec.action()) {
             case "idle" -> {
@@ -395,6 +424,7 @@ public final class CreatureStage {
                 h.goalSelector.removeAllGoals(g -> true);
                 h.tame(player);
                 h.setSaddled(true);
+                player.teleportTo(level, h.getX(), y, h.getZ(), 0f, 0f);
                 player.startRiding(h, true);
                 run(h, t -> { });
             }
@@ -544,27 +574,28 @@ public final class CreatureStage {
                 if (t == 95) level.broadcastEntityEvent(l, WingedLemurEntity.EVENT_EAT);
             });
             case "move", "glide" -> {
-                // a six-block pillar: the lemur leaps off the top and glides down across the arena
-                int bx = net.minecraft.util.Mth.floor(x), bz = net.minecraft.util.Mth.floor(z) - 2;
-                for (int i = 0; i < 6; i++) {
+                // a ten-block pillar: the lemur leaps off the top and glides down across the arena (a longer,
+                // higher glide, so the chase camera below it stays above the floor for most of the take)
+                int bx = net.minecraft.util.Mth.floor(x), bz = net.minecraft.util.Mth.floor(z) - 5;
+                for (int i = 0; i < 10; i++) {
                     level.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx, (int) y + i, bz),
                             net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
                 }
-                l.moveTo(bx + 0.5, y + 6, bz + 0.5, 0f, 0f);
+                l.moveTo(bx + 0.5, y + 10, bz + 0.5, 0f, 0f);
                 Vec3[] landed = {null};
                 run(l, t -> {
-                    if (t < 50) {
+                    if (t < 30) {
                         l.setYRot(0f);
                         l.setYBodyRot(0f);
                         l.setYHeadRot(0f);
                     }
-                    if (t == 50) l.leap(new Vec3(0, 0, 1), 0.3);
-                    if (t == 85) l.flap();
-                    if (t == 92) l.flap();
-                    if (l.onGround() && t > 60 && landed[0] == null) {
+                    if (t == 30) l.leap(new Vec3(0, 0, 1), 0.22);
+                    if (t == 65) l.flap();
+                    if (t == 72) l.flap();
+                    if (l.onGround() && t > 50 && landed[0] == null) {
                         landed[0] = l.position();
                     }
-                    if (landed[0] != null && t < 170) {
+                    if (landed[0] != null && t < 150) {
                         // a few hops on after landing, then it stops
                         l.getMoveControl().setWantedPosition(landed[0].x + 0.5, y, landed[0].z + 3.0, 1.0);
                     }

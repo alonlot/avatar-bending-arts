@@ -248,6 +248,10 @@ public class EelHoundEntity extends TamableAnimal {
                 level().broadcastEntityEvent(this, EVENT_LEAP);
                 playSound(CreatureSounds.get("creature.eel_hound.leap"), 1.5f, 1f);
             }
+            if (!in.descend() && !in.ascend()) {
+                // a ridden hound floats: back up to the surface (rider dry) after a leap or a bump into the wall
+                n[1] = SwimLift.eelVerticalSpeed(n[1], getFluidHeight(FluidTags.WATER), false);
+            }
             setDeltaMovement(n[0], n[1], n[2]);
             move(MoverType.SELF, getDeltaMovement());
             calculateEntityAnimation(false);
