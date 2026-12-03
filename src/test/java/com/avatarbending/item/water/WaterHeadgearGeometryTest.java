@@ -104,7 +104,7 @@ class WaterHeadgearGeometryTest {
         // wolf tail: a knot, a tie and rotated tail segments, all above the crown and behind the head's centre
         float top = 0;
         int rotated = 0;
-        for (String n : new String[] {"knot", "tie", "tail_a", "tail_b"}) {
+        for (String n : new String[] {"knot", "tie", "tail_a"}) {
             JsonObject b = box(st, n);
             assertTrue(f(b, "origin", 2) >= 0f, n + " sits at the crown-back");
             assertTrue(f(b, "size", 0) <= 2f, n + " is 2 px wide");
@@ -114,8 +114,8 @@ class WaterHeadgearGeometryTest {
                 assertTrue(b.has("pivot"), n + " needs a pivot");
             }
         }
-        assertEquals(2, rotated, "two rotated tail segments");
-        assertTrue(top <= -13f, "the tail rises well above the head (-8): " + top);
+        assertEquals(1, rotated, "one rotated tail");
+        assertTrue(top <= -10f && top >= -13.5f, "short tail, at most about 3 px above the head (-8): " + top);
 
         // war paint: one zero-depth plane in front of the face, nothing on the sides
         JsonObject paint = box(st, "paint");

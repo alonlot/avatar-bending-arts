@@ -228,7 +228,8 @@ HEAD_BLOCK = dict(x=4.2, z=4.2, y0=-8.2, y1=0.2)
 
 
 def _in_head(P, margin=0.0):
-    """True where a voxel (centre P, half size margin) touches the head cube."""
+    """True where a voxel (centre P, half size margin) reaches more than 0.25 px into the head cube."""
+    margin = max(0.0, margin - 0.25)
     return ((np.abs(P[:, 0]) < HEAD_BLOCK['x'] + margin) & (np.abs(P[:, 2]) < HEAD_BLOCK['z'] + margin)
             & (P[:, 1] > HEAD_BLOCK['y0'] - margin) & (P[:, 1] < HEAD_BLOCK['y1'] + margin))
 
@@ -335,7 +336,7 @@ def anointing_hood():
         return np.where(P[:, 1] > 4.4, 'drape_hem', np.where(_fold(P, 0.0, 6) < 0.3, 'drape_sh', 'drape')).astype(object)
 
     head_carve = lambda P, h: _in_head(P, h) | front_open(P)
-    fine = lambda P: (P[:, 2] < 0.5) | (P[:, 1] < -8.0)       # face frame and crown in 0.5 px; the back in 1 px
+    fine = lambda P: (P[:, 2] < 1.5) | (P[:, 1] < -8.0) | (np.abs(P[:, 0]) > 3.4)   # all but the back centre in 0.5 px
     body_layers = [
         vs.voxelize(cowl, cowl_color, (-8, 8), (-3, 6), (-6, 6), res=1.0, carve=cowl_carve),
         vs.voxelize(drape, drape_color, (-5, 5), (-1, 6), (-7, 0), res=1.0, carve=cowl_carve),

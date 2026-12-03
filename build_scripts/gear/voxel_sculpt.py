@@ -215,6 +215,8 @@ def sculpt_boxes(solid, color, xr, yr, zr, fine=None, carve=None, overlay=None):
     must lie inside the fine zone. Returns [(key, origin, size)]."""
     if fine is None:
         fine = lambda P: np.ones(len(P), bool)
+    zone = fine
+    fine = lambda P: zone(np.floor(P) + 0.5)    # decide per 1 px cell, so fine and coarse voxels tile exactly
     fine_c = voxelize(solid, color, xr, yr, zr, 0.5,
                       (lambda P, h: ~fine(P) | (carve(P, h) if carve else False)))
     if overlay is not None:

@@ -396,14 +396,14 @@ def army_light_sculpt():
 
     # neck guard: a half cone skirt at the back, flaring out and down
     def guard(P):
-        t = np.clip((P[:, 1] + 5.0) / 9.2, 0, 1)
-        rx = 5.6 + 3.6 * t ** 1.1
-        rz = 5.4 + 1.8 * t ** 1.1
+        t = np.clip((P[:, 1] + 5.6) / 9.8, 0, 1)
+        rx = 6.2 + 3.3 * t ** 1.1
+        rz = 5.9 + 1.6 * t ** 1.1
         q = (np.abs(P[:, 0] / rx) ** 3 + np.abs(P[:, 2] / rz) ** 3) ** (1 / 3)
         d_out = (q - 1.0) * rz
         d_in = q * rz - (rz - 1.0)   # shell 1 px thick
         shell = np.maximum(d_out, -d_in)
-        return np.maximum.reduce([shell, 1.2 - P[:, 2], -5.0 - P[:, 1], P[:, 1] - 4.2])
+        return np.maximum.reduce([shell, 1.2 - P[:, 2], -5.6 - P[:, 1], P[:, 1] - 4.2])
 
     def dome_color(P):
         n = vs.normals(vs.offset(outer, 0), P)
@@ -429,9 +429,9 @@ def army_light_sculpt():
         return keys.astype(object)
 
     def guard_color(P):
-        t = np.clip((P[:, 1] + 5.0) / 9.2, 0, 1)
-        rx = 5.6 + 3.6 * t ** 1.1
-        rz = 5.4 + 1.8 * t ** 1.1
+        t = np.clip((P[:, 1] + 5.6) / 9.8, 0, 1)
+        rx = 6.2 + 3.3 * t ** 1.1
+        rz = 5.9 + 1.6 * t ** 1.1
         q = (np.abs(P[:, 0] / rx) ** 3 + np.abs(P[:, 2] / rz) ** 3) ** (1 / 3)
         keys = np.where(t > 0.9, 'hem', np.where(t > 0.55, 'dk', np.where(t > 0.25, 'lo', 'mid')))
         return keys.astype(object)

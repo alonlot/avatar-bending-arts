@@ -9,8 +9,8 @@ Writes under src/main/resources/assets/avatarbending/:
 
 Styles:
   southern_face_paint  Southern warrior head piece, sculpted rather than painted: a dark brown hair shell (top, back, top 3 px
-                       of the sides, hairline on the forehead), a tied wolf tail rising from the crown-back (knot, light-blue
-                       tie, two rotated tail segments) and the war paint as a zero-depth plane just in front of the face
+                       of the sides, hairline on the forehead), a short tied wolf tail on the crown-back (knot, light-blue
+                       tie, one rotated tail pointing back and up) and the war paint as a zero-depth plane just in front of the face
                        (black over the eyes and a V on the forehead, white cheeks and chin). Nothing wraps to the sides.
   southern_parka       Southern warrior chest garment (textures/models/armor/garments/): blue parka with a brown belt,
                        grey bracers, a thick white fur collar ring, fur hem and fur cuffs.
@@ -186,10 +186,9 @@ def southern():
     boxes = [
         ("hair_cap", (-4, -8, -4), (8, 3, 8), 0.3, {}),                  # top, back, top 3 px of the sides
         ("hair_nape", (-4, -5, 1), (8, 4, 3), 0.2, {}),                  # back of the head down to the nape
-        ("knot", (-1, -10, 0.5), (2, 2, 2), 0.3, {}),                    # tied knot at the crown-back
-        ("tie", (-1, -11, 0.5), (2, 1, 2), 0.4, {}),                     # light-blue tie band
-        ("tail_a", (-1, -13, 0.5), (2, 2, 2), 0.1, {"rotation": [-25, 0, 0], "pivot": [0, -11, 1.5]}),
-        ("tail_b", (-1, -14.813, 1.345), (2, 2, 2), 0.0, {"rotation": [-45, 0, 0], "pivot": [0, -12.813, 2.345]}),
+        ("knot", (-1, -10, 1), (2, 2, 2), 0.2, {}),                      # tied knot on the crown, back third
+        ("tie", (-1, -9.3, 1), (2, 1, 2), 0.35, {}),                     # light-blue tie band on the hair
+        ("tail_a", (-1, -12.8, 1), (2, 3, 2), 0.0, {"rotation": [-55, 0, 0], "pivot": [0, -9.8, 2]}),
         ("paint", (-4, -8, -4.05), (8, 8, 0), 0.0, {}),                  # zero-depth war-paint plane
     ]
     layout = pack([(n, tuple(int(v) for v in s)) for n, _o, s, _i, _e in boxes])
@@ -212,10 +211,9 @@ def southern():
     paint_box(img, layout["knot"], (2, 2, 2), lambda f, x, y: hair_px(x, y, 12))
     paint_box(img, layout["tie"], (2, 1, 2),
               lambda f, x, y: tone(TIE, (noise(x, y, 14) - 0.5) * 0.1 + (0.08 if f == "top" else 0)))
-    paint_box(img, layout["tail_a"], (2, 2, 2), lambda f, x, y: hair_px(x + 1, y, 16))
-    paint_box(img, layout["tail_b"], (2, 2, 2),
+    paint_box(img, layout["tail_a"], (2, 3, 2),
               lambda f, x, y: tone(HAIR_LIGHT, -0.12 + (noise(x, y, 18) - 0.5) * 0.1) if f == "top"
-              else hair_px(x, y + 1, 17))
+              else hair_px(x + 1, y, 16))
     # paint plane: only the front face is painted (the back face of a zero-depth box stays clear)
     paint_box(img, layout["paint"], (8, 8, 0), lambda f, x, y: grid(FRONT)(x, y) if f == "front" else None)
     return boxes, layout, img

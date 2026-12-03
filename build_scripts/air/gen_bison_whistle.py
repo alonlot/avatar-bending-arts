@@ -38,20 +38,21 @@ PAL = {
     'o': (52, 32, 18, 255),      # icon outline
 }
 
-# --- 3D model texture: face art for the head front and the lip, plus plain 4x4 tiles for every other face ------
-HEAD_FRONT = (          # 10 x 6 at uv (0, 0): the arrow inlay points down at the nose, small eyes low and wide apart
+# --- 3D model texture: face art for the head front and the lip, plus plain tiles for every other face ------------
+HEAD_FRONT = (          # 10 x 6 at uv (0, 0): a solid arrowhead pointing down at the nose, a 2 px shaft above it
     'wwwwKKwwww',
-    'WdWWKKWWdW',
-    'WKKKKKKKKW',
+    'WWWWKKWWWW',
     'WWKKKKKKWW',
-    'WKWKKKKWKW',
-    'mWWWKKWWWm',
+    'WWWKKKKWWW',
+    'WKWWKKWWKW',
+    'mWWWWWWWWm',
 )
 LIP_FRONT = (           # 9 x 2 at uv (0, 6): wide flat upper lip with two nostrils and the mouth line
     'WWKWWWKWW',
     'mmmmmmmmm',
 )
 TILES = {               # name: (u, v, rows)
+    'top': (11, 0, ('WWKWW',) * 4),     # 5 x 4: the arrow shaft runs over the top face toward the back
     'wood': (0, 8, ('WWmW', 'WwWW', 'mWWw', 'WWmW')),
     'dark': (4, 8, ('dmdd', 'mdmd', 'ddmd', 'dmdd')),
     'bone': (8, 8, ('HHhH', 'HHHH', 'hHHH', 'HhHH')),
@@ -64,6 +65,7 @@ TILES = {               # name: (u, v, rows)
 
 def tex_3d():
     img = Image.new('RGBA', (16, 16), PAL['.'])
+
     def blit(rows, x0, y0):
         for j, row in enumerate(rows):
             for i, ch in enumerate(row):
@@ -75,12 +77,14 @@ def tex_3d():
     return img
 
 
-# --- 16x16 icon: wide head, big arrow, sideways up-curved horns, fringe, mouthpiece and cord ----------------------
+# --- 16x16 icon: wide head, big arrow, sideways up-curved horns, fringe, mouthpiece and cord -----------------------
 def icon_rows():
     """Hand-placed pixel rows (kept in code so the icon is reproducible); see the preview when editing."""
     g = [list('.' * 16) for _ in range(16)]
+
     def put(x, y, ch):
         g[y][x] = ch
+
     def rect(x0, y0, x1, y1, ch):
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
@@ -98,35 +102,43 @@ def icon_rows():
     put(8, 3, 'd')
     put(7, 4, 'm')
     put(8, 4, 'w')
-    # fringe: a row of bumps along the top of the head
-    for x in (4, 6, 8, 10):
+    # fringe: bumps along the top of the head (none over the arrow shaft)
+    for x in (4, 5, 10, 11):
         put(x, 5, 'w')
-        put(x + 1, 5, 'W')
+    for x in (3, 12):
+        put(x, 5, 'W')
     # head: 10 wide x 6 high, flat top and flat brow
     rect(3, 6, 12, 11, 'W')
     rect(3, 6, 12, 6, 'w')
     for x in range(3, 13):
         put(x, 11, 'm')
-    put(3, 6, 'm'); put(12, 6, 'm')
-    # horns: out sideways from the top corners, then curving up and outward (bone)
+    put(3, 6, 'm')
+    put(12, 6, 'm')
+    # horns: out sideways from the top corners, then curving up and outward (bone), floppy ears below
     for sx in (1, -1):
         def hx(x):
             return x if sx == 1 else 15 - x
         rect(min(hx(1), hx(2)), 7, max(hx(1), hx(2)), 8, 'H')        # base, out from the corner
         rect(min(hx(0), hx(1)), 5, max(hx(0), hx(1)), 6, 'H')         # rising
         put(hx(0), 4, 'H')                                          # tip
-        put(hx(1), 8, 'h'); put(hx(2), 8, 'h'); put(hx(0), 6, 'h')
-        put(hx(2), 10, 'd'); put(hx(2), 9, 'd'); put(hx(1), 9, 'd')   # floppy ear
-    # arrow inlay: shaft down the forehead, head pointing at the nose
+        put(hx(1), 8, 'h')
+        put(hx(2), 8, 'h')
+        put(hx(0), 6, 'h')
+        put(hx(2), 10, 'd')
+        put(hx(2), 9, 'd')
+        put(hx(1), 9, 'd')
+    # arrow inlay: a 2 px shaft from the top edge, a solid triangle pointing at the nose, no side arms
     rect(7, 6, 8, 7, 'K')
     rect(5, 8, 10, 8, 'K')
     rect(6, 9, 9, 9, 'K')
     rect(7, 10, 8, 10, 'K')
     # eyes: small, low, wide apart
-    put(4, 9, 'K'); put(11, 9, 'K')
+    put(4, 10, 'K')
+    put(11, 10, 'K')
     # upper lip (flat, nearly the head width) with nostrils, and the mouth line
     rect(4, 12, 11, 13, 'w')
-    put(6, 12, 'K'); put(9, 12, 'K')
+    put(6, 12, 'K')
+    put(9, 12, 'K')
     rect(4, 13, 11, 13, 'm')
     return [''.join(r) for r in g]
 
@@ -179,12 +191,12 @@ def el(name, frm, to, faces, rotation=None):
 def whistle_model():
     els = [
         # head: 10 wide x 6 high x 4 deep, broad flat forehead carrying the arrow inlay
-        el('head', [3, 4, 6], [13, 10, 10], all_faces('wood', south=[0, 0, 10, 6])),
+        el('head', [3, 4, 6], [13, 10, 10], all_faces('wood', south=[0, 0, 10, 6], up=[11, 0, 16, 4])),
         # wide flat upper lip, one pixel proud of the face, nearly the head width
         el('lip', [3.5, 2, 10], [12.5, 4, 11.5], all_faces('wood', south=[0, 6, 9, 8])),
     ]
     # fringe: small bumps along the top edge of the forehead
-    for i in range(5):
+    for i in (0, 1, 3, 4):   # none over the arrow shaft
         x0 = 3.2 + 2 * i
         els.append(el('fringe_%d' % i, [x0, 10, 8], [x0 + 1.6, 10.5 if i % 2 else 11, 10], all_faces('fringe')))
     # horns: a base going out sideways from the top corner, a tip rotated up and outward (bone)
