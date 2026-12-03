@@ -133,6 +133,7 @@ public final class ShowcaseStage {
         if (take.abilityId().equals("avatarbending:mire_thick_mud")) thickMudWalker(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
         if (take.abilityId().equals("avatarbending:dust_cloud_summon_the_storm")) sandArena(level, y0); // the big sand storm
+        if (ShowcaseRoster.PROFILE_GRAVEL_FLOOR.equals(take.profile())) gravelFloor(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(player, level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
         if (take.family().equals("avatarbending:earth_gauntlet")) earthGauntletStage(level, y0, take);
@@ -153,6 +154,9 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_JING_FULL.equals(take.profile())) { // neutral jing at full: the Jing-full release
             com.avatarbending.core.earth.JingMeter jing = com.avatarbending.world.earth.EarthPlayerTracker.jing(player);
             for (int i = 0; i < com.avatarbending.core.earth.JingMeter.TICKS_TO_FULL; i++) jing.tick(true, false);
+        }
+        else if (take.abilityId().endsWith("earth_wave_outward_surge")) {
+            com.avatarbending.world.earth.EarthPlayerTracker.jing(player).interrupt(); // a plain tap: no Jing carried over
         }
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
         if (take.family().equals("avatarbending:mire") && take.abilityId().equals("avatarbending:mire")
@@ -993,6 +997,17 @@ public final class ShowcaseStage {
             for (int z = CASTER_Z - 8; z <= CASTER_Z + 8; z++) {
                 set(level, p.set(x, y0, z), Blocks.SAND.defaultBlockState());
                 set(level, p.set(x, y0 - 1, z), Blocks.SANDSTONE.defaultBlockState());
+            }
+        }
+    }
+
+    /** Gravel round the caster and ahead to the dummies: a loose floor for the particle-sheet crest. */
+    private static void gravelFloor(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 8; x <= CASTER_X + 8; x++) {
+            for (int z = CASTER_Z - 6; z <= CASTER_Z + 16; z++) {
+                set(level, p.set(x, y0, z), Blocks.GRAVEL.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
             }
         }
     }

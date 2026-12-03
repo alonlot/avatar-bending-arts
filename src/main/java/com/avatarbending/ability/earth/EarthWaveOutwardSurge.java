@@ -38,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
 public class EarthWaveOutwardSurge extends EarthAbility {
     public static final String SURGE_CLIP = "avatarbending:earth_wave_outward_surge";
     /** Ticks into the surge clip where the double push lands: the surge leaves. */
-    public static final int PUSH_TICKS = 8;
+    public static final int PUSH_TICKS = 14;
     public static final float STRIKE_SECONDS = PUSH_TICKS / 20f;
     static final float DAMAGE = 4f;
 

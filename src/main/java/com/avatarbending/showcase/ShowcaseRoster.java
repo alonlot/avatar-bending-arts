@@ -265,6 +265,9 @@ public final class ShowcaseRoster {
      */
     public static final String PROFILE_JING_FULL = "jing_full";
 
+    /** A gravel floor round the caster and ahead (a loose source: Earth Wave's crest is a sheet of block particles). */
+    public static final String PROFILE_GRAVEL_FLOOR = "gravel_floor";
+
 
     /**
      * Variants with a second staging (one extra tap take each): {@code ability id -> {hold kind label,
@@ -277,6 +280,10 @@ public final class ShowcaseRoster {
             "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
             "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE},
             "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH});
+
+    /** A third staging for some variants (one more tap take each). */
+    private static final Map<String, String[]> EXTRA_TAKES_2 = Map.of(
+            "avatarbending:earth_wave_outward_surge", new String[]{"tap_gravel", PROFILE_GRAVEL_FLOOR});
 
     /** Abilities whose held ("full") take is staged differently from their tap: {@code ability id -> profile}. */
     private static final Map<String, String> FULL_PROFILES = Map.of(
@@ -436,6 +443,10 @@ public final class ShowcaseRoster {
         String[] extra = EXTRA_TAKES.get(ability.id());
         if (extra != null) {
             out.add(new Take(root.id(), ability.id(), ability.variant(), extra[0], TAP_TICKS, extra[1], root.element()));
+        }
+        String[] third = EXTRA_TAKES_2.get(ability.id());
+        if (third != null) {
+            out.add(new Take(root.id(), ability.id(), ability.variant(), third[0], TAP_TICKS, third[1], root.element()));
         }
     }
 }

@@ -19,7 +19,7 @@ elevator a rooted horse stance with the palms lifting; the stair fold both palms
 
 Server beats (copied by hand into the Java constants, checked by EarthWaveDefinitionTest):
   earth_wave_release         rise onto the crest at 0.3 s = EarthWave.STRIKE_TICKS 6
-  earth_wave_outward_surge   double push lands at 0.4 s   = EarthWaveOutwardSurge.PUSH_TICKS 8
+  earth_wave_outward_surge   double push lands at 0.7 s   = EarthWaveOutwardSurge.PUSH_TICKS 14
   earth_wave_earth_elevator  palms start lifting at 0.4 s = EarthWaveEarthElevator.LIFT_TICKS 8
   earth_wave_stair_fold      palms pressed flat at 0.45 s = EarthWaveEarthElevator.FOLD_TICKS 9
 """
@@ -103,19 +103,19 @@ COIL = NEUTRAL.but(rf=SURF_REAR, lf=SURF_LEAD, hip=(0.0, -0.8), sink=1.0, lean=-
                    ra=(36, 8, 14), la=(36, 8, 14), head=(4, 0, 0), shrug=0.2)
 PUSH = NEUTRAL.but(rf=SURF_REAR, lf=SURF_LEAD, hip=(0.0, 1.0), sink=1.0, lean=18, tpitch=4,
                    ra=(-74, -6, 6), la=(-74, -6, 6), head=(6, 0, 0), shrug=0.5)
-# Arms-overhead beat (both arms straight up, held ~0.25 s: the show's raise before the wave), then the push on the
-# same server beat (0.4 s) and a long follow-through that ends palms to the ground (arms ~-60, body bent forward,
-# knees bent) on the crash.
-OVERHEAD = NEUTRAL.but(rf=SURF_REAR, lf=SURF_LEAD, hip=(0.0, -0.6), sink=0.6, lean=-4, tpitch=-4,
-                       ra=(-170, -4, 4), la=(-170, -4, 4), head=(-8, 0, 0), shrug=0.8)
+# Arms-overhead beat (the show's raise before the wave): from upright, both arms straight up and close together,
+# body upright, held 0.4 s (no lunge yet); then the sweep down into the push on the server beat (0.7 s) and a long
+# follow-through that ends palms to the ground (arms ~-60, body bent forward, knees bent) on the crash.
+OVERHEAD = NEUTRAL.but(hip=(0.0, 0.0), sink=0.0, lean=-6, tpitch=-6, ra=(-165, 0, 28), la=(-165, 0, 28), tyaw=-55,
+                       head=(-6, 0, 0), shrug=0.9)
 SLAM = HORSE.but(sink=2.5, lean=28, tpitch=8, ra=(-60, 8, 8), la=(-60, 8, 8), head=(16, 0, 0), shrug=-0.3)
-clip("earth_wave_outward_surge", 1.4, [
-    (0.0, GATHER, "easeOutCubic"),
-    (0.1, OVERHEAD, "easeInOutSine"),
-    (0.25, OVERHEAD.but(sink=0.7, lean=-6), "easeInExpo"),
-    (0.4, PUSH, "easeOutCubic"),
-    (0.8, SLAM, "easeInOutCubic"),
-    (1.4, NEUTRAL, None)], beat=0.4)
+clip("earth_wave_outward_surge", 1.7, [
+    (0.0, NEUTRAL, "easeOutCubic"),
+    (0.15, OVERHEAD, None),
+    (0.55, OVERHEAD.but(lean=-8, tpitch=-8, ra=(-170, 0, 30), la=(-170, 0, 30), head=(-12, 0, 0)), "easeInExpo"),
+    (0.7, PUSH, "easeOutCubic"),
+    (1.1, SLAM, "easeInOutCubic"),
+    (1.7, NEUTRAL, None)], beat=0.7)
 
 # --- 6. earth elevator: rooted horse stance, palms low, then lifting to the chest as the chunk rises -------------
 PALMS_LOW = HORSE.but(sink=2.5, lean=8, head=(14, 0, 0), ra=(-22, 14, 10), la=(-22, 14, 10), shrug=-0.3)

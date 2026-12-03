@@ -204,12 +204,12 @@ public final class EarthWaveVfx {
      */
     private static void looseSheet(ServerLevel level, Vec3 pos, Vec3 heading, Vec3 side, BlockState state) {
         BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
-        int rows = 6;
+        int rows = 8;
         double dx = 0.25 + Math.abs(side.x) * 1.5, dz = 0.25 + Math.abs(side.z) * 1.5;
         for (int row = 0; row < rows; row++) {
             float h = EarthWavePalisade.sheetLayerHeight(row, rows);
             Vec3 at = pos.add(heading.scale(0.3 + EarthWavePalisade.sheetForward(h) * 0.6)).add(0, h, 0);
-            level.sendParticles(crumb, at.x, at.y, at.z, 7, dx, 0.18, dz, 0.0);
+            level.sendParticles(crumb, at.x, at.y, at.z, 12, dx, 0.12, dz, 0.0);
         }
     }
 
