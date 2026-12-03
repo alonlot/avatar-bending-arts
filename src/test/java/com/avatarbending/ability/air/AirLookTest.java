@@ -85,12 +85,13 @@ class AirLookTest {
         List<VfxSpec.Mesh> bodies = new ArrayList<>();
         for (AirProjectileConstruct.Shape s : AirProjectileConstruct.Shape.values()) {
             VfxSpec.Mesh m = AirLook.currentBody(s, 0.5f, 0.8f, Z, 3f);
-            assertEquals(VfxRamp.AIR, m.ramp(), s + " is wind");
+            assertEquals(s == AirProjectileConstruct.Shape.PACKET || s == AirProjectileConstruct.Shape.SWEEP ? VfxRamp.AIR_CYAN : VfxRamp.AIR,
+                    m.ramp(), s + " is wind (the blast packet is the cyan tube)");
             assertEquals(Vec3.ZERO, m.origin().add(m.kind() == MeshKind.CRESCENT ? m.side().scale(m.radius()) : Vec3.ZERO),
                     s + ": centred on the current");
             bodies.add(m);
         }
-        assertEquals(MeshKind.ORB, AirLook.currentBody(AirProjectileConstruct.Shape.PACKET, 0.5f, 0f, Z, 3f).kind());
+        assertEquals(MeshKind.CONE, AirLook.currentBody(AirProjectileConstruct.Shape.PACKET, 0.5f, 0f, Z, 3f).kind(), "the packet is a tapered tube");
         assertEquals(MeshKind.ORB, AirLook.currentBody(AirProjectileConstruct.Shape.BALL, 0.5f, 0.6f, Z, 3f).kind());
         assertEquals(MeshKind.CRESCENT, AirLook.currentBody(AirProjectileConstruct.Shape.CRESCENT, 0.5f, 1.5f, Z, 3f).kind());
         VfxSpec.Mesh blade = AirLook.currentBody(AirProjectileConstruct.Shape.BLADE, 0.5f, 1.5f, Z, 3f);

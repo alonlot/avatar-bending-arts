@@ -53,8 +53,8 @@ public class AirScooterConstruct extends BendingConstruct {
     public static final double WHEEL_SPEED = 0.45;
     /** CONSTANT: fraction of the way to the wanted velocity the ball goes each tick (its responsiveness). */
     public static final double ACCEL = 0.22;
-    /** CONSTANT: height of the rider's feet above the ball's base (the ball's diameter), and in the wheel. */
-    public static final double RIDE_OFFSET = 0.8;
+    /** CONSTANT: height of the rider's feet above the ball's base (the ball's diameter, 2 x BALL_RADIUS), and in the wheel. */
+    public static final double RIDE_OFFSET = 1.0;
     public static final double WHEEL_OFFSET = 0.15;
     /** CONSTANT: how high the held ball levitates above the ground (blocks). */
     public static final double HOVER_HEIGHT = 0.9;
@@ -215,7 +215,10 @@ public class AirScooterConstruct extends BendingConstruct {
     @Override
     protected void positionRider(Entity passenger, MoveFunction move) {
         if (!hasPassenger(passenger)) return;
-        double y = getY() + getPassengersRidingOffset() + passenger.getMyRidingOffset();
+        // The standing rider's soles are placed exactly RIDE_OFFSET above the ball's base (the ball top); the
+        // player's own riding offset (-0.35) would sink the feet into the ball. The wheel keeps its old placement.
+        double y = getY() + getPassengersRidingOffset()
+                + (mode() == Mode.WHEEL || ridesSeated(passenger) ? passenger.getMyRidingOffset() : 0.0);
         Vec3 at = new Vec3(getX(), y, getZ());
         if (ridesSeated(passenger)) {
             at = new Vec3(getX(), getY() + PASSENGER_SEAT, getZ()); // sitting on the ball's top, not standing in it

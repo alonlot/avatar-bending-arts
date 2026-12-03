@@ -147,10 +147,21 @@ public final class AirSpout {
         private final BlockEditBudget edits = AirWorldEdit.budget(EDIT_BUDGET);
         @Nullable private VfxHandle vfx;
         private float shownHeight = -1f;
+        private boolean shownSand, shownAvatar;
+        private final com.avatarbending.core.BenderState state;
 
         SpoutChannel(AirCast c, double targetY) {
             this.targetY = targetY;
             this.emitter = c.ctx().vfx();
+            this.state = c.state();
+        }
+
+        /** Sand, red sand, dirt, gravel or clay under the column's foot: the column is carried in dust. */
+        private static boolean dusty(ServerPlayer p, double ground) {
+            net.minecraft.world.level.block.state.BlockState s = p.level().getBlockState(BlockPos.containing(p.getX(), ground - 0.1, p.getZ()));
+            return s.is(net.minecraft.tags.BlockTags.SAND) || s.is(net.minecraft.tags.BlockTags.DIRT)
+                    || s.is(net.minecraft.world.level.block.Blocks.GRAVEL) || s.is(net.minecraft.world.level.block.Blocks.SANDSTONE)
+                    || s.is(net.minecraft.world.level.block.Blocks.RED_SANDSTONE);
         }
 
         @Override public Slot slot() { return Slot.MOVEMENT; }
@@ -167,12 +178,16 @@ public final class AirSpout {
             p.resetFallDistance();
             double ground = AirMotion.groundBelow(p, 24);
             float height = (float) Math.max(0.5, p.getY() - ground);
-            if (vfx == null || Math.abs(height - shownHeight) > RESHAPE) {
+            boolean sand = dusty(p, ground);
+            boolean avatar = state.avatar().inAvatarState();
+            if (vfx == null || Math.abs(height - shownHeight) > RESHAPE || sand != shownSand || avatar != shownAvatar) {
                 shownHeight = height;
-                if (vfx == null) vfx = emitter.startAnchored(AirMobilityVfx.spoutColumn(height));
-                else vfx.update(AirMobilityVfx.spoutColumn(height));
+                shownSand = sand;
+                shownAvatar = avatar;
+                if (vfx == null) vfx = emitter.startAnchored(AirMobilityVfx.spoutColumn(height, sand, avatar));
+                else vfx.update(AirMobilityVfx.spoutColumn(height, sand, avatar));
             } else {
-                AirVfx.keepAlive(vfx, AirMobilityVfx.spoutColumn(shownHeight), age);
+                AirVfx.keepAlive(vfx, AirMobilityVfx.spoutColumn(shownHeight, shownSand, shownAvatar), age);
             }
             if (age % 10 == 0 && !edits.exhausted()) {
                 BlockPos base = BlockPos.containing(p.getX(), ground + 0.01, p.getZ()); // the column's foot (an area)
@@ -186,6 +201,10 @@ public final class AirSpout {
 
         @Override
         public void end(ServerPlayer p, ChannelRules.EndReason why) {
+            if (shownHeight > 0f) { // the column ends: a ring of dust thrown out at its foot
+                double ground = p.getY() - shownHeight;
+                emitter.play(AirMobilityVfx.spoutBlast(new Vec3(p.getX(), ground, p.getZ()), shownSand, shownAvatar));
+            }
             AirMotion.clearGravity(p);
             AirMotion.revokeFloat(p, FloatGrants.Reason.SPOUT);
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SOFT_LANDING_TICKS, 0, false, false));

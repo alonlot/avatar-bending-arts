@@ -69,8 +69,14 @@ public enum VfxRamp {
     // Plan 4B air (ruling R4B-RAMP, drift E23). Wire ids 8-15 are reserved for air; earth takes 4-7.
     // Stop tables live in primitive/air/AirRamps.
     AIR(10, com.avatarbending.primitive.air.AirRamps.AIR),
+    AIR_CYAN(9, com.avatarbending.primitive.air.AirRamps.AIR_CYAN),
     AIR_STREAK(11, com.avatarbending.primitive.air.AirRamps.AIR_STREAK),
     AIR_DUST(12, com.avatarbending.primitive.air.AirRamps.AIR_DUST),
+    AIR_BILLOW(13, com.avatarbending.primitive.air.AirRamps.AIR_BILLOW),
+    AIR_TEAL(14, com.avatarbending.primitive.air.AirRamps.AIR_TEAL),
+    AIR_GREY(15, com.avatarbending.primitive.air.AirRamps.AIR_GREY),
+    /** Wire id 38 (the coordinator reserves 32-33; 38 and up for new ramps): the sand-loaded column of an Avatar State spout. */
+    AIR_SAND(38, com.avatarbending.primitive.air.AirRamps.AIR_SAND),
 
     // Plan 2D water (Task 15): plantbending swamp ramp.
     SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),
@@ -79,7 +85,7 @@ public enum VfxRamp {
     SPIRIT_DUSK(22, solid(0.30f, 0.22f, 0.90f)),
 
     /** Energybending: the Avatar's blue-white light, one hue end to end (additive glow). */
-    ENERGY_BLUE(23, solid(0.35f, 0.65f, 1.00f)),
+    ENERGY_BLUE(23, solid(0.38f, 0.78f, 0.93f)),
 
     // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
     // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.

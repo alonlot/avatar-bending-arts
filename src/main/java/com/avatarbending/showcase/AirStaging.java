@@ -38,6 +38,9 @@ final class AirStaging {
         if (ShowcaseRoster.PROFILE_STANCE_BLOW.equals(profile)) stanceBlow(player, level, y0, take);
         if (ShowcaseRoster.PROFILE_ITEMS_SCATTERED.equals(profile)) itemsScattered(level, y0);
         if (ShowcaseRoster.PROFILE_ALLY_FUNNEL.equals(profile)) allyFunnel(level, y0);
+        if (ShowcaseRoster.PROFILE_ROCK_INCOMING.equals(profile)) rockIncoming(level, y0, take);
+        if (ShowcaseRoster.PROFILE_SPOUT_AVATAR_SAND.equals(profile)) spoutAvatarSand(player, level, y0);
+        if (ShowcaseRoster.PROFILE_LAVA_AHEAD.equals(profile)) lavaAhead(level, y0);
         if (ShowcaseRoster.PROFILE_CLOUD_MOB.equals(profile)) cloudMob(level, y0, take);
         if (ShowcaseRoster.PROFILE_SHOUT_NEAR.equals(profile)) shoutNear(level, y0);
         if (ShowcaseRoster.PROFILE_SPIRIT_BOND.equals(profile)) spiritBond(player, level, y0);
@@ -46,7 +49,8 @@ final class AirStaging {
     /** Takes whose subject needs the lane clear: the stock dummies stand well off to the side instead of behind it. */
     static boolean clearLane(String profile) {
         return ShowcaseRoster.PROFILE_STANCE_BLOW.equals(profile) || ShowcaseRoster.PROFILE_LEVITATE_LOAD.equals(profile)
-                || ShowcaseRoster.PROFILE_AUGMENT_THROWN.equals(profile);
+                || ShowcaseRoster.PROFILE_AUGMENT_THROWN.equals(profile)
+                || ShowcaseRoster.PROFILE_ROCK_INCOMING.equals(profile) || ShowcaseRoster.PROFILE_LAVA_AHEAD.equals(profile);
     }
 
     /** Ticks from the release to the strike keyframe of {@code abilityId}'s release clip. */
@@ -118,6 +122,73 @@ final class AirStaging {
         EarthScheduler.schedule(level, blow, () -> {
             if (striker.isAlive()) AirGuard.adjust(player, level.damageSources().mobAttack(striker), 3f);
         });
+    }
+
+    /**
+     * Air Blades: a rival's boulder is thrown at the caster along the lane at chest height (0.3 blocks per tick,
+     * no damage), timed to meet the crescent 5 blocks ahead, 3 ticks after it leaves.
+     */
+    private static void rockIncoming(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        net.minecraft.world.entity.player.Player rival = net.minecraftforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("showcase-rival".getBytes()), "rival"));
+        // the flight line ends at the meeting point 5 blocks ahead (the line is lifted to cancel the rock's gravity
+        // only over that length), hand height, so the rock is level with the crescent when they meet
+        double[] from = {CASTER_X + 0.5, y0 + 2.1, CASTER_Z + 0.5 + 10.0};
+        double[] to = {CASTER_X + 0.5, y0 + 2.1, CASTER_Z + 0.5 + 5.0};
+        double speed = 0.3;
+        double[] v = com.avatarbending.core.earth.ShowcaseRockFlight.velocity(from, to, speed);
+        int spawn = Math.max(2, release(take) + strikeTicks(take.abilityId()) + 3 - (int) Math.round(5.0 / speed));
+        EarthScheduler.schedule(level, spawn, () -> {
+            if (!(rival instanceof ServerPlayer fake)) return;
+            com.avatarbending.entity.earth.EarthBlockConstruct.create(level,
+                            com.avatarbending.registry.EarthEntities.EARTH_BLOCK.get(), fake,
+                            new Vec3(from[0], from[1] - 0.3, from[2]), net.minecraft.world.level.block.Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
+                            "avatarbending:earth_fists", 80)
+                    .phantom().scaled(1.0f).damage(0f, 0.0).aim(new Vec3(v[0], v[1], v[2]))
+                    .fly(new Vec3(v[0], v[1], v[2]));
+        });
+    }
+
+    /**
+     * Air Spout in the Avatar State over sand: a sand floor under and round the caster, a dark sandstone below it, and the
+     * caster an air Avatar (water opened) who enters the Avatar State a few ticks after staging, before the key press.
+     */
+    private static void spoutAvatarSand(ServerPlayer player, ServerLevel level, int y0) {
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 6; x <= CASTER_X + 6; x++) {
+            for (int z = CASTER_Z - 6; z <= CASTER_Z + 8; z++) {
+                level.setBlock(p.set(x, y0, z), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState(), 2);
+                level.setBlock(p.set(x, y0 - 1, z), net.minecraft.world.level.block.Blocks.SANDSTONE.defaultBlockState(), 2);
+            }
+        }
+        com.avatarbending.core.BenderData.of(player).ifPresent(d -> {
+            var s = d.state();
+            s.avatar().setAvatar(true);
+            s.avatar().openElement(com.avatarbending.core.Element.WATER);
+            s.avatar().setStateTicks(0);
+            s.avatar().setStateReadyAt(0);
+        });
+        com.avatarbending.core.BenderCapability.sync(player);
+        EarthScheduler.schedule(level, 4, () -> com.avatarbending.avatar.AvatarState.tryEnter(player, false));
+        // the column ends part-way through the take (a hold released), so the dust blast at its foot is on the sheet
+        EarthScheduler.schedule(level, 150, () -> com.avatarbending.core.BenderData.of(player).ifPresent(d ->
+                com.avatarbending.ability.air.AirChannels.stopAll(player, d.state(),
+                        com.avatarbending.core.air.bending.ChannelRules.EndReason.FINISHED)));
+    }
+
+    /**
+     * Air Swipe, held: a lava trough 5 wide and 5 deep in a blackstone rim, 4 to 8 blocks ahead, lava at the height of the
+     * swing's volume (a block above the floor), so the crescent crosses it and turns it to basalt.
+     */
+    private static void lavaAhead(ServerLevel level, int y0) {
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 3; x <= CASTER_X + 3; x++) {
+            for (int z = CASTER_Z + 3; z <= CASTER_Z + 9; z++) {
+                boolean rim = x == CASTER_X - 3 || x == CASTER_X + 3 || z == CASTER_Z + 3 || z == CASTER_Z + 9;
+                level.setBlock(p.set(x, y0 + 1, z), (rim ? net.minecraft.world.level.block.Blocks.BLACKSTONE
+                        : net.minecraft.world.level.block.Blocks.LAVA).defaultBlockState(), 2);
+            }
+        }
     }
 
     /** Air Pull's gather: six loose items on the floor round the caster, 3 to 7 blocks out, in front and behind. */

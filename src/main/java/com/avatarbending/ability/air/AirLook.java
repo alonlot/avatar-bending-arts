@@ -187,6 +187,18 @@ public final class AirLook {
                 .lifetime(Math.max(2, lifetime)).ramp(VfxRamp.AIR).intensity(1f));
     }
 
+    /** CONSTANTS: the packet tube's radius at the head and at the hand (blocks: 0.7 and 0.25 wide as radii), longest tube drawn. */
+    static final float PACKET_TUBE_HEAD = 0.35f;
+    static final float PACKET_TUBE_HAND = 0.125f;
+    static final float PACKET_TUBE_MAX = 16f;
+
+    /** Where the body's mesh starts, relative to the current: the packet tube starts back where the packet left from. Pure. */
+    public static Vec3 bodyShift(AirProjectileConstruct.Shape shape, Vec3 heading, float travelled) {
+        if (shape != AirProjectileConstruct.Shape.PACKET && shape != AirProjectileConstruct.Shape.SWEEP) return Vec3.ZERO;
+        float len = Math.max(0.05f, Math.min(PACKET_TUBE_MAX, Math.max(0f, travelled)));
+        return safe(heading).scale(-len);
+    }
+
     /**
      * The body of a travelling air current, drawn every frame by its entity renderer from the
      * current's synced state (so it shows from the first frame, before any effect packet): a packet
@@ -214,6 +226,12 @@ public final class AirLook {
             case BLADE -> hw > 0.8f
                     ? crescentMesh(Vec3.ZERO, d, tiltedUp(d, 1.2), hw * 2.2f, 1.2f + 0.1f * p, 160f, 4, 1f)
                     : crescentMesh(Vec3.ZERO, d, tiltedUp(d, 0.4), Math.max(1.6f, hw * 4.5f), 0.8f + 0.1f * p, 140f, 4, Math.max(p, 0.9f));
+            // the air blast packet: a translucent cyan tube from where it left to where it is now, narrow at the hand and
+            // wider toward the head (show: 0.25 to 0.7 blocks), drawn from {@link #bodyShift}
+            case PACKET, SWEEP -> VfxSpec.Mesh.of(MeshKind.CONE, Vec3.ZERO).axis(d)
+                    .length(Math.max(0.05f, Math.min(PACKET_TUBE_MAX, room))).radius(PACKET_TUBE_HEAD)
+                    .arc(360f * PACKET_TUBE_HAND / PACKET_TUBE_HEAD).spin(1.2f).lifetime(4).ramp(VfxRamp.AIR_CYAN)
+                    .intensity(0.9f).build();
             // a blast packet crosses its range in a few ticks: the long tail is what the eye catches
             default -> ballMesh(Vec3.ZERO, 0.42f + 0.18f * p, d, Math.min(room, 2.6f + 1.2f * p), 4, p);
         };

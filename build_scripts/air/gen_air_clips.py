@@ -261,29 +261,35 @@ clip("air_blast_release", "Air Blast - coil, AA-1 long-line punch off the turnin
     (0.7, GUARD.but(rf=G(2.0, 2.2), rtoe=34, lf=G(-2.0, -1.6), tyaw=-24, sink=1.2, lean=6, gaze=(4, 0, 0)), ISO),
     (1.0, NEUTRAL, None)], strike=0.3)
 
-KICK = A(tyaw=8, rf=D(-98, 2), lf=G(-1.0, 0.8), ltoe=14, hip=(-1.1, 0.2), lean=-12, la=(-70, 44, 46),
-         ra=(-24, 22, 44), sink=0.4, gaze=(14, -8, 0))
-clip("air_blast_kick_release", "Air Blast kick - circling step, front snap kick, hip driving through", [
+# The ground sweep: a deep crouch (the body ~0.4 block lower, sink 6.4 px) on the planted left leg, the right leg
+# swept low and wide across the floor, the arms thrown out for balance (the show's low kick that rakes the street).
+CROUCH_PX = 2.4   # on top of the ~4.2 px the wide planted leg already gives: the body ends ~0.4 block lower
+KICK = A(tyaw=14, rf=D(-82, 22), lf=G(-9.0, 6.0), ltoe=16, hip=(-0.4, 0.4), lean=14, la=(-64, 54, 40),
+         ra=(-20, 30, 52), sink=CROUCH_PX, gaze=(18, -10, 0))
+clip("air_blast_kick_release", "Air Blast kick - drop into a deep crouch, low sweeping leg raking the ground", [
     (0.0, BLAST, ISO),
-    # the circling step: weight onto the front foot, the rear leg comes through low, arms circle up
-    (0.25, BLAST.but(tyaw=0, lf=G(-1.0, 1.4), ltoe=24, rf=D(-30, 6), hip=(-1.0, 0.6), lean=2, la=(-92, 36, 20),
-                     ra=(-44, -16, 6), sink=1.0, gaze=(4, 0, 0)), OQUART),
+    # drop: the weight sinks onto the left leg and the rear leg gathers low
+    (0.25, BLAST.but(tyaw=0, lf=G(-7.5, 4.5), ltoe=20, rf=D(-60, 8), rtoe=0, hip=(-0.6, 0.5), lean=8, la=(-92, 36, 20),
+                     ra=(-44, -16, 6), sink=CROUCH_PX, gaze=(14, 0, 0)), OQUART),
     (0.35, KICK, LIN),
-    (0.5, KICK.but(rf=D(-92, 4), lean=-10), ICUB),
-    (0.75, A(tyaw=-30, rf=G(1.8, 2.8), rtoe=36, lf=G(-1.6, -2.2), ltoe=0, hip=(0.4, 0.6), sink=1.4, lean=4,
+    (0.5, KICK.but(rf=D(-88, 46), tyaw=-6, lean=16, hip=(-0.2, 0.6)), ICUB),
+    (0.75, A(tyaw=-24, rf=G(2.0, 2.6), rtoe=30, lf=G(-1.8, -1.6), ltoe=0, hip=(0.4, 0.6), sink=2.4, lean=6,
              la=(-96, 30, 6), ra=(-62, -34, 0), gaze=(4, -6, 0)), ISO),
     (1.2, NEUTRAL, None)], strike=0.35)
 
 PUSH = A(ra=(-86, -8, 6), la=(-86, -8, 6), shrug=-0.8, lean=8, sink=1.6, rf=G(3.0, 0.2), lf=G(-3.0, 0.2),
          tyaw=0, gaze=(4, 0, 0))
-clip("air_blast_push_release", "Air Blast push - both palms out, shoulders low, walking sideways around", [
-    (0.0, PUSH, ISO),
-    (0.4, PUSH.but(rf=D(2, 22), hip=(-0.8, 0), ra=(-90, -6, 4), la=(-90, -6, 4), sink=1.7, roll=-2, tyaw=8), ISO),
-    (0.8, PUSH.but(rf=G(4.6, 0.0), lf=G(-1.6, 0.4), ltoe=-14, hip=(0.8, 0), ra=(-84, -10, 8), la=(-84, -10, 8),
-                   lean=10, roll=2), ISO),
-    (1.2, PUSH.but(rf=G(3.4, 0.0), lf=D(4, 12), hip=(1.4, 0), ra=(-90, -6, 4), la=(-90, -6, 4), sink=1.7, roll=2,
-                   tyaw=-8), ISO),
-    (1.6, PUSH, None)], strike=0.2)
+# Roku's jet: both palms joined side by side in front of the face (the cone starts at the joined palms), then driven forward.
+TOGETHER = PUSH.but(ra=(-106, -16, 0), la=(-106, -16, 0), shrug=-0.4, lean=4, gaze=(2, 0, 0))
+clip("air_blast_push_release", "Air Blast push - palms joined at the face, driven forward, walking sideways round", [
+    (0.0, TOGETHER, ISO),
+    (0.3, TOGETHER, OEXPO),      # the first 6 ticks of the release: palms together at face height
+    (0.45, PUSH.but(rf=D(2, 22), hip=(-0.8, 0), ra=(-90, -6, 4), la=(-90, -6, 4), sink=1.7, roll=-2, tyaw=8), ISO),
+    (0.85, PUSH.but(rf=G(4.6, 0.0), lf=G(-1.6, 0.4), ltoe=-14, hip=(0.8, 0), ra=(-84, -10, 8), la=(-84, -10, 8),
+                    lean=10, roll=2), ISO),
+    (1.25, PUSH.but(rf=G(3.4, 0.0), lf=D(4, 12), hip=(1.4, 0), ra=(-90, -6, 4), la=(-90, -6, 4), sink=1.7, roll=2,
+                    tyaw=-8), ISO),
+    (1.6, TOGETHER, None)], strike=0.2)
 
 # ==========================================================================================================
 # 2  Air Ball: the fruit-pie stance - square up, roll a sphere between the palms, the whole body turns
