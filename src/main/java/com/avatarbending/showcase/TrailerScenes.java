@@ -15,6 +15,13 @@ package com.avatarbending.showcase;
 final class TrailerScenes {
     private TrailerScenes() {}
 
+    private static final java.util.Set<String> REGISTERED = new java.util.LinkedHashSet<>();
+    /**
+     * Full scene names of the trailer views, derived from what {@link #register} registers. It fills when
+     * {@link WaterScenes} initialises (which calls register), so touch WaterScenes first.
+     */
+    static final java.util.Set<String> NAMES = java.util.Collections.unmodifiableSet(REGISTERED);
+
     /**
      * @param azimuth degrees from the template's north (-z) side towards east: 0 looks from the north, 90 from the east
      * @param dist    horizontal distance from the aim point to the camera
@@ -30,6 +37,7 @@ final class TrailerScenes {
         double len = Math.hypot(dx, dz);
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
         double cx = ex - 4 * dx / len, cz = ez - 4 * dz / len;
+        REGISTERED.add("trailer_view_" + name);
         WaterScenes.addView("trailer_view_" + name, template, originDy, new double[]{cx, -originDy + 1, cz}, yaw,
                 new double[]{ex, ey, ez}, new double[]{aim[0], lookY, aim[2]}, fov, settle, 40, render, keepTerrain);
     }
