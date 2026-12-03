@@ -413,7 +413,7 @@ public class BlazingRingGameTests {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 6, 0f, 0f);
         LivingEntity inFlame = husk(helper, 12, 6);
-        LivingEntity refused = husk(helper, 4, 6); // the flame at the west edge (angle 180)
+        LivingEntity refused = husk(helper, 5, 8); // the flame at angle 144 (five flames: 0, 72, 144, 216, 288)
         LivingEntity far = husk(helper, 8, 0);     // 6 blocks from the caster: outside the kick, near no flame
         AttackLog log = logAttacksOn(inFlame);
         AttackLog blocked = blockAttacksOn(refused);
