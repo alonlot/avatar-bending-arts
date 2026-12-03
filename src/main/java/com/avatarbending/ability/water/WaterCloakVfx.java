@@ -25,12 +25,14 @@ public final class WaterCloakVfx {
     public static VfxSpec cloak(Vec3 reservoir, float size, List<List<Vec3>> arms, boolean octopus, boolean ice) {
         VfxRamp ramp = ice ? VfxRamp.ICE : VfxRamp.WATER;
         // Frozen: thin cold strands ending in the renderer's ice spikes, not fat white loops that hide the head.
-        float width = ice ? 0.14f : octopus ? 0.2f : 0.28f;
+        float width = 0.14f;
         VfxSpec.Builder b = VfxSpec.builder();
         b.emitter(drop(VfxSpec.Emitter.sphere(reservoir, 0.3f + 0.2f * size), VfxRamp.WATER)
                 .count(8).speed(0.01f).scale(0.9f).lifetime(8).turbulence(0.05f));
         for (List<Vec3> arm : arms) {
-            b.ribbon(new VfxSpec.Ribbon(arm, width, 4, ramp, ice ? 1.0f : 0.7f));
+            // Liquid arms are round opaque tubes drawn by the construct renderer (see WaterBodyRenderer.tendril);
+            // only the frozen tips are ribbons here.
+            if (ice) b.ribbon(new VfxSpec.Ribbon(arm, width, 4, ramp, 1.0f));
             Vec3 root = arm.get(0), tip = arm.get(arm.size() - 1), mid = arm.get(arm.size() / 2);
             if (!ice) {
                 b.emitter(drop(VfxSpec.Emitter.line(root, mid), ramp).radius(0.08f)
