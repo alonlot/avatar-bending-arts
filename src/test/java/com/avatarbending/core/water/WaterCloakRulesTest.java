@@ -102,6 +102,22 @@ class WaterCloakRulesTest {
     }
 
     @Test
+    void shoulderAndHipArmsNeverSweepAcrossTheFrontOfTheTorso() {
+        for (int i = 2; i < 6; i++) {
+            for (int age = 0; age < 80; age += 7) {
+                java.util.List<WaterCloakRules.Point> pts =
+                        WaterCloakRules.tendrilPath(i, WaterCloakRules.idleTip(i, age, true), true).points();
+                for (int k = 3; k < pts.size(); k++) {
+                    WaterCloakRules.Point p = pts.get(k);
+                    boolean beside = Math.abs(p.right()) < 0.9 && p.forward() > -0.35 && p.forward() < 0.6;
+                    assertFalse(beside && p.up() > 0.6 && p.up() < 1.7,
+                            "tendril " + i + " passes in front of the torso at " + p);
+                }
+            }
+        }
+    }
+
+    @Test
     void anArmNeverStrikesAFoeOnTheOtherSide() {
         assertFalse(WaterCloakRules.reaches(0, new WaterCloakRules.Point(1.5, 1, 2)), "left arm, foe on the right");
         assertTrue(WaterCloakRules.reaches(0, new WaterCloakRules.Point(-1.5, 1, 2)));
@@ -203,7 +219,7 @@ class WaterCloakRulesTest {
             minReach = Math.min(minReach, d);
             heights.add(Math.round(tip.up() * 2));
         }
-        assertTrue(minReach > 2.5, "every tendril reaches out at least 2.5 blocks, got " + minReach);
+        assertTrue(minReach > 2.7, "every tendril reaches out at least 2.7 blocks, got " + minReach);
         assertTrue(heights.size() >= 3, "tendrils are spread over several heights");
     }
 }

@@ -99,6 +99,15 @@ public final class WaterCloakRules {
         return new Point(side(i) * 0.42, row == 1 ? 1.45 : 0.95, -0.08);
     }
 
+    /**
+     * Control point of a shoulder or hip tendril: it leaves sideways and back first, then curves forward above
+     * the shoulders (row 1) or below the hips (row 2), so it never sweeps across the front of the torso.
+     */
+    static Point sideControl(int i, Point root, Point tip) {
+        double right = side(i) * Math.max(1.0, Math.abs(root.right * 0.5 + tip.right * 0.55));
+        return new Point(right, row(i) == 1 ? 1.9 : 0.4, -0.3);
+    }
+
     /** The drawn body of one tendril: a polyline in the body frame with a tube radius at every point. */
     public record Path(java.util.List<Point> points, double[] radii) {}
 
@@ -130,7 +139,7 @@ public final class WaterCloakRules {
             }
         }
         Point root = root(i);
-        Point ctrl = control(root, tip);
+        Point ctrl = onForearm(i) ? control(root, tip) : sideControl(i, root, tip);
         int body = 12;
         for (int k = pts.isEmpty() ? 0 : 1; k < body; k++) {
             double t = k / (double) (body - 1);
@@ -192,9 +201,9 @@ public final class WaterCloakRules {
             return new Point(side(i) * (1.7 + 0.3 * Math.sin(phase)), 1.45 + 0.3 * Math.sin(phase * 1.3 + 0.5),
                     1.0 + 0.35 * Math.cos(phase));
         }
-        double right = side(i) * (2.6 + 0.4 * row + 0.4 * Math.sin(phase));
+        double right = side(i) * (3.0 + 0.4 * row + 0.4 * Math.sin(phase));
         double up = 1.8 - 0.5 * row + 0.4 * Math.sin(phase * 1.3 + 0.5);
-        double forward = 2.1 - 0.75 * row + 0.45 * Math.cos(phase * 0.9);
+        double forward = 2.3 - 0.75 * row + 0.45 * Math.cos(phase * 0.9);
         return new Point(right, up, forward);
     }
 
