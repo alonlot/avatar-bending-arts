@@ -228,7 +228,7 @@ public final class WaterSourceDrawClient {
             switch (d.kind) {
                 case WATER_SOURCE, FLOWING_WATER, CAULDRON -> main(view, surface(d), hand, head, fade, time, d, null);
                 case ICE, SNOW -> main(view, surface(d), hand, head, fade, time, d, FROST);
-                case WATER_SKIN -> main(view, pouch(who, partialTick), hand, head, fade, time, d, null);
+                case WATER_SKIN -> pour(view, who, pouch(who, partialTick), hand, head, fade, time, d, partialTick);
                 case PLANT -> plants(view, d, hand, age, fade, time);
                 case RAIN -> rain(view, who, d, hand, age, fade, time);
                 case CONDENSATION -> ball(hand, age, d.travel, fade);
@@ -241,6 +241,24 @@ public final class WaterSourceDrawClient {
         double[] pts = wobble(SourceDrawRules.path(arr(from), arr(hand), 0, Math.max(0.001, head), POINTS), POINTS, time, 0.07);
         double thick = SourceDrawRules.thickness(dist);
         stream(view, pts, POINTS, thick, (float) fade, BODY, CORE, (float) (-time * 1.7 + (d.seed & 255) / 64.0), 1.0, tint);
+    }
+
+    /** The pour: out of the pouch mouth, swinging out to the side and up in a loop before it comes in to the hands. */
+    private static void pour(View view, Entity who, Vec3 from, Vec3 hand, double head, double fade, double time, Draw d, float pt) {
+        double[] pts = SourceDrawRules.path(arr(from), arr(hand), 0, Math.max(0.001, head), POINTS);
+        double yaw = Math.toRadians(bodyYaw(who, pt));
+        Minecraft mc = Minecraft.getInstance();
+        boolean first = who == mc.player && mc.options.getCameraType().isFirstPerson();
+        double rx = first ? 0.0 : -Math.cos(yaw), rz = first ? 0.0 : -Math.sin(yaw); // the body's right
+        for (int i = 0; i < POINTS; i++) {
+            double t = i / (double) (POINTS - 1) * Math.max(0.001, head);
+            double swing = Math.sin(Math.PI * Math.min(1.0, t));
+            pts[i * 3] += rx * 0.6 * swing;
+            pts[i * 3 + 1] += 0.35 * swing;
+            pts[i * 3 + 2] += rz * 0.6 * swing;
+        }
+        wobble(pts, POINTS, time, 0.05);
+        stream(view, pts, POINTS, 0.4, (float) fade, BODY, CORE, (float) (-time * 1.7 + (d.seed & 255) / 64.0), 1.0, null);
     }
 
     private static void plants(View view, Draw d, Vec3 hand, double age, double fade, double time) {
@@ -361,7 +379,7 @@ public final class WaterSourceDrawClient {
         Vec3 p = who.getPosition(pt);
         double yaw = Math.toRadians(bodyYaw(who, pt));
         double w = who.getBbWidth();
-        return p.add(-Math.sin(yaw) * w * 0.75, who.getBbHeight() * 0.62, Math.cos(yaw) * w * 0.75);
+        return p.add(-Math.sin(yaw) * w * 0.45, who.getBbHeight() * 0.62, Math.cos(yaw) * w * 0.45);
     }
 
     /** The pouch mouth at the right hip (first person: low at the right of the view). */
