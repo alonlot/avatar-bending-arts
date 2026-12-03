@@ -420,3 +420,5 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   session_01RfGAotEZZpoJiYjovVdFFq (wave flake root cause + HANDOFF.md). Safety STOP 02:30 UTC (04:30 Israel).
 
 - Batch 29 verified 2026-12-02 22:55Z: unit tests green, GameTest 1569/1569 passed. Pushed to dev.
+
+- Batches 30+31 verified 2026-12-03 00:52Z (one run): lane-settlements-b 0ef480c0, lane-gear-water-final 3fb77521, lane-gear-lava-polish ba8a16ee, lane-gear-earth-final 959bef2e, lane-gear-fire-final d8ef33ec, lane-npc-avatar 504255e2, lane-final-prep b78c0293 (wave-test flake root cause: struck zombie AI drift; HANDOFF.md rewritten). Unit tests green, GameTest 1569/1569. world.md conflicts resolved row by row (merging lane's rows win for its own items). Coordinator spot checks: Omashu r4 PASS (agree), water gear sheet (Foggy Swamp face is the husk mannequin face, PASS stands), earth gear sheet PASS.
