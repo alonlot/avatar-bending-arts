@@ -39,6 +39,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   instead of one unit cube when it is flying (EarthFists, EarthquakeStompEarthBomb, EarthWallRockShield). Keep the
   block texture.
 - Priority: M (rock throw is the most common earth move; it already reads, the cube is the main tell).
+- FIXED 8910f087, 1556dbf2: new RockShapes (ROUGH, BOULDER, DISC) render modes; earth_fists uses a stepped boulder from loose ground and a rough rock from solid rock; upward dust jets at the rise. earth_fists_primary_tap.jpg @21 shows a stepped round lump, not a cube. Knee-lift stamp still not readable (gap 2 left). The dust is still heavy and brown until item 06.
 
 ## 02 Jump stomp tilts the floor (Hippo)  ->  earthquake_stomp, primary tap
 - Show: p5 4:42.0 to 4:48.3. Windup 4:42.0: deep sumo squat. 4:43.0: two-footed jump, about 0.5 m off the floor.
@@ -78,6 +79,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   `entity/earth/EarthBlockConstruct.java` (today `drawScale(float)` sets one render scale) and in
   `EarthBlockConstructRenderer`. Lift it at the shoulder (LIFT_HEIGHT 2.0 to about 1.0, beside the body).
 - Priority: H (slab tear-out and hurl is a stock earth move; the cube does not read as a slab).
+- FIXED 8910f087, 1556dbf2, 5495e5a8: synced non-uniform drawScale; the slab is a 1.1 x 1.9 x 0.35 plate torn out of the floor with chips (earth_wall_rock_shield_tap.jpg @7-9), held upright beside the right shoulder @11-13, thrown, pale burst @18-23. KEPT OURS: the plate is turned 45 degrees when held and 25 degrees in flight (not face first), so it reads as a slab and not a post from the side camera.
 
 ## 04 Overhead boulder throw (Hippo)  ->  earthquake_stomp_earth_bomb, modifier tap
 - Show: p5 4:58.0 to 5:04.7. 4:58.0 to 4:59.3: the Hippo holds an irregular boulder wider than his torso (about
@@ -96,8 +98,10 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   over the caster's head (RISE_HEIGHT 2.6 measured above the head, offset 0 forward) before the throw; impact plume
   via `EarthLook.billow` with radius 1.5 and a lighter tint (see 06).
 - Priority: M.
+- FIXED 1556dbf2, d5fcb243: rock is a 2.2-wide tumbling disc (round-2 item 08) carried over the caster's head (earthquake_stomp_earth_bomb_tap.jpg @21-36), pale plume about 3 blocks tall (radius 1.5) @43-52. Looking up more than 30 degrees throws it along the look (about 16 blocks; GameTest earthquakeStompEarthBombLookingUpThrowsStraight); not recorded.
 
-## 05 Angled pillar launch (Boulder vs Fire Nation Man)  ->  rock_column, primary tap
+## 05
+ Angled pillar launch (Boulder vs Fire Nation Man)  ->  rock_column, primary tap
 - Show: p5 5:50.3 to 5:57.7. 5:50.3: a square-section pillar (about 1 m across, flat top) has already shot out of
   the floor at a slant, at least 5 m long. 5:56.3: stamp. 5:56.7 to 5:57.0: a second slanted pillar (about 20 to 30
   degrees off vertical) punches out in 2 to 3 frames (about 0.1 s) under the man, rubble at the base. 5:57.7:
@@ -233,6 +237,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
 - Suggested fix: rough or round rock render (01/13); on full release spawn a low forward dust wall
   (`EarthLook.billow` along the throw line, 1.2 blocks high, 3 blocks long, moving with the rock).
 - Priority: L.
+- FIXED (shape part) 8910f087: the charged throw is a stepped boulder (earth_fists_primary_full.jpg). The rolling dust wall is batch G.
 
 ## 12a Sand storm and sand vortex (Si Wong sandbenders)  ->  dust_cloud_summon_the_storm, modifier tap
 - Show: p6 9:13.0: a sand storm wall taller than 10 m behind the sandbenders. 9:30.5 to 9:33.0: a sand vortex with
@@ -277,6 +282,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   made of 3 stacked boxes of 0.6/1.0/0.6 width, rolling spin) used by EarthFists when the source is loose
   (sand, gravel, dirt) and by the Earth Smash variant; optionally a low kick-launch path in `EarthFists`.
 - Priority: M.
+- FIXED (shape part) 8910f087: loose-source rocks render as a stepped round boulder with spin. No kick-launch variant (not done).
 
 ## 14 Lava (Roku's volcano)  ->  lavabending, primary full and primary tap
 - Show: p9 9:04 to 10:44 (natural lava, no lavabender). Lava is opaque: dark red-brown crust plates with bright
