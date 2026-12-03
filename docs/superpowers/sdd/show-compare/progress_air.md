@@ -27,3 +27,5 @@ Branch `lane-show-air` from origin/dev 275bc0a6. Source: `gaps_air.md` (show com
   bottom (not standing on it). Round 2 sent.
 - 04 blast round 1 (54cdd4ac): a ~3.5-block band of white lines leaves the hand and stays ~0.3 s; it ends ~2 blocks
   short of the target and is line art, not a filled band. Round 2 pending.
+
+- Coordinator rule (2026-12-03 17:43): keep our version where it is clearly cooler and still recognisable; mark it "KEPT OURS: <why>" in the gap list.
