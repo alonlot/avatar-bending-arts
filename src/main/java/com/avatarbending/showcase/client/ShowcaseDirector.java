@@ -164,9 +164,9 @@ public final class ShowcaseDirector {
             // Side-on from the caster's right: the wall is a thin slab beyond the runner, never in front of it.
             ShowcaseCamera.frame(new double[]{4.0, 2.2, 0.2, 0.0, 2.0, 0.9, 52.0});
         } else if (ShowcaseRoster.PROFILE_TRACK_ASIDE.equals(roster.get(index).profile())) {
-            // High, behind the caster's right shoulder, looking down the line at the dummy 27 degrees to its left: the
+            // Almost straight down over the line between the caster and the dummy 27 degrees to its left: the
             // missile leaves along the look and the bend onto the target is seen from above, not end-on.
-            ShowcaseCamera.frame(new double[]{3.5, 4.4, -3.0, -2.4, 0.8, 7.0, 62.0});
+            ShowcaseCamera.frame(new double[]{1.5, 9.5, -0.5, -2.4, 0.0, 4.0, 64.0});
         } else if ("avatarbending:blazing_ring".equals(roster.get(index).abilityId())
                 && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.PRIMARY) {
             // High 3/4 front from the caster's right: the ring is seen from above, so the band rolling out to 5 blocks
