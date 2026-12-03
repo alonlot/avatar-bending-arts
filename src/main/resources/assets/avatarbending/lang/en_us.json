@@ -204,7 +204,7 @@
   "hint.avatarbending.lightning": "lightning bolt along your aim",
   "hint.avatarbending.lightning.charged": "reaches further, wider, harder",
   "hint.avatarbending.lightning_redirect": "turns bolts that would hit you back out",
-  "hint.avatarbending.combustion": "a huge blast where you look; a hit mid-charge backfires",
+  "hint.avatarbending.combustion": "huge blast at your aim; a hit backfires it",
   "hint.avatarbending.combustion.charged": "hold at least 0.6 s or it fizzles",
   "hint.avatarbending.combustion_spark": "quick small blast",
   "hint.avatarbending.combustion_spark.charged": "needs a short hold",

@@ -50,7 +50,7 @@ public final class CombustionCharge {
         if (player.isRemoved() || !AbilityCaster.canAct(player)) return;
         int held = heldTicks(player);
         if (held < 0) return;
-        boolean water = player.isEyeInFluid(FluidTags.WATER);
+        boolean water = headInWater(player);
         if (CombustionRules.misfires(true, false, water)) {
             misfire(player);
             return;
@@ -60,6 +60,13 @@ public final class CombustionCharge {
             Vec3 forehead = CombustionVfx.forehead(player.getEyePosition(), look);
             emitter(player).play(CombustionVfx.charge(forehead, look, CombustionRules.glow(held)));
         }
+    }
+
+    /** True when the eye is under water (the fluid at the eye block reaches above the eye); rain does not count. */
+    public static boolean headInWater(ServerPlayer player) {
+        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(player.getEyePosition());
+        var fluid = player.level().getFluidState(pos);
+        return fluid.is(FluidTags.WATER) && pos.getY() + fluid.getHeight(player.level(), pos) > player.getEyeY();
     }
 
     @SubscribeEvent

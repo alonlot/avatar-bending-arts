@@ -1,9 +1,9 @@
 # Lane combustion: progress
 
 ## Resume point
-- DONE (committed): CombustionRules/Lesson + tests; VfxRamp 50/51 + tests; abilities Combustion/CombustionSpark/CombustionCharge/CombustionBlast/CombustionVfx; FireAbilities line; FireCueTable combustion cues; 3 clips (combustion_charge, combustion_charge_loop, combustion_release).
-- BLOCKED: HEAD does not compile: registry/FireSounds.java (sound commit 1cf036f) calls RegistryObject.create(rl, ForgeRegistries.SOUND_EVENTS, MODID), which has no such overload (2-arg create(rl, IForgeRegistry) exists). My one-line fix was denied by the permission classifier (file was off-limits in the brief). Needs the owner to allow the edit or fix it.
-- NOT YET RUN: any Gradle test or GameTest (nothing compiled). Next: fix FireSounds, compileJava, fix failing roster/ChargeUsage/ChargeReaderGuard/AbilityLang/FireSound* tests, then gate (NpcTeaching, NpcBenderEntity, SettlementPopulator caldera roster), scroll + texture + loot + creative tab, lang, GameTests, clip test, showcase takes.
+- BUILT: rules + lesson (pure, tested); abilities combustion + combustion_spark; misfire ticker (hurt event, head in water); blast through FireWorldEdit with mobGriefing gate; VFX (ramps 50/51); 3 clips + clip test; gate (NpcTeaching, isCombustionMaster/becomeCombustionMaster, caldera_town roster slot, populate() calls it); scroll_combustion (FireItems, model, texture); lang; cue table + 3 sounds wired; GameTests (CombustionGameTests, CombustionTeacherGameTests, FireRosterGameTests row); showcase takes (combustion tap/full, misfire, spark tap/full) with a far-dummy stage and a wide side camera (ShowcaseDirector), CombustionStage hurts the caster mid-charge.
+- NOT DONE: showcase recording and judging (the recorder was not run, by instruction); optional barrage skipped; per-master NPC skin (see findings).
+- Next: record `build_scripts/showcase/run_showcase.sh combustion`, read the sheets, judge, tune VFX sizes.
 
 ## Rulings
 - Ruling C-1: teacher name "Master Vessa Kaitan" (original). Cost if wrong: a lang/name rename.
@@ -15,4 +15,9 @@
 - Ruling C-6: extra clip combustion_charge_loop (the windup clip does not loop). Cost if wrong: delete one json.
 
 ## Open findings
-- FireSounds compile error (see resume point).
+- Loot: the brief asked for a rare scroll_combustion in a fire loot table, but FireScrollResourcesTest.noScrollOfARealMasterTierAbilityIsInAnyLootTable forbids any Master fire scroll in any loot table (fire spec: master NPC only). Not weakened: the scroll is registered, obtainable from the teacher's lesson, creative and /give only.
+- Scroll lives in FireItems (all fire scrolls do; FireScrollResourcesTest pins that every fire root has one) and, like every scroll, shows in the Avatar & World creative tab (ModCreativeTabs sends all scroll_* there), not the Fire tab. Counts updated on purpose: FireScrollResourcesTest/FireScrollGameTests 13 -> 14 scrolls; AvatarGameTests caldera roster 11 -> 12 NPCs (2 named masters); FireRoster/FireSound/FireCueTable tests 30 -> 32 abilities, 48 -> 51 cues.
+- The test player has no live connection so it is invulnerable to non-bypassing damage: the GameTest can measure the blow that causes a misfire but not the misfire explosion's own damage to the caster (covered by the pure rule only).
+- NPC skin: NpcBenderEntity has only skin ids 0/1 per nation, no per-master texture; Vessa Kaitan uses a standard fire skin (name only). Open finding.
+- The teaching demonstration casts combustion at charge 0.5 up into the sky: a real blast at the end of the 40 block ray (block damage only with mobGriefing).
+- Unrelated GameTest failures seen: aFallingLemurGlidesDownUnhurt (creatures) and aHeldIceBolusIsThrownAsAnIceSlug (water); not touched by this lane.
