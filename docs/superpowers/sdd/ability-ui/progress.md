@@ -1,14 +1,14 @@
 # Lane ability-ui: progress
 
 ## Resume point
-Brief written. Next: T1 (core model + packets) and T2 (icons) in parallel.
+T1-T5 code done (unit 2889/0). T6 (UI screenshot mode `run_showcase.sh ui`) running. Then: lane reviews shots, full GameTest run, merge origin/dev, READY.
 
 ## Tasks
 - T1 core loadout model, packets, server rules, client prediction, tests: DONE (e42b4f2; unit 2863/0; GameTests 1587 run, 1 required failure earthwaveearthelevatorgrindsupthefaceandsetsaledge, not this lane, to check against dev). Deviations accepted: per-element `custom` flag stops fillDefaults refilling a hand-arranged bar (cost: new abilities not auto-slotted there); LoadoutRules.reconcile; packets carry element names.
 - T2 icons (61) + sheets: DONE (00c0571, 2 review rounds; lane viewed icons_16 after each)
-- T3 bending bar, fast switch, stance, toast, config, keys: TODO
-- T4 icon wheel: TODO
-- T5 loadout screen + categories: TODO
+- T3 bending bar, fast switch, stance, toast, config, keys: DONE (b243856). Deviation: bar overlay registered above AIR_LEVEL so gui.leftHeight already includes hearts/hunger/chi rows. Its 2 new GameTests not yet run.
+- T4 icon wheel: DONE (6b40489). Radii 100 (one ring) / 96+140 (two rings, outer staggered) so the centre panel fits; scales down on small screens.
+- T5 loadout screen + categories: DONE (9459e78). 61 roots: 31 attack, 8 defence, 8 mobility, 14 utility by hand; MASTER computed from requiredTier (12 roots).
 - T6 UI screenshots: TODO
 - Final: unit + GameTests green, merge origin/dev, READY
 
