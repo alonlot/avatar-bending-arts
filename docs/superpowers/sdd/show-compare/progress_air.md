@@ -39,3 +39,7 @@ Branch `lane-show-air` from origin/dev 275bc0a6. Source: `gaps_air.md` (show com
 - Done after accept: blades clean take FIXED b667f197 (rock trail hid the split), energybending wide FIXED b667f197, R2-04 swipe lens NOT FIXED after 3 rounds (34b35333; wind_fill texture alpha, needs a renderer change).
 - QUEUED NEXT (coordinator 22:30): fight feel, dev 41fe07fe docs/superpowers/sdd/fight-feel/SPEC.md sections 2.4 (air) and 2.5 (Avatar), with fight_feel_air_avatar.md. Start after the kicks + bubble flight branch is merged. Dodges belong to lane-combat-core (use its API); element switch: coordinate with lane-ability-ui (session_01RfGAottzcM1dBujsKFxr9q); VfxRamp 52-55 reserved for combat-core.
 - Follow-up READY (23:32): wall-to-wall kicks FIXED (runner crosses the gap backwards: yaw is client-owned, server teleport yaw broke the climb), Avatar State flight in the bubble FIXED (follow camera, impact dome seen), blades take, energybending wide FIXED; R2-04 NOT FIXED. Unit 2842/0, GameTest 1586 passed. Next: fight-feel SPEC 2.4/2.5 (fresh session from this resume point).
+
+## Fight feel (coordinator go 23:32)
+- 2.4 air pass with a sub-agent in the main tree (strokes, crescent size/life, bomb dust, ground gust V, rock split into 2-4 slabs, blades cooldown 5 t, counters 2-4 t, release clips < 1.0 s). SPEC 1.1 timing table / cancel point waits for lane-combat-core.
+- 2.5: asked lane-ability-ui (session_01RfGAottzcM1dBujsKFxr9q) about one bar slot per element in the Avatar State. Rings + flight done earlier. Big moves 25-60 t windup + control: not started.
