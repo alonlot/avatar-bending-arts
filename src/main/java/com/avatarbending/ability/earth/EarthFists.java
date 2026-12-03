@@ -4,6 +4,7 @@ import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.EarthRules;
+import com.avatarbending.core.earth.RockShapes;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.registry.EarthEntities;
@@ -126,11 +127,19 @@ public class EarthFists extends EarthAbility {
         EarthSoundCues.play(level, Vec3.atCenterOf(src.pos()), familyPath(), "windup", 0.9f, 1.0f);
         EarthBlockConstruct rock = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
                 Vec3.atBottomCenterOf(src.pos()), take.state(), id(), 100);
+        // Loose ground is flicked as a round boulder, solid rock as a rough faceted chunk (show: both).
+        rock.look(RockShapes.lookForSource(net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .getKey(take.state().getBlock()).getPath()));
         rock.damage(EarthRules.scaled(PUNCH_DAMAGE, release), PUNCH_KNOCKBACK * release)
                 .aimAt(aimed(player))
                 .rise(LIFT_TICKS, PUNCH_SPEED, src.face(), LIFT_HEIGHT);
         if (take.phantom()) rock.phantom();
         punchAt(level, rock, LIFT_TICKS, 1.0f, false);
+        for (int t = 0; t < LIFT_TICKS - 1; t += 2) {
+            EarthScheduler.schedule(level, t, () -> {
+                if (!rock.isRemoved()) EarthFistsVfx.riseJets(level, rock.position(), rock.carried());
+            });
+        }
     }
 
     private void compress(ServerPlayer player, ServerLevel level, EarthEditSession session, float charge, float release) {
@@ -160,7 +169,7 @@ public class EarthFists extends EarthAbility {
         float damage = EarthRules.compressedDamage(COMPRESSED_MIN, COMPRESSED_MAX, charge, taken, wanted, release);
         EarthBlockConstruct rock = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
                 bottom, dense, id(), 120);
-        rock.damage(damage, COMPRESSED_KNOCKBACK * release)
+        rock.boulder().damage(damage, COMPRESSED_KNOCKBACK * release)
                 .squeeze(SQUEEZE_FROM)
                 .rise(GATHER_TICKS, COMPRESSED_SPEED, Direction.UP, GATHER_RISE);
         if (phantom) rock.phantom();

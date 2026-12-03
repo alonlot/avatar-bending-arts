@@ -3,6 +3,7 @@ package com.avatarbending.entity.earth;
 import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.core.earth.MetalCrumple;
+import com.avatarbending.core.earth.RockShapes;
 import com.avatarbending.core.earth.ShardFan;
 import net.minecraft.core.particles.ParticleTypes;
 import com.avatarbending.entity.BendingConstruct;
@@ -88,6 +89,14 @@ public class EarthBlockConstruct extends BendingConstruct {
     private static final EntityDataAccessor<Boolean> DATA_BALL =
             SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BOOLEAN);
 
+    /** Per-axis draw multipliers (x wide, y tall, z thick) on top of the uniform scale: a rock shield slab is a plate. */
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_STRETCH =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.VECTOR3);
+
+    /** {@link RockShapes.Look} ordinal: a plain cube, a rough faceted rock, or a round boulder. */
+    private static final EntityDataAccessor<Byte> DATA_LOOK =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BYTE);
+
     /** Deform progress 0..1 of pulled metal (0 = a clean cube); bent metal renders as a crumpled mass. */
     private static final EntityDataAccessor<Float> DATA_BEND =
             SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.FLOAT);
@@ -98,11 +107,18 @@ public class EarthBlockConstruct extends BendingConstruct {
     private static final double FLY_GRAVITY = 0.02;
     private static final double FALL_GRAVITY = 0.08;
     static final double SHIELD_DISTANCE = 1.8;
+    /** A held plate: this far ahead of and to the right of the bender, its foot this far above their feet. */
+    /**
+     * Degrees the plate is turned off the look line (toward the bender's right) so its broad face shows to a
+     * side-on viewer instead of reading as a post: held a good way round, in flight only a little.
+     */
+    static final float PLATE_HELD_TURN = 45f, PLATE_FLIGHT_TURN = 25f;
+    static final double PLATE_FORWARD = 1.15, PLATE_SIDE = 0.8, PLATE_BOTTOM = 0.5;
     /** Blocks a rising rock climbs per tick of its rise, on average (eased out). */
     static final double RISE_PER_TICK = 0.25;
     private static final double MAX_RISE = 4.0;
     private static final float MIN_SCALE = 0.2f;
-    private static final float MAX_SCALE = 1.6f;
+    private static final float MAX_SCALE = 2.4f;
 
     private Vec3 velocity = Vec3.ZERO;
     private double launchSpeed = 1.5;
@@ -256,6 +272,18 @@ public class EarthBlockConstruct extends BendingConstruct {
         return this;
     }
 
+    /**
+     * Draws a plain rising block leaning {@code leanDeg} off vertical toward the heading {@code yawDeg}
+     * (atan2(x, z) of the horizontal heading); visual only.
+     */
+    public EarthBlockConstruct lean(float yawDeg, float leanDeg) {
+        setYRot(yawDeg);
+        this.yRotO = yawDeg;
+        setXRot(leanDeg);
+        this.xRotO = leanDeg;
+        return this;
+    }
+
     public EarthBlockConstruct fly(Vec3 v) {
         this.velocity = v;
         this.modeTicks = 0;
@@ -282,12 +310,72 @@ public class EarthBlockConstruct extends BendingConstruct {
     }
 
     /** Draws the rock at {@code scale} times its box (a rock shield slab); the box is unchanged. */
-    public EarthBlockConstruct drawScale(float scale) { setRenderScale(scale); return this; }
+    public EarthBlockConstruct drawScale(float scale) {
+        setRenderScale(scale);
+        setStretch(1f, 1f, 1f);
+        return this;
+    }
+
+    /**
+     * Draws the rock as a box {@code x} wide, {@code y} tall and {@code z} thick (blocks; the box itself is
+     * unchanged): the uniform scale is the cube root of the volume (so mass is right) and the synced stretch
+     * carries the proportions. Face it with {@link #facing(float)}.
+     */
+    public EarthBlockConstruct drawScale(float x, float y, float z) {
+        float u = (float) Math.cbrt(Math.max(1.0E-3f, x * y * z) / 0.98 / 0.98 / 0.98);
+        setRenderScale(u);
+        float k = clampScale(u);
+        setStretch(x / (0.98f * k), y / (0.98f * k), z / (0.98f * k));
+        return this;
+    }
+
+    /** Per-axis stretch (x, y, z) applied on top of {@link #renderScale()}. */
+    public org.joml.Vector3f stretch() { return new org.joml.Vector3f(this.entityData.get(DATA_STRETCH)); }
+
+    private void setStretch(float x, float y, float z) {
+        org.joml.Vector3f c = new org.joml.Vector3f(
+                Float.isFinite(x) ? Math.max(0.05f, Math.min(x, 4f)) : 1f,
+                Float.isFinite(y) ? Math.max(0.05f, Math.min(y, 4f)) : 1f,
+                Float.isFinite(z) ? Math.max(0.05f, Math.min(z, 4f)) : 1f);
+        if (!c.equals(this.entityData.get(DATA_STRETCH))) this.entityData.set(DATA_STRETCH, c);
+    }
+
+    /** True for a thin upright plate (a rock shield slab): drawn facing {@link #getYRot()}, never tumbled. */
+    public boolean isPlate() {
+        org.joml.Vector3f s = this.entityData.get(DATA_STRETCH);
+        return s.z < 0.6f * s.y;
+    }
+
+    /** Faces a plate toward {@code yawDeg} (a Minecraft yaw: 0 looks +Z); visual only. */
+    public EarthBlockConstruct facing(float yawDeg) {
+        setYRot(yawDeg);
+        this.yRotO = yawDeg;
+        return this;
+    }
+
+    /** Draws the rock as a rough faceted rock (offset, slightly rotated boxes, taller than wide). */
+    public EarthBlockConstruct rough() { return look(RockShapes.Look.ROUGH); }
+
+    /** Draws the rock as a round boulder of stacked boxes that rolls in flight. */
+    public EarthBlockConstruct boulder() { return look(RockShapes.Look.BOULDER); }
+
+    /** Draws the rock as a thick flat disc that tumbles in flight (the earth bomb). */
+    public EarthBlockConstruct disc() { return look(RockShapes.Look.DISC); }
+
+    public EarthBlockConstruct look(RockShapes.Look look) {
+        if (look() != look) this.entityData.set(DATA_LOOK, (byte) look.ordinal());
+        return this;
+    }
+
+    public RockShapes.Look look() { return RockShapes.fromOrdinal(this.entityData.get(DATA_LOOK)); }
 
     /** Throws a held construct (rock shield retaliation) with fresh damage and lifetime. */
     public EarthBlockConstruct hurl(Vec3 v, float dmg, double knock, int lifeTicks) {
         damage(dmg, knock);
         this.life = lifeTicks;
+        if (isPlate() && v.horizontalDistanceSqr() > 1.0E-6) {
+            facing((float) Math.toDegrees(Math.atan2(-v.x, v.z)) + PLATE_FLIGHT_TURN);
+        }
         return fly(v);
     }
 
@@ -356,7 +444,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         return this;
     }
 
-    /** Draw scale (clamped 0.2..1.6). */
+    /** Draw scale (clamped 0.2..2.4). */
     public EarthBlockConstruct scaled(float scale) {
         setRenderScale(scale);
         return this;
@@ -529,10 +617,27 @@ public class EarthBlockConstruct extends BendingConstruct {
             fall();
             return;
         }
-        Vec3 spot = owner.getEyePosition().add(owner.getLookAngle().scale(SHIELD_DISTANCE))
-                .subtract(0, getBbHeight() / 2.0, 0);
-        setPos(spot.x, spot.y, spot.z);
-        for (Projectile p : level().getEntitiesOfClass(Projectile.class, getBoundingBox().inflate(0.4),
+        AABB guard = getBoundingBox().inflate(0.4);
+        if (isPlate()) {
+            // A plate stands upright beside the bender's shoulder, its face toward where they look.
+            double yaw = Math.toRadians(owner.getYRot());
+            Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+            Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+            Vec3 spot = owner.position().add(fwd.scale(PLATE_FORWARD)).add(right.scale(PLATE_SIDE)).add(0, PLATE_BOTTOM, 0);
+            Vec3 to = spot.subtract(position());
+            // The catch glides in from where the slab was torn up; once beside the shoulder it tracks exactly.
+            Vec3 next = to.lengthSqr() > 2.5 * 2.5 ? position().add(to.scale(0.5)) : spot;
+            setPos(next.x, next.y, next.z);
+            facing(owner.getYRot() + PLATE_HELD_TURN);
+            // Also stops what flies at the bender's front, not only what hits the plate itself.
+            Vec3 front = owner.position().add(fwd.scale(1.3)).add(0, 1.0, 0);
+            guard = guard.minmax(new AABB(front.subtract(0.7, 0.9, 0.7), front.add(0.7, 0.9, 0.7)));
+        } else {
+            Vec3 spot = owner.getEyePosition().add(owner.getLookAngle().scale(SHIELD_DISTANCE))
+                    .subtract(0, getBbHeight() / 2.0, 0);
+            setPos(spot.x, spot.y, spot.z);
+        }
+        for (Projectile p : level().getEntitiesOfClass(Projectile.class, guard,
                 pr -> pr.getOwner() != owner)) {
             EarthConstructVfx.blocked((ServerLevel) level(), p.position(), carried());
             p.discard();
@@ -817,6 +922,8 @@ public class EarthBlockConstruct extends BendingConstruct {
         this.entityData.define(DATA_BEND, 0f);
         this.entityData.define(DATA_SHARD, false);
         this.entityData.define(DATA_BALL, false);
+        this.entityData.define(DATA_STRETCH, new org.joml.Vector3f(1f, 1f, 1f));
+        this.entityData.define(DATA_LOOK, (byte) 0);
     }
 
     @Override
@@ -839,6 +946,10 @@ public class EarthBlockConstruct extends BendingConstruct {
         crumples = tag.getBoolean("Bent");
         this.entityData.set(DATA_SHARD, tag.getBoolean("Shard"));
         this.entityData.set(DATA_BALL, tag.getBoolean("Ball"));
+        setStretch(tag.contains("StretchX") ? tag.getFloat("StretchX") : 1f,
+                tag.contains("StretchY") ? tag.getFloat("StretchY") : 1f,
+                tag.contains("StretchZ") ? tag.getFloat("StretchZ") : 1f);
+        this.entityData.set(DATA_LOOK, (byte) RockShapes.fromOrdinal(tag.getByte("Look")).ordinal());
     }
 
     @Override
@@ -858,5 +969,10 @@ public class EarthBlockConstruct extends BendingConstruct {
         tag.putBoolean("Bent", crumples);
         tag.putBoolean("Shard", isShard());
         tag.putBoolean("Ball", isBall());
+        org.joml.Vector3f st = stretch();
+        tag.putFloat("StretchX", st.x);
+        tag.putFloat("StretchY", st.y);
+        tag.putFloat("StretchZ", st.z);
+        tag.putByte("Look", (byte) look().ordinal());
     }
 }

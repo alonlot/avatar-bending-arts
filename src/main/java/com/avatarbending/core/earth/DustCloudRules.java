@@ -24,6 +24,13 @@ public final class DustCloudRules {
     /** Storm: everything within this distance of the bender is abraded every {@link #STORM_INTERVAL} ticks. */
     public static final double STORM_RADIUS = 2.5;
     public static final int STORM_INTERVAL = 10;
+    /** On sand the storm is a sandbender's: it reaches this far (the show's Si Wong storms are 5 to 6 blocks round). */
+    public static final double SAND_STORM_RADIUS = 5.5;
+
+    /** The storm's radius over {@code sand} (big) or any other earth (the small ring round the bender). */
+    public static double stormRadius(boolean sand) {
+        return sand ? SAND_STORM_RADIUS : STORM_RADIUS;
+    }
     public static final float STORM_DAMAGE = 1.5f;
     public static final int STORM_BLIND_TICKS = 20;
 

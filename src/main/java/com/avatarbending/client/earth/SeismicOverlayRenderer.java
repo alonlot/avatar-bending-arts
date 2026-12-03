@@ -5,6 +5,7 @@ import com.avatarbending.core.earth.SeismicFidelity;
 import com.avatarbending.core.earth.SeismicMarker;
 import com.avatarbending.core.earth.SeismicOverlayModel;
 import com.avatarbending.core.earth.SeismicOverlayStyle;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -34,15 +35,16 @@ import java.util.List;
  * {@link SeismicRenderTypes}, so everything shows through walls and floors.
  *
  * <ul>
- *   <li><b>Rings</b> - while the sense is on, bands of vibration sweep out across the ground from
- *       the bender's feet, one every second, easing out to the sense's reach and fading as they
+ *   <li><b>Grey-out</b> - a tap drains the world's colour and light (a dark-grey screen quad drawn before the figures).</li>
+ *   <li><b>Rings</b> - while the sense is on, pulses of four thick white rings sweep out across the ground from
+ *       the bender's feet, easing out to the sense's reach and fading as they
  *       spread (boots: short rings; sand: ochre rings).</li>
  *   <li><b>Creatures</b> - a felt creature the client knows is drawn as its own live, animated
  *       body in one glowing colour (a soft halo, then the body), through any wall; colour by kind
- *       (red hostile, green passive, pale blue player). Each ring flares the body as it passes. A
+ *       (grey with bright white bands climbing it; only a faint halo in the kind's tint: red hostile, green passive, pale blue player). Each ring flares the body as it passes. A
  *       creature the client cannot see at all (or a fuzzy sand blob) is a pulsing box.</li>
  *   <li><b>Heartbeat</b> - the subject of a truth-seeing read beats pink at the read heart rate.</li>
- *   <li><b>Cells</b> - cavity cells are translucent deep-blue cubes with edges; metal is a grey-white
+ *   <li><b>Cells</b> - cavity cells are faint white cubes with white wire edges; metal is a grey-white
  *       wire cube.</li>
  * </ul>
  * Pulses run on the 20 Hz client tick counter plus partial ticks, never on frames.
@@ -84,13 +86,18 @@ public final class SeismicOverlayRenderer {
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
         try {
+            // 0. the grey-out: a tap drains the world's colour and light for a moment; drawn before the
+            // figures so they stay white on top of it
+            float grey = Math.max(model.active() ? SeismicOverlayStyle.GREY_ACTIVE : 0f,
+                    SeismicOverlayStyle.greyOut(ClientSeismicState.stompAge(partial)));
+            if (grey > 0.01f) greyOut(grey);
             // 1. rings and cells (flat fills)
             VertexConsumer fill = buffers.getBuffer(SeismicRenderTypes.fill());
             float[] ringRgb = SeismicOverlayStyle.ringRgb(fidelity);
             for (SeismicMarker m : markers) {
                 if (m.kind() != SeismicMarker.CAVITY || !m.finite()) continue;
                 float[] c = SeismicOverlayStyle.rgb(m.kind());
-                cube(pose, fill, SeismicOverlayStyle.bounds(m), c, 0.4f + 0.3f * breath);
+                cube(pose, fill, SeismicOverlayStyle.bounds(m), c, 0.1f + 0.1f * breath);
             }
             buffers.endBatch(SeismicRenderTypes.fill());
 
@@ -106,10 +113,13 @@ public final class SeismicOverlayRenderer {
             float stompAge = ClientSeismicState.stompAge(partial);
             if (stompAge >= 0f && stompAge < SeismicOverlayStyle.STOMP_RING_TICKS) {
                 Vec3 o = ClientSeismicState.stompOrigin();
-                float r = SeismicOverlayStyle.stompRingRadius(stompAge, ClientSeismicState.stompReach());
+                float front = SeismicOverlayStyle.stompRingRadius(stompAge, ClientSeismicState.stompReach());
                 float a = SeismicOverlayStyle.stompRingAlpha(stompAge);
-                ring(pose, ground, o.x, o.y + 0.07, o.z, r, Math.max(0.9f, 0.35f * r), ringRgb, 0.55f * a);
-                ring(pose, ground, o.x, o.y + 0.08, o.z, r, Math.max(0.35f, 0.12f * r), new float[]{1f, 0.95f, 0.8f}, a);
+                for (int i = 0; i < SeismicOverlayStyle.RING_COUNT; i++) {
+                    float r = front - i * SeismicOverlayStyle.RING_SPACING;
+                    if (r < SeismicOverlayStyle.STOMP_RING_START) break;
+                    ring(pose, ground, o.x, o.y + 0.07 + 0.005 * i, o.z, r, SeismicOverlayStyle.ringWidth(r), ringRgb, a);
+                }
             }
             for (SeismicMarker m : markers) {
                 if (m.kind() == SeismicMarker.HEART && m.finite()) {
@@ -136,7 +146,7 @@ public final class SeismicOverlayRenderer {
                     Entity e = level.getEntity(m.entityId());
                     if (!(e instanceof LivingEntity living) || !living.isAlive() || e == player) continue;
                     float glow = glow(m, living.position(), feet, rings, breath, model.heartBpm(), ticks, partial);
-                    drawnBody[i] = body(dispatcher, bodies, pose, living, partial, SeismicOverlayStyle.rgb(m.kind()), glow);
+                    drawnBody[i] = body(dispatcher, bodies, pose, living, partial, cam, ticks, SeismicOverlayStyle.rgb(m.kind()), glow);
                 }
             } finally {
                 dispatcher.setRenderShadow(mc.options.entityShadows().get());
@@ -212,9 +222,12 @@ public final class SeismicOverlayRenderer {
         return Math.min(0.9f, 0.3f * breath + 0.45f * flare + 0.15f);
     }
 
-    /** Draws {@code e}'s own model twice in one colour: a wide faint halo, then the body. */
+    /**
+     * Draws {@code e}'s own model twice: a wide faint halo in the kind's tint (the only colour left), then
+     * the body as grey with bright white bands climbing it.
+     */
     private static boolean body(EntityRenderDispatcher dispatcher, SilhouetteBuffers bodies, PoseStack pose,
-                                LivingEntity e, float partial, float[] rgb, float alpha) {
+                                LivingEntity e, float partial, Vec3 cam, int ticks, float[] tint, float glow) {
         double x = Mth.lerp(partial, e.xo, e.getX());
         double y = Mth.lerp(partial, e.yo, e.getY());
         double z = Mth.lerp(partial, e.zo, e.getZ());
@@ -225,10 +238,11 @@ public final class SeismicOverlayRenderer {
             pose.translate(x, mid, z);
             pose.scale(HALO_SCALE, HALO_SCALE, HALO_SCALE);
             pose.translate(-x, -mid, -z);
-            bodies.colour(rgb, alpha * 0.4f);
+            bodies.flatColour(tint, 0.3f);
             dispatcher.render(e, x, y, z, yaw, partial, pose, bodies, FULL_BRIGHT);
             pose.popPose();
-            bodies.colour(rgb, alpha);
+            bodies.banded(new Matrix4f(pose.last().pose()).invert(), y, Math.max(0.1f, e.getBbHeight()), ticks, partial,
+                    Math.min(1f, 0.75f + 0.25f * glow));
             dispatcher.render(e, x, y, z, yaw, partial, pose, bodies, FULL_BRIGHT);
             return true;
         } catch (RuntimeException ex) {
@@ -238,6 +252,34 @@ public final class SeismicOverlayRenderer {
             }
             return false;
         }
+    }
+
+    /** A fullscreen dark-grey quad (clip space, no depth): colours shrink to grey and the light drops by {@code amount}. */
+    private static void greyOut(float amount) {
+        Matrix4f savedProj = new Matrix4f(RenderSystem.getProjectionMatrix());
+        var savedSort = RenderSystem.getVertexSorting();
+        PoseStack stack = RenderSystem.getModelViewStack();
+        stack.pushPose();
+        stack.setIdentity();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setProjectionMatrix(new Matrix4f(), com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+        RenderSystem.disableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+        com.mojang.blaze3d.vertex.BufferBuilder bb = com.mojang.blaze3d.vertex.Tesselator.getInstance().getBuilder();
+        bb.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float a = Math.min(0.95f, amount * 1.25f);
+        bb.vertex(-1, -1, 0).color(0.22f, 0.22f, 0.22f, a).endVertex();
+        bb.vertex(1, -1, 0).color(0.22f, 0.22f, 0.22f, a).endVertex();
+        bb.vertex(1, 1, 0).color(0.22f, 0.22f, 0.22f, a).endVertex();
+        bb.vertex(-1, 1, 0).color(0.22f, 0.22f, 0.22f, a).endVertex();
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(bb.end());
+        RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.setProjectionMatrix(savedProj, savedSort);
+        stack.popPose();
+        RenderSystem.applyModelViewMatrix();
     }
 
     private static void ring(PoseStack pose, VertexConsumer out, double cx, double y, double cz, float radius,
@@ -250,10 +292,10 @@ public final class SeismicOverlayRenderer {
             double a0 = Math.PI * 2 * i / RING_SEGMENTS;
             double a1 = Math.PI * 2 * (i + 1) / RING_SEGMENTS;
             float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            vertex(out, m, cx + c0 * in, y, cz + s0 * in, rgb, alpha * 0.5f);
+            vertex(out, m, cx + c0 * in, y, cz + s0 * in, rgb, alpha * 0.8f);
             vertex(out, m, cx + c0 * outR, y, cz + s0 * outR, rgb, alpha);
             vertex(out, m, cx + c1 * outR, y, cz + s1 * outR, rgb, alpha);
-            vertex(out, m, cx + c1 * in, y, cz + s1 * in, rgb, alpha * 0.5f);
+            vertex(out, m, cx + c1 * in, y, cz + s1 * in, rgb, alpha * 0.8f);
         }
     }
 
@@ -290,10 +332,21 @@ public final class SeismicOverlayRenderer {
             this.flat = new FlatColour(target);
         }
 
-        void colour(float[] rgb, float alpha) {
+        void flatColour(float[] rgb, float alpha) {
+            flat.mode = FlatColour.FLAT;
             flat.r = rgb[0];
             flat.g = rgb[1];
             flat.b = rgb[2];
+            flat.a = Math.max(0f, Math.min(1f, alpha));
+        }
+
+        void banded(Matrix4f viewToWorld, double baseY, float height, int ticks, float partial, float alpha) {
+            flat.mode = FlatColour.BANDED;
+            flat.viewToWorld = viewToWorld;
+            flat.baseY = baseY;
+            flat.height = height;
+            flat.ticks = ticks;
+            flat.partial = partial;
             flat.a = Math.max(0f, Math.min(1f, alpha));
         }
 
@@ -304,24 +357,96 @@ public final class SeismicOverlayRenderer {
         }
     }
 
-    /** Keeps each vertex's position; replaces its colour; drops uv, overlay, light and normal. */
+    /**
+     * Keeps each vertex's position; replaces its colour (flat, or grey with bright bands by height: each
+     * quad is cut into thin horizontal strips so a band stays crisp on a tall face); drops uv, overlay,
+     * light and normal. The vertex world y is recovered with the inverse view matrix, so {@code baseY} is the body's feet y.
+     */
     private static final class FlatColour implements VertexConsumer {
+        static final int FLAT = 0, BANDED = 1;
+        private static final float STRIP = 0.05f;
+        private static final int MAX_STRIPS = 20;
         private final VertexConsumer target;
+        int mode;
         float r, g, b, a;
+        Matrix4f viewToWorld;
+        double baseY;
+        float height;
+        int ticks;
+        float partial;
+        private final double[][] quad = new double[4][4];
+        private final org.joml.Vector3f tmp = new org.joml.Vector3f();
+        private int count;
+        private double px, py, pz;
 
         FlatColour(VertexConsumer target) {
             this.target = target;
         }
 
-        @Override public VertexConsumer vertex(double x, double y, double z) { target.vertex(x, y, z); return this; }
+        @Override public VertexConsumer vertex(double x, double y, double z) { px = x; py = y; pz = z; return this; }
         @Override public VertexConsumer color(int red, int green, int blue, int alpha) { return this; }
         @Override public VertexConsumer uv(float u, float v) { return this; }
         @Override public VertexConsumer overlayCoords(int u, int v) { return this; }
         @Override public VertexConsumer uv2(int u, int v) { return this; }
         @Override public VertexConsumer normal(float x, float y, float z) { return this; }
-        @Override public void endVertex() { target.color(r, g, b, a).endVertex(); }
         @Override public void defaultColor(int red, int green, int blue, int alpha) {}
         @Override public void unsetDefaultColor() {}
+
+        @Override
+        public void endVertex() {
+            if (mode == FLAT) {
+                target.vertex(px, py, pz).color(r, g, b, a).endVertex();
+                return;
+            }
+            quad[count][0] = px;
+            quad[count][1] = py;
+            quad[count][2] = pz;
+            quad[count][3] = viewToWorld.transformPosition(tmp.set((float) px, (float) py, (float) pz)).y; // world y, relative to the camera
+            if (++count == 4) {
+                count = 0;
+                flushBanded();
+            }
+        }
+
+        private void put(double[] p, float v) {
+            target.vertex(p[0], p[1], p[2]).color(v, v, v, a).endVertex();
+        }
+
+        private float brightnessAt(double y) {
+            return SeismicOverlayStyle.bandBrightness((float) ((y - baseY) / height), ticks, partial);
+        }
+
+        private void flushBanded() {
+            double[] p0 = quad[0], p1 = quad[1], p2 = quad[2], p3 = quad[3];
+            double spanA = Math.abs(p1[3] - p0[3]) + Math.abs(p2[3] - p3[3]);
+            double spanB = Math.abs(p2[3] - p1[3]) + Math.abs(p3[3] - p0[3]);
+            boolean useA = spanA >= spanB;
+            double span = Math.max(spanA, spanB) / 2.0;
+            if (span < 0.02) {
+                float v = brightnessAt((p0[3] + p1[3] + p2[3] + p3[3]) / 4.0);
+                for (double[] p : quad) put(p, v);
+                return;
+            }
+            int n = Math.max(1, Math.min(MAX_STRIPS, (int) Math.ceil(span / STRIP)));
+            double[] q0 = new double[4], q1 = new double[4], q2 = new double[4], q3 = new double[4];
+            for (int s = 0; s < n; s++) {
+                double t0 = (double) s / n, t1 = (double) (s + 1) / n;
+                if (useA) {
+                    lerp(p0, p1, t0, q0); lerp(p0, p1, t1, q1); lerp(p3, p2, t1, q2); lerp(p3, p2, t0, q3);
+                } else {
+                    lerp(p0, p3, t0, q0); lerp(p1, p2, t0, q1); lerp(p1, p2, t1, q2); lerp(p0, p3, t1, q3);
+                }
+                float v = brightnessAt((q0[3] + q1[3] + q2[3] + q3[3]) / 4.0);
+                put(q0, v); put(q1, v); put(q2, v); put(q3, v);
+            }
+        }
+
+        private static void lerp(double[] a, double[] b, double t, double[] out) {
+            out[0] = a[0] + (b[0] - a[0]) * t;
+            out[1] = a[1] + (b[1] - a[1]) * t;
+            out[2] = a[2] + (b[2] - a[2]) * t;
+            out[3] = a[3] + (b[3] - a[3]) * t;
+        }
     }
 
     private static final class Discard implements VertexConsumer {

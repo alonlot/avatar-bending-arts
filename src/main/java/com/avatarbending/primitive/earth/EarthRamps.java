@@ -13,13 +13,13 @@ import com.avatarbending.primitive.VfxRamp;
  */
 public final class EarthRamps {
     /** Brown dirt, terracotta, mud: warm mid brown. */
-    public static final ColorRamp DIRT = ramp(0.50f, 0.38f, 0.26f);
+    public static final ColorRamp DIRT = dust(0.50f, 0.38f, 0.26f);
     /** Grey stone, gravel, andesite, cobble: neutral mid grey. */
-    public static final ColorRamp STONE = ramp(0.52f, 0.52f, 0.53f);
+    public static final ColorRamp STONE = dust(0.52f, 0.52f, 0.53f);
     /** Deepslate, basalt, blackstone, obsidian: dark blue-grey. */
     public static final ColorRamp DARK = ramp(0.27f, 0.27f, 0.30f);
     /** Sand, sandstone, end stone: pale yellow-tan. */
-    public static final ColorRamp SAND = ramp(0.78f, 0.69f, 0.46f);
+    public static final ColorRamp SAND = dust(0.78f, 0.69f, 0.46f);
 
     /**
      * Lavabending's molten rock: yellow-white heart at 0.12 (where a mesh's hot colour is read), deep
@@ -48,11 +48,20 @@ public final class EarthRamps {
 
     private EarthRamps() {}
 
+    /** The show's dust is pale cream/khaki cartoon billows: the ground's own colour, {@link #CREAM_MIX} of the way to cream. */
+    public static final float CREAM_MIX = 0.35f;
+    private static final float CREAM_R = 0.95f, CREAM_G = 0.89f, CREAM_B = 0.70f; // constants: read while the ramps below build
+
+    /** A dust ramp for a ground colour: lightened toward cream (dust reads paler than its block). */
+    private static ColorRamp dust(float r, float g, float b) {
+        return ramp(r + (CREAM_R - r) * CREAM_MIX, g + (CREAM_G - g) * CREAM_MIX, b + (CREAM_B - b) * CREAM_MIX);
+    }
+
     private static ColorRamp ramp(float r, float g, float b) {
         return new ColorRamp(
                 new Stop(0.00f, r, g, b, 0.00f),
-                new Stop(0.10f, r, g, b, 0.80f),
-                new Stop(0.55f, r * 0.94f, g * 0.94f, b * 0.94f, 0.55f),
+                new Stop(0.10f, r, g, b, 0.92f),
+                new Stop(0.55f, r * 0.94f, g * 0.94f, b * 0.94f, 0.72f),
                 new Stop(1.00f, r * 0.85f, g * 0.85f, b * 0.85f, 0.00f));
     }
 

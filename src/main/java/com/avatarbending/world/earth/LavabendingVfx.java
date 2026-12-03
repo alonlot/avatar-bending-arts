@@ -31,8 +31,6 @@ import javax.annotation.Nullable;
  * the moment the server strikes, so the column shows at its own 10 tick strike.
  */
 public final class LavabendingVfx {
-    /** How far the flying disc's spin axis leans from vertical, so it reads as a whirling blade from behind. */
-    public static final double DISC_TILT_DEGREES = 50.0;
     /** How bright a molten moat cell is drawn (the pre-staged bright squares were the target). */
     public static final float MOAT_POOL_INTENSITY = 1.0f;
     /** Moat cells drawn per held pool effect (the mesh cap per spec is 16). */
@@ -86,31 +84,24 @@ public final class LavabendingVfx {
     }
 
     /**
-     * The flying disc as an ANCHORED effect (offsets from the disc): a flat spinning molten shuriken
-     * (two counter-turning crescents and a glowing hub, tilted toward its travel so it never reads as a
-     * line from behind), an anchored LAVA ribbon trail, dripping SPARKs and EMBERs and held heat.
+     * The flying glob as an ANCHORED effect (offsets from it): a heavy lump of opaque lava, dark crust with
+     * glowing cracks, tumbling slowly (a SHELL with the lava ramp, see {@code LavaPainter}); a few embers and
+     * flecks of crust fall off it as it goes. No ribbon trail and no halo: it is a lump of rock, not a fireball.
      */
     public static VfxSpec discFlight(Vec3 travel) {
-        Vec3 t = new Vec3(travel.x, 0, travel.z);
-        Vec3 side = t.lengthSqr() < 1e-9 ? new Vec3(1, 0, 0) : new Vec3(-t.z, 0, t.x).normalize();
-        double tilt = Math.toRadians(DISC_TILT_DEGREES);
-        Vec3 spinAxis = new Vec3(0, Math.cos(tilt), 0).add(side.scale(Math.sin(tilt)));
         return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, Vec3.ZERO).axis(spinAxis).side(side)
-                        .radius(0.85f).length(0.6f).arc(320f).spin(3.0f).lifetime(4).ramp(VfxRamp.LAVA).intensity(1.3f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, Vec3.ZERO).axis(spinAxis).side(side)
-                        .radius(0.5f).length(0.35f).arc(300f).spin(-2.2f).lifetime(4).ramp(VfxRamp.LAVA).intensity(1.5f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).radius(0.3f).lifetime(4).ramp(VfxRamp.LAVA).intensity(1.1f))
-                .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, spinAxis, 0.7f).sprite(VfxSprite.EMBER.id()).count(2).speed(0.03f)
-                        .scale(0.9f).lifetime(8).ramp(VfxRamp.LAVA))
-                .emitter(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.2f).sprite(VfxSprite.SPARK.id()).count(2).speed(0.05f)
-                        .scale(1f).lifetime(14).ramp(VfxRamp.LAVA))
-                .emitter(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.15f).sprite(VfxSprite.EMBER.id()).count(2).speed(0f)
-                        .scale(1f).lifetime(16).ramp(VfxRamp.LAVA))
-                .ribbon(VfxSpec.Ribbon.anchorTrail(12, 0.45f, 12, VfxRamp.LAVA, 1.3f))
-                .heat(Vec3.ZERO, 0.5f)
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, Vec3.ZERO).radius(GLOB_RADIUS).arc(180f).spin(0.5f).lifetime(4)
+                        .ramp(VfxRamp.LAVA).intensity(1.0f))
+                .emitter(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.25f).sprite(VfxSprite.EMBER.id()).count(2).speed(0.01f)
+                        .scale(1.3f).lifetime(18).ramp(VfxRamp.LAVA))
+                .emitter(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.25f).sprite(VfxSprite.DEBRIS.id()).count(1).speed(0.02f)
+                        .scale(1.2f).lifetime(14).ramp(VfxRamp.EARTH_DARK).emissive(0f))
+                .heat(Vec3.ZERO, 0.4f)
                 .build();
     }
+
+    /** Radius of the flying glob: about a block across, readable at recorder distance. */
+    public static final float GLOB_RADIUS = 0.48f;
 
     /** The disc splashes against a creature (no face, {@code normal} null) or a block face. */
     public static void discImpact(ServerLevel level, Vec3 at, Vec3 normal) {
@@ -186,13 +177,12 @@ public final class LavabendingVfx {
     public static VfxSpec eruption(Vec3 foot, double height) {
         Vec3 top = foot.add(0, height, 0);
         return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, foot.add(0, 0.5, 0)).radius(1.8f).lifetime(5).ramp(VfxRamp.LAVA))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, foot.add(0, 0.08, 0)).axis(UP).radius(3.2f).length(0.8f)
-                        .lifetime(9).ramp(VfxRamp.LAVA).intensity(1.2f))
-                .emitter(VfxSpec.Emitter.cone(foot.add(0, 0.2, 0), UP, 35f).sprite(VfxSprite.SPARK.id()).count(22)
-                        .speed(0.5f).scale(1f).lifetime(16).ramp(VfxRamp.LAVA))
-                .emitter(VfxSpec.Emitter.sphere(top, 0.4f).sprite(VfxSprite.SPARK.id()).count(12).speed(0.3f).scale(1.1f)
-                        .lifetime(16).ramp(VfxRamp.LAVA))
+                        .lifetime(9).ramp(VfxRamp.LAVA_CRUST).intensity(1.0f))
+                .emitter(VfxSpec.Emitter.cone(foot.add(0, 0.2, 0), UP, 30f).sprite(VfxSprite.DEBRIS.id()).count(14)
+                        .speed(0.34f).scale(2.2f).lifetime(26).ramp(VfxRamp.EARTH_DARK).emissive(0f))
+                .emitter(VfxSpec.Emitter.cone(foot.add(0, 0.2, 0), UP, 28f).sprite(VfxSprite.EMBER.id()).count(8)
+                        .speed(0.3f).scale(1.7f).lifetime(24).ramp(VfxRamp.LAVA))
                 .emitter(VfxSpec.Emitter.sphere(top, 0.5f).sprite(VfxSprite.EMBER.id()).count(10).speed(0.1f).scale(1f)
                         .lifetime(28).ramp(VfxRamp.LAVA))
                 .emitter(VfxSpec.Emitter.ring(foot.add(0, 0.1, 0), UP, 1.0f).sprite(VfxSprite.DEBRIS.id()).count(8)
@@ -209,12 +199,11 @@ public final class LavabendingVfx {
 
     /**
      * The standing column as an ANCHORED effect (offsets from its foot): viscous molten rock, not a fire
-     * pillar. A thick body of radius ~0.9 over the full {@code height} (drawn deep orange-red with a thin
-     * hot core and dark crust blotches creeping up it, see the painter), a small dim lump at the top
-     * throwing spatter, two thin LAVA ribbons spiralling up it, SPARKs and EMBERs dripping off its sides,
-     * a pool at its foot and a little heat. {@code grow} (0..1) is how much of the height has erupted so
+     * pillar. A thick, blobby, OPAQUE body of radius ~0.9 over the full {@code height} (dark red-brown crust
+     * plates with glowing yellow-orange cracks, a lumpy dome and drops running off it: see {@code LavaPainter}),
+     * a few embers off the dome, a pool at its foot and a little heat. {@code grow} (0..1) is how much of the height has erupted so
      * far; {@code crust} (0..1) is how much of it has cooled from the bottom up: that part is a LAVA_CRUST
-     * body and the ribbons shorten to the molten part above it. The drawn height is exactly
+     * body and the molten body shortens to the part above it. The drawn height is exactly
      * {@code height * grow}: the construct's own height.
      */
     public static VfxSpec column(double height, float grow, float crust) {
@@ -226,8 +215,6 @@ public final class LavabendingVfx {
         if (c < 0.999f) {
             b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, cut, 0)).axis(UP).radius(COLUMN_BODY_RADIUS)
                     .length((float) (h - cut)).lifetime(4).ramp(VfxRamp.LAVA).intensity(COLUMN_INTENSITY));
-            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, new Vec3(0, h, 0)).radius(0.5f).lifetime(4).ramp(VfxRamp.LAVA)
-                    .intensity(COLUMN_TOP_INTENSITY));
         }
         if (c > 0.001f) {
             b.mesh(VfxSpec.Mesh.of(MeshKind.RING, Vec3.ZERO).axis(UP).radius(0.92f).length((float) Math.max(0.1, cut))
@@ -236,23 +223,11 @@ public final class LavabendingVfx {
         b.mesh(VfxSpec.Mesh.of(MeshKind.POOL, new Vec3(0, 0.03, 0)).radius(1.4f).lifetime(4)
                 .ramp(c > 0.6f ? VfxRamp.LAVA_CRUST : VfxRamp.LAVA).intensity(0.9f));
         if (h - cut > 0.6) {
-            for (int k = 0; k < COLUMN_RIBBONS; k++) {
-                b.ribbon(new VfxSpec.Ribbon(spiral(cut + 0.1, h, 0.95, k * Math.PI, 1.4, 12), 0.2f, 6,
-                        VfxRamp.LAVA, 0.75f));
-            }
-            Vec3 top = new Vec3(0, h + 0.15, 0);
-            // Spatter at the top.
-            b.emitter(VfxSpec.Emitter.cone(top, UP, 40f).sprite(VfxSprite.EMBER.id()).count(3)
-                    .speed(0.06f).scale(1f).lifetime(22).ramp(VfxRamp.LAVA));
-            b.emitter(VfxSpec.Emitter.cone(top, UP, 55f).sprite(VfxSprite.SPARK.id()).count(2)
-                    .speed(0.22f).scale(1f).lifetime(14).ramp(VfxRamp.LAVA));
-            // Drips running off its sides: sparks and embers leave the skin and fall.
-            b.emitter(VfxSpec.Emitter.ring(new Vec3(0, cut + (h - cut) * 0.8, 0), UP, 0.95f).sprite(VfxSprite.SPARK.id())
-                    .count(1).speed(0.012f).scale(1f).lifetime(20).ramp(VfxRamp.LAVA));
-            b.emitter(VfxSpec.Emitter.ring(new Vec3(0, cut + (h - cut) * 0.5, 0), UP, 0.95f).sprite(VfxSprite.EMBER.id())
-                    .count(1).speed(0.01f).scale(1.1f).lifetime(24).ramp(VfxRamp.LAVA));
-            b.emitter(VfxSpec.Emitter.ring(new Vec3(0, cut + (h - cut) * 0.3, 0), UP, 0.95f).sprite(VfxSprite.SPARK.id())
-                    .count(1).speed(0.01f).scale(0.9f).lifetime(18).ramp(VfxRamp.LAVA));
+            // The blobby body, its crust and cracks and the drops that run off it and fly off its top are drawn
+            // by the painter (see LavaBlob); a few embers lift off the dome as well.
+            Vec3 top = new Vec3(0, h + 0.3, 0);
+            b.emitter(VfxSpec.Emitter.cone(top, UP, 40f).sprite(VfxSprite.EMBER.id()).count(2)
+                    .speed(0.05f).scale(1f).lifetime(22).ramp(VfxRamp.LAVA));
         }
         if (c < 0.6f) {
             b.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.1, 0), UP, 1.1f).sprite(VfxSprite.EMBER.id()).count(2).speed(0.02f)
@@ -266,22 +241,9 @@ public final class LavabendingVfx {
         return b.build();
     }
 
-    /** The molten body's radius, brightness (low: viscous rock, not a fire pillar), top lump brightness and ribbon count. */
+    /** The molten body's radius and brightness (the crust is opaque; the cracks carry the glow). */
     public static final float COLUMN_BODY_RADIUS = 0.88f;
     public static final float COLUMN_INTENSITY = 0.9f;
-    public static final float COLUMN_TOP_INTENSITY = 0.6f;
-    public static final int COLUMN_RIBBONS = 2;
-
-    /** {@code points} points on a helix round the Y axis from {@code fromY} to {@code toY}, {@code turns} turns. */
-    public static List<Vec3> spiral(double fromY, double toY, double radius, double phase, double turns, int points) {
-        List<Vec3> out = new ArrayList<>(points);
-        for (int i = 0; i < points; i++) {
-            double f = i / (double) (points - 1);
-            double ang = phase + turns * 2.0 * Math.PI * f;
-            out.add(new Vec3(Math.cos(ang) * radius, fromY + (toY - fromY) * f, Math.sin(ang) * radius));
-        }
-        return out;
-    }
 
     /** The cooled column crumbles: grit and dust falling off its whole height, steam and a grey ring on the ground. */
     public static void crumble(ServerLevel level, Vec3 foot, double height) {

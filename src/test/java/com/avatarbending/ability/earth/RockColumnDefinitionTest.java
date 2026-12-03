@@ -3,6 +3,7 @@ package com.avatarbending.ability.earth;
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.ability.Ability;
 import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.earth.ColumnTravel;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.primitive.AnimationClipSet;
@@ -56,9 +57,11 @@ class RockColumnDefinitionTest {
     }
 
     @Test
-    void theColumnRisesExactlyOnTheUppercutsBeat() {
-        assertEquals(RockColumn.ERUPT_TICKS, Math.round(RockColumn.STRIKE_SECONDS * 20f));
-        assertTrue(RockColumn.RISE_TICKS >= 3 && RockColumn.RISE_TICKS < RockColumn.ERUPT_TICKS,
+    void theColumnRisesAfterTheStampAndTheMoundsRun() {
+        assertEquals(ColumnTravel.STAMP_TICKS, Math.round(RockColumn.STRIKE_SECONDS * 20f));
+        assertTrue(RockColumn.RISE_TICKS >= 3 && RockColumn.RISE_TICKS < ColumnTravel.MAX_ERUPT_TICKS,
                 "the rock is seen rising before it stands");
+        assertTrue(ColumnTravel.eruptTicks(3, RockColumn.RISE_TICKS) < ColumnTravel.eruptTicks(10, RockColumn.RISE_TICKS));
+        assertTrue(ColumnTravel.MAX_ERUPT_TICKS <= 16, "never later than 0.8 s");
     }
 }

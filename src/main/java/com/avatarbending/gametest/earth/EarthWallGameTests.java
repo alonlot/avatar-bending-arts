@@ -229,6 +229,32 @@ public class EarthWallGameTests {
         });
     }
 
+    /** The slab is a thin upright plate beside the shoulder, and its stretch and look survive the NBT round trip. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wall", timeoutTicks = 60)
+    public static void earthWallRockShieldIsAThinPlateBesideTheShoulder(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 3f);
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_wall");
+        EarthTestSupport.cast(caster, "earth_wall_rock_shield", 0f);
+        EarthBlockConstruct shield = EarthTestSupport.entities(h, EarthBlockConstruct.class).get(0);
+        h.runAtTickTime(EarthWallRockShield.LIFT_TICKS + 3, () -> {
+            h.assertTrue(shield.isPlate(), "the slab is a plate");
+            org.joml.Vector3f st = shield.stretch();
+            float k = shield.renderScale() * 0.98f;
+            h.assertTrue(Math.abs(st.x * k - 1.1f) < 0.05f && Math.abs(st.y * k - 1.9f) < 0.05f
+                    && Math.abs(st.z * k - 0.35f) < 0.05f, "about 1.1 x 1.9 x 0.35, got " + st);
+            double side = Math.abs(shield.getX() - caster.getX());
+            h.assertTrue(side > 0.5 && shield.getZ() > caster.getZ() + 0.8, "held beside the shoulder, ahead, at " + shield.position());
+            h.assertTrue(shield.getY() < caster.getY() + 1.0, "its foot stands near the floor, not at waist height");
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            shield.saveWithoutId(tag);
+            EarthBlockConstruct copy = com.avatarbending.registry.EarthEntities.EARTH_BLOCK.get().create(h.getLevel());
+            copy.load(tag);
+            h.assertTrue(copy.isPlate() && Math.abs(copy.stretch().y - st.y) < 1.0E-4f, "stretch survives a save and load");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wall", timeoutTicks = 60)
     public static void earthWallRockShieldStopsProjectiles(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);

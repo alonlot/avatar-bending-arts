@@ -4,6 +4,7 @@ import com.avatarbending.block.earth.QuicksandBlock;
 import com.avatarbending.core.earth.CompactBallShape;
 import com.avatarbending.core.earth.MetalCrumple;
 import com.avatarbending.core.earth.MudBlobShape;
+import com.avatarbending.core.earth.RockShapes;
 import com.avatarbending.registry.EarthBlocks;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -67,28 +68,61 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
             pose.pushPose();
             pose.translate(0.0, h / 2.0, 0.0);
             boolean wetBlob = state.is(EarthBlocks.QUICKSAND.get());
-            if (!wetBlob && (mode == EarthBlockConstruct.Mode.FLY || mode == EarthBlockConstruct.Mode.CONVERGE)) {
+            boolean plate = entity.isPlate();
+            RockShapes.Look look = entity.look();
+            if (plate) {
+                // A slab holds its face to where it travels: no tumble, turned about the vertical only.
+                pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot())));
+            } else if (!wetBlob && (mode == EarthBlockConstruct.Mode.FLY || mode == EarthBlockConstruct.Mode.CONVERGE)) {
                 float turn = (entity.tickCount + partialTick) * TUMBLE_DEG_PER_TICK;
                 // A per-entity phase so two rocks thrown together do not turn in lockstep.
                 float phase = (entity.getId() * 37) % 360;
-                pose.mulPose(Axis.XP.rotationDegrees(turn + phase));
-                pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin((turn + phase) * Mth.DEG_TO_RAD) * 20f));
+                if (look == RockShapes.Look.ROUGH) {
+                    // A faceted rock rocks to and fro so its tall pointed outline stays readable.
+                    pose.mulPose(Axis.XP.rotationDegrees(Mth.sin((turn + phase) * Mth.DEG_TO_RAD * 0.8f) * 24f));
+                    pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin((turn + phase) * Mth.DEG_TO_RAD * 0.6f + 1f) * 14f));
+                } else if (look == RockShapes.Look.BOULDER) {
+                    // A boulder rolls end over end along its flight.
+                    pose.mulPose(Axis.YP.rotationDegrees(entity.getId() * 53 % 360));
+                    pose.mulPose(Axis.XP.rotationDegrees(turn * 1.6f + phase));
+                } else {
+                    pose.mulPose(Axis.XP.rotationDegrees(turn + phase));
+                    pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin((turn + phase) * Mth.DEG_TO_RAD) * 20f));
+                }
             } else if (!wetBlob && mode == EarthBlockConstruct.Mode.HELD) {
                 // Ground between two palms: a slow grinding twist with a fine tremor.
                 float t = entity.tickCount + partialTick;
                 pose.mulPose(Axis.YP.rotationDegrees(Mth.sin(t * 0.21f) * 14f));
                 pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(t * 1.9f) * 2.5f));
             }
+            if (!wetBlob && mode == EarthBlockConstruct.Mode.RISE && entity.getXRot() != 0f) {
+                // A leaning column: the cube turns toward its heading (yaw = atan2(x, z)) and tips over.
+                pose.mulPose(Axis.YP.rotationDegrees(entity.getYRot()));
+                pose.mulPose(Axis.XP.rotationDegrees(entity.getXRot()));
+            }
             float bend = entity.bend();
             if (wetBlob) {
                 renderMudBlob(entity, state, s, partialTick, pose, buffers, light);
             } else if (entity.isBall()) {
                 renderBall(state, s, pose, buffers, light);
+            } else if (look != RockShapes.Look.CUBE && !plate) {
+                if (look == RockShapes.Look.ROUGH && mode != EarthBlockConstruct.Mode.FLY
+                        && mode != EarthBlockConstruct.Mode.CONVERGE) {
+                    pose.mulPose(Axis.YP.rotationDegrees(entity.getId() * 71 % 360));
+                }
+                if (look == RockShapes.Look.DISC && mode != EarthBlockConstruct.Mode.FLY) {
+                    pose.mulPose(Axis.YP.rotationDegrees(50f)); // held: turned so the broad face shows from the side
+                }
+                for (double[] b : RockShapes.boxes(look)) {
+                    rockBox(pose, buffers, light, state, s, b);
+                }
             } else if (bend >= MetalCrumple.CLEAN_BELOW) {
                 renderCrumpled(entity, state, bend, s, pose, buffers, light);
             } else {
-                pose.translate(-s / 2.0, -s / 2.0, -s / 2.0);
-                pose.scale(s, s, s);
+                org.joml.Vector3f st = entity.stretch();
+                float sx = s * st.x, sy = s * st.y, sz = s * st.z;
+                pose.translate(-sx / 2.0, -sy / 2.0, -sz / 2.0);
+                pose.scale(sx, sy, sz);
                 blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
             }
             pose.popPose();
@@ -166,6 +200,18 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
         for (double[] b : CompactBallShape.body()) {
             blobBox(pose, buffers, light, shown, s, b);
         }
+    }
+
+    /** One box of a rough rock or boulder: centred, turned about the vertical then tilted, in draw-size units. */
+    private void rockBox(PoseStack pose, MultiBufferSource buffers, int light, BlockState state, float s, double[] b) {
+        pose.pushPose();
+        pose.translate(b[0] * s, b[1] * s, b[2] * s);
+        pose.mulPose(Axis.YP.rotationDegrees((float) b[6]));
+        pose.mulPose(Axis.ZP.rotationDegrees((float) b[7]));
+        pose.translate(-b[3] * s / 2.0, -b[4] * s / 2.0, -b[5] * s / 2.0);
+        pose.scale((float) (b[3] * s), (float) (b[4] * s), (float) (b[5] * s));
+        blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
     }
 
     private void blobBox(PoseStack pose, MultiBufferSource buffers, int light, BlockState state, float s, double[] b) {

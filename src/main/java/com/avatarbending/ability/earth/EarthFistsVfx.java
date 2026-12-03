@@ -45,6 +45,11 @@ final class EarthFistsVfx {
         EarthLook.tearOut(level, mouth, state, face == Direction.UP, big ? 0.85f : 0.5f);
     }
 
+    /** The rising rock's foot: dust jets thrown straight up around its base each tick of the rise. */
+    static void riseJets(ServerLevel level, Vec3 base, BlockState state) {
+        EarthLook.dustJets(level, base, state, 0.45f);
+    }
+
     /** The straight punch connecting with the levitated rock: chips sprayed off its face. */
     static void punch(ServerLevel level, Vec3 rockCentre, BlockState state) {
         EarthParticles.chips(level, rockCentre, state, 24, 0.35);

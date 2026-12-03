@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.ability.earth.RockColumn;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.ColumnTravel;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.world.earth.EarthConfig;
 import com.avatarbending.world.earth.EarthDamage;
@@ -33,8 +34,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class RockColumnGameTests {
     private static final float LEVEL = 3f;
-    /** One tick after the column stands. */
-    private static final int STOOD = RockColumn.ERUPT_TICKS + 1;
+    /** One tick after the column stands, whatever the distance (the erupt delay is capped). */
+    private static final int STOOD = ColumnTravel.MAX_ERUPT_TICKS + 1;
 
     private RockColumnGameTests() {}
 
@@ -61,22 +62,25 @@ public class RockColumnGameTests {
         h.assertTrue(EarthTestSupport.cast(caster, "rock_column", 0f), "cast accepted");
 
         h.runAtTickTime(STOOD, () -> {
-            for (int y = 5; y <= 7; y++) {
+            for (int y = 5; y <= 8; y++) {
                 h.assertTrue(EarthTestSupport.at(h, 8, y, 10).is(Blocks.STONE),
-                        "a real 3-block column must stand under the target at y=" + y);
+                        "a real 4-block column must stand under the target at y=" + y);
             }
             h.assertTrue(husk.getHealth() < start, "the column must hurt the target");
             h.assertTrue(husk.getLastDamageSource().is(EarthDamage.EARTH_BENDING)
                     && !husk.getLastDamageSource().is(DamageTypeTags.IS_PROJECTILE), "a column is a blunt earth blow");
-            h.assertTrue(husk.getY() >= y0 + 2.9, "the target is carried to the top of the column, y " + husk.getY());
+            h.assertTrue(husk.getY() >= y0 + 3.9, "the target is carried to the top of the column, y " + husk.getY());
             h.assertTrue(husk.getDeltaMovement().y > 0.5, "and launched, got " + husk.getDeltaMovement());
-            h.assertTrue(rising(h) == 0, "the rising rock became the column");
+            h.assertTrue(husk.getDeltaMovement().z > 0.4 && Math.abs(husk.getDeltaMovement().x) < 0.2,
+                    "and thrown away from the caster along the lean (+z), got " + husk.getDeltaMovement());
         });
+        h.runAtTickTime(STOOD + 8, () -> h.assertTrue(rising(h) == 0,
+                "the leaning rock crumbles into the column a beat after it stands"));
         h.runAtTickTime(60, () -> {
-            for (int y = 5; y <= 7; y++) {
+            for (int y = 5; y <= 8; y++) {
                 h.assertTrue(EarthTestSupport.at(h, 8, y, 10).is(Blocks.STONE), "the column stays, y=" + y);
             }
-            h.assertTrue(EarthTestSupport.at(h, 8, 8, 10).isAir(), "exactly 3 tall at a plain release");
+            h.assertTrue(EarthTestSupport.at(h, 8, 9, 10).isAir(), "exactly 4 tall on a target at a plain release");
             h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 4, 10), new BlockPos(8, 6, 10), new BlockPos(8, 8, 10)) == 0, "nothing may drop");
             h.succeed();
         });
@@ -92,14 +96,16 @@ public class RockColumnGameTests {
 
         EarthTestSupport.cast(caster, "rock_column", 0f);
 
-        h.assertTrue(rising(h) == 3, "three rocks wait in the ground to rise, got " + rising(h));
+        h.assertTrue(rising(h) == 4, "four rocks wait in the ground to rise, got " + rising(h));
+        int erupt = ColumnTravel.eruptTicks(6.5, RockColumn.RISE_TICKS);
+        h.assertTrue(erupt > ColumnTravel.STAMP_TICKS + 1 && erupt <= ColumnTravel.MAX_ERUPT_TICKS, "the beat is after the stamp");
         h.assertTrue(EarthTestSupport.at(h, 8, 5, 9).isAir(), "nothing stands before the uppercut");
-        h.runAtTickTime(RockColumn.ERUPT_TICKS - 1, () -> {
+        h.runAtTickTime(erupt - 1, () -> {
             h.assertTrue(EarthTestSupport.at(h, 8, 5, 9).isAir(), "the real column is not raised before the beat");
             h.assertTrue(husk.getY() > y0 + 1.5, "the target rides the rising rock up, y " + husk.getY());
         });
-        h.runAtTickTime(STOOD, () -> {
-            h.assertTrue(EarthTestSupport.at(h, 8, 7, 9).is(Blocks.DIRT), "the column stands on the beat");
+        h.runAtTickTime(erupt + 1, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 8, 9).is(Blocks.DIRT), "the column stands on the beat");
             h.succeed();
         });
     }
@@ -202,22 +208,23 @@ public class RockColumnGameTests {
 
         EarthTestSupport.cast(caster, "rock_column", 1f);
 
-        h.runAtTickTime(4, () -> {
-            h.assertTrue(EarthTestSupport.at(h, 8, 5, 4).is(Blocks.STONE), "the first protrusion is up (2 out)");
-            h.assertTrue(EarthTestSupport.at(h, 8, 5, 12).isAir(), "the stream races: far protrusions must not exist yet");
+        // The head is a spray: raised rocks are visuals (every third cell), nothing is left standing.
+        h.runAtTickTime(12, () -> {
+            var rocks = EarthTestSupport.entities(h, EarthBlockConstruct.class);
+            h.assertTrue(!rocks.isEmpty(), "the head of the stream is seen: chip lumps and raised rocks");
+            h.assertTrue(rocks.stream().allMatch(c -> !c.resolves()), "all of it is a visual only");
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 4).isAir() && EarthTestSupport.at(h, 8, 5, 6).isAir(),
+                    "no block is raised standing");
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 14).isAir(), "the stream races: far cells are not reached yet");
         });
-        h.runAtTickTime(40, () -> {
-            int bumps = 0, ruts = 0, lumps = 0;
+        h.runAtTickTime(70, () -> {
             for (int z = 4; z <= 15; z++) {
-                if (EarthTestSupport.at(h, 8, 5, z).is(Blocks.STONE)) bumps++;
-                if (EarthTestSupport.at(h, 8, 4, z).isAir()) ruts++;
-                if (EarthTestSupport.at(h, 7, 5, z).is(Blocks.STONE) || EarthTestSupport.at(h, 9, 5, z).is(Blocks.STONE)) lumps++;
+                h.assertTrue(EarthTestSupport.at(h, 8, 4, z).is(Blocks.STONE) && EarthTestSupport.at(h, 8, 5, z).isAir(),
+                        "afterwards the floor is flush, only a scar is left (z=" + z + ")");
+                h.assertTrue(EarthTestSupport.at(h, 7, 5, z).isAir() && EarthTestSupport.at(h, 9, 5, z).isAir(),
+                        "no lump beside it (z=" + z + ")");
             }
-            h.assertTrue(bumps >= 6, "a held Rock Column must leave a line of permanent protrusions, found " + bumps);
-            h.assertTrue(ruts >= 5, "and ruts between them, found " + ruts);
-            h.assertTrue(lumps >= 5 && EarthTestSupport.at(h, 7, 5, 7).is(Blocks.STONE) != EarthTestSupport.at(h, 7, 5, 9).is(Blocks.STONE),
-                    "each rut's earth is shoved aside, alternating sides, found " + lumps);
-            h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).isAir() && EarthTestSupport.at(h, 8, 6, 7).isAir(), "they are small: one block");
+            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "every raised rock has sunk back");
             h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 5, 4), new BlockPos(8, 5, 6), new BlockPos(8, 5, 8), new BlockPos(8, 5, 10), new BlockPos(8, 5, 12)) == 0, "nothing may drop");
             h.succeed();
         });
@@ -235,7 +242,7 @@ public class RockColumnGameTests {
         h.runAtTickTime(30, () -> {
             h.assertTrue(husk.getHealth() < start, "the stream must reach and strike the target");
             h.assertTrue(husk.getLastDamageSource().is(EarthDamage.EARTH_BENDING), "earth damage");
-            h.assertTrue(EarthTestSupport.at(h, 8, 5, 11).is(Blocks.DIRT), "a protrusion under the target");
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 11).isAir(), "and no block is left standing under it");
             h.succeed();
         });
     }

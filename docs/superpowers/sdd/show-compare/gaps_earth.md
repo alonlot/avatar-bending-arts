@@ -39,6 +39,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   instead of one unit cube when it is flying (EarthFists, EarthquakeStompEarthBomb, EarthWallRockShield). Keep the
   block texture.
 - Priority: M (rock throw is the most common earth move; it already reads, the cube is the main tell).
+- FIXED 8910f087, 1556dbf2: new RockShapes (ROUGH, BOULDER, DISC) render modes; earth_fists uses a stepped boulder from loose ground and a rough rock from solid rock; upward dust jets at the rise. earth_fists_primary_tap.jpg @21 shows a stepped round lump, not a cube. Knee-lift stamp still not readable (gap 2 left). The dust is still heavy and brown until item 06.
 
 ## 02 Jump stomp tilts the floor (Hippo)  ->  earthquake_stomp, primary tap
 - Show: p5 4:42.0 to 4:48.3. Windup 4:42.0: deep sumo squat. 4:43.0: two-footed jump, about 0.5 m off the floor.
@@ -60,6 +61,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   the target tilt a 3x3 plate with `rock_column_ground_shift`'s plate visual pitched 30 degrees instead of only
   chunks. Optional: a `jump` start in `earthquake_stomp_windup.json` when the charge is full.
 - Priority: M.
+- FIXED d2f3e786: a dust/chip line runs heel to each target at 2 ticks per block (StompPlate, capped 20 ticks) and the effect waits for it; a 3x3 plate tips to 30 degrees under the target over 4 ticks and the target skids sideways and up off it; chunks reduced. earthquake_stomp_stomp_tap.jpg @35-50 shows the tilted ramp with both husks thrown off it. KEPT OURS: the one-leg knee-lift stamp (no two-footed jump). Left: large heel chunks @24-30 hide the short dust line at this camera.
 
 ## 03 Slab pull and hurl (Boulder)  ->  earth_wall_rock_shield, modifier tap
 - Show: p5 4:49.8 to 4:51.8. 4:50.3: crouched, he tears a slab up out of the floor. 4:50.7: the slab stands against
@@ -78,6 +80,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   `entity/earth/EarthBlockConstruct.java` (today `drawScale(float)` sets one render scale) and in
   `EarthBlockConstructRenderer`. Lift it at the shoulder (LIFT_HEIGHT 2.0 to about 1.0, beside the body).
 - Priority: H (slab tear-out and hurl is a stock earth move; the cube does not read as a slab).
+- FIXED 8910f087, 1556dbf2, 5495e5a8: synced non-uniform drawScale; the slab is a 1.1 x 1.9 x 0.35 plate torn out of the floor with chips (earth_wall_rock_shield_tap.jpg @7-9), held upright beside the right shoulder @11-13, thrown, pale burst @18-23. KEPT OURS: the plate is turned 45 degrees when held and 25 degrees in flight (not face first), so it reads as a slab and not a post from the side camera.
 
 ## 04 Overhead boulder throw (Hippo)  ->  earthquake_stomp_earth_bomb, modifier tap
 - Show: p5 4:58.0 to 5:04.7. 4:58.0 to 4:59.3: the Hippo holds an irregular boulder wider than his torso (about
@@ -96,6 +99,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   over the caster's head (RISE_HEIGHT 2.6 measured above the head, offset 0 forward) before the throw; impact plume
   via `EarthLook.billow` with radius 1.5 and a lighter tint (see 06).
 - Priority: M.
+- FIXED 1556dbf2, d5fcb243: rock is a 2.2-wide tumbling disc (round-2 item 08) carried over the caster's head (earthquake_stomp_earth_bomb_tap.jpg @21-36), pale plume about 3 blocks tall (radius 1.5) @43-52. Looking up more than 30 degrees throws it along the look (about 16 blocks; GameTest earthquakeStompEarthBombLookingUpThrowsStraight); not recorded.
 
 ## 05 Angled pillar launch (Boulder vs Fire Nation Man)  ->  rock_column, primary tap
 - Show: p5 5:50.3 to 5:57.7. 5:50.3: a square-section pillar (about 1 m across, flat top) has already shot out of
@@ -116,6 +120,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   `heading * 0.6` to the velocity). Shorten `RISE_TICKS` from 5 to 3. `EarthRules.columnHeight` minimum 4.
   Real blocks can stay vertical; the slant can be only the construct visual plus the launch vector.
 - Priority: M.
+- FIXED e42fb93c: target column at least 4 blocks, RISE_TICKS 5 to 3, rising constructs lean 22 degrees away from the caster, launch adds heading x 0.6; rock_column_tap.jpg @30-33 shows the leaning column and the target thrown up and away. KEPT OURS: the real blocks stay a vertical column (only the visual leans), so world edits stay predictable.
 
 ## 06 Dust clouds  ->  dust_cloud, primary tap
 - Show: p5 5:59.3 to 6:05.0 (impact cloud): the cloud is full size 0.7 s after impact, opaque, pale khaki/cream
@@ -133,6 +138,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   Lighten dust colours by about 35 percent toward cream in `primitive/earth/EarthRamps.java` (`forMapColour`, the
   dust ramp only) so dirt dust reads pale like the show. This also lifts the dust in every other earth move.
 - Priority: M.
+- FIXED 94c0b0cd, 90179130: the first stamp fires a full-radius burst (34 puffs, 90-tick life); dust ramps 35 percent toward cream; puffs more opaque (alpha 0.92/0.72); cloud 4.4 blocks tall. dust_cloud_primary_tap.jpg: large cloud at @33 (1.0 s after release), solid billows hang to @172. Left: colour reads tan/khaki on the dirt stage, not cream; the gameplay blind still starts at stamp 3 (GameTest pins it).
 
 ## 07 Arms-up earth wave (Earth Rumble fighter)  ->  earth_wave_outward_surge, modifier tap
 - Show: p5 6:11.7 to 6:14.3. 6:11.7 to 6:12.3: both arms raised straight overhead. 6:12.7 to 6:13.7: a slanted sheet
@@ -175,6 +181,8 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   add a short grey-out (desaturate and darken the world 60 percent for about 0.6 s on each tap) with a fullscreen
   overlay or post pass. Keep the cavity box but use a white wire.
 - Priority: H (Toph's signature, shown at length and very stylised).
+- FIXED c453574d, 51a167a2: world greys out to 60 percent for 0.6 s per tap, 4 white rings 0.3 block wide spaced 1.5 blocks per pulse, felt bodies grey with 3 white bands sliding down (kind tint only as a faint edge), white cavity wire. Seen in seismic_sense_primary_tap.jpg @23.67-36 and frame 75. Left: the grey-out keeps a blue-grey tint (no true desaturation shader).
+- FIXED bbc865d1, a4e1d494 (round-2 item 10 numbers): 5 rings at once 1.0 block apart, 0.4 wide, out to 5.5 blocks; body bands climb feet to head in 16 ticks, then the head glows; grey-out now neutral grey. seismic_sense_primary_tap.jpg @26-52 shows the rings and banded bodies, no blue cast.
 
 ## 09 Kick, line runs across the floor (Toph vs Boulder)  ->  rock_column, primary full (rut stream); also earthquake_stomp_fissure, full
 - Show: p5 7:40.3 to 7:46.3. 7:40.3 to 7:40.8: high lift of the lead leg (side kick). 7:41.3: the foot plants
@@ -195,6 +203,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   about 1 s (or only every 3rd cell as a block, the rest chip spray via `RockColumnVfx.rut`), so the travelling
   head reads as a spray, not a wall.
 - Priority: M.
+- FIXED d2f3e786: the rut raises no real blocks; each cell sprays chips with a small lump, every third cell a 0.8 phantom rock that stands 18 ticks then sinks; a crack decal scar stays. rock_column_full.jpg @52-62: chip spray, no wall, nothing standing afterwards; targets still thrown. Left: the scar is faint on the mixed floor.
 
 ## 10 Stomp, bulge runs to the target, column under the feet (Toph vs Aang)  ->  rock_column, primary tap
 - Show: p5 8:50.4 to 8:53.1. 8:50.7: weight shift. 8:50.9 to 8:51.1: heel lift and stamp, chips at the foot.
@@ -214,6 +223,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   distance-dependent, capped at about 0.8 s). Add a heel-stamp start (right leg x about -40 then slam to 0 in
   0.1 s) to `rock_column_windup.json`.
 - Priority: H (the most recognisable Toph attack, seen twice in p5).
+- FIXED e42fb93c, c5d7ff89: new upright heel-stamp release clip (leg lift @16.67, plant @19 in rock_column_tap_caster.jpg); a chip mound with a 0.5-block dirt lump runs feet to target at 0.75 block/tick (rock_column_tap.jpg @21-28), then the column erupts under the target @30. Left: the mound travel is capped at 7 ticks (0.35 s vs about 0.7 s in the show); dust is heavier than the show.
 
 ## 11 Two-palm shove, boulder and dust wave (Toph vs Aang)  ->  earth_fists, primary full
 - Show: p5 9:10.0 to 9:14.8. 9:10.3: both hands chambered at the side. 9:10.6: two-palm shove; a large rock
@@ -230,6 +240,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
 - Suggested fix: rough or round rock render (01/13); on full release spawn a low forward dust wall
   (`EarthLook.billow` along the throw line, 1.2 blocks high, 3 blocks long, moving with the rock).
 - Priority: L.
+- FIXED (shape part) 8910f087: the charged throw is a stepped boulder (earth_fists_primary_full.jpg). The rolling dust wall is batch G.
 
 ## 12a Sand storm and sand vortex (Si Wong sandbenders)  ->  dust_cloud_summon_the_storm, modifier tap
 - Show: p6 9:13.0: a sand storm wall taller than 10 m behind the sandbenders. 9:30.5 to 9:33.0: a sand vortex with
@@ -247,6 +258,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   5 to 6 blocks and the bands to 4 blocks high, ochre tint; add a ground spiral of sand particles. Re-record on the
   sand stage.
 - Priority: M.
+- FIXED 94c0b0cd, 90179130: on sand the storm radius is 5.5 with 5 bands up to 3.9 blocks and a ground spiral; the showcase take now stands on a 17x17 sand floor. dust_cloud_modifier_tap.jpg @16-52: a large ochre sandstorm round the caster and both targets. Left: the ground spiral is not readable in the sheet, and the camera sits inside the storm, so the 10-block wall silhouette is not seen.
 
 ## 12b Sand sailing (Si Wong sandbenders)  ->  MISSING
 - Show: p6 8:51.0 and 9:12 to 9:15: sandbenders ride wind-and-sand sailers; each throws a sand plume behind
@@ -274,6 +286,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   made of 3 stacked boxes of 0.6/1.0/0.6 width, rolling spin) used by EarthFists when the source is loose
   (sand, gravel, dirt) and by the Earth Smash variant; optionally a low kick-launch path in `EarthFists`.
 - Priority: M.
+- FIXED (shape part) 8910f087: loose-source rocks render as a stepped round boulder with spin. No kick-launch variant (not done).
 
 ## 14 Lava (Roku's volcano)  ->  lavabending, primary full and primary tap
 - Show: p9 9:04 to 10:44 (natural lava, no lavabender). Lava is opaque: dark red-brown crust plates with bright
@@ -296,6 +309,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   final review says lavabending is deferred (no roster id), but the classes and sheets exist; confirm whether it
   ships before spending on it.
 - Priority: M.
+- FIXED fa7e6291, 5d33248d, 169ed4ad: lavabending ships (EarthRosterTest). New procedural Voronoi crust/crack textures (build_scripts/vfx/gen_lava_textures.py) and LavaPainter: the column is an opaque uneven dark-red crust with emissive orange/yellow cracks, no helix (lavabending_primary_full.jpg @66-125); the cooled black pillar is kept (@133). The tap is a tumbling cracked glob under gravity (0.02 b/t^2), with crust chips and a few drops on impact, no flash or ring (lavabending_primary_tap.jpg @26-37). Left: the crack cells are large and regular; the column top and drops are out of the recorder frame; the arc is small at crate range.
 
 ---
 
