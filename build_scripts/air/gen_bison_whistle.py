@@ -136,11 +136,11 @@ def icon_rows():
     put(6, 12, 'K')
     put(9, 12, 'K')
     rect(4, 13, 11, 13, 'm')
-    # mouthpiece: dark tube out of the chin, bone ring at its base, black blow hole at the tip
-    rect(6, 14, 9, 14, 'H')
+    # mouthpiece: dark collar ring under the lip, bone tube with a black blow hole at its end
+    rect(5, 14, 10, 14, 'd')
+    put(6, 15, 'H')
+    put(9, 15, 'H')
     rect(7, 15, 8, 15, 'O')
-    put(6, 15, 'd')
-    put(9, 15, 'd')
     return [''.join(r) for r in g]
 
 def icon():
@@ -212,29 +212,32 @@ def whistle_model():
     # mouthpiece: a light bone tube out of the chin / lower lip pointing down and forward (visible from the front),
     # a dark ring at its base and a black blow hole at its tip; the cord loop rises from the top of the head
     els += [
-        el('mouthpiece', [7, -3.5, 9.8], [9, 3, 11.8], all_faces('bone'), ('x', 22.5, [8, 2.5, 10.8])),
-        el('mouthpiece_ring', [6.7, 0.6, 9.5], [9.3, 1.6, 12.1], all_faces('dark'), ('x', 22.5, [8, 2.5, 10.8])),
-        el('mouthpiece_tip', [7, -4.1, 9.8], [9, -3.5, 11.8], all_faces('hole'), ('x', 22.5, [8, 2.5, 10.8])),
+        # (+z is the front; a +45 degree x rotation tips a tube that points forward down by 45 degrees)
+        el('mouthpiece', [6.5, 0, 10.5], [9.5, 3, 15.5], all_faces('bone'), ('x', 45, [8, 1.5, 10.5])),
+        el('mouthpiece_collar', [6, -0.5, 11.5], [10, 3.5, 12.7], all_faces('dark'), ('x', 45, [8, 1.5, 10.5])),
+        el('mouthpiece_collar2', [6, -0.5, 14.2], [10, 3.5, 15.2], all_faces('dark'), ('x', 45, [8, 1.5, 10.5])),
+        el('mouthpiece_hole', [7, 0.5, 15.5], [9, 2.5, 15.9], all_faces('hole'), ('x', 45, [8, 1.5, 10.5])),
         el('cord_l', [6.5, 10, 6.5], [7.5, 14, 7.5], all_faces('cord')),
         el('cord_r', [8.5, 10, 6.5], [9.5, 14, 7.5], all_faces('cord')),
         el('cord_top', [6.5, 14, 6.5], [9.5, 15, 7.5], all_faces('cord')),
     ]
-    hand = lambda ry, rz, t: {'rotation': [0, ry, rz], 'translation': t, 'scale': [0.38, 0.38, 0.38]}
+    hand = lambda ry, rz, t: {'rotation': [0, ry, rz], 'translation': t, 'scale': [0.5, 0.5, 0.5]}
+    tp = {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.65, 0.65, 0.65]}
     return {
         'textures': {'t': 'avatarbending:item/bison_whistle_3d', 'particle': 'avatarbending:item/bison_whistle'},
         'gui_light': 'front',
         'elements': els,
         'display': {
-            'gui': {'rotation': [0, 0, 0], 'translation': [0, -0.5, 0], 'scale': [0.95, 0.95, 0.95]},
+            'gui': {'rotation': [20, 0, 0], 'translation': [0, 0, 0], 'scale': [0.9, 0.9, 0.9]},
             'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.3, 0.3, 0.3]},
             'head': {'rotation': [0, 180, 0], 'translation': [0, 13, 7], 'scale': [0.8, 0.8, 0.8]},
-            'fixed': {'rotation': [0, 180, 0], 'translation': [0, -0.5, 0], 'scale': [0.7, 0.7, 0.7]},
-            'thirdperson_righthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.4, 0.4, 0.4]},
-            'thirdperson_lefthand': {'rotation': [0, 0, 0], 'translation': [0, 3, 1], 'scale': [0.4, 0.4, 0.4]},
+            'fixed': {'rotation': [0, 180, 0], 'translation': [0, 2, 0], 'scale': [1.0, 1.0, 1.0]},
+            'thirdperson_righthand': tp,
+            'thirdperson_lefthand': tp,
             # first person: the hand view already turns the item 45 degrees, so -40 / 40 leaves the face nearly square
-            # to the camera; the 16 px wide head then lies across the screen instead of along the view axis (no clipping)
-            'firstperson_righthand': hand(-40, 8, [0.5, 5, 0.5]),
-            'firstperson_lefthand': hand(40, -8, [0.5, 5, 0.5]),
+            # to the camera; moved up and inward so the whole whistle (tube included) is on screen
+            'firstperson_righthand': hand(-40, 8, [-8, 12, 0]),
+            'firstperson_lefthand': hand(40, -8, [8, 12, 0]),
         },
     }
 
