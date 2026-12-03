@@ -119,7 +119,7 @@ public class LavabendingGameTests {
 
     // ---------------------------------------------------------------- lava disc
 
-    // Red if: the glob flies a straight line (no loft, no fall), or falls before it rises, or never leaves its launch line.
+    // Red if: the glob flies a straight line (no fall), or never leaves its launch line.
     @GameTest(template = EarthTestSupport.ARENA, batch = BATCH, timeoutTicks = 60)
     public static void lavaGlobArcsUnderGravity(GameTestHelper h) {
         arena(h);
@@ -132,9 +132,10 @@ public class LavabendingGameTests {
         h.runAtTickTime(5, () -> y[1] = glob.getY());
         h.runAtTickTime(9, () -> {
             y[2] = glob.getY();
-            h.assertTrue(y[0] > from.y + 0.05, "it is lofted at first, y " + (y[0] - from.y) + " above the launch line");
-            h.assertTrue(y[1] > y[0], "and still rising on tick 5: " + y[0] + " then " + y[1]);
-            h.assertTrue(y[2] < y[1] - 0.05, "then it falls: " + y[1] + " then " + y[2]);
+            h.assertTrue(y[0] < from.y - 0.01, "it is pulled down from the start, y " + (y[0] - from.y));
+            h.assertTrue(y[1] < y[0] - 0.05, "and keeps falling: " + y[0] + " then " + y[1]);
+            h.assertTrue((y[2] - y[1]) < (y[1] - y[0]) * 1.5 - 0.0 && y[2] < y[1] - 0.2,
+                    "faster and faster: " + y[0] + ", " + y[1] + ", " + y[2]);
             h.assertTrue(Math.abs(y[1] - from.y - LavabendingRules.globRise(5)) < 0.1,
                     "the path follows the rules' arc, rise " + (y[1] - from.y) + " expected " + LavabendingRules.globRise(5));
             glob.discard();

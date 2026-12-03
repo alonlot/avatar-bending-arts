@@ -39,11 +39,9 @@ public final class LavabendingRules {
     public static final double DISC_SPEED = 1.3;
     /** The glob falls: blocks per tick squared taken off its vertical speed each tick (a heavy lob, not a bolt). */
     public static final double GLOB_GRAVITY = 0.02;
-    /** The flick lofts the glob a little (blocks per tick up on release), so its path rises and then falls. */
-    public static final double GLOB_LOFT = 0.1;
-    /** Height of the glob above its launch point after {@code ticks} ticks of flight (negative once it has fallen below). */
+    /** Height of the glob above its launch line after {@code ticks} ticks of flight: it only falls, so this is negative. */
     public static double globRise(int ticks) {
-        return GLOB_LOFT * ticks - 0.5 * GLOB_GRAVITY * ticks * (double) ticks;
+        return -0.5 * GLOB_GRAVITY * ticks * (double) ticks;
     }
     public static final double DISC_RANGE = 24.0;
     public static final float DISC_DAMAGE = 6f;

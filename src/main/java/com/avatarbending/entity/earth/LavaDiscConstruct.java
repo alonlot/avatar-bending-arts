@@ -58,7 +58,7 @@ public class LavaDiscConstruct extends BendingConstruct implements LavaConstruct
         return BendingConstruct.spawn(level, type, owner, new ResourceLocation(abilityId), from,
                 LavabendingRules.discLifeTicks() + 1, c -> {
                     c.dir = aim.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : aim.normalize();
-                    c.vel = c.dir.scale(LavabendingRules.DISC_SPEED).add(0, LavabendingRules.GLOB_LOFT, 0);
+                    c.vel = c.dir.scale(LavabendingRules.DISC_SPEED);
                     c.damage = damage;
                     c.abilityPath = abilityId;
                 });

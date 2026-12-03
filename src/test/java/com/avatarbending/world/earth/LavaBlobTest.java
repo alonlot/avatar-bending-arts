@@ -70,14 +70,12 @@ class LavaBlobTest {
     }
 
     @Test
-    void theGlobArcsUpThenFallsUnderGravity() {
-        assertTrue(LavabendingRules.globRise(2) > 0.1, "lofted at first");
-        assertTrue(LavabendingRules.globRise(5) > LavabendingRules.globRise(2), "still rising");
-        assertTrue(LavabendingRules.globRise(9) < LavabendingRules.globRise(5), "past the apex it falls");
-        assertTrue(LavabendingRules.globRise(18) < -1.0, "and drops well below the aim line at long range");
-        // The apex sits at loft / gravity ticks.
-        int apex = (int) Math.round(LavabendingRules.GLOB_LOFT / LavabendingRules.GLOB_GRAVITY);
-        assertTrue(LavabendingRules.globRise(apex) >= LavabendingRules.globRise(apex - 2));
-        assertTrue(LavabendingRules.globRise(apex) >= LavabendingRules.globRise(apex + 2));
+    void theGlobFallsFasterAndFasterUnderGravity() {
+        assertTrue(LavabendingRules.globRise(2) < 0, "pulled down from the first ticks");
+        double d1 = LavabendingRules.globRise(3) - LavabendingRules.globRise(2);
+        double d2 = LavabendingRules.globRise(9) - LavabendingRules.globRise(8);
+        assertTrue(d2 < d1, "the fall speeds up: " + d1 + " then " + d2);
+        assertEquals(-0.5 * LavabendingRules.GLOB_GRAVITY * 100, LavabendingRules.globRise(10), 1e-9);
+        assertTrue(LavabendingRules.globRise(18) < -2.0, "and drops well below the aim line at long range");
     }
 }
