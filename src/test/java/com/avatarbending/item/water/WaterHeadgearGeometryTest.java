@@ -87,8 +87,10 @@ class WaterHeadgearGeometryTest {
             int rgb = img.getRGB(fx + x, fy + 6);
             assertTrue((rgb & 0xFF) > 200 && ((rgb >> 8) & 0xFF) > 200, "white chin and cheeks at " + x);
         }
-        int rgb = img.getRGB(fx + 3, fy + 0);
-        assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "the black sweeps up the forehead");
+        for (int x = 0; x < 8; x++)
+            assertEquals(0, img.getRGB(fx + x, fy + 0) >>> 24, "skin shows at the top of the forehead at " + x);
+        int rgb = img.getRGB(fx + 3, fy + 2);
+        assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "a small black mark on the forehead");
     }
 
     @Test
