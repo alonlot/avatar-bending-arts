@@ -7,6 +7,9 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.fire.FirePassives;
+import com.avatarbending.entity.fire.FireKickWaveConstruct;
+import com.avatarbending.entity.fire.FireProjectileConstruct;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.network.ServerVfxEmitter;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
@@ -86,11 +89,25 @@ public class LegForms implements ServerAbility {
     /** Animation-only id of the airborne tornado kick (not an ability, never registered as one). */
     public static final String SPIRAL_ANIMATION_ID = "avatarbending:leg_forms_spiral";
 
+    /** Animation-only id of the grounded kick wave (not an ability): selects {@code leg_forms_wave_release}. */
+    public static final String WAVE_ANIMATION_ID = "avatarbending:leg_forms_wave";
+
+    static final String WAVE_RELEASE_CLIP = "avatarbending:leg_forms_wave_release";
     static final String WINDUP_CLIP = "avatarbending:leg_forms_windup";
     static final String SOMERSAULT_RELEASE_CLIP = "avatarbending:leg_forms_release";
     static final String SPIRAL_RELEASE_CLIP = "avatarbending:leg_forms_spiral_release";
     static final String DROPKICK_RELEASE_CLIP = "avatarbending:leg_forms_dropkick_release";
     static final String FIRE_BOMB_RELEASE_CLIP = "avatarbending:leg_forms_fire_bomb_release";
+
+    /**
+     * Seconds into {@code leg_forms_wave_release} at which the leg snaps out (the kick wave leaves the
+     * foot): after a 0.35 s chamber, whole ticks (7).
+     */
+    public static final float WAVE_STRIKE_SECONDS = 0.35f;
+    /** Server ticks between the cast and the wave leaving the foot: the clip's strike beat. */
+    public static final int WAVE_DELAY_TICKS = Math.round(WAVE_STRIKE_SECONDS * 20);
+    /** The airborne caster is rising (a jump's ascent) above this vertical speed: that is "jump+L", the spiral. */
+    public static final double RISING_SPEED = 0.1;
 
     /** Seconds into {@code leg_forms_release} at which the kicking leg is fully up (4 ticks). */
     public static final float STRIKE_SECONDS = 0.2f;
@@ -117,6 +134,8 @@ public class LegForms implements ServerAbility {
 
         animations.register(ID, new AnimationClipSet(WINDUP_CLIP, null, SOMERSAULT_RELEASE_CLIP,
                 DROPKICK_RELEASE_CLIP), STRIKE_SECONDS);
+        animations.register(WAVE_ANIMATION_ID, new AnimationClipSet(WINDUP_CLIP, null, WAVE_RELEASE_CLIP, null),
+                WAVE_STRIKE_SECONDS);
         animations.register(SPIRAL_ANIMATION_ID, new AnimationClipSet(WINDUP_CLIP, null, SPIRAL_RELEASE_CLIP, null),
                 SPIRAL_STRIKE_SECONDS);
         animations.register(LegFormsDropkick.ID, new AnimationClipSet(WINDUP_CLIP, null, DROPKICK_RELEASE_CLIP, null),
@@ -127,11 +146,60 @@ public class LegForms implements ServerAbility {
 
     @Override
     public void execute(AbilityContext ctx) {
-        if (ctx.player().onGround()) {
-            somersaultKick(ctx);
+        ServerPlayer player = ctx.player();
+        if (player.onGround()) {
+            kickWave(ctx);
+        } else if (player.getDeltaMovement().y > RISING_SPEED) {
+            spiralFlareKick(ctx); // jump+L: still rising from the jump
         } else {
-            spiralFlareKick(ctx);
+            somersaultKick(ctx);  // in the air and not rising: the flip kick
         }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // grounded: the kick wave
+    // ------------------------------------------------------------------------------------------
+
+    /**
+     * The standing chambered kick: a 0.35 s chamber, then on the strike beat a long low sheet of fire
+     * leaves the foot and travels ({@link FireKickWaveConstruct}). Chi and cooldown were settled at
+     * the cast; the aim is read on the beat (like Fire Whip's lash), so a turn during the chamber is
+     * followed.
+     */
+    private void kickWave(AbilityContext ctx) {
+        ServerPlayer player = ctx.player();
+        ServerLevel level = player.serverLevel();
+        VfxRamp ramp = rampFor(ctx);
+        ResourceLocation abilityId = ctx.abilityId();
+        float damage = FireDamage.scale(player, ctx.state(), FireSheetMath.WAVE_DAMAGE);
+
+        DelayedCasts.schedule(player.server, WAVE_DELAY_TICKS, player, () -> {
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            double[] d = FireSheetMath.horizontal(
+                    new double[] {player.getLookAngle().x, player.getLookAngle().y, player.getLookAngle().z},
+                    player.getYRot());
+            var params = new FireProjectileConstruct.Params(
+                    new Vec3(d[0], 0, d[2]),
+                    FireSheetMath.WAVE_SPEED,
+                    FireSheetMath.WAVE_RANGE,
+                    0f,   // the box is grown by the sheet's width and height instead (FireSheetConstruct)
+                    damage,
+                    FireSheetMath.WAVE_IGNITE_SECONDS,
+                    0,    // no vanilla fire block, ever
+                    0,
+                    rampFor(ctx),
+                    1f);
+            FireKickWaveConstruct.kick(player, abilityId, params,
+                    FireSheetMath.lifeTicks(FireSheetMath.WAVE_RANGE, FireSheetMath.WAVE_SPEED));
+            // The whoosh of a thrown blade (an existing cue): the sheet leaving the foot.
+            FireCues.play(level, player, "fire_blade_disc.cast");
+        });
+
+        // Stamped with the wave's animation id, not the root's: the client picks the release clip from
+        // the id on the cast-time effect, and the root's own clip is the somersault.
+        Vec3 facing = horizontalFacing(player);
+        new ServerVfxEmitter(player, new ResourceLocation(WAVE_ANIMATION_ID))
+                .play(LegFormsVfx.waveChamber(player.position(), facing, ramp));
     }
 
     /** Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus. */
