@@ -101,6 +101,14 @@ public final class AvatarGlowClient {
             com.avatarbending.primitive.vfx.Billboards.quad(core, view, x, y, z, 0.12, 0, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 1f);
             com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(x, y, z, 0.45, 0.98f, 0.86f, 0.62f, pulse);
         }
+        // Visible warm halo round the head (about 1.5x head size, steady): additive GLOW quad centred on the head,
+        // nudged toward the view so the face and hood are tinted rather than hidden inside the head.
+        var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double hx = pos.x, hy = eyeY + 0.02, hz = pos.z;
+        double dx = cam.x - hx, dy = cam.y - hy, dz = cam.z - hz;
+        double dl = Math.max(1e-3, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        hx += dx / dl * 0.3; hy += dy / dl * 0.3; hz += dz / dl * 0.3;
+        com.avatarbending.primitive.vfx.Billboards.quad(core, view, hx, hy, hz, 0.4, 0, 0f, 0f, 1f, 1f, 0.98f, 0.86f, 0.62f, 0.55f);
         com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, eyeY, pos.z, 0.9, 0.98f, 0.86f, 0.62f, 0.55f * pulse);
         com.avatarbending.client.vfx.VfxDrawQueue.glowSprite(pos.x, pos.y + 1.0, pos.z, 1.5, 0.98f, 0.86f, 0.62f, 0.35f * pulse);
         if (tattoos) {
@@ -127,33 +135,7 @@ public final class AvatarGlowClient {
             }
             while (AVATAR_STATE.consumeClick()) Net.sendToServer(new CAvatarActionPacket(0));
             while (ENERGYBEND.consumeClick()) Net.sendToServer(new CAvatarActionPacket(1));
-            for (int id : GLOWING.keySet()) {
-                var entity = mc.level.getEntity(id);
-                if (entity == null) continue;
-                // Light accents only: the Avatar State's main look is the VFX-toolkit meshes and bloom, so these
-                // vanilla particles stay sparse (one spiral mote per tick, a wind puff every 3rd, a ground mote every 2nd).
-                long time = mc.level.getGameTime();
-                double t = time * 0.45;
-                // A rising spiral of light around the body.
-                double sa = t;
-                double sh = ((time * 0.08) % 1.0) * 2.2;
-                // At the edge (radius 1.1, every 4th tick) so they never veil the torso or face.
-                if (time % 4 == 0) mc.level.addParticle(ParticleTypes.END_ROD, entity.getX() + Math.cos(sa) * 1.1,
-                        entity.getY() + sh, entity.getZ() + Math.sin(sa) * 1.1,
-                        -Math.sin(sa) * 0.04, 0.04, Math.cos(sa) * 0.04);
-                // Wind: a puff of air swirling around the feet and lifting.
-                if (time % 3 == 0) {
-                    double a = -t * 1.3 + mc.level.random.nextDouble() * 0.4;
-                    mc.level.addParticle(ParticleTypes.CLOUD, entity.getX() + Math.cos(a) * 1.5,
-                            entity.getY() + 0.15 + mc.level.random.nextDouble() * 0.3, entity.getZ() + Math.sin(a) * 1.5,
-                            Math.sin(a) * 0.12, 0.01, -Math.cos(a) * 0.12);
-                }
-                // Motes drawn up off the ground.
-                if (time % 4 == 0) {
-                    mc.level.addParticle(ParticleTypes.GLOW, entity.getX() + (mc.level.random.nextDouble() - 0.5) * 2.4,
-                            entity.getY() + 0.1, entity.getZ() + (mc.level.random.nextDouble() - 0.5) * 2.4, 0, 0.12, 0);
-                }
-            }
+            // No vanilla particles in the Avatar State: the show has none (glow, shell and eyes only).
         });
     }
 
@@ -174,28 +156,6 @@ public final class AvatarGlowClient {
             // Core: the marks themselves, full-bright.
             getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(tex)), 0xF000F0,
                     OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
-            // Aura: the whole silhouette, enlarged and additive, pulsing - the body itself seems to shine.
-            float breath = 0.75f + 0.25f * (float) Math.sin(ageInTicks * 0.2f);
-            for (float scale : new float[]{1.06f, 1.12f}) {
-                pose.pushPose();
-                pose.scale(scale, scale, scale);
-                pose.translate(0, 0.75f / scale - 0.75f, 0); // scale about the waist, not the neck
-                float a = (scale < 1.09f ? 0.30f : 0.15f) * breath;
-                getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(AURA)), 0xF000F0,
-                        OverlayTexture.NO_OVERLAY, 0.85f, 0.93f, 1f, a);
-                pose.popPose();
-            }
-            // Halo: two slightly larger, dimmer, blue-tinted passes read as light spilling off the marks.
-            float pulse = 0.75f + 0.25f * (float) Math.sin(ageInTicks * 0.35f);
-            for (float scale : new float[]{1.04f, 1.09f}) {
-                pose.pushPose();
-                pose.scale(scale, scale, scale);
-                pose.translate(0, 0.75f / scale - 0.75f, 0);
-                float a = (scale < 1.05f ? 0.55f : 0.3f) * pulse;
-                getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(tex)), 0xF000F0,
-                        OverlayTexture.NO_OVERLAY, 0.8f, 0.92f, 1f, a);
-                pose.popPose();
-            }
         }
     }
 }

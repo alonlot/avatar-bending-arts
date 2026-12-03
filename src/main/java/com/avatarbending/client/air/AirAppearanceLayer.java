@@ -26,6 +26,9 @@ import java.util.List;
 public class AirAppearanceLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     public static final ResourceLocation TATTOO_WIDE = tex("arrow_tattoo_wide");
     public static final ResourceLocation TATTOO_SLIM = tex("arrow_tattoo_slim");
+    /** The same arrows in #F5F7F4: drawn full-bright while the Avatar State glows. */
+    public static final ResourceLocation TATTOO_WIDE_GLOW = tex("arrow_tattoo_wide_glow");
+    public static final ResourceLocation TATTOO_SLIM_GLOW = tex("arrow_tattoo_slim_glow");
     /** Just outside the skin so it never z-fights it; armour (far more inflated) still covers it. */
     private static final float TATTOO_INFLATE = 0.02f;
 
@@ -71,6 +74,12 @@ public class AirAppearanceLayer extends RenderLayer<AbstractClientPlayer, Player
         tattooModel.rightSleeve.visible = false;
         tattooModel.leftPants.visible = false;
         tattooModel.rightPants.visible = false;
+        if (com.avatarbending.client.avatar.AvatarGlowClient.isGlowing(player.getId())) {
+            tattooModel.renderToBuffer(pose,
+                    buffers.getBuffer(RenderType.entityTranslucentEmissive(slim ? TATTOO_SLIM_GLOW : TATTOO_WIDE_GLOW)),
+                    0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+            return;
+        }
         tattooModel.renderToBuffer(pose,
                 buffers.getBuffer(RenderType.entityCutoutNoCull(slim ? TATTOO_SLIM : TATTOO_WIDE)),
                 light, LivingEntityRenderer.getOverlayCoords(player, 0f), 1f, 1f, 1f, 1f);

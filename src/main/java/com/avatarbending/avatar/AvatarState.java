@@ -54,6 +54,7 @@ public final class AvatarState {
     /** Clears any Avatar State without the exhaustion (recorder scenes: no state or VFX leaks in from an earlier take). */
     public static void clearForShowcase(ServerPlayer player, BenderState s) {
         AvatarStateVfx.stop(player);
+        LAST_POS.remove(player.getUUID());
         s.avatar().setStateTicks(0);
         s.avatar().setStateReadyAt(0);
         player.removeEffect(MobEffects.WEAKNESS);
@@ -64,6 +65,7 @@ public final class AvatarState {
     }
 
     private static void exit(ServerPlayer player, BenderState s) {
+        LAST_POS.remove(player.getUUID());
         AvatarStateVfx.stop(player);
         s.avatar().setStateTicks(0);
         s.avatar().setStateReadyAt(player.level().getGameTime() + AvatarRules.DAY);
@@ -101,10 +103,43 @@ public final class AvatarState {
                 return;
             }
             s.chi().setAbsolute(s.chi().getMax());
+            hover(player, s);
             if (left % 20 == 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 30, 1, false, false));
             }
         });
+    }
+
+    private static final java.util.Map<java.util.UUID, net.minecraft.world.phys.Vec3> LAST_POS = new java.util.HashMap<>();
+
+    /** The air Avatar's levitation: idle in the state, hold about one block above the ground with a gentle bob. */
+    private static void hover(ServerPlayer player, BenderState s) {
+        var last = LAST_POS.put(player.getUUID(), player.position());
+        boolean air = s.getElement() == Element.AIR || s.avatar().extraElements().containsKey(Element.AIR);
+        if (!air || last == null) return;
+        double speed = Math.hypot(player.getX() - last.x, player.getZ() - last.z);
+        var from = player.position().add(0, 0.1, 0);
+        var hit = player.level().clip(new net.minecraft.world.level.ClipContext(from, from.add(0, -2.0, 0),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+        double height = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? 99 : player.getY() - hit.getLocation().y;
+        if (!AvatarRules.shouldHover(true, true, speed, height)) return;
+        double vy = AvatarRules.hoverVelocityY(height, AvatarRules.hoverTarget(player.level().getGameTime()));
+        var v = player.getDeltaMovement();
+        player.setDeltaMovement(v.x, vy, v.z);
+        player.hurtMarked = true;
+        player.fallDistance = 0f;
+        keepFromFlyKick(player);
+    }
+
+    /** Vanilla kicks a survival player who floats over air for 80 ticks; the hover is intended, so reset that counter. */
+    private static void keepFromFlyKick(ServerPlayer player) {
+        if (player.connection == null) return;
+        try {
+            net.minecraftforge.fml.util.ObfuscationReflectionHelper.setPrivateValue(
+                    net.minecraft.server.network.ServerGamePacketListenerImpl.class, player.connection, 0, "f_9737_");
+        } catch (RuntimeException ignored) {
+            // field renamed: no reset, the hover still works (only the vanilla fly check could fire)
+        }
     }
 
     /** Tracking players learn the glow when they start seeing an Avatar mid-state. */
