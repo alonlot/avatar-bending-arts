@@ -10,7 +10,7 @@ Facts checked at start:
 ## Work batches (order)
 | batch | gap items | status |
 |---|---|---|
-| A | 08 seismic sense look | todo |
+| A | 08 seismic sense look | in progress |
 | B | 10 travelling bulge + heel stamp, 05 angled pillar | todo |
 | C | 03 thin slab, 01/11/13 rough and round rock, 04 bomb size | todo |
 | D | 06 dust onset and colour, 12a storm on sand | todo |
