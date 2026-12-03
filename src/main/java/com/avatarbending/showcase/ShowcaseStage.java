@@ -237,7 +237,65 @@ public final class ShowcaseStage {
         for (Entity e : doomed) e.discard();
     }
 
+    /** Trailer look (AVATARBENDING_SHOWCASE_TRAILER=1): a natural meadow instead of the test-lab arena. */
+    public static boolean trailer() {
+        return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_TRAILER"));
+    }
+
+    /**
+     * Trailer meadow: grass floor everywhere (dirt below), no rim, scale, caster mark, pillars or wall; a few
+     * short plants on cells at |x - CASTER_X| >= 7 (clear of every staging helper), and four small trees far
+     * behind the dummies. Everything sits inside the box the arena clears each take.
+     */
+    private static void buildMeadow(ServerLevel level, int y0) {
+        int r = HALF + MARGIN;
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = -r; x < r; x++) {
+            for (int z = -r; z < r; z++) {
+                for (int y = y0 + 1; y <= y0 + CLEAR_HEIGHT; y++) set(level, p.set(x, y, z), air);
+                set(level, p.set(x, y0, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.DIRT.defaultBlockState());
+            }
+        }
+        BlockState[] plants = {Blocks.GRASS.defaultBlockState(), Blocks.FERN.defaultBlockState(),
+                Blocks.DANDELION.defaultBlockState(), Blocks.GRASS.defaultBlockState(),
+                Blocks.POPPY.defaultBlockState(), Blocks.AZURE_BLUET.defaultBlockState()};
+        for (int x = -HALF + 1; x < HALF - 1; x++) {
+            for (int z = -HALF + 1; z < HALF - 1; z++) {
+                if (Math.abs(x - CASTER_X) < 7) continue;
+                int h = Math.floorMod(x * 31 + z * 17 + (x * z) % 7, 23);
+                if (h >= plants.length) continue; // about one cell in four
+                set(level, p.set(x, y0 + 1, z), plants[h]);
+            }
+        }
+        int tz = CASTER_Z + 20;
+        tree(level, p, CASTER_X - 13, tz, y0, 5, true);
+        tree(level, p, CASTER_X - 4, tz + 3, y0, 6, false);
+        tree(level, p, CASTER_X + 6, tz + 1, y0, 5, true);
+        tree(level, p, CASTER_X + 14, tz + 4, y0, 6, false);
+    }
+
+    /** A small tree built block by block: a log trunk and a rounded cap of persistent leaves. */
+    private static void tree(ServerLevel level, BlockPos.MutableBlockPos p, int x, int z, int y0, int trunk, boolean birch) {
+        BlockState log = (birch ? Blocks.BIRCH_LOG : Blocks.OAK_LOG).defaultBlockState();
+        BlockState leaves = (birch ? Blocks.BIRCH_LEAVES : Blocks.OAK_LEAVES).defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (int y = 1; y <= trunk; y++) set(level, p.set(x, y0 + y, z), log);
+        for (int dy = -2; dy <= 1; dy++) {
+            int rad = dy == 1 ? 1 : dy == 0 ? 2 : 2;
+            for (int dx = -rad; dx <= rad; dx++) {
+                for (int dz = -rad; dz <= rad; dz++) {
+                    if (Math.abs(dx) == rad && Math.abs(dz) == rad && (dy >= 0 || (dx + dz + dy) % 2 == 0)) continue; // round the corners
+                    if (dx == 0 && dz == 0 && dy <= 0) continue; // the trunk
+                    set(level, p.set(x + dx, y0 + trunk + dy, z + dz), leaves);
+                }
+            }
+        }
+    }
+
     private static void buildArena(ServerLevel level, int y0, boolean landmarks) {
+        if (trailer()) { buildMeadow(level, y0); return; }
         int r = HALF + MARGIN;
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -963,6 +1021,7 @@ public final class ShowcaseStage {
                 set(level, p.set(x, y0 - 1, z), (h % 3 == 0 ? Blocks.DIRT : Blocks.STONE).defaultBlockState());
             }
         }
+        if (trailer()) return; // meadow: no distance scale
         for (int d = 1; d <= 12; d++) {
             Block mark = d % 5 == 0 ? Blocks.RED_CONCRETE : Blocks.YELLOW_CONCRETE;
             set(level, p.set(CASTER_X - 2, y0, CASTER_Z + d), mark.defaultBlockState());

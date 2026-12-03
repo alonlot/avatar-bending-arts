@@ -116,6 +116,23 @@ public final class WaterScenes {
                 v(13.5, 5.0, 10.0), 56, false);
     }
 
+    /** Scenes whose template keeps the terrain under the floor (only the air above the floor is cleared first). */
+    private static final Set<String> KEEP_TERRAIN = new java.util.HashSet<>();
+
+    /**
+     * Hook for {@link TrailerScenes}: registers one more VIEW scene (the template alone, a fixed camera,
+     * the footprint restored afterwards) under the full scene name. Called from this class's initialiser.
+     */
+    static void addView(String name, String template, int originDy, double[] caster, float yaw, double[] eye,
+                        double[] look, double fov, int settle, int ticks, int render, boolean keepTerrain) {
+        DEFS.put(name, new Def(Kind.VIEW, template, originDy, caster, yaw, eye, look, fov, settle, ticks, render, false));
+        if (keepTerrain) KEEP_TERRAIN.add(name);
+    }
+
+    static {
+        TrailerScenes.register();
+    }
+
     public static final Set<String> NAMES = Set.copyOf(DEFS.keySet());
 
     private interface Step { boolean run(long now); }
@@ -221,7 +238,8 @@ public final class WaterScenes {
         }
         for (int x = box.x0(); x < box.x1(); x++) {
             for (int z = box.z0(); z < box.z1(); z++) {
-                for (int y = Math.max(box.y0(), refMinY); y < box.y1(); y++) set(level, new BlockPos(x, y, z), air);
+                int yFrom = KEEP_TERRAIN.contains(take.profile().substring(NpcScenes.PREFIX.length())) ? y0 + 1 : Math.max(box.y0(), refMinY);
+                for (int y = Math.max(yFrom, Math.max(box.y0(), refMinY)); y < box.y1(); y++) set(level, new BlockPos(x, y, z), air);
             }
         }
         // Water set free by a build breaks the soft blocks it runs over; their drops are clutter, not the subject.
