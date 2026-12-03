@@ -341,5 +341,13 @@ Shared core: WaterSourceDraw + SWaterSourceDrawPacket + WaterSourceDrawClient (0
 - SOURCE-DRAW water_whip: 01911aeb, seen for pond (water_whip_water.jpg) and snow (water_whip_snow.jpg: ribbon leaves the snow mound with chips and spray; the white-to-blue fade is faint). Water skin (water_whip_skin.jpg) and rain (water_whip_rain.jpg): WEAK, the pour loop at the hip and the rain streaks are hard to see at recorder distance; first-person skin not recorded.
 - SOURCE-DRAW water_rings: 01911aeb, seen (water_rings_water.jpg).
 - SOURCE-DRAW plantbending: 01911aeb, seen (plantbending_plant.jpg: thin streaks from many plants, plants turn brown, mass in the hands).
-- SOURCE-DRAW water_spout, water_cloak, ice_claws, ice_sled, ice_breath, healing, phase_change: 01911aeb, hooked and checked by GameTest (kind, source block, arrival tick); NOT seen in images.
-- Not hooked by design: bloodbending (no world water), plantbending seize/vine. Phase B (water_bullet, water_shield, ice_spear, ice_prison): pending.
+- SOURCE-DRAW water_spout: 01911aeb, seen (water_spout_water.jpg, recorded in phase B: ribbon reaches the hands, then the spiral forms).
+- SOURCE-DRAW water_cloak: 01911aeb, seen but partly hidden (water_cloak_water.jpg: a dummy in front of the pond hides part of the arc).
+- SOURCE-DRAW ice_claws: 01911aeb, seen from a pond (ice_claws_water.jpg); the dry-ground condensation draw is checked by GameTest only.
+- SOURCE-DRAW healing: 01911aeb, WEAK (healing_water.jpg: the staged puddle is next to the caster, so only a swirl at the hands reads).
+- SOURCE-DRAW ice_sled, ice_breath, phase_change: 01911aeb, hooked and checked by GameTest; NOT seen in images.
+- SOURCE-DRAW water_bullet: cedd958d, seen (water_bullet_water.jpg: stub rises at the pond, arc to the hands, then the bullet leaves). Covers L, frozen R and the charged ground wave next to a lake (ground wave by GameTest only).
+- SOURCE-DRAW water_shield: cedd958d, seen (water_shield_water.jpg: arc arrives, then the wall rises). The curtain draws pond to hands (GameTest only).
+- SOURCE-DRAW ice_spear: cedd958d, seen (ice_spear_water.jpg: arc arrives, white spear leaves, target hit).
+- SOURCE-DRAW ice_prison: cedd958d, seen but WEAK on order (ice_prison_water.jpg: the creep starts on the press, so the arc arrives with the ice, not before it).
+- Not hooked by design: bloodbending (no world water), plantbending seize/vine, snowball bullet and ice wall (no water taken). Tests: 21 source-draw GameTests; full server "All 1602 required tests passed" on the phase B branch.
