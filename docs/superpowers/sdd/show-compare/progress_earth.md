@@ -21,3 +21,6 @@ Facts checked at start:
 
 ## Resume point
 Batch B next.
+
+## Rulings
+- Owner rule (coordinator 17:43): KEEP our version where it is clearly cooler and still recognisable; mark "KEPT OURS: <why>" in the gap list.
