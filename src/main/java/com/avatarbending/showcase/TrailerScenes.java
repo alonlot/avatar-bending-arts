@@ -36,11 +36,11 @@ final class TrailerScenes {
 
     static void register() {
         // Omashu (124 x 125 x 124): rim at template y 20, the bridge and gate 1 on the north side.
-        hero("omashu", "earth/omashu", -3, new double[]{62, 0, 62}, 38, 150, 40, 55, 56, 700, 12, true);
+        hero("omashu", "earth/omashu", -3, new double[]{62, 0, 62}, 38, 120, 40, 58, 56, 700, 12, true);
         hero("omashu_close", "earth/omashu", -3, new double[]{62, 0, 24}, 18, 36, 21, 36, 62, 500, 12, true);
         // Summit air temple (148 x 146 x 160): mountain on a 12-deep apron, spires on the terraces.
         hero("summit_temple", "air/summit_temple", -11, new double[]{74, 0, 80}, 205, 170, 58, 60, 56, 700, 12, false);
-        hero("summit_temple_close", "air/summit_temple", -11, new double[]{74, 0, 80}, 205, 115, 78, 108, 55, 600, 12, false);
+        hero("summit_temple_close", "air/summit_temple", -11, new double[]{74, 0, 80}, 205, 115, 78, 90, 55, 600, 12, false);
         // Caldera town (65 x 44 x 65): the town on its crater terrace, ground layer y 0.
         hero("caldera_town", "caldera_town", 1, new double[]{32, 0, 30}, 175, 44, 52, 6, 62, 400, 10, false);
         // Earth Rumble (100 x 75 x 100): the arena at the surface (layer 55) over its cavern; terrain kept under the floor.
