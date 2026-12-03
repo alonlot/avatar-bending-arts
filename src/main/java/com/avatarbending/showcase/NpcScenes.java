@@ -139,6 +139,7 @@ public final class NpcScenes {
             case "npc_clips" -> NpcClipScenes.apply(player, at);
             case NpcCivilianScene.NAME -> NpcCivilianScene.apply(player, at);
             case "avatar_state" -> {
+                ShowcaseStage.dressTrailerMonk(player);
                 BenderData.of(player).ifPresent(d -> {
                     var s = d.state();
                     s.forceElement(Element.FIRE);

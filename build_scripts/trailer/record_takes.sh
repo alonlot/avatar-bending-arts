@@ -11,15 +11,15 @@ ONLY=""
 for e in lightning/primary fire_stream/primary blazing_ring/primary jet_propulsion/primary fire_whip/primary \
          fire_breathing/modifier water_whip/primary water_shield/modifier water_spout/primary water_spout/shift \
          ice_prison/shift water_cloak/modifier earth_wall/primary rock_column/primary earthquake_stomp/primary \
-         metalbending/primary earth_wave/primary sand_spout/primary air_scooter/primary tornado/primary \
+         metalbending/primary earth_wave/primary earth_wave/modifier lavabending/primary sand_spout/primary fireball_barrage/primary air_scooter/primary tornado/primary \
          air_blast/primary air_ball/primary air_spout/primary directed_funnel/primary; do
   ONLY="$ONLY,${e}_tap,${e}_full"
 done
 export SHOWCASE_ONLY="${ONLY#,}" SHOWCASE_RENDER_DISTANCE=8
 rc=0
-for T in lightning,fire_stream,blazing_ring,jet_propulsion,fire_whip,fire_breathing \
+for T in lightning,fire_stream,blazing_ring,jet_propulsion,fire_whip,fire_breathing,fireball_barrage \
          water_whip,water_shield,water_spout,ice_prison,water_cloak \
-         earth_wall,rock_column,earthquake_stomp,metalbending,earth_wave,sand_spout \
+         earth_wall,rock_column,earthquake_stomp,metalbending,earth_wave,lavabending,sand_spout \
          air_scooter,tornado,air_blast,air_ball,air_spout,directed_funnel; do
   "$REC" "$T" || rc=1
 done
