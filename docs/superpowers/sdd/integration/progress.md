@@ -475,3 +475,11 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Weak spots seen: Avatar State climax seen from behind (1:34, a brown back fills the frame); black blocky particles at the left edge 0:17-0:19; fire set is daylight, not dusk; dense snow hides the water caster in 2-3 shots.
 - Tests on the merge: unit exit 0; GameTests 1572/1572 required passed.
 - Trailer session left open pending the owner's choice on the two fixes.
+
+## Batch 49: distributed jar was not reobfuscated (2026-12-03 ~19:55Z)
+- Owner's real client (Forge 47.4.28, GeckoLib 4.8.6) crashed at mod construction: NoSuchFieldError ARMOR_EQUIP_IRON
+  in EarthArmorMaterials.<clinit>. Cause: build.gradle reobfuscated the plain `jar` (reobfJar) but NOT the `jarJar`
+  output, which is the jar we distribute. It kept Mojang names. Dev runs and GameTests use named mappings, so no test
+  ever caught it. Every jarJar jar built before this batch is broken outside the dev environment.
+- Fix: `jarJar` finalizedBy `reobfJarJar` plus `reobf { jarJar { } }`. Checked: EarthArmorMaterials now references
+  SRG names (f_11677_ ...) instead of ARMOR_EQUIP_*.
