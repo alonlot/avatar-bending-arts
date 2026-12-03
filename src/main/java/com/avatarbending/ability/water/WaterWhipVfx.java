@@ -48,6 +48,11 @@ public final class WaterWhipVfx {
      * growing out of the hand, tip leading.
      */
     public static List<Vec3> path(Vec3 palm, Vec3 tip, Vec3 side, boolean overhead, double grown) {
+        return path(palm, tip, side, overhead ? 1.0 : 0.0, grown);
+    }
+
+    /** {@link #path(Vec3, Vec3, Vec3, boolean, double)} with the overhead hump scaled by {@code humpScale}. */
+    public static List<Vec3> path(Vec3 palm, Vec3 tip, Vec3 side, double humpScale, double grown) {
         double g = Math.max(0.05, Math.min(1.0, grown));
         Vec3 chord = tip.subtract(palm);
         double len = chord.length();
@@ -59,7 +64,7 @@ public final class WaterWhipVfx {
             double f = g * i / (double) (n - 1);
             pts.add(palm.add(chord.scale(f))
                     .add(s.scale(WaterWhipRules.lateral(f, len)))
-                    .add(up.scale(WaterWhipRules.lift(f, len, overhead))));
+                    .add(up.scale(WaterWhipRules.lift(f, len, humpScale))));
         }
         return pts;
     }
@@ -99,16 +104,19 @@ public final class WaterWhipVfx {
         // The rope: three ribbons, each thinner than the last, so it tapers from the palm to the tip.
         int split = frozenTip ? firstFrozenPoint(path.size()) : path.size();
         int last = path.size() - 1;
-        int third = Math.max(2, split / 3);
         // The show's lash is as thick as an upper arm (0.2-0.3 block); the ice whip's liquid stretch stays slim.
-        float w = frozenTip ? 0.045f + 0.02f * h : 0.18f + 0.05f * h;
-        b.ribbon(WaterLook.ribbon(path.subList(0, Math.min(split, third + 1)), w, 10, WaterPhase.LIQUID, 1.3f));
-        if (split > third) {
-            b.ribbon(WaterLook.ribbon(path.subList(third, Math.min(split, 2 * third + 1)), w * 0.72f, 10,
-                    WaterPhase.LIQUID, 1.3f));
-        }
-        if (split > 2 * third) {
-            b.ribbon(WaterLook.ribbon(path.subList(2 * third, split), w * 0.5f, 10, WaterPhase.LIQUID, 1.3f));
+        float w = frozenTip ? 0.045f + 0.02f * h : (float) WaterWhipRules.ropeWidth(0, h);
+        // Liquid rope: four ribbons from the root width down to the tip width; the ice whip's liquid stretch stays slim.
+        float[] widths = frozenTip ? new float[] {w, w * 0.72f, w * 0.5f}
+                : new float[] {w, (float) WaterWhipRules.ropeWidth(0.3, h), (float) WaterWhipRules.ropeWidth(0.6, h),
+                        (float) WaterWhipRules.ropeWidth(0.9, h)};
+        int chunks = widths.length;
+        int third = Math.max(2, split / chunks);
+        for (int k = 0; k < chunks; k++) {
+            int from = k * third;
+            if (from >= split - 1) break;
+            int to = k == chunks - 1 ? split : Math.min(split, (k + 1) * third + 1);
+            b.ribbon(WaterLook.ribbon(path.subList(from, to), widths[k], 10, WaterPhase.LIQUID, 1.3f));
         }
         if (!frozenTip && !follow && path.size() > 4) {
             // A few white streaks riding the top of the opaque rope.

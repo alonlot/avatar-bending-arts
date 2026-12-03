@@ -89,14 +89,19 @@ public final class WaterWhip extends WaterAbility {
         }, refundOnDrop(ctx));
         if (variant() == AbilityVariant.PRIMARY) {
             // The rope grows out of the hand over the last GROW_TICKS before the strike beat, tip leading.
-            StrikeTimer.schedule(level, Math.max(0, StrikeTimer.strikeTicks(id()) - GROW_TICKS), () -> grow(ctx, power));
+            StrikeTimer.schedule(level, Math.max(0, StrikeTimer.strikeTicks(id()) - GROW_TICKS), () -> grow(ctx, power, false));
+            if (WaterWhipRules.isFull(charge(ctx))) {
+                // The off hand's rope grows out on its own beat, 0.3 s behind the lead rope.
+                StrikeTimer.schedule(level, Math.max(0, StrikeTimer.strikeTicks(id()) - GROW_TICKS)
+                        + WaterWhipRules.TWIN_DELAY_TICKS, () -> grow(ctx, power, true));
+            }
         }
     }
 
     /** Ticks the lash takes to grow from the hand to its target, ending on the strike beat. */
     static final int GROW_TICKS = 4;
 
-    private static void grow(AbilityContext ctx, WaterCast.Power power) {
+    private static void grow(AbilityContext ctx, WaterCast.Power power, boolean offHand) {
         ServerPlayer player = ctx.player();
         if (!player.isAlive()) return;
         float c = charge(ctx);
@@ -105,19 +110,26 @@ public final class WaterWhip extends WaterAbility {
         Vec3 tip = target != null ? target.position().add(0, target.getBbHeight() * 0.6, 0)
                 : Targeting.raycastBlock(player, reach).getLocation();
         float heft = power.scale() * (1f + 0.5f * c);
-        Vec3 palm = leadPalm(player);
-        Vec3 side = rightOf(player);
+        Vec3 palm = offHand ? offPalm(player) : leadPalm(player);
+        Vec3 side = offHand ? rightOf(player).scale(-1) : rightOf(player);
+        double hump = offHand ? WaterWhipRules.OFF_HAND_HUMP : 1.0;
         ServerLevel level = player.serverLevel();
         for (int k = 0; k < GROW_TICKS; k++) {
             final double frac = (k + 1) / (double) (GROW_TICKS + 1);
             StrikeTimer.schedule(level, k, () -> ctx.vfx().play(
-                    WaterWhipVfx.lash(WaterWhipVfx.path(palm, tip, side, true, frac), false, heft, false, true)));
+                    WaterWhipVfx.lash(WaterWhipVfx.path(palm, tip, side, hump, frac), false, heft, false, true)));
         }
     }
 
     /** The lead palm (right hand), a little below and beside the eye. */
     static Vec3 leadPalm(ServerPlayer player) {
         return player.getEyePosition().add(rightOf(player).scale(0.45)).add(player.getLookAngle().scale(0.3))
+                .subtract(0, 0.4, 0);
+    }
+
+    /** The off palm (left hand), mirror of {@link #leadPalm}. */
+    static Vec3 offPalm(ServerPlayer player) {
+        return player.getEyePosition().subtract(rightOf(player).scale(0.45)).add(player.getLookAngle().scale(0.3))
                 .subtract(0, 0.4, 0);
     }
 
@@ -136,6 +148,16 @@ public final class WaterWhip extends WaterAbility {
     }
 
     private static void lash(AbilityContext ctx, WaterCast.Power power) {
+        lash(ctx, power, false);
+        if (WaterWhipRules.isFull(charge(ctx))) {
+            // Full whip: the off hand's rope lashes 0.3 s later (same damage rules per hit).
+            StrikeTimer.schedule(ctx.player().serverLevel(), WaterWhipRules.TWIN_DELAY_TICKS, () -> {
+                if (ctx.player().isAlive()) lash(ctx, power, true);
+            });
+        }
+    }
+
+    private static void lash(AbilityContext ctx, WaterCast.Power power, boolean offHand) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         float c = charge(ctx);
@@ -154,8 +176,10 @@ public final class WaterWhip extends WaterAbility {
         }
         // The sweep comes across from the right: the belly trails on the palm's side.
         // The hits follow the flat line; the drawn rope arcs overhead.
-        List<Vec3> path = WaterWhipVfx.path(leadPalm(player), tip, rightOf(player));
-        List<Vec3> drawn = WaterWhipVfx.path(leadPalm(player), tip, rightOf(player), true);
+        Vec3 palm = offHand ? offPalm(player) : leadPalm(player);
+        Vec3 side = offHand ? rightOf(player).scale(-1) : rightOf(player);
+        List<Vec3> path = WaterWhipVfx.path(palm, tip, side);
+        List<Vec3> drawn = WaterWhipVfx.path(palm, tip, side, offHand ? WaterWhipRules.OFF_HAND_HUMP : 1.0, 1.0);
 
         boolean struck = false;
         float crack = power.damage(WaterWhipRules.crackDamage(c));
@@ -171,7 +195,7 @@ public final class WaterWhip extends WaterAbility {
             WaterWorldEdit.splash(level, player, block, 1, WaterWorldEdit.budget(4), power.freeze());
         }
         ctx.vfx().play(WaterWhipVfx.lash(drawn, false, heft, struck));
-        WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", 1f);
+        WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", offHand ? 0.8f : 1f);
     }
 
     /**

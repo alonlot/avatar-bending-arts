@@ -70,4 +70,15 @@ class WaterChargeVisualTest {
         assertEquals(0.0, WaterChargeVisual.loopSideOffset(1f), 1e-9);
         assertTrue(WaterChargeVisual.loopSideOffset(0.8f) < WaterChargeVisual.loopSideOffset(0.7f));
     }
+
+    @Test
+    void waterWhipShowsTwoCirclingWhipsNotTheBulletLoops() {
+        assertTrue(WaterChargeVisual.twinWhips("avatarbending:water_whip"));
+        assertFalse(WaterChargeVisual.twinWhips("avatarbending:water_bullet"));
+        assertTrue(WaterChargeVisual.twinLoops("avatarbending:water_bullet"));
+        assertFalse(WaterChargeVisual.twinLoops("avatarbending:water_whip"));
+        assertEquals(2.0, WaterChargeVisual.whipLength(1f), 1e-9);
+        assertTrue(WaterChargeVisual.whipLength(1f) > WaterChargeVisual.whipLength(0f));
+        assertTrue(WaterChargeVisual.whipWidth(1f) > WaterChargeVisual.whipWidth(0f));
+    }
 }

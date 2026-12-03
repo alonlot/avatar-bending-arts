@@ -29,7 +29,29 @@ public final class WaterChargeVisual {
     public static final float MERGE_FROM = 0.65f;
     public static final double HAND_SPREAD = 0.45;
 
+    /** Water Whip's own look: two short whips (2 blocks at full charge) circling the body at shoulder and waist height. */
+    public static final String TWIN_WHIPS = "water_whip";
+    public static final double WHIP_MIN_LENGTH = 0.9;
+    public static final double WHIP_MAX_LENGTH = 2.0;
+    /** Orbit radius round the bender and the heights (below the eye) of the shoulder and waist whips. */
+    public static final double WHIP_ORBIT = 0.85;
+    public static final double WHIP_SHOULDER_DROP = 0.35;
+    public static final double WHIP_WAIST_DROP = 0.95;
+
     private WaterChargeVisual() {}
+
+    /** Whether the ability (full id or bare path) draws two circling whips instead of the orb. */
+    public static boolean twinWhips(String abilityId) {
+        if (abilityId == null) return false;
+        int colon = abilityId.indexOf(':');
+        return TWIN_WHIPS.equals(colon >= 0 ? abilityId.substring(colon + 1) : abilityId);
+    }
+
+    /** Length of each circling whip for a charge 0..1: 0.9 block at the start, 2 blocks at full charge. */
+    public static double whipLength(float charge) { return lerp(WHIP_MIN_LENGTH, WHIP_MAX_LENGTH, clamp01(charge)); }
+
+    /** Width of each circling whip at its head: it thickens with the charge. */
+    public static float whipWidth(float charge) { return (float) lerp(0.14, 0.26, clamp01(charge)); }
 
     /** Whether the ability (full id or bare path) draws the twin hand loops instead of the orb-and-ribbons build-up. */
     public static boolean twinLoops(String abilityId) {

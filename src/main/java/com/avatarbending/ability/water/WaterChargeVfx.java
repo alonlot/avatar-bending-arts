@@ -8,6 +8,7 @@ import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -20,6 +21,7 @@ public final class WaterChargeVfx {
     private static final int LIFE = 3;
     private static final int RING_POINTS = 10;
     private static final int LOOP_POINTS = 16;
+    private static final int WHIP_POINTS = 14;
     private static final double TILT = 0.55;
 
     private WaterChargeVfx() {}
@@ -112,6 +114,44 @@ public final class WaterChargeVfx {
             if (held % 6 == 0) {
                 b.emitter(WaterLook.glints(VfxSpec.Emitter.ring(hand, axis, (float) radius), 1.2f).count(3)
                         .speed(0.02f).lifetime(8));
+            }
+        }
+        return b.build();
+    }
+
+    /**
+     * Water Whip's build-up: two short whips circling the bender's body, one at shoulder and one at waist
+     * height, turning in opposite directions; each is a thick rope with a wavy S-curve that trails behind a
+     * bright head and grows (longer, thicker, faster) with the charge. No orb.
+     */
+    public static VfxSpec twinWhips(Vec3 eye, float charge, int held) {
+        double length = WaterChargeVisual.whipLength(charge);
+        float width = WaterChargeVisual.whipWidth(charge);
+        double r = WaterChargeVisual.WHIP_ORBIT;
+        double spin = WaterChargeVisual.spin(held, charge) * 0.8;
+        double[] drops = {WaterChargeVisual.WHIP_SHOULDER_DROP, WaterChargeVisual.WHIP_WAIST_DROP};
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int k = 0; k < 2; k++) {
+            double dir = k == 0 ? 1 : -1;
+            double head = spin * dir + k * Math.PI;
+            double arc = length / r;
+            Vec3 centre = eye.subtract(0, drops[k], 0);
+            List<Vec3> pts = new ArrayList<>(WHIP_POINTS);
+            for (int i = 0; i < WHIP_POINTS; i++) {
+                double f = i / (double) (WHIP_POINTS - 1);
+                double a = head - dir * f * arc;
+                double rr = r * (1.0 - 0.12 * f) + 0.1 * Math.sin(f * 6.0 + held * 0.3);
+                double y = 0.18 * Math.sin(f * 5.0 - held * 0.4 * dir) + 0.12 * f * dir;
+                pts.add(centre.add(Math.cos(a) * rr, y, Math.sin(a) * rr));
+            }
+            Collections.reverse(pts); // tail first, so the rope thins toward the tail
+            b.ribbon(WaterLook.ribbon(pts, width, LIFE + 1, WaterPhase.LIQUID, 1.3f));
+            b.ribbon(new VfxSpec.Ribbon(pts.subList(WHIP_POINTS / 3, WHIP_POINTS), width * 0.3f, LIFE + 1, VfxRamp.VAPOR, 1.7f));
+            Vec3 tip = pts.get(WHIP_POINTS - 1);
+            b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(tip, 0.1f), VfxRamp.WATER, WaterLook.SPRAY_SCALE * 0.8f)
+                    .count(1 + Math.round(2 * charge)).speed(0.05f).lifetime(8));
+            if (held % 6 == k * 3) {
+                b.emitter(WaterLook.glints(VfxSpec.Emitter.sphere(tip, 0.25f), 1.2f).count(2).speed(0.02f).lifetime(8));
             }
         }
         return b.build();

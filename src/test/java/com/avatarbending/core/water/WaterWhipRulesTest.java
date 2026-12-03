@@ -79,4 +79,22 @@ class WaterWhipRulesTest {
         assertEquals(0.0, WaterWhipRules.frostFlash(WaterWhipRules.FROST_FLASH_TICKS), 1e-9);
         assertTrue(WaterWhipRules.FROZEN_ROPE_LENGTH >= 1.0 && WaterWhipRules.FROZEN_ROPE_LENGTH <= 2.0);
     }
+
+    @Test
+    void theFullWhipIsTwinThickRopesTaperingToTheTip() {
+        assertFalse(WaterWhipRules.isFull(0.3f));
+        assertTrue(WaterWhipRules.isFull(WaterWhipRules.FULL_CHARGE));
+        assertFalse(WaterWhipRules.isFull(Float.NaN));
+        assertEquals(6, WaterWhipRules.TWIN_DELAY_TICKS, "0.3 s between the ropes");
+        assertEquals(0.4, WaterWhipRules.ropeWidth(0, 1.0), 1e-9);
+        assertEquals(0.15, WaterWhipRules.ropeWidth(1, 1.0), 1e-9);
+        assertTrue(WaterWhipRules.ropeWidth(0.5, 1.0) < WaterWhipRules.ropeWidth(0.2, 1.0));
+        double hump = 0, offHump = 0;
+        for (int i = 0; i <= 100; i++) {
+            hump = Math.max(hump, WaterWhipRules.lift(i / 100.0, 6, 1.0));
+            offHump = Math.max(offHump, WaterWhipRules.lift(i / 100.0, 6, WaterWhipRules.OFF_HAND_HUMP));
+        }
+        assertTrue(offHump < hump, "the off hand's rope is the low one");
+        assertEquals(0.0, WaterWhipRules.lift(1, 6, WaterWhipRules.OFF_HAND_HUMP), 1e-9);
+    }
 }
