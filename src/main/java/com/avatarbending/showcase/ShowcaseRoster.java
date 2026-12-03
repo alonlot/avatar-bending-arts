@@ -297,6 +297,7 @@ public final class ShowcaseRoster {
             if (PROFILE_WAR_HAMMER.equals(profile)) return TARGET_STOMP_HAMMER; // the hammer takes get their own folder
             // NPC/Avatar lane scenes (NpcScenes) record under run/showcase/scene_<name>/.
             if (ShowcaseMotion.PROFILE_FLIGHT.equals(profile)) return "air_flight"; // air mobility: not an ability
+            if (ShowcaseMotion.LEAP_TAKE.equals(abilityId)) return "wind_run_leap"; // a Wind Run take of its own: the leap
             return profile.startsWith(NpcScenes.PREFIX) ? "scene_" + profile.substring(NpcScenes.PREFIX.length())
                     : AbilityRegistry.shortId(family);
         }
@@ -355,6 +356,13 @@ public final class ShowcaseRoster {
             if (registry.get("avatarbending:air_spout").isPresent()) {
                 out.add(new Take("avatarbending:air_spout", ShowcaseMotion.FLIGHT_TAKE, AbilityVariant.PRIMARY, "tap",
                         TAP_TICKS, ShowcaseMotion.PROFILE_FLIGHT, Element.AIR));
+            }
+            return out;
+        }
+        if (t.equals("wind_run_leap") || t.equals(ShowcaseMotion.LEAP_TAKE)) { // air mobility: the Wind Run leap (a jump during the run)
+            if (registry.get("avatarbending:wind_run").isPresent()) {
+                out.add(new Take("avatarbending:wind_run", ShowcaseMotion.LEAP_TAKE, AbilityVariant.PRIMARY, "tap",
+                        TAP_TICKS, PROFILE_OPEN_LANE, Element.AIR));
             }
             return out;
         }

@@ -30,6 +30,9 @@ SHEET_WIDTH = 1600
 COLS, ROWS = 4, 5
 # Close-up crop height as a multiple of the caster box (hitbox + arm margin) height.
 CLOSE_UP_SCALE = 1.4
+# Per-family close-up framing {family short id: (scale, centre shift down as a fraction of the caster box height)}:
+# the air scooter's ball (about a block) and its ground shadow sit under the rider's feet, below the caster box.
+CLOSE_UP_FRAMING = {"air_scooter": (2.0, 0.35)}
 FONT_PATHS = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
@@ -136,7 +139,8 @@ def caster_crops(meta):
     heights = sorted(f["caster_box"][3] - f["caster_box"][1] for f in meta["frames"] if "caster_box" in f)
     if not heights:
         return None
-    ch = min(fh, max(48, int(heights[len(heights) // 2] * CLOSE_UP_SCALE)))
+    scale, drop = CLOSE_UP_FRAMING.get(str(meta.get("family", "")).split(":")[-1], (CLOSE_UP_SCALE, 0.0))
+    ch = min(fh, max(48, int(heights[len(heights) // 2] * scale)))
     cw = min(fw, int(ch * fw / fh))
     ch = int(cw * fh / fw)
     crops = []
@@ -148,7 +152,7 @@ def caster_crops(meta):
             crops.append(None)
             continue
         cx = (box[0] + box[2]) / 2
-        cy = (box[1] + box[3]) / 2
+        cy = (box[1] + box[3]) / 2 + drop * (box[3] - box[1])
         x0 = int(min(max(0, cx - cw / 2), fw - cw))
         y0 = int(min(max(0, cy - ch / 2), fh - ch))
         crops.append((x0, y0, x0 + cw, y0 + ch))

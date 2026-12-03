@@ -33,6 +33,8 @@ public final class AirAbilities {
         DirectedFunnel.register(registry, animations);
         Tornado.register(registry, animations);
         ConcussiveWake.register(registry, animations);
+        AirLeap.registerPoses(animations);
+        AirScooter.registerPoses(animations);
         AirFlight.registerPoses(animations); // Task 26: not abilities, only the pose hooks (keep last)
     }
 

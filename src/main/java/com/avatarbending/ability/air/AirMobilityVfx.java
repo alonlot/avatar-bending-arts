@@ -564,6 +564,31 @@ public final class AirMobilityVfx {
         return AirVfx.dustSwirl(b, feet.add(0, 0.1, 0), 2.0f, 24).build();
     }
 
+    // ------------------------------------------------------------------ Wind Run leap
+
+    /**
+     * The leap's take-off, one-shot: a small swirl of wind curling up under the feet and a low puff of
+     * grit (cyan-grey wind ramp and dust ramp, nothing big: the show's air is in the height).
+     */
+    public static VfxSpec leapTakeoff(Vec3 feet) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        AirVfx.swirlRing(b, feet.add(0, 0.15, 0), 0.6f, 5, 9);
+        b.emitter(VfxSpec.Emitter.cone(feet.add(0, 0.1, 0), UP, 35f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                .radius(0.3f).count(5).speed(0.1f).scale(0.8f).lifetime(10));
+        return AirVfx.dustSwirl(b, feet.add(0, 0.05, 0), 0.8f, 6).build();
+    }
+
+    /** The leap's landing, one-shot: a small ring of grit thrown out at the feet and a few wisps. */
+    public static VfxSpec leapLanding(Vec3 feet) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        AirVfx.dustSwirl(b, feet.add(0, 0.05, 0), 1.1f, 10);
+        return b.emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), UP, 0.4f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
+                .count(8).speed(0.14f).scale(1.0f).lifetime(12))
+                .emitter(VfxSpec.Emitter.sphere(feet.add(0, 0.2, 0), 0.4f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .count(4).speed(0.06f).scale(0.7f).lifetime(10))
+                .build();
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** A spinning see-through sphere of wind (air ramp): the body of a ball, a cocoon, a cannonball. */

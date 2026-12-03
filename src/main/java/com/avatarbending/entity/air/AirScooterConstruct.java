@@ -3,6 +3,7 @@ package com.avatarbending.entity.air;
 import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.air.bending.HoverMath;
+import com.avatarbending.core.air.bending.ScooterSeat;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.TargetingMath;
 import com.avatarbending.registry.AirAbilityEntities;
@@ -45,6 +46,9 @@ public class AirScooterConstruct extends BendingConstruct {
             SynchedEntityData.defineId(AirScooterConstruct.class, EntityDataSerializers.INT);
     /** Synced: the sneak held at the mount is still held (both sides refuse a sneak-dismount meanwhile). */
     private static final EntityDataAccessor<Boolean> SNEAK_LOCK =
+            SynchedEntityData.defineId(AirScooterConstruct.class, EntityDataSerializers.BOOLEAN);
+    /** Synced: the rider sits on the ball (still for a second), lowered onto its top; see {@link ScooterSeat}. */
+    private static final EntityDataAccessor<Boolean> SEATED =
             SynchedEntityData.defineId(AirScooterConstruct.class, EntityDataSerializers.BOOLEAN);
     /** CONSTANT: server ticks the rider's sneak must stay let go before the lock opens (the client re-sends a held key). */
     public static final int SNEAK_LOCK_RELEASE_TICKS = 4;
@@ -108,6 +112,18 @@ public class AirScooterConstruct extends BendingConstruct {
         super.defineSynchedData();
         entityData.define(MODE, Mode.RIDE.ordinal());
         entityData.define(SNEAK_LOCK, false);
+        entityData.define(SEATED, false);
+    }
+
+    /** True while the rider sits cross-legged on the ball (a still, lone rider); synced to every viewer. */
+    public boolean seated() { return entityData.get(SEATED); }
+
+    /** Server side: sit the rider on the ball or stand them up. */
+    public void setSeated(boolean seated) { entityData.set(SEATED, seated); }
+
+    /** Height of the lone bender's feet above the ball's base: standing on top, or lowered by {@link ScooterSeat#SIT_DROP} when seated. */
+    public double riderFeetOffset() {
+        return RIDE_OFFSET - (seated() && mode() != Mode.WHEEL && getPassengers().size() <= 1 ? ScooterSeat.SIT_DROP : 0.0);
     }
 
     /** Starts (or re-aims) the ball's anchored look; it is stopped when the ball goes. Server side. */
@@ -219,6 +235,7 @@ public class AirScooterConstruct extends BendingConstruct {
         // player's own riding offset (-0.35) would sink the feet into the ball. The wheel keeps its old placement.
         double y = getY() + getPassengersRidingOffset()
                 + (mode() == Mode.WHEEL || ridesSeated(passenger) ? passenger.getMyRidingOffset() : 0.0);
+        if (mode() != Mode.WHEEL && getPassengers().size() <= 1) y = getY() + riderFeetOffset(); // lowered onto the ball when seated
         Vec3 at = new Vec3(getX(), y, getZ());
         if (ridesSeated(passenger)) {
             at = new Vec3(getX(), getY() + PASSENGER_SEAT, getZ()); // sitting on the ball's top, not standing in it
