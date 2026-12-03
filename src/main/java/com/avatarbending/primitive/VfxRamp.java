@@ -75,8 +75,8 @@ public enum VfxRamp {
     AIR_BILLOW(13, com.avatarbending.primitive.air.AirRamps.AIR_BILLOW),
     AIR_TEAL(14, com.avatarbending.primitive.air.AirRamps.AIR_TEAL),
     AIR_GREY(15, com.avatarbending.primitive.air.AirRamps.AIR_GREY),
-    /** Wire id 30 (water's reserved range has 30-31 free): the sand-loaded column of an Avatar State spout. */
-    AIR_SAND(30, com.avatarbending.primitive.air.AirRamps.AIR_SAND),
+    /** Wire id 38 (the coordinator reserves 32-33; 38 and up for new ramps): the sand-loaded column of an Avatar State spout. */
+    AIR_SAND(38, com.avatarbending.primitive.air.AirRamps.AIR_SAND),
 
     // Plan 2D water (Task 15): plantbending swamp ramp.
     SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),
