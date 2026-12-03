@@ -53,7 +53,7 @@ public final class AvatarStateVfx {
         // Sandy motes orbiting just outside the shell, and a few short ribbons of dust-wind round it.
         aura.emitter(VfxSpec.Emitter.ring(new Vec3(0, 1.1, 0), UP, SHELL_RADIUS + 0.3f)
                 .sprite(com.avatarbending.ability.air.AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
-                .count(1).speed(0.05f).scale(1.2f).lifetime(18));
+                .count(1).speed(0.05f).scale(0.6f).lifetime(18));
         for (int k = 0; k < 3; k++) {
             double a0 = k * Math.PI * 2 / 3;
             java.util.List<Vec3> pts = new java.util.ArrayList<>();
