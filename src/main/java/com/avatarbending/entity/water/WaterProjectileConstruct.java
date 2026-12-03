@@ -265,7 +265,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
         hangAge++;
         if (hangAge >= releaseAt) {
             hangAge = -1;
-            setPos(hangTo.add(velocity.normalize().scale(0.02 * (releaseAt - gatherTicks))));
+            setPos(hangSpot(releaseAt));
             setDeltaMovement(velocity);
             return;
         }
@@ -274,9 +274,31 @@ public class WaterProjectileConstruct extends WaterConstruct {
             double e = 1 - Math.pow(1 - t, 3);
             setPos(hangFrom.lerp(hangTo, e));
         } else {
-            setPos(hangTo.add(velocity.normalize().scale(0.02 * (hangAge - gatherTicks))));
+            setPos(hangSpot(hangAge));
         }
         setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** Where the piece hovers {@code age} ticks into the hang: a slow forward drift plus a lazy bob, out of step per piece. */
+    private Vec3 hangSpot(int age) {
+        double t = age - gatherTicks;
+        double ph = getId() * 1.7;
+        Vec3 bob = new Vec3(0.05 * Math.sin(t * 0.21 + ph), 0.07 * Math.sin(t * 0.17 + ph * 1.3),
+                0.05 * Math.cos(t * 0.19 + ph * 0.7));
+        return hangTo.add(velocity.normalize().scale(0.02 * t)).add(bob);
+    }
+
+    /** The swarm's flight is a loose weave: each visual dagger sways side to side and up and down about its line. */
+    private void weave() {
+        double sp = velocity.length();
+        if (sp < 1e-6) return;
+        double ph = getId() * 2.1;
+        double t = tickCount * 0.35 + ph;
+        Vec3 v = velocity.yRot((float) (0.11 * Math.cos(t)));
+        v = new Vec3(v.x, v.y + sp * 0.07 * Math.cos(t * 0.8 + 1.0), v.z).normalize().scale(sp);
+        velocity = v;
+        setRot((float) (Mth.atan2(v.x, v.z) * (180.0 / Math.PI)),
+                (float) (Mth.atan2(v.y, v.horizontalDistance()) * (180.0 / Math.PI)));
     }
 
     /** Counter-phase (#13 R) sends a stolen projectile back where its new owner looks; the range restarts. */
@@ -414,6 +436,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
             return;
         }
 
+        if (kind == Kind.ICE_SHARD) weave();
         Vec3 from = position();
         Vec3 step = velocity;
         double scale = ProjectileMath.stepScale(remaining, step.length());
