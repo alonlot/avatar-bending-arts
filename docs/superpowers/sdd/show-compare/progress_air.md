@@ -16,3 +16,14 @@ Branch `lane-show-air` from origin/dev 275bc0a6. Source: `gaps_air.md` (show com
 
 ## Resume point
 - Step 1 in progress.
+
+## Judgements (lead, from images)
+- 11 Avatar State round 1 (scene avatar_state_air, front camera): state starts on an air Avatar after the scene
+  opened a second element (b28f1532). Eyes flat white: OK. Still wrong: white diamond/star particles all state long,
+  teal "+" particles, pixel puffs, no warm halo visible, arrow tattoo stays blue, a translucent blue box round the head.
+  Round 2 given to a sub-agent together with 12 (sphere + levitation).
+- 01 scooter round 1 (54cdd4ac): crouched ride pose reads well (body ~30 deg forward, knees bent, arms back); teal ball,
+  dark shadow and tan dust trail visible. FAIL: ball is a clear glass bubble round the shins, rider's feet at its
+  bottom (not standing on it). Round 2 sent.
+- 04 blast round 1 (54cdd4ac): a ~3.5-block band of white lines leaves the hand and stays ~0.3 s; it ends ~2 blocks
+  short of the target and is line art, not a filled band. Round 2 pending.
