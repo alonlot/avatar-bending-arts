@@ -37,6 +37,33 @@ public final class DustCloudVfx {
         EarthLook.cloud(level, at, state, (float) Math.max(0.2, Math.max(spread, spreadY)), Math.max(1, count / 2));
     }
 
+    /** A VfxSpec builder that sends itself on whenever it holds {@link VfxSpec#MAX_EMITTERS} emitters (one spec holds no more). */
+    private static final class Batch {
+        private final ServerLevel level;
+        private final Vec3 at;
+        private VfxSpec.Builder b = VfxSpec.builder();
+        private int n;
+
+        Batch(ServerLevel level, Vec3 at) { this.level = level; this.at = at; }
+
+        Batch emitter(VfxSpec.Emitter.Builder e) {
+            if (n == VfxSpec.MAX_EMITTERS) flush();
+            b.emitter(e);
+            n++;
+            return this;
+        }
+
+        Batch ribbon(VfxSpec.Ribbon r) { b.ribbon(r); return this; }
+
+        Batch shake(Vec3 p, float strength, float radius) { b.shake(p, strength, radius); return this; }
+
+        void flush() {
+            EarthLook.play(level, at, b.build());
+            b = VfxSpec.builder();
+            n = 0;
+        }
+    }
+
     // ---------------------------------------------------------------- dust cloud (L)
 
     /**
@@ -76,7 +103,7 @@ public final class DustCloudVfx {
         RandomSource r = level.getRandom();
         var ramp = EarthLook.rampFor(level, foot, dust);
         Vec3 from = caster != null ? caster : foot;
-        VfxSpec.Builder b = VfxSpec.builder();
+        Batch b = new Batch(level, foot);
         for (int i = 0; i < BURST_PUFFS; i++) {
             double a = r.nextDouble() * Math.PI * 2.0;
             double d = Math.sqrt(r.nextDouble()) * radius;
@@ -94,7 +121,7 @@ public final class DustCloudVfx {
             }
         }
         b.shake(foot, 0.14f, 8f);
-        EarthLook.play(level, foot, b.build());
+        b.flush();
     }
 
     /** The cloud rolls up out of the shaken ground: a low wide ring of dust racing out, nothing tall. */
@@ -199,7 +226,7 @@ public final class DustCloudVfx {
     public static void storm(ServerLevel level, Vec3 feet, BlockState grit, double radius, int tick) {
         double spin = tick * STORM_TURN;
         var ramp = EarthLook.rampFor(level, feet, grit);
-        VfxSpec.Builder b = VfxSpec.builder();
+        Batch b = new Batch(level, feet);
         double speed = DustCloudLookMath.tangentialSpeed(radius, STORM_TURN);
         boolean big = radius > BIG_STORM;
         double[] bandY = big ? BIG_BAND_Y : BAND_Y;
@@ -228,7 +255,7 @@ public final class DustCloudVfx {
             b.ribbon(new VfxSpec.Ribbon(pts, 0.2f, 4, ramp, 0.85f, 0));
         }
         if (big) groundSpiral(b, feet, radius, spin, ramp);
-        EarthLook.play(level, feet, b.build());
+        b.flush();
         BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, grit);
         for (int i = 0; i < 4; i++) {
             double a = spin * 1.3 + i * (Math.PI / 2.0) + tick * 0.05;
@@ -239,7 +266,7 @@ public final class DustCloudVfx {
     }
 
     /** Two arms of sand spiralling out along the ground from the bender to the storm's edge, turning with the storm. */
-    private static void groundSpiral(VfxSpec.Builder b, Vec3 feet, double radius, double spin, com.avatarbending.primitive.VfxRamp ramp) {
+    private static void groundSpiral(Batch b, Vec3 feet, double radius, double spin, com.avatarbending.primitive.VfxRamp ramp) {
         int arms = 3, steps = 9;
         for (int arm = 0; arm < arms; arm++) {
             for (int j = 0; j < steps; j++) {
