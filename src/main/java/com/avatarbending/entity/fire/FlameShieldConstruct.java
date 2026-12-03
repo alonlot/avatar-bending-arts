@@ -3,7 +3,9 @@ package com.avatarbending.entity.fire;
 import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.ability.fire.BlazingRingMath;
+import com.avatarbending.ability.fire.FireRedirectMath;
 import com.avatarbending.ability.fire.FlameShieldMath;
+import com.avatarbending.core.fire.FireRedirect;
 import com.avatarbending.ability.fire.FlameShieldVfx;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.sound.Beat;
@@ -260,6 +262,9 @@ public class FlameShieldConstruct extends BendingConstruct {
         return new AABB(getX() - r, getY() - r, getZ() - r, getX() + r, getY() + r, getZ() + r);
     }
 
+    /** Whether this shield has already parried a projectile (one catch per shield; not saved). */
+    private boolean parried;
+
     private void intercept(ServerLevel level, @Nullable ServerPlayer owner) {
         AABB box = searchBox(FlameShieldMath.SEARCH_MARGIN);
         int budget = FlameShieldMath.MAX_INTERCEPTS_PER_TICK;
@@ -275,6 +280,14 @@ public class FlameShieldConstruct extends BendingConstruct {
             Vec3 normal = faceNormal(fire.position(), v);
             if (normal == null) continue;
             budget--;
+            // The parry (flame redirection, Iroh): a shield that has only just been raised CATCHES the fireball
+            // with the open palm and sends it back bigger instead of swallowing it. One catch per shield.
+            if (owner != null && !parried && mode == Mode.DEFLECT && FireRedirectMath.inParryWindow(tickCount)
+                    && FireRedirect.parryable(fire)) {
+                parried = true;
+                FireRedirect.parry(owner, fire);
+                continue;
+            }
             vfx().play(FlameShieldVfx.flare(fire.position(), normal, ramp));
             splitAround(fire.position(), normal);
             FireCues.playBeat(level, fire.position(), abilityId().toString(), Beat.ABSORB);

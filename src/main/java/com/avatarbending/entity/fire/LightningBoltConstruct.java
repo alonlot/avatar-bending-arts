@@ -75,6 +75,8 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
      */
     public static LightningBoltConstruct strike(ServerPlayer owner, ResourceLocation abilityId,
                                                 Params params, int lifeTicks) {
+        // A bender in the redirection stance within reach grabs the caster's wrist: the bolt leaves upward.
+        params = LightningRedirectHandler.wristGrab(owner, params);
         return launchAs(FireEntities.LIGHTNING_BOLT_CONSTRUCT.get(), owner, abilityId, params, lifeTicks);
     }
 

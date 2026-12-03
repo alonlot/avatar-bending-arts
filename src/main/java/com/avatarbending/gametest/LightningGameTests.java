@@ -690,6 +690,82 @@ public class LightningGameTests {
         });
     }
 
+    // ------------------------------------------------------------------
+    // R: the wrist grab (Iroh vs Azula). A caster 2 blocks from a bender in the stance fires a bolt straight at
+    // them: the bender seizes the wrist and the bolt leaves 60 degrees upward, so it never attacks the bender and
+    // no bolt is sent back (it is a melee counter, not an absorb); the grab is used up (once per stance). The control
+    // lane: the same bolt at a player with NO stance, standing just as close, flies level and hurts them.
+    // Red if LightningBoltConstruct.strike stops asking LightningRedirectHandler.wristGrab (the bolt is level, the
+    // bender is attacked), the reach/aim test rejects a point-blank bolt, the direction is not raised, or the
+    // grab also consumes an absorb (a bolt is sent back).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "lightning")
+    public static void aStanceUserSeizesANearbyCastersWristSoTheBoltGoesUpAndMissesThem(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        var server = helper.getLevel().getServer();
+        boolean pvpBefore = server.isPvpAllowed();
+        List<ServerPlayer> spawned = new ArrayList<>();
+        Runnable cleanup = () -> {
+            server.setPvpAllowed(pvpBefore);
+            spawned.forEach(p -> {
+                if (!p.isRemoved()) helper.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
+            });
+        };
+        ServerPlayer casterA = spawnCaster(helper, 2, 1, 4, 0f, 0f);   // 2 blocks from the bender, aimed at them
+        ServerPlayer casterB = spawnCaster(helper, 10, 1, 4, 0f, 0f);  // the control pair
+        ServerPlayer bender;
+        ServerPlayer control;
+        AttackLog benderLog;
+        AttackLog controlLog;
+        try {
+            server.setPvpAllowed(true);
+            bender = inLevelPlayer(helper, spawned, 2, 6, 180f, 0f);
+            control = inLevelPlayer(helper, spawned, 10, 6, 180f, 0f);
+            benderLog = logAttacksOn(bender);
+            controlLog = logAttacksOn(control);
+        } catch (RuntimeException | Error e) {
+            cleanup.run();
+            throw e;
+        }
+        final ServerPlayer fBender = bender, fControl = control;
+        final AttackLog fBenderLog = benderLog, fControlLog = controlLog;
+        final double[] boltY = {Double.NaN, Double.NaN};
+        try {
+            helper.onEachTick(() -> {
+                boltsOf(helper, casterA).forEach(b -> { if (Double.isNaN(boltY[0]) && b.params() != null) boltY[0] = b.params().direction().y; });
+                boltsOf(helper, casterB).forEach(b -> { if (Double.isNaN(boltY[1]) && b.params() != null) boltY[1] = b.params().direction().y; });
+            });
+            helper.assertTrue(cast(fBender, master(), REDIRECT, 0f), "setup: the stance must be accepted");
+            helper.assertTrue(cast(casterA, master(), BOLT, 0f), "setup: the bolt at the bender must be accepted");
+            helper.assertTrue(cast(casterB, master(), BOLT, 0f), "setup: the bolt at the control must be accepted");
+        } catch (RuntimeException | Error e) {
+            fBenderLog.close();
+            fControlLog.close();
+            cleanup.run();
+            throw e;
+        }
+        helper.runAfterDelay(LightningCurve.REDIRECT_DELAY_TICKS + 8, () -> {
+            try {
+                helper.assertTrue(LightningRedirectHandler.grabUsed(fBender), "the stance user must have grabbed the wrist");
+                helper.assertTrue(boltY[0] > 0.8, "the grabbed caster's bolt must leave steeply upward, y was " + boltY[0]);
+                helper.assertTrue(fBenderLog.sources.isEmpty(), "the bolt must never attack the stance user, saw " + fBenderLog.sources.size());
+                helper.assertTrue(fBender.getHealth() == fBender.getMaxHealth(), "the stance user must be unhurt");
+                helper.assertFalse(fBender.isOnFire(), "and not set alight");
+                helper.assertTrue(boltsOf(helper, fBender).isEmpty(), "a grab sends no bolt back: it is not an absorb");
+                helper.assertTrue(LightningRedirectHandler.isActive(fBender), "the stance still stands");
+
+                helper.assertTrue(Math.abs(boltY[1]) < 0.2, "control: the bolt at an unprotected player flies level, y was " + boltY[1]);
+                helper.assertFalse(fControlLog.sources.isEmpty(), "control: the same bolt attacks a player with no stance");
+                helper.assertTrue(fControl.getHealth() < fControl.getMaxHealth(), "control: and hurts them");
+            } finally {
+                fBenderLog.close();
+                fControlLog.close();
+                cleanup.run();
+            }
+            helper.succeed();
+        });
+    }
+
     /** A real (networked, channel-less) survival player added to the level, whose spawn invulnerability is already spent. */
     private static ServerPlayer inLevelPlayer(GameTestHelper helper, List<ServerPlayer> spawned, int x, int z, float yaw, float pitch) {
         ServerPlayer player = newNetworkedServerPlayer(helper);

@@ -4,6 +4,10 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.fire.LightningCurve;
 import com.avatarbending.ability.fire.LightningVfx;
+import com.avatarbending.ability.fire.WristGrabMath;
+import com.avatarbending.sound.FireCues;
+import com.avatarbending.entity.fire.FireProjectileConstruct;
+import net.minecraft.server.level.ServerLevel;
 import com.avatarbending.entity.fire.LightningBoltConstruct;
 import com.avatarbending.network.AnimationSync;
 import com.avatarbending.network.ServerVfxEmitter;
@@ -77,7 +81,44 @@ public final class LightningRedirectHandler {
     private static final ResourceLocation REDIRECT_ID =
             new ResourceLocation(AvatarBending.MODID, "lightning_redirect");
 
+    /** Stances that have already used their wrist grab (cleared when the stance starts or ends). */
+    private static final java.util.Set<UUID> GRABBED = new java.util.HashSet<>();
+
     private LightningRedirectHandler() {}
+
+    /**
+     * The wrist grab (Iroh vs Azula, show part4_2 8:17-8:21): called as {@code caster} starts a bolt with
+     * {@code params}. If a bender in the redirection stance within {@link WristGrabMath#REACH} blocks is the
+     * one it is aimed at, they seize the caster's wrist and force the arm up: the bolt leaves
+     * {@link WristGrabMath#DEFLECT_DEGREES} degrees upward instead of at them (no damage to the stance user,
+     * no redirect bolt: it is a melee counter). Once per stance. Returns the params the bolt must use.
+     */
+    public static FireProjectileConstruct.Params wristGrab(ServerPlayer caster, FireProjectileConstruct.Params params) {
+        if (!(caster.level() instanceof ServerLevel level) || !caster.isAlive()) return params;
+        Vec3 eye = caster.getEyePosition();
+        double[] dir = {params.direction().x, params.direction().y, params.direction().z};
+        for (ServerPlayer user : level.players()) {
+            if (user == caster || !user.isAlive() || user.isSpectator()) continue;
+            if (user.distanceToSqr(caster) > WristGrabMath.REACH * WristGrabMath.REACH) continue;
+            if (!isActive(user) || GRABBED.contains(user.getUUID())) continue;
+            Vec3 chest = user.position().add(0, user.getBbHeight() * 0.6, 0);
+            if (!WristGrabMath.aimedAt(dir, new double[] {eye.x, eye.y, eye.z}, new double[] {chest.x, chest.y, chest.z})) continue;
+            GRABBED.add(user.getUUID());
+            double[] up = WristGrabMath.raise(dir, WristGrabMath.DEFLECT_DEGREES);
+            Vec3 newDir = new Vec3(up[0], up[1], up[2]);
+            Vec3 wrist = eye.add(params.direction().scale(0.5)).add(0, -0.3, 0);
+            new ServerVfxEmitter(user, REDIRECT_ID).play(LightningVfx.wristGrab(wrist, newDir));
+            AnimationSync.broadcastPhase(user, REDIRECT_ID.toString(), AnimationPhase.MODIFIER);
+            FireCues.play(level, wrist, "lightning_redirect.cast");
+            return new FireProjectileConstruct.Params(newDir, params.speed(), params.range(), params.hitRadius(),
+                    params.damage(), params.igniteSeconds(), params.blockIgniteRadius(), params.blockBudget(),
+                    params.ramp(), params.power());
+        }
+        return params;
+    }
+
+    /** Whether the stance's wrist grab has been used (for GameTests). */
+    public static boolean grabUsed(ServerPlayer player) { return GRABBED.contains(player.getUUID()); }
 
     /**
      * Puts {@code player} into the stance (replacing any running one).
@@ -89,6 +130,7 @@ public final class LightningRedirectHandler {
     public static void activate(ServerPlayer player, int durationTicks, int absorbs, float scaledDamage,
                                 @Nullable VfxHandle effect) {
         endStance(player.getUUID()); // replaces a running stance and stops its effect
+        GRABBED.remove(player.getUUID());
         LEDGER.activate(player.getUUID(), gameTime(player), durationTicks, absorbs, scaledDamage);
         if (effect != null) EFFECTS.put(player.getUUID(), effect);
     }
@@ -227,11 +269,13 @@ public final class LightningRedirectHandler {
         EFFECTS.clear();
         RELEASES.clear();
         LEDGER.clear();
+        GRABBED.clear();
     }
 
     // ---- internals ---------------------------------------------------------------------------
 
     private static void endStance(UUID player) {
+        GRABBED.remove(player);
         LEDGER.end(player);
         stopEffect(player);
     }

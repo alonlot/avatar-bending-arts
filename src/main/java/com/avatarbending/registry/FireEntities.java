@@ -9,6 +9,7 @@ import com.avatarbending.entity.fire.FireCrescentConstruct;
 import com.avatarbending.entity.fire.FireKickWaveConstruct;
 import com.avatarbending.entity.fire.FireBreathConstruct;
 import com.avatarbending.entity.fire.FireDartConstruct;
+import com.avatarbending.entity.fire.FireRedirectBlast;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.entity.fire.FireWhipConstruct;
 import com.avatarbending.entity.fire.FireballVolleyConstruct;
@@ -130,6 +131,16 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(1)
                             .build("fire_dart"));
+
+    /** {@code avatarbending:fire_redirect_blast}: the blast a flame-shield parry sends back (larger than the fireball). */
+    public static final RegistryObject<EntityType<FireRedirectBlast>> FIRE_REDIRECT_BLAST =
+            ENTITY_TYPES.register("fire_redirect_blast", () ->
+                    EntityType.Builder.<FireRedirectBlast>of(FireRedirectBlast::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("fire_redirect_blast"));
 
     /**
      * {@code avatarbending:fire_volley}: the invisible timer entity that throws the later jabs of a

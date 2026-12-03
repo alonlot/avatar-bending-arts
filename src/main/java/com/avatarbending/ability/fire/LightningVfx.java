@@ -295,6 +295,23 @@ public final class LightningVfx {
                 .build();
     }
 
+    /**
+     * The wrist grab: the caster's wrist is seized and forced up. A white-blue flash at the grabbed hand and a
+     * stroke of lightning leaving at the forced angle (the bolt itself is drawn by its own effect).
+     */
+    public static VfxSpec wristGrab(Vec3 wrist, Vec3 newDir) {
+        Vec3 dir = unit(newDir);
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, wrist).radius(0.9f).lifetime(6).ramp(VfxRamp.LIGHTNING))
+                .mesh(VfxSpec.Mesh.of(MeshKind.BOLT, wrist).axis(dir).length(2.5f).radius(0.06f).lifetime(4)
+                        .ramp(VfxRamp.LIGHTNING).intensity(2.5f))
+                .emitter(VfxSpec.Emitter.cone(wrist, dir, 45f).count(14).speed(0.3f).scale(0.7f)
+                        .lifetime(SPARK_LIFE_TICKS).ramp(VfxRamp.LIGHTNING))
+                .shake(wrist, 0.2f, 8f)
+                .heat(wrist, 0.5f)
+                .build();
+    }
+
     /** Ticks the absorb's incoming stroke stays bright (short: the arc is the show). */
     public static final int ABSORB_STROKE_TICKS = 6;
     /** Samples along the lit part of the body path. */

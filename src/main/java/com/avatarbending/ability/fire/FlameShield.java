@@ -65,6 +65,7 @@ public class FlameShield implements ServerAbility {
     static final String LOOP_CLIP = "avatarbending:flame_shield_charge_loop";
     static final String RELEASE_CLIP = "avatarbending:flame_shield_release";
     static final String WALL_RELEASE_CLIP = "avatarbending:flame_shield_wall_release";
+    static final String PARRY_CLIP = "avatarbending:flame_shield_parry";
     static final String SPHERE_RELEASE_CLIP = "avatarbending:flame_shield_sphere_release";
 
     @Override public String id() { return ID; }
@@ -100,6 +101,9 @@ public class FlameShield implements ServerAbility {
                 new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, WALL_RELEASE_CLIP, null), FlameShieldWall.STRIKE_SECONDS);
         animations.register(sphere.id(),
                 new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, SPHERE_RELEASE_CLIP, null), 0f);
+        // The parry's catch-swing-throw clip, played by FireRedirect under a pseudo id (it is not a cast).
+        animations.register(com.avatarbending.core.fire.FireRedirect.PARRY_ID.toString(),
+                new AnimationClipSet(WINDUP_CLIP, null, PARRY_CLIP, null), 0f);
     }
 
     @Override
