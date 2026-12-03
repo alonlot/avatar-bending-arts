@@ -156,7 +156,8 @@ public class WaterWardConstruct extends WaterConstruct {
         return switch (kind()) {
             case DISC -> ShieldMath.discRadius(compression, size());
             case SPHERE -> ShieldMath.SPHERE_RADIUS;
-            case RINGS -> ShieldMath.ringsRadius(rings());
+            case RINGS -> isRazor() ? Math.max(ShieldMath.ringsRadius(rings()), WaterWardVfx.RAZOR_RING_RADIUS)
+                    : ShieldMath.ringsRadius(rings());
         };
     }
 

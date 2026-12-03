@@ -23,6 +23,9 @@ max 3 record-judge-fix rounds per move. The lane session judges every contact sh
 - 05 vines and 01 Huu FIXED (2 rounds, lane-show-water-plant merged). The agent did not copy its last take; the lane session built the evidence from run/showcase in its worktree.
 - Bloodbending GameTest fixed (LIFT -0.25, 03f55d04); full GameTest server green on lane-show-water-drain (1572 passed).
 - 09 drain ring FIXED (1 round), merged.
+- 07 fog and 14 shield FIXED (3 and 2 rounds). LavaLookTest ramp-id bound widened for 2 new water ramps (ids 30, 31).
+- Step 1 done (round-1 top fixes 1-10 except 03 = step 3).
+- Coordinator review 19:23: whip ACCEPTED; daggers PARTLY: make shards larger (0.3-0.4 block) and clearly blue (#4d8fd8..#9cd0ff, white glint), hang 1-1.5 s in a loose cloud, show at 10 fps. Queued as the next task.
 
 ## Resume point
-In progress: 12/16/15 charged blast (main checkout). Next: 05/01 vines dark + Huu, 07 fog, 09 drain ring, 14 shield.
+In progress: step 2 CLOSE items: 06 maelstrom + 11 bullet (worktree lane-show-water-close). Next: 10 grass streaks, 04 razor radius (with 03 crescent in step 3), then round-2 GAP/CLOSE.

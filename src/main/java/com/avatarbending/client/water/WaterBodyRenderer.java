@@ -694,7 +694,7 @@ final class WaterBodyRenderer {
             double a = 2 * Math.PI * j / segs;
             double bulge = Math.pow(Math.max(0, Math.cos(a - head)), 6);
             double t = razor ? 0.15 * (1 + 0.9 * Math.pow(Math.max(0, Math.sin(14 * a)), 2))
-                    : 0.085 * (1 + 0.75 * bulge + 0.14 * Math.sin(5 * a - time * 0.4));
+                    : 0.14 * (1 + 0.6 * bulge + 0.14 * Math.sin(5 * a - time * 0.4));
             for (int k = 0; k < sides; k++) {
                 double d, h;
                 if (razor) {
