@@ -20,3 +20,23 @@ Coding and renders by sub-agents (sonnet); renders judged by the lane. Evidence:
   Export assets to a private dir and use a private port per agent if two agents render at once.
 - Gates at fa921670: `./gradlew test` green (2724 passed), `runGameTestServer` green (All 1568 required tests passed), no flakes.
 - No WIP branches.
+
+## Lane settlements-d, second run (2026-12-03): the three rows that stayed WEAK
+Branch `lane-settlements-d` restarted from origin/dev e7d478cc. Rule for this run: no colour tweaks, a real change to
+layout, scale, silhouette or key landmark. Coding by sonnet sub-agents, renders judged by the lane, at most 2 render rounds.
+- Southern village, raided: WEAK -> PASS (borderline). Template 104x34x64 (size pins in WaterStructureTemplateGameTests,
+  WaterWorldgenGameTests and the WaterScenes camera updated); lane moved east (lane_x0 89); a full Fire Navy ship with its bow
+  and ramp through the snow wall. Evidence world/southern_village_raided_d2_*.jpg. Open: blunt boxy hull from above, ramp
+  reads as a stair, grey/black patchwork of ash and burnt rings, stepped tent cones.
+- Sun Warrior ruins: WEAK (near PASS). Six-tier pyramid with a temple house, jungle margin, dark volcanic peaks; functional
+  blocks and y<=7 identical. Evidence world/sun_warrior_ruins_d1_*.jpg. Open: mural pylons hide the pyramid tiers from the
+  front; large grey courtyard; pyramid small beside the peaks.
+- Badgermole cavern: WEAK (closer). Grey rock, green crystals, lined bored tunnels, a glowing lovers' grotto past the
+  threshold (emitters allowed only outside the sweep box). Evidence world/badgermole_cavern_d1_*.jpg. Open: crystals are
+  floating noisy cubes, calcite confetti, tunnels read as tiled square corridors.
+
+## Resume point
+- Next: Sun Warrior: move/lower the mural pylons so the stepped faces show, pave less. Badgermole: grow the crystals from
+  surfaces as tapered spires, drop calcite specks, a rounder bore (needs MAZE_HEIGHT > 4, a pinned contract). Raided village:
+  a pointed raked prow and a flat ramp plate.
+- Render tip: blackstone/deepslate vanish on the renderer's near-black background; use a light background in a private copy.

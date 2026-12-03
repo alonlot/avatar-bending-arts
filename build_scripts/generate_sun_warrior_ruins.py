@@ -13,20 +13,28 @@ dragon caves, joined by a bridge).
 textured renderer (which always frames a template's own centre and cuts at its middle) can look
 into each interior up close. They are for renders and are never committed.
 
-LAYOUT (template-local; x east, z south, y up; size 96 x 29 x 61, asserted below)
+LAYOUT (template-local; x east, z south, y up; size 96 x 43 x 61, asserted below)
   y = 8  (GROUND_Y)  the courtyard / plaza paving layer = ground level; you walk on it at y = 9.
   y = 0..7           solid foundation (stone), so the box terrain adaptation (beard_box, see
                      below) never leaves a void under the ruins; the sunstone chamber and its corridor are carved out of
                      it. Chamber floor layer y=0 (you stand at y=1), ceiling y=6.
-  Ziggurat           north of the courtyard, 3 tiers (half-widths 14/10/6, 4 high each); a
-                     stair up its south face reaches the summit shrine (Eternal Flame chamber).
+  Ziggurat           north of the courtyard: a steep stepped pyramid of weathered stone, six 2-high
+                     tiers (half-widths 16/14/12/10/8/6, back receding 1 per tier), a 7-wide straight
+                     stair up the whole south face, a flat-roofed temple house on the summit (y=20) round
+                     the Eternal Flame chest. Murals on two pylons flank the lower stair.
   Courtyard          south of the ziggurat, centred (24, 46): red gem plinth + ground calendar.
                      The sunstone chamber lies directly beneath it.
   Descent            a 3-wide stairwell in the plaza east of the courtyard (gate arch at its
                      head) leads down to a corridor holding the glue-geyser trap, and on to the
                      chamber's east door.
-  Sun-Blessed Peak   two terracotta crags east of the plaza joined by a stone bridge; each has a
-                     dragon cave at ground level facing the gap, and a platform on top.
+  Jungle valley      everything that is not paved way (the courtyard, the plaza in front of the stair,
+                     the processional ways, the lanes to the caves), pool or building is rolling jungle
+                     ground at varied height with dense canopy (2x2-trunk giants, leaf mounds, ferns,
+                     vines); four small stepped temple mounds sit half-buried in it.
+  Sun-Blessed Peak   two dark volcanic mountains (basalt, blackstone, tuff, deepslate; a few terracotta
+                     strata at the base) behind the lagoons, rising to the top of the template; in front
+                     of them two plinths with paved platforms joined by a stone bridge; each plinth has a
+                     dragon cave at ground level facing the gap.
 
 start_height LEDGER (verified against the decompiled Minecraft source, not recalled; the same
 numbers are re-checked against the real 1.20.1 classes by the GameTest
@@ -120,17 +128,18 @@ PAVE = [('minecraft:stone_bricks', 4), ('minecraft:mossy_stone_bricks', 2),
         ('minecraft:cracked_stone_bricks', 2)]
 MURAL_FIELD = [('minecraft:cracked_stone_bricks', 5), ('minecraft:stone_bricks', 1)]
 MURAL_FIGURE = [('minecraft:deepslate_bricks', 4), ('minecraft:cracked_deepslate_bricks', 1)]
-# badlands strata, by layer: structural bands (not a per-block scatter)
-STRATA = ['minecraft:terracotta', 'minecraft:terracotta', 'minecraft:orange_terracotta',
-          'minecraft:terracotta', 'minecraft:red_terracotta', 'minecraft:orange_terracotta']
+# the pyramid: weathered stone, mossy low down, a little andesite; no orange
+PYR = [('minecraft:stone_bricks', 5), ('minecraft:mossy_stone_bricks', 4), ('minecraft:cracked_stone_bricks', 3),
+       ('minecraft:andesite', 1)]
 
 # --- footprint -------------------------------------------------------------------------------
 PLAZA_RECTS = [(0, 0, 49, 60), (50, 14, 95, 50)]   # (x0, z0, x1, z1) paved + foundation
 
 CX = 24
 ZIG_CZ = 17
-TIERS = [(14, 6), (10, 3), (6, 3)]        # (half-width, height); the 6-high base tier carries the mural
-ZIG_TOP = GROUND_Y + sum(h for _, h in TIERS)          # y of the summit's top layer (20)
+N_TIERS, TIER_H = 6, 2                    # six 2-high tiers: the summit stays at y=20 (the flame chest cannot move)
+TIERS = [(16 - 2 * k, TIER_H) for k in range(N_TIERS)]   # (half-width, height): 16, 14, 12, 10, 8, 6
+ZIG_TOP = GROUND_Y + N_TIERS * TIER_H                  # y of the summit's top layer (20)
 COURT = (24, 46)                          # courtyard / chamber centre (x, z)
 CH_HALF = 11                              # chamber interior half-width (walls at 12)
 PAD_R, STATUE_R = 6, 10
@@ -254,37 +263,94 @@ def courtyard(b):
         put(b, (cx + dx, GROUND_Y + 1 + 1, cz + dz), 'minecraft:chiseled_stone_bricks')
 
 
+def tier_box(k):
+    """x0, x1, z0, z1 of tier k (0 = base). The front (south, stair side) and the sides recede 2 per
+    tier, the back only 1: a steeper rear and a long 1:1 stair up the front, like a Mesoamerican
+    temple-pyramid."""
+    half = TIERS[k][0]
+    return CX - half, CX + half, ZIG_CZ - (11 - k), ZIG_CZ + half
+
+
 def ziggurat(b):
+    """A steep stepped pyramid of weathered stone: six 2-high tiers (y 9..20), each a flat ledge with a
+    vertical face, receding evenly, a 7-wide straight stair up the whole south face (1:1, so it climbs
+    exactly one block per row and meets every ledge corner), stone posts along both sides of it."""
     y = GROUND_Y + 1
-    for i, (half, h) in enumerate(TIERS):
-        fill_tex(b, CX - half, y, ZIG_CZ - half, CX + half, y + h - 1, ZIG_CZ + half, STONE,
-                 salt=100 + i, ground=y)
-        y += h
-    # a chiseled course round the top layer of each tier gives the terraces an edge (kept clear of
-    # the stair notch and of the mural on the lowest tier's front face)
-    y = GROUND_Y
-    for i, (half, h) in enumerate(TIERS):
-        y += h
-        for x in range(CX - half, CX + half + 1):
-            for z in range(ZIG_CZ - half, ZIG_CZ + half + 1):
-                if max(abs(x - CX), abs(z - ZIG_CZ)) != half:
-                    continue
-                if z == ZIG_CZ + half and (abs(x - CX) <= 2 or i == 0):
-                    continue
-                put(b, (x, y, z), 'minecraft:chiseled_stone_bricks')
+    for k in range(N_TIERS):
+        x0, x1, z0, z1 = tier_box(k)
+        fill_tex(b, x0, y, z0, x1, y + TIER_H - 1, z1, PYR, salt=100 + k, ground=y if k < 2 else None)
+        top = y + TIER_H - 1
+        for x in range(x0, x1 + 1):                      # a chiseled course on the ledge edge, every 4th block
+            for z in (z0, z1):
+                if (x + z) % 4 == 0:
+                    put(b, (x, top, z), 'minecraft:chiseled_stone_bricks')
+        for z in range(z0, z1 + 1):
+            for x in (x0, x1):
+                if (x + z) % 4 == 0:
+                    put(b, (x, top, z), 'minecraft:chiseled_stone_bricks')
+        y += TIER_H
     # summit parapet (not across the stair)
     half = TIERS[-1][0]
     rim = []
     for x in range(CX - half, CX + half + 1):
-        for z in range(ZIG_CZ - half, ZIG_CZ + half + 1):
-            if max(abs(x - CX), abs(z - ZIG_CZ)) == half:
-                if z == ZIG_CZ + half and abs(x - CX) <= 2:
+        for z in range(ZIG_CZ - (11 - (N_TIERS - 1)), ZIG_CZ + half + 1):
+            if x in (CX - half, CX + half) or z in (ZIG_CZ - 6, ZIG_CZ + half):
+                if z == ZIG_CZ + half and abs(x - CX) <= STAIR_HALF:
                     continue
                 rim.append((x, ZIG_TOP + 1, z))
     place_walls(b, 'minecraft:stone_brick_wall', rim)
-    # the central stair, up the south (courtyard-facing) face: 12 steps, 5 wide
-    front = ZIG_CZ + TIERS[0][0]
-    ascend(b, (CX, GROUND_Y + 1, front + 1), (0, -1), 12, 5)
+    # the central stair, up the south face: 12 steps, 7 wide, from the plaza (z=34) to the summit edge (z=23)
+    start_z = ZIG_CZ + TIERS[0][0] + 1
+    ascend(b, (CX, GROUND_Y + 1, start_z), (0, -1), 2 * N_TIERS, 2 * STAIR_HALF + 1)
+    posts = []
+    for m in range(2 * N_TIERS):
+        z, ys = start_z - m, GROUND_Y + 1 + m
+        for x in (CX - STAIR_HALF - 1, CX + STAIR_HALF + 1):
+            for yy in (ys, ys + 1):
+                if b.get((x, yy, z), (AIR,))[0] == AIR and b.get((x, yy - 1, z), (AIR,))[0] != AIR:
+                    posts.append((x, yy, z))
+                    break
+    place_walls(b, 'minecraft:mossy_stone_brick_wall', posts)
+
+
+HOUSE = [('minecraft:stone_bricks', 5), ('minecraft:mossy_stone_bricks', 2), ('minecraft:cracked_stone_bricks', 3)]
+
+
+def shrine(b):
+    """The temple house on the summit: a flat-roofed rectangular stone house (9 wide x 8 deep, interior
+    7 x 6), a chiseled frieze, corner pilasters, a dark 3-wide doorway in the south wall and an
+    overhanging roof with a lit brazier. The Eternal Flame chamber inside is unchanged: the chest
+    against the north wall, the blackstone altar and flame, four lanterns."""
+    top = ZIG_TOP
+    x0, x1, z0, z1 = CX - 4, CX + 4, ZIG_CZ - 3, ZIG_CZ + 4
+    fill_tex(b, x0, top + 1, z0, x1, top + 3, z1, HOUSE, salt=300)
+    carve(b, x0 + 1, top + 1, z0 + 1, x1 - 1, top + 3, z1 - 1)
+    fill(b, x0, top + 3, z0, x1, top + 3, z1, 'minecraft:chiseled_stone_bricks')          # frieze band
+    carve(b, x0 + 1, top + 3, z0 + 1, x1 - 1, top + 3, z1 - 1)
+    for px in (x0, x1):                                                                    # corner pilasters
+        for pz in (z0, z1):
+            fill(b, px, top + 1, pz, px, top + 2, pz, 'minecraft:polished_andesite')
+    carve(b, CX - 1, top + 1, z1, CX + 1, top + 2, z1)                                     # dark doorway
+    for dx in (-2, 2):
+        fill(b, CX + dx, top + 1, z1, CX + dx, top + 2, z1, 'minecraft:polished_blackstone_bricks')
+    fill(b, CX - 1, top + 3, z1, CX + 1, top + 3, z1, 'minecraft:polished_blackstone_bricks')
+    # flat roof with a 1-block overhang, a slab lip and the roof brazier
+    fill(b, x0 - 1, top + 4, z0 - 1, x1 + 1, top + 4, z1 + 1, 'minecraft:stone_bricks')
+    for x in range(x0 - 1, x1 + 2):
+        for z in range(z0 - 1, z1 + 2):
+            if x in (x0 - 1, x1 + 1) or z in (z0 - 1, z1 + 1):
+                slab(b, (x, top + 5, z), 'minecraft:stone_brick_slab')
+    put(b, (CX, top + 5, ZIG_CZ), 'minecraft:polished_blackstone_bricks')
+    b[(CX, top + 6, ZIG_CZ)] = ('minecraft:campfire', {'lit': 'true', 'facing': 'north',
+                                                     'signal_fire': 'false', 'waterlogged': 'false'}, None)
+    # altar + flame, lanterns, the chest against the north wall (cannot move: (CX, top+1, ZIG_CZ-2))
+    put(b, (CX, top + 1, ZIG_CZ), 'minecraft:polished_blackstone_bricks')
+    b[(CX, top + 2, ZIG_CZ)] = ('minecraft:campfire', {'lit': 'true', 'facing': 'north',
+                                                     'signal_fire': 'false', 'waterlogged': 'false'}, None)
+    for dx, dz in ((-2, -2), (2, -2), (-2, 2), (2, 2)):
+        b[(CX + dx, top + 1, ZIG_CZ + dz)] = ('minecraft:lantern', {'hanging': 'false', 'waterlogged': 'false'}, None)
+    chest(b, (CX, top + 1, z0 + 1), 'south', FLAME_LOOT)
+
 
 
 # Two dragons, one per panel, each a 16 wide x 11 tall pixel grid (row 0 = TOP) drawn facing EAST
@@ -308,8 +374,8 @@ RAN = {'B': 'minecraft:red_terracotta', 'L': 'minecraft:orange_terracotta', 'A':
 SHAW = {'B': 'minecraft:yellow_terracotta', 'L': 'minecraft:white_terracotta', 'A': 'minecraft:orange_terracotta',
         'K': 'minecraft:black_terracotta', 'T': 'minecraft:white_terracotta'}
 MURAL_BG = 'minecraft:polished_deepslate'      # dark lacquer ground: red and gold read against it
-BASTION_X = (4, 21)                            # west pylon x range (frame pilasters at both ends)
-STAIR_HALF = 2                                 # the central stair is x = CX-2 .. CX+2
+BASTION_X = (3, 20)                            # west pylon x range (frame pilasters at both ends)
+STAIR_HALF = 3                                 # the central stair is 7 wide: x = CX-3 .. CX+3
 
 
 def dragon_ascii():
@@ -353,44 +419,6 @@ def mural(b):
                     continue
                 x = lo + 1 + col if side < 0 else hi - 1 - col
                 put(b, (x, y_top - 1 - row, z), palette[ch])
-
-
-def shrine(b):
-    """The Eternal Flame chamber atop the pyramid: a 7x7 shrine with a stepped roof, a lit
-    campfire on a blackstone altar, and the chest against the north wall."""
-    top = ZIG_TOP
-    x0, x1, z0, z1 = CX - 3, CX + 3, ZIG_CZ - 3, ZIG_CZ + 3
-    fill_tex(b, x0, top + 1, z0, x1, top + 4, z1, STONE, salt=300)
-    carve(b, x0 + 1, top + 1, z0 + 1, x1 - 1, top + 3, z1 - 1)
-    carve(b, CX - 1, top + 1, z1, CX + 1, top + 3, z1)                       # south door, 3 wide
-    # lintel course and stepped roof: a three-step crown in sun colours (red, orange, yellow) with a
-    # finial brazier on top; the interior (y top+1..top+3) is unchanged
-    fill(b, x0 - 1, top + 4, z0 - 1, x1 + 1, top + 4, z1 + 1, 'minecraft:red_terracotta')
-    fill(b, CX - 2, top + 5, ZIG_CZ - 2, CX + 2, top + 5, ZIG_CZ + 2, 'minecraft:orange_terracotta')
-    fill(b, CX - 1, top + 6, ZIG_CZ - 1, CX + 1, top + 6, ZIG_CZ + 1, 'minecraft:yellow_terracotta')
-    put(b, (CX, top + 7, ZIG_CZ), 'minecraft:polished_blackstone_bricks')
-    b[(CX, top + 8, ZIG_CZ)] = ('minecraft:campfire', {'lit': 'true', 'facing': 'north',
-                                                     'signal_fire': 'false', 'waterlogged': 'false'}, None)
-    # columns round the shrine under the overhanging lintel: stone shafts with chiseled capitals, and
-    # a fire bowl on the two front ones (kept clear of the 3-wide south door and of the summit's
-    # walkable corner cells)
-    for dx, dz in ((-4, -4), (4, -4), (-4, 4), (4, 4), (-4, 0), (4, 0), (0, -4)):
-        px, pz = CX + dx, ZIG_CZ + dz
-        fill(b, px, top + 1, pz, px, top + 2, pz, 'minecraft:stone_bricks')
-        put(b, (px, top + 3, pz), 'minecraft:chiseled_stone_bricks')
-    for dx in (-4, 4):
-        px, pz = CX + dx, ZIG_CZ + 4
-        put(b, (px, top + 4, pz), 'minecraft:polished_blackstone_bricks')
-        b[(px, top + 5, pz)] = ('minecraft:campfire', {'lit': 'true', 'facing': 'north',
-                                                      'signal_fire': 'false', 'waterlogged': 'false'}, None)
-    # altar + flame
-    fill(b, CX, top + 1, ZIG_CZ, CX, top + 1, ZIG_CZ, 'minecraft:polished_blackstone_bricks')
-    b[(CX, top + 2, ZIG_CZ)] = ('minecraft:campfire', {'lit': 'true', 'facing': 'north',
-                                                     'signal_fire': 'false', 'waterlogged': 'false'}, None)
-    for dx, dz in ((-2, -2), (2, -2), (-2, 2), (2, 2)):
-        b[(CX + dx, top + 1, ZIG_CZ + dz)] = ('minecraft:lantern', {'hanging': 'false', 'waterlogged': 'false'}, None)
-    # the Eternal Flame's chest against the north wall, facing the door, air above it
-    chest(b, (CX, top + 1, z0 + 1), 'south', FLAME_LOOT)
 
 
 def sunstone_chamber(b):
@@ -546,55 +574,131 @@ def vn(x, y, z, scale, salt):
                 lerp(lerp(c[0][0][1], c[1][0][1], tx), lerp(c[0][1][1], c[1][1][1], tx), ty), tz)
 
 
-# horizontal strata of the crags: (block, thickness); the band edges wobble with smooth noise
-BANDS = [('minecraft:orange_terracotta', 3), ('minecraft:red_terracotta', 2), ('minecraft:terracotta', 2),
-         ('minecraft:orange_terracotta', 2), ('minecraft:white_terracotta', 1), ('minecraft:red_terracotta', 3),
-         ('minecraft:terracotta', 2)]
-BAND_TOTAL = sum(h for _, h in BANDS)
+def basin(b):
+    """The water basin the crags stand in: a lagoon along the north half of the peaks' plaza, one
+    block of water sunk into the paving (the foundation is solid below), a mossy kerb all round,
+    lily pads. The cave porches and the lanes to them (z >= 29) stay on dry paving."""
+    water = ('minecraft:water', {'level': '0'}, None)
+    wet = set()
+    for x in range(53, 94):
+        for z in range(15, 28):
+            pool = min(((x - cx) / 12.0) ** 2 + ((z - 21.0) / 6.4) ** 2 for cx in (62, 86))
+            channel = 71 <= x <= 77 and 18 <= z <= 24
+            if (pool + 0.25 * (vn(x, 0, z, 3.0, 664) - 0.5) <= 1.0) or channel:
+                wet.add((x, z))
+    for (x, z) in wet:
+        b[(x, GROUND_Y, z)] = water
+    for (x, z) in sorted({(x + dx, z + dz) for (x, z) in wet for dx in (-1, 0, 1) for dz in (-1, 0, 1)} - wet):
+        if 50 <= x <= 95 and 14 <= z <= 50:
+            put(b, (x, GROUND_Y, z), 'minecraft:mossy_cobblestone' if noise(x, 0, z, 661) < 0.6
+                else 'minecraft:mossy_stone_bricks')
+    for (x, z) in sorted(wet):
+        if noise(x, 0, z, 660) < 0.07:
+            put(b, (x, GROUND_Y + 1, z), 'minecraft:lily_pad')
+    return wet
+
+LEAF = ('minecraft:jungle_leaves', {'persistent': 'true', 'distance': '1', 'waterlogged': 'false'}, None)
+GRASS, MOSS, MOSS_CARPET = 'minecraft:grass_block', 'minecraft:moss_block', 'minecraft:moss_carpet'
+STONE_NAMES = {n for n, _ in STONE} | {n for n, _ in PAVE} | {n for n, _ in PYR}
+
+WET = set()      # the pool cells, set by basin() and read by the mountains and the jungle
 
 
-def rock_or_band(x, y, z, index):
-    """Strata in 2-3 block bands, with plain rock (stone / andesite) only in coherent 3x3+ patches."""
-    if vn(x, y, z, 3.5, 640 + index) > 0.70:
-        return 'minecraft:andesite' if vn(x, y, z, 5.0, 641) < 0.5 else 'minecraft:stone'
-    v = (y + 2.6 * vn(x, 0, z, 7.0, 642 + index) + 0.9 * vn(x, y, z, 3.0, 643)) % BAND_TOTAL
-    for block, h in BANDS:
-        if v < h:
-            return block
-        v -= h
-    return BANDS[-1][0]
-
-
-# Each crag is a small mountain: a rocky plinth carrying the platform, and three jagged, tapering
-# spires (stone / andesite / tuff with thin terracotta strata) rising out of a real water basin.
-# spire = (u, v, height, base radius): u runs outward (away from the other crag), v along z.
-SPIRES = [(1, -8, 32, 7.6), (7, -6, 24, 5.6), (-5, -7, 22, 5.6)]
-PLAT_TOP = GROUND_Y + 12
-
-
-def rock_block(x, y, z, index):
-    """Strata in thin broken bands (orange, tan, red) over plain stone, andesite and tuff."""
-    band = (y + 2.0 * vn(x, 0, z, 9.0, 690 + index)) % 12.0
-    if noise(x, y, z, 694) < 0.03:
-        return 'minecraft:mossy_cobblestone'
-    if band < 3.0:
+def volc_block(x, y, z, index=0):
+    """Dark volcanic rock: tuff / blackstone / deepslate / basalt in coherent streaks (smooth noise), a
+    little cobbled deepslate and stone for texture, and a few dark-red / orange terracotta strata only
+    near the base."""
+    if y in (GROUND_Y + 2, GROUND_Y + 3) and vn(x, 0, z, 5.0, 720 + index) > 0.42:
+        return 'minecraft:red_terracotta' if y == GROUND_Y + 2 else 'minecraft:terracotta'
+    if y == GROUND_Y + 5 and vn(x, 0, z, 4.0, 722) > 0.62:
         return 'minecraft:orange_terracotta'
-    if band < 5.0:
-        return 'minecraft:terracotta'
-    if band < 6.0:
-        return 'minecraft:white_terracotta'
-    if band < 9.0:
-        return 'minecraft:red_terracotta'
-    if band < 10.5:
-        return 'minecraft:terracotta'
-    return 'minecraft:orange_terracotta'
+    j = noise(x, y, z, 731)
+    if j < 0.08:
+        return 'minecraft:cobbled_deepslate'
+    if j < 0.10:
+        return 'minecraft:stone'
+    c = vn(x, y * 1.5, z, 4.0, 730 + index)
+    if c < 0.10:
+        return 'minecraft:tuff'
+    if c < 0.32:
+        return 'minecraft:blackstone'
+    if c < 0.72:
+        return 'minecraft:deepslate'
+    if c < 0.88:
+        return 'minecraft:basalt'
+    return 'minecraft:smooth_basalt'
 
 
-def crag_cells(cx, cz, inner, index):
-    """The set of rock cells of one crag (plinth plus spires), y = GROUND_Y+1 upward."""
-    m = -inner
+# The twin volcanoes stand north of the lagoons, behind the platforms and the bridge:
+# (px, pz, height, radius west, east, north, south). Heights are rock layers above y = GROUND_Y.
+PEAKS = [
+    (61, 8, 28, 15, 14, 12, 10),      # west volcano
+    (48, 11, 16, 8, 9, 12, 7),        # its western shoulder
+    (72, 9, 21, 7, 8, 11, 8),         # the saddle between the two
+    (87, 8, 34, 14, 10, 10, 11),      # east volcano: reaches the top of the template (y = 42)
+    (78, 12, 22, 8, 8, 12, 8),        # its western shoulder
+    (95, 17, 15, 7, 6, 12, 8),        # a spur toward the east edge
+]
+MAX_PEAK = SIZE[1] - 1 - GROUND_Y
+
+
+def mountain_h(x, z):
+    best = 0.0
+    for i, (px, pz, h, rw, re, rn, rs) in enumerate(PEAKS):
+        dx, dz = x - px, z - pz
+        ang = math.atan2(dz, dx)
+        rib = 1 + 0.10 * math.sin(4 * ang + i * 1.9) + 0.05 * math.sin(9 * ang + i)       # ribs, not a smooth cone
+        r = math.hypot(dx / (rw if dx < 0 else re), dz / (rn if dz < 0 else rs)) / rib
+        r = math.sqrt(r * r + 0.008) - 0.09                # a rounded top, not a needle
+        if 0 <= r < 1:
+            best = max(best, h * (1 - r) ** 1.1)
+        elif r < 0:
+            best = max(best, h)
+    if best <= 0:
+        return 0
+    best += (4.0 * (vn(x, 0, z, 4.6, 901) - 0.5) * min(1.0, best / 8)
+             + 1.6 * (vn(x, 0, z, 2.2, 902) - 0.5) * min(1.0, best / 6))
+    return min(int(best + 0.5), MAX_PEAK)
+
+
+def kerb_of(wet):
+    return {(x + dx, z + dz) for (x, z) in wet for dx in (-1, 0, 1) for dz in (-1, 0, 1)} - wet
+
+
+def mountains(b, wet):
+    """Two steep, irregular volcanic cones of basalt, blackstone, tuff and deepslate behind the city,
+    rising from the lagoons' north shore to the top of the template. Sparse moss and leaf scrub on the
+    lowest slopes only; the pools (and their kerb) stay open."""
+    excl = wet | kerb_of(wet)
+    tops = {}
+    for x in range(40, SIZE[0]):
+        for z in range(0, 30):
+            if (x, z) in excl:
+                continue
+            h = mountain_h(x, z)
+            if h < 1:
+                continue
+            for y in range(GROUND_Y + 1, GROUND_Y + 1 + h):
+                if (x, y, z) not in b:
+                    put(b, (x, y, z), volc_block(x, y, z))
+            tops[(x, z)] = GROUND_Y + h
+    for (x, z), yt in sorted(tops.items()):
+        n = noise(x, yt, z, 740)
+        if yt <= GROUND_Y + 9 and n < 0.20:
+            put(b, (x, yt, z), MOSS)
+            if noise(x, yt, z, 741) < 0.4 and (x, yt + 1, z) not in b:
+                b[(x, yt + 1, z)] = (MOSS_CARPET, None, None)
+        elif yt <= GROUND_Y + 9 and n < 0.27 and (x, yt + 1, z) not in b:
+            b[(x, yt + 1, z)] = LEAF
+        elif yt <= GROUND_Y + 15 and n < 0.07:
+            put(b, (x, yt, z), MOSS)
+    return tops
+
+
+def plinth_cells(cx, cz, inner, index):
+    """The rock plinth under one platform (unchanged footprint): y = GROUND_Y+1 .. PLAT_TOP-1."""
     rock = set()
-    for y in range(GROUND_Y + 1, PLAT_TOP):               # the plinth under the platform
+    for y in range(GROUND_Y + 1, PLAT_TOP):
         R = 7.4 - 0.13 * (y - GROUND_Y - 1)
         for x in range(cx - 9, cx + 10):
             for z in range(cz - 9, cz + 10):
@@ -603,35 +707,19 @@ def crag_cells(cx, cz, inner, index):
                 r = R + 1.3 * (vn(x, y, z, 3.0, 675 + index) - 0.5)
                 if (abs(x - cx) / r) ** 2.6 + (abs(z - cz) / r) ** 2.6 <= 1.0:
                     rock.add((x, y, z))
-    for k, (u, v, h, r0) in enumerate(SPIRES):
-        for y in range(GROUND_Y + 1, GROUND_Y + h + 1):
-            t = (y - GROUND_Y - 1) / (h - GROUND_Y - 1)
-            tq = (y - ((y - GROUND_Y - 1) % 4) - GROUND_Y - 1) / (h - GROUND_Y - 1)
-            rr0 = r0 * max(0.0, 1.0 - 0.5 * (t + tq)) ** 0.9 + 0.2
-            if rr0 < 1.5 and y > GROUND_Y + 8:
-                break                                # no needle tips: the spire ends in a blunt peak
-            ax = cx + m * u + inner * 0.05 * (y - GROUND_Y)
-            az = cz + v
-            for x in range(int(ax - rr0 * 1.7) - 1, int(ax + rr0 * 1.7) + 2):
-                for z in range(int(az - rr0 * 1.7) - 1, int(az + rr0 * 1.7) + 2):
-                    ang = math.atan2(z - az, x - ax)
-                    calm = 0.45 * (1.0 - t)        # smooth flanks: one mountain, not a crag heap
-                    rr = rr0 * (1 + calm * (0.24 * math.sin(3 * ang + 1.7 * k + index * 2 + 0.14 * y)
-                                            + 0.55 * (vn(x, y, z, 3.0, 670 + k + 3 * index) - 0.5)))
-                    if math.hypot(x - ax, z - az) <= rr:
-                        if y >= PLAT_TOP and abs(x - cx) <= 4 and abs(z - cz) <= 4:
-                            continue                        # the platform stays open
-                        rock.add((x, y, z))
     return rock
 
 
+PLAT_TOP = GROUND_Y + 12
+
+
 def tower(b, cx, cz, inner, index):
-    """One crag: rock mass, a paved platform on a shoulder, and a dragon cave at ground level on
-    the face toward the other crag."""
-    rock = crag_cells(cx, cz, inner, index)
+    """One platform: a dark rock plinth, a paved platform on its top, and a dragon cave at ground level
+    on the face toward the other platform."""
+    rock = plinth_cells(cx, cz, inner, index)
     for (x, y, z) in rock:
-        b[(x, y, z)] = (rock_block(x, y, z, index), None, None)
-    # moss, carpet and jungle bushes on every exposed ledge
+        b[(x, y, z)] = (volc_block(x, y, z, index), None, None)
+    # moss, carpet and jungle bushes on the exposed ledges
     for (x, y, z) in sorted(rock):
         if (x, y + 1, z) in b or y == GROUND_Y + 1:
             continue
@@ -675,44 +763,23 @@ def tower(b, cx, cz, inner, index):
     return rim
 
 
-def basin(b):
-    """The water basin the crags stand in: a lagoon along the north half of the peaks' plaza, one
-    block of water sunk into the paving (the foundation is solid below), a mossy kerb all round,
-    lily pads. The cave porches and the lanes to them (z >= 29) stay on dry paving."""
-    water = ('minecraft:water', {'level': '0'}, None)
-    wet = set()
-    for x in range(53, 94):
-        for z in range(15, 28):
-            pool = min(((x - cx) / 12.0) ** 2 + ((z - 21.0) / 6.4) ** 2 for cx in (62, 86))
-            channel = 71 <= x <= 77 and 18 <= z <= 24
-            if (pool + 0.25 * (vn(x, 0, z, 3.0, 664) - 0.5) <= 1.0) or channel:
-                wet.add((x, z))
-    for (x, z) in wet:
-        b[(x, GROUND_Y, z)] = water
-    for (x, z) in sorted({(x + dx, z + dz) for (x, z) in wet for dx in (-1, 0, 1) for dz in (-1, 0, 1)} - wet):
-        if 50 <= x <= 95 and 14 <= z <= 50:
-            put(b, (x, GROUND_Y, z), 'minecraft:mossy_cobblestone' if noise(x, 0, z, 661) < 0.6
-                else 'minecraft:mossy_stone_bricks')
-    for (x, z) in sorted(wet):
-        if noise(x, 0, z, 660) < 0.07:
-            put(b, (x, GROUND_Y + 1, z), 'minecraft:lily_pad')
-    return wet
-
-
 def peak(b):
-    basin(b)
+    wet = basin(b)
+    WET.clear()
+    WET.update(wet)
+    mountains(b, wet)
     walls = []
     for i, (cx, cz, inner) in enumerate(TOWERS):
         walls += tower(b, cx, cz, inner, i)
     (wx, wz, _), (ex, _, _) = TOWERS
     top = GROUND_Y + 12
-    # the west crag's stair: from the plaza, cut into the crag's west face up to the platform
+    # the west platform's stair: from the plaza, cut into the plinth's west face up to the platform
     cells = ascend(b, (wx - 10, GROUND_Y + 1, wz), (1, 0), 12, 3)
     for (x, y, z) in cells:                       # solid rock under the steps
         for yy in range(GROUND_Y + 1, y):
             if x >= wx + 1 and yy <= GROUND_Y + 3:
                 continue                          # the cave's own volume
-            put(b, (x, yy, z), rock_block(x, yy, z, 0))
+            put(b, (x, yy, z), volc_block(x, yy, z, 0))
     # the bridge: a stone span, 5 wide, 2 thick, with railings, and a central pier
     x_from, x_to = wx + 5, ex - 5
     fill_tex(b, x_from, top - 1, wz - 2, x_to, top, wz + 2, STONE, salt=650)
@@ -722,112 +789,39 @@ def peak(b):
     mid = (x_from + x_to) // 2
     fill_tex(b, mid - 1, GROUND_Y + 1, wz - 1, mid + 1, top - 2, wz + 1, STONE, salt=651)
     # lane-fire: the dragon altar at the bridge's centre, between the two caves (the Ran and Shaw
-    # rite). FACING east = toward the east crag's cave, which is Ran's; DragonOfferingAltarBlock and
+    # rite). FACING east = toward the east platform's cave, which is Ran's; DragonOfferingAltarBlock and
     # RanShawChoreography (CAVE_ALONG, CAVE_DOWN) depend on this placement.
     b[(mid, top + 1, wz)] = ('avatarbending:dragon_offering_altar', {'facing': 'east'}, None)
 
 
-def sun_crown(b):
-    """Raise the monument's silhouette above the Eternal Flame shrine (whose chest, lanterns and
-    fire stay where they are): four tall corner obelisks on the second tier and a slender sun mast
-    over the shrine roof, all tipped with glowstone."""
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            ox, oz = CX + sx * 8, ZIG_CZ + sz * 8
-            fill_tex(b, ox - 2, 18, oz - 2, ox + 2, 22, oz + 2, STONE, salt=900 + sx + 2 * sz)
-            fill(b, ox - 2, 21, oz - 2, ox + 2, 21, oz + 2, 'minecraft:chiseled_stone_bricks')
-            fill(b, ox - 2, 22, oz - 2, ox + 2, 22, oz + 2, 'minecraft:red_terracotta')
-            fill_tex(b, ox - 1, 23, oz - 1, ox + 1, 27, oz + 1, STONE, salt=910 + sx + 2 * sz)
-            fill(b, ox - 1, 26, oz - 1, ox + 1, 26, oz + 1, 'minecraft:red_terracotta')
-            fill(b, ox - 1, 28, oz - 1, ox + 1, 28, oz + 1, 'minecraft:orange_terracotta')
-            for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-                put(b, (ox + dx, 29, oz + dz), 'minecraft:chiseled_stone_bricks')
-            for y in range(30, 33):
-                put(b, (ox, y, oz), 'minecraft:stone_bricks')
-            put(b, (ox, 33, oz), 'minecraft:yellow_terracotta')
-            put(b, (ox, 34, oz), 'minecraft:glowstone')
-    x, z = CX, ZIG_CZ
-    # a canopy over the shrine's flame: four corner posts carry a 3x3 slab, the mast rises from it
-    for dx, dz in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
-        fill(b, x + dx, 27, z + dz, x + dx, 28, z + dz, 'minecraft:stone_bricks')
-    fill(b, x - 1, 29, z - 1, x + 1, 29, z + 1, 'minecraft:red_terracotta')
-    fill(b, x - 1, 30, z - 1, x + 1, 31, z + 1, 'minecraft:chiseled_stone_bricks')
-    for y in range(32, 41):
-        put(b, (x, y, z), 'minecraft:chiseled_stone_bricks' if y in (35, 39) else 'minecraft:stone_bricks')
-    for y, blk in ((33, 'minecraft:orange_terracotta'), (37, 'minecraft:yellow_terracotta')):
-        for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-            put(b, (x + dx, y, z + dz), blk)
-    put(b, (x, 41, z), 'minecraft:yellow_terracotta')
-    put(b, (x, 42, z), 'minecraft:glowstone')
+MOSSY2 = [('minecraft:mossy_stone_bricks', 4), ('minecraft:stone_bricks', 3), ('minecraft:cracked_stone_bricks', 2),
+          ('minecraft:mossy_cobblestone', 2)]
+STONE_NAMES |= {n for n, _ in MOSSY2}
 
 
-LEAF = ('minecraft:jungle_leaves', {'persistent': 'true', 'distance': '1', 'waterlogged': 'false'}, None)
-GRASS, MOSS, MOSS_CARPET = 'minecraft:grass_block', 'minecraft:moss_block', 'minecraft:moss_carpet'
-STONE_NAMES = {n for n, _ in STONE} | {n for n, _ in PAVE}
-
-
-BASTIONS = [(BASTION_X[0], ZIG_CZ + TIERS[0][0] - 3, BASTION_X[1], ZIG_CZ + TIERS[0][0]),
-            (2 * CX - BASTION_X[1], ZIG_CZ + TIERS[0][0] - 3, 2 * CX - BASTION_X[0], ZIG_CZ + TIERS[0][0])]
+def in_footprint(x, z):
+    return any(x0 <= x <= x1 and z0 <= z <= z1 for x0, z0, x1, z1 in PLAZA_RECTS)
 
 
 def keep_clear(x, z):
-    """Plaza cells that stay level paving: the courtyard, the avenue to the ziggurat stair and the
-    peak stair, the descent lane, the lanes to the gap between the crags (the pool, the two
-    caves). The walkability self-check proves they connect."""
+    """Cells that stay paved: the courtyard (ground calendar), the plaza in front of the temple, the
+    processional ways east to the descent and the peaks, and the lanes to the caves and the platform
+    stair. Everything else in the footprint turns to jungle (jungle(), below). The walkability self-check
+    proves the paved ways connect."""
     cx, cz = COURT
-    if math.hypot(x - cx, z - cz) <= 14.5:
+    if math.hypot(x - cx, z - cz) <= 13.6:
         return True
-    if 38 <= x <= 64 and (29 <= z <= 35 or 43 <= z <= 49):
+    if 12 <= x <= 36 and 32 <= z <= 46:                     # the plaza in front of the stair
+        return True
+    if 36 <= x <= 64 and (29 <= z <= 35 or 43 <= z <= 49):  # the processional ways
         return True
     if 50 <= x <= 56 and 29 <= z <= 49:
         return True
     if 50 <= x <= 79 and 39 <= z <= 42:
         return True
-    if 69 <= x <= 79:
-        return True
-    if 4 <= x <= 44 and 32 <= z <= 42:                    # the forecourt in front of the murals
+    if 69 <= x <= 79 and 28 <= z <= 50:
         return True
     return False
-
-
-BRICK = [('minecraft:stone_bricks', 4), ('minecraft:mossy_stone_bricks', 3), ('minecraft:cracked_stone_bricks', 2)]
-MOSSY = [('minecraft:mossy_stone_bricks', 4), ('minecraft:mossy_cobblestone', 3), ('minecraft:cracked_stone_bricks', 2)]
-ANDES = [('minecraft:andesite', 4), ('minecraft:polished_andesite', 2), ('minecraft:stone', 2), ('minecraft:cobblestone', 1)]
-TUFF = [('minecraft:tuff', 4), ('minecraft:andesite', 2), ('minecraft:mossy_cobblestone', 2)]
-STAIR_OF = {id(BRICK): 'minecraft:stone_brick_stairs', id(MOSSY): 'minecraft:mossy_stone_brick_stairs',
-            id(ANDES): 'minecraft:andesite_stairs', id(TUFF): 'minecraft:cobblestone_stairs'}
-
-
-def in_bastion(x, z):
-    return any(x0 - 1 <= x <= x1 + 1 and z0 - 1 <= z <= z1 + 3 for x0, z0, x1, z1 in BASTIONS)
-
-
-def block_cell(x, z):
-    return keep_clear(x, z) or in_bastion(x, z) or math.hypot(x - COURT[0], z - COURT[1]) <= 15.5
-
-
-def tree(b, x, y, z, h):
-    """A short jungle tree growing through the ruin: a grass cell, a log trunk, a leaf crown."""
-    put(b, (x, y, z), GRASS)
-    for k in range(1, h + 1):
-        put(b, (x, y + k, z), 'minecraft:jungle_log', {'axis': 'y'})
-    top = y + h
-    for dy, r in ((-1, 2), (0, 2), (1, 1), (2, 1)):
-        for dx in range(-r, r + 1):
-            for dz in range(-r, r + 1):
-                if abs(dx) == r and abs(dz) == r and r == 2:
-                    continue
-                c = (x + dx, top + dy, z + dz)
-                if c not in b and noise(c[0], c[1], c[2], 71) < 0.9:
-                    b[c] = LEAF
-
-
-def bush(b, x, y, z):
-    for dx, dy, dz in ((0, 1, 0), (1, 1, 0), (-1, 1, 0), (0, 1, 1), (0, 1, -1), (0, 2, 0)):
-        c = (x + dx, y + dy, z + dz)
-        if c not in b and noise(c[0], c[1], c[2], 72) < 0.8:
-            b[c] = LEAF
-    put(b, (x, y, z), GRASS)
 
 
 def column(b, x, y, z, h, broken=True):
@@ -840,105 +834,23 @@ def column(b, x, y, z, h, broken=True):
         put(b, (x, y + h, z), 'minecraft:chiseled_stone_bricks')
 
 
-def terrace_block(b, x0, z0, x1, z1, base_y, level, pal, salt):
-    """Raise a rectangle `level` blocks above base_y (stone below, surface patchwork on top).
-    Returns the surface y and the cells."""
-    top = base_y + level
-    cells = []
-    for x in range(x0, x1 + 1):
-        for z in range(z0, z1 + 1):
-            if block_cell(x, z):
-                continue
-            for y in range(base_y + 1, top):
-                put(b, (x, y, z), tex(pal, x, y, z, salt))
-            n = noise(x // 2, 0, z // 2, salt + 3)
-            if n < 0.20:
-                put(b, (x, top, z), GRASS)
-            elif n < 0.34:
-                put(b, (x, top, z), MOSS)
-                if noise(x, 1, z, salt + 4) < 0.5:
-                    b[(x, top + 1, z)] = (MOSS_CARPET, None, None)
-            else:
-                put(b, (x, top, z), tex(pal, x, top, z, salt + 5))
-            cells.append((x, z))
-    return top, cells
-
-
-def terrace_stairs(b, cells, y, direction, name):
-    for (x, z) in cells:
-        if not block_cell(x, z):
-            for k in (1, 2, 3):
-                b.pop((x, y + k, z), None)
-            stair(b, (x, y, z), name, FACING[direction])
-
-
-def terraces(b):
-    """Break the plaza into ruined, overgrown terraces: stepped platforms one and two blocks high in
-    different stone (brick, mossy, andesite, tuff), each reached by a stair, with grass and moss
-    patches, jungle bushes, short trees growing through, broken columns and fallen blocks. Only
-    outside the lanes (keep_clear), the courtyard and the pylons."""
-    plans = [
-        # (outer rect, outer pal, inner rect, inner pal, outer stair, inner stair, trees, columns, bushes)
-        ((0, 33, 5, 41), BRICK, (0, 35, 2, 39), ANDES, ((6, 36), (6, 38), (-1, 0)), ((3, 36), (3, 38), (-1, 0)),
-         [(1, 37, 3)], [(4, 34, 2), (5, 40, 3)], [(1, 34), (4, 40)]),
-        ((0, 24, 3, 31), TUFF, None, None, ((4, 26), (4, 28), (-1, 0)), None,
-         [(1, 28, 4)], [(2, 25, 2)], [(1, 26)]),
-        ((0, 45, 6, 59), ANDES, (0, 48, 3, 56), TUFF, ((7, 51), (7, 53), (-1, 0)), ((4, 51), (4, 53), (-1, 0)),
-         [(1, 50, 4), (2, 55, 3), (5, 47, 3)], [(5, 57, 3), (6, 46, 2)], [(1, 47), (5, 53), (2, 58)]),
-        ((8, 54, 16, 60), MOSSY, None, None, ((12, 53), (14, 53), (0, 1)), None,
-         [(10, 58, 3)], [(15, 57, 4)], [(9, 56)]),
-        ((32, 54, 41, 60), BRICK, None, None, ((36, 53), (38, 53), (0, 1)), None,
-         [(40, 58, 4)], [(34, 58, 3), (38, 57, 2)], [(33, 55)]),
-        ((82, 41, 95, 50), BRICK, (88, 43, 94, 48), MOSSY, ((81, 44), (81, 46), (1, 0)), ((87, 44), (87, 46), (1, 0)),
-         [(91, 45, 4), (84, 48, 3), (94, 49, 3)], [(86, 42, 3), (93, 43, 4)], [(83, 42), (90, 49)]),
-    ]
-    for i, (r1, pal1, r2, pal2, st1, st2, trees, cols, bushes) in enumerate(plans):
-        top1, _ = terrace_block(b, *r1, GROUND_Y, 1, pal1, 800 + i * 10)
-        (sx0, sz0), (sx1, sz1), d1 = st1
-        terrace_stairs(b, [(x, z) for x in range(min(sx0, sx1), max(sx0, sx1) + 1)
-                           for z in range(min(sz0, sz1), max(sz0, sz1) + 1)], GROUND_Y + 1, d1, STAIR_OF[id(pal1)])
-        top = top1
-        if r2:
-            top, _ = terrace_block(b, *r2, top1, 1, pal2, 805 + i * 10)
-            (sx0, sz0), (sx1, sz1), d2 = st2
-            terrace_stairs(b, [(x, z) for x in range(min(sx0, sx1), max(sx0, sx1) + 1)
-                               for z in range(min(sz0, sz1), max(sz0, sz1) + 1)], top1 + 1, d2, STAIR_OF[id(pal2)])
-        def surface(x, z):
-            for y in (top, top1):
-                if (x, y, z) in b and b[(x, y, z)][0] not in ('minecraft:jungle_log',):
-                    pass
-            ys = [y for y in range(GROUND_Y, GROUND_Y + 4) if (x, y, z) in b]
-            return max(ys) if ys else None
-        for (x, z, h) in trees:
-            y = surface(x, z)
-            if y and not block_cell(x, z) and (x, y + 1, z) not in b:
-                tree(b, x, y, z, h)
-        for (x, z, h) in cols:
-            y = surface(x, z)
-            if y and not block_cell(x, z) and (x, y + 1, z) not in b:
-                column(b, x, y, z, h, broken=h < 4)
-        for (x, z) in bushes:
-            y = surface(x, z)
-            if y and not block_cell(x, z) and (x, y + 1, z) not in b:
-                bush(b, x, y, z)
-
-
-GREEN_THRESHOLD = 0.57
-
-
 def on_path(x, z):
     """The processional ways and stair approaches that stay bare paving."""
     return ((21 <= x <= 27 and 31 <= z <= 44) or (38 <= x <= 64 and (31 <= z <= 33 or 45 <= z <= 47))
             or (50 <= x <= 56 and 31 <= z <= 47) or (50 <= x <= 79 and 40 <= z <= 41))
 
 
+GREEN_THRESHOLD = 0.52
+
+
 def repave(b):
-    """The plaza is not one slab: bands of stone-brick paving, andesite flags, cobble, mossy cobble,
-    tuff and bare coarse dirt in the cracks, outside the courtyard disc (the ground calendar)."""
+    """The paved ways are not one slab: bands of stone-brick paving, andesite flags, cobble, mossy cobble,
+    tuff and bare coarse dirt in the cracks, outside the courtyard disc (the ground calendar), with
+    grass and moss breaking through in 4-8 block blobs."""
     for (x0, z0, x1, z1) in PLAZA_RECTS:
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):
-                if math.hypot(x - COURT[0], z - COURT[1]) <= 13.0:
+                if math.hypot(x - COURT[0], z - COURT[1]) <= 13.0 or not keep_clear(x, z):
                     continue
                 if (x, GROUND_Y, z) not in b:
                     continue
@@ -969,59 +881,28 @@ def repave(b):
 
 
 def fallen(b, x, z, along):
-    """A fallen column drum: three cracked blocks lying on the paving with a stair end."""
+    """A fallen column drum: three blocks lying on the paving."""
     for k in range(3):
         px, pz = (x + k, z) if along == 'x' else (x, z + k)
         if (px, GROUND_Y + 1, pz) not in b:
-            slab(b, (px, GROUND_Y + 1, pz), 'minecraft:stone_brick_slab' if k != 1
-                 else 'minecraft:cracked_stone_brick_slab' if False else 'minecraft:stone_brick_slab')
+            slab(b, (px, GROUND_Y + 1, pz), 'minecraft:stone_brick_slab')
 
 
 def forecourt(b):
-    """Broken columns and rubble in front of the murals and along the avenue."""
-    for (x, z, h) in ((6, 36, 3), (12, 40, 5), (16, 34, 2), (32, 40, 4), (36, 34, 2), (42, 38, 5),
-                      (45, 33, 3), (47, 38, 2), (58, 40, 3), (62, 36, 4)):
+    """Broken columns flanking the processional ways, fallen drums and rubble."""
+    for (x, z, h) in ((14, 36, 4), (14, 41, 2), (34, 36, 3), (34, 41, 5), (41, 44, 4), (58, 43, 3), (60, 48, 5),
+                      (45, 33, 2), (62, 31, 4)):
         if (x, GROUND_Y + 1, z) not in b:
             column(b, x, GROUND_Y, z, h, broken=h < 5)
-    for (x, z, along) in ((9, 38, 'x'), (29, 37, 'x'), (40, 41, 'x'), (60, 33, 'x')):
+    for (x, z, along) in ((16, 38, 'x'), (29, 40, 'x'), (44, 31, 'x'), (60, 45, 'x')):
         fallen(b, x, z, along)
-    for (x, z) in ((8, 35), (14, 36), (30, 34), (39, 35), (43, 41), (53, 36), (66, 40)):
+    for (x, z) in ((18, 35), (31, 36), (39, 35), (43, 47), (53, 36), (66, 40)):
         if (x, GROUND_Y + 1, z) not in b:
             put(b, (x, GROUND_Y + 1, z), 'minecraft:cracked_stone_bricks')
 
 
-def overgrow(b):
-    """Grass, moss, moss carpet and jungle-leaf bushes on every exposed stone top, in patches."""
-    cx, cz = COURT
-    tops = [p for p, v in b.items() if v[0] in STONE_NAMES and p[1] >= GROUND_Y
-            and (p[0], p[1] + 1, p[2]) not in b]
-    for (x, y, z) in sorted(tops):
-        if y == GROUND_Y and keep_clear(x, z):
-            continue
-        if y >= ZIG_TOP and abs(x - CX) <= 7 and abs(z - ZIG_CZ) <= 7:
-            continue                                      # the summit and shrine stay as built
-        n = noise(x // 3, y, z // 3, 95)
-        if n < 0.2:
-            put(b, (x, y, z), GRASS)
-            top = GRASS
-        elif n < 0.55:
-            put(b, (x, y, z), MOSS)
-            top = MOSS
-        else:
-            continue
-        m = noise(x, y, z, 96)
-        on_path = y <= GROUND_Y + 1 and keep_clear(x, z)
-        if top == MOSS and m < 0.5:
-            b[(x, y + 1, z)] = (MOSS_CARPET, None, None)
-        elif (top == GRASS and m < 0.22 and GROUND_Y < y < GROUND_Y + 11 and not on_path
-              and not (abs(x - CX) <= 22 and 25 <= z <= 35)):      # never over the murals
-            for dy, dx, dz in ((1, 0, 0), (1, 1, 0), (1, 0, 1), (2, 0, 0)):
-                if noise(x + dx, y + dy, z + dz, 97) < 0.75 and (x + dx, y + dy, z + dz) not in b:
-                    b[(x + dx, y + dy, z + dz)] = LEAF
-
-
 def ruins_dressing(b):
-    """Broken colonnade along the courtyard and a few roofless house shells: 'stone metropolis'."""
+    """A broken colonnade along the courtyard."""
     cx, cz = COURT
     for px in (cx - 15, cx + 15):
         for pz in range(cz - 10, cz + 11, 4):
@@ -1032,41 +913,250 @@ def ruins_dressing(b):
                 put(b, (px, GROUND_Y + h, pz), 'minecraft:chiseled_stone_bricks')
             else:
                 slab(b, (px, GROUND_Y + 1 + h, pz), 'minecraft:stone_brick_slab')
-    for (x0, z0, w, d, salt) in ((1, 4, 7, 6, 41), (1, 15, 7, 6, 42), (41, 4, 7, 6, 43),
-                                 (41, 15, 7, 6, 44)):
-        shell(b, x0, z0, w, d, salt)
 
 
-def shell(b, x0, z0, w, d, salt):
-    """A roofless ruined house: uneven wall stubs with a doorway toward the plaza."""
-    x1, z1 = x0 + w - 1, z0 + d - 1
-    for x in range(x0, x1 + 1):
-        for z in range(z0, z1 + 1):
-            if not (x in (x0, x1) or z in (z0, z1)):
+# secondary temple mounds: (centre x, centre z, tiers [(half, height)], face = the side with the ruined stair)
+MOUNDS = [
+    (45, 24, [(4, 2), (3, 2), (2, 2), (1, 2)], (0, 1)),
+    (4, 40, [(4, 2), (3, 2), (2, 2), (1, 2)], (0, 1)),
+    (45, 55, [(5, 2), (4, 2), (3, 2), (2, 2)], (0, -1)),
+    (89, 45, [(4, 2), (3, 2), (2, 2), (1, 2)], (-1, 0)),
+]
+
+
+def small_pyramids(b):
+    """2-4 small stepped temple mounds in the jungle round the plaza: four 2-high tiers receding 1 per
+    tier, mossy, with a half-fallen 3-wide stair on the side toward the paved ways."""
+    for i, (cx, cz, tiers, (fx, fz)) in enumerate(MOUNDS):
+        y = GROUND_Y + 1
+        for k, (half, h) in enumerate(tiers):
+            fill_tex(b, cx - half, y, cz - half, cx + half, y + h - 1, cz + half, MOSSY2, salt=950 + 10 * i + k,
+                     ground=y)
+            y += h
+        half0 = tiers[0][0]
+        ascend(b, (cx + fx * (half0 + 1), GROUND_Y + 1, cz + fz * (half0 + 1)), (-fx, -fz), 4, 3,
+               'minecraft:mossy_stone_brick_stairs')
+
+
+def pyramid_dist(x, z):
+    x0, x1, z0, z1 = tier_box(0)
+    return math.hypot(max(x0 - x, 0, x - x1), max(z0 - z, 0, z - z1))
+
+
+def d_edge(x, z):
+    return min(x, SIZE[0] - 1 - x, z, SIZE[2] - 1 - z)
+
+
+def margin_width(x, z):
+    return 11 + 4 * vn(x, 0, z, 9.0, 880)                  # 11..15 blocks, wandering
+
+
+JUNGLE_TOP = [(GRASS, 5), (MOSS, 3), ('minecraft:podzol', 1), ('minecraft:coarse_dirt', 1)]
+JUNGLE_FILL = [('minecraft:dirt', 6), ('minecraft:coarse_dirt', 1)]
+
+
+def giant_tree(b, x, z, gy, H, R):
+    """A jungle giant: a 2x2 trunk, buttress roots, two branches and a wide layered leaf crown."""
+    for y in range(gy + 1, gy + H + 1):
+        for dx in (0, 1):
+            for dz in (0, 1):
+                b[(x + dx, y, z + dz)] = ('minecraft:jungle_log', {'axis': 'y'}, None)
+    for (dx, dz) in ((-1, 0), (2, 1), (0, 2), (1, -1)):
+        if noise(x + dx, 0, z + dz, 955) < 0.7 and (x + dx, gy + 1, z + dz) not in b:
+            b[(x + dx, gy + 1, z + dz)] = ('minecraft:jungle_log', {'axis': 'y'}, None)
+    yt = gy + H
+    cxf, czf = x + 0.5, z + 0.5
+    for dy, rr in ((-3, 0.45 * R), (-2, 0.8 * R), (-1, 0.95 * R), (0, R), (1, R), (2, 0.8 * R), (3, 0.45 * R)):
+        for xx in range(int(cxf - rr) - 1, int(cxf + rr) + 2):
+            for zz in range(int(czf - rr) - 1, int(czf + rr) + 2):
+                d = math.hypot(xx - cxf, zz - czf)
+                if d <= rr * (0.80 + 0.35 * noise(xx, yt + dy, zz, 970)) and (xx, yt + dy, zz) not in b:
+                    b[(xx, yt + dy, zz)] = LEAF
+    for k in range(2):
+        ang = noise(x, z, k, 956) * 6.2832
+        dxs, dzs = round(math.cos(ang)), round(math.sin(ang))
+        if dxs == 0 and dzs == 0:
+            dxs = 1
+        axis = 'x' if abs(dxs) >= abs(dzs) else 'z'
+        sx, sz = (dxs, 0) if axis == 'x' else (0, dzs)
+        by = yt - 4 - k
+        for s in range(1, 4):
+            c = (x + (1 if sx > 0 else 0) + sx * s, by, z + (1 if sz > 0 else 0) + sz * s)
+            if c not in b:
+                b[c] = ('minecraft:jungle_log', {'axis': axis}, None)
+        ex, ez = x + (1 if sx > 0 else 0) + sx * 3, z + (1 if sz > 0 else 0) + sz * 3
+        for dx in range(-2, 3):
+            for dy in range(0, 3):
+                for dz in range(-2, 3):
+                    if dx * dx + dz * dz + (dy - 1) ** 2 * 2 <= 5 and (ex + dx, by + dy, ez + dz) not in b:
+                        b[(ex + dx, by + dy, ez + dz)] = LEAF
+
+
+def small_tree(b, x, gy, z, H):
+    for y in range(gy + 1, gy + H + 1):
+        b[(x, y, z)] = ('minecraft:jungle_log', {'axis': 'y'}, None)
+    yt = gy + H
+    for dy, rr in ((-1, 2.4), (0, 2.8), (1, 2.4), (2, 1.5)):
+        for xx in range(x - 3, x + 4):
+            for zz in range(z - 3, z + 4):
+                if math.hypot(xx - x, zz - z) <= rr * (0.8 + 0.35 * noise(xx, yt + dy, zz, 971)) \
+                        and (xx, yt + dy, zz) not in b:
+                    b[(xx, yt + dy, zz)] = LEAF
+
+
+def jungle(b):
+    """Break the rectangular slab into a jungle valley. Every column of the footprint (and of the void
+    round it) that is not paved way, pool, kerb or already built on becomes rolling jungle ground: low at
+    the template's edge, swelling to 3-6 blocks 5-8 blocks in, never steeper than 0.75 per block next to
+    the paved ways (so the ways stay level). Dense jungle canopy on top: 2x2-trunk giants with wide crowns,
+    smaller trees, leaf mounds, ferns."""
+    W, D = SIZE[0], SIZE[2]
+    kerb = kerb_of(WET)
+    prot = set()
+    for x in range(W):
+        for z in range(D):
+            if ((keep_clear(x, z) and in_footprint(x, z)) or (x, z) in WET or (x, z) in kerb
+                    or (x, GROUND_Y + 1, z) in b):
+                prot.add((x, z))
+    dist = {c: 0 for c in prot}
+    queue = deque(prot)
+    while queue:
+        x, z = queue.popleft()
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (x + dx, z + dz)
+            if 0 <= n[0] < W and 0 <= n[1] < D and n not in dist:
+                dist[n] = dist[(x, z)] + 1
+                queue.append(n)
+    gh = {}                                                 # ground (top block) y of each jungle column
+    for x in range(W):
+        for z in range(D):
+            if (x, z) in prot:
                 continue
-            if z == z1 and abs(x - (x0 + x1) // 2) <= 0:
-                continue                                   # doorway on the south wall
-            n = noise(x, 1, z, salt)
-            if n > 0.82:
-                continue                                   # collapsed section
-            h = 1 + int(n * 3.2)
-            for y in range(GROUND_Y + 1, GROUND_Y + 1 + h):
-                put(b, (x, y, z), tex(STONE, x, y, z, salt))
+            de = d_edge(x, z)
+            m = margin_width(x, z)
+            bump = 4.8 * math.sin(math.pi * min(de / m, 1.0)) ** 1.3 if de < m else 0.0
+            n = 2.6 * vn(x, 0, z, 6.5, 881) + 1.4 * vn(x, 1, z, 3.2, 882)
+            h = int((bump + n - 1.0) * min(1.0, (de + 1) / 4))
+            h = max(0, min(h, int(dist.get((x, z), 99) * 0.75)))
+            if not in_footprint(x, z):
+                h = max(h, 1)                               # no foundation under the void: keep two layers
+            top = GROUND_Y + h
+            for y in range(GROUND_Y, top):
+                if (x, y, z) not in b or y == GROUND_Y:
+                    b[(x, y, z)] = (tex(JUNGLE_FILL, x, y, z, 883), None, None)
+            b[(x, top, z)] = (tex(JUNGLE_TOP, x, top, z, 884), None, None)
+            gh[(x, z)] = top
+    # canopy: 2x2 giants on a jittered 6-block grid, smaller trees on the offset grid
+    n_giants = 0
+    for gx in range(0, W, 6):
+        for gz in range(0, D, 6):
+            x = gx + int(noise(gx, 0, gz, 950) * 5) - 1
+            z = gz + int(noise(gx, 1, gz, 951) * 5) - 1
+            cells = [(x, z), (x + 1, z), (x, z + 1), (x + 1, z + 1)]
+            if not all(c in gh and dist.get(c, 0) >= 2 for c in cells):
+                continue
+            de = d_edge(x, z)
+            p = 0.9 if de < margin_width(x, z) + 2 else 0.4
+            if noise(gx, 2, gz, 952) > p:
+                continue
+            gy = max(gh[c] for c in cells)
+            for c in cells:
+                for y in range(gh[c] + 1, gy + 1):
+                    b[(c[0], y, c[1])] = (tex(JUNGLE_FILL, c[0], y, c[1], 883), None, None)
+            ymax = min(SIZE[1] - 2, 22 + pyramid_dist(x, z))
+            if z >= 44:
+                ymax = min(ymax, 19)                    # a lower fringe in front, so the plaza and the temple stay in view
+            H = min(6 + int(noise(gx, 3, gz, 953) * 6), int(ymax) - 4 - gy)
+            if H < 4:
+                continue
+            giant_tree(b, x, z, gy, H, 3.3 + 1.3 * noise(gx, 4, gz, 954))
+            n_giants += 1
+    for gx in range(3, W, 6):
+        for gz in range(3, D, 6):
+            x = gx + int(noise(gx, 0, gz, 957) * 3) - 1
+            z = gz + int(noise(gx, 1, gz, 958) * 3) - 1
+            if (x, z) not in gh or dist.get((x, z), 0) < 2 or noise(gx, 2, gz, 959) > 0.55:
+                continue
+            if (x, gh[(x, z)] + 1, z) in b:
+                continue
+            ymax = min(SIZE[1] - 2, 21 + pyramid_dist(x, z))
+            H = min(4 + int(noise(gx, 3, gz, 960) * 4), int(ymax) - 3 - gh[(x, z)])
+            if H >= 3:
+                small_tree(b, x, gh[(x, z)], z, H)
+    # leaf mounds and understory
+    for (x, z), gy in sorted(gh.items()):
+        if (x, gy + 1, z) in b or dist.get((x, z), 0) < 1:
+            continue
+        n = noise(x, gy, z, 961)
+        if n < 0.012 and dist.get((x, z), 0) >= 3:           # a leaf mound, 2-3 radius
+            r = 2 + int(noise(x, gy, z, 962) * 2)
+            for dx in range(-r, r + 1):
+                for dz in range(-r, r + 1):
+                    base = gh.get((x + dx, z + dz))
+                    if base is None:
+                        continue
+                    cap = int(r * 1.15 * (1 - math.hypot(dx, dz) / (r + 0.8)) + 0.5)
+                    for k in range(1, cap + 1):
+                        if (x + dx, base + k, z + dz) not in b:
+                            b[(x + dx, base + k, z + dz)] = LEAF
+        elif n < 0.22:
+            b[(x, gy + 1, z)] = ('minecraft:fern', None, None)
+        elif n < 0.27 and (x, gy + 2, z) not in b:
+            b[(x, gy + 1, z)] = ('minecraft:large_fern', {'half': 'lower'}, None)
+            b[(x, gy + 2, z)] = ('minecraft:large_fern', {'half': 'upper'}, None)
+        elif n < 0.31:
+            b[(x, gy + 1, z)] = LEAF
+            if noise(x, gy, z, 963) < 0.5 and (x, gy + 2, z) not in b:
+                b[(x, gy + 2, z)] = LEAF
+    return n_giants
 
 
-VINE_RATE = 0.2
+def overgrow(b):
+    """Grass, moss, moss carpet and jungle-leaf bushes on every exposed stone top, in patches."""
+    tops = [p for p, v in b.items() if v[0] in STONE_NAMES and p[1] >= GROUND_Y
+            and (p[0], p[1] + 1, p[2]) not in b]
+    for (x, y, z) in sorted(tops):
+        if y == GROUND_Y and keep_clear(x, z):
+            continue
+        if y >= ZIG_TOP and abs(x - CX) <= 7 and abs(z - ZIG_CZ) <= 7:
+            continue                                      # the summit and the temple house stay as built
+        n = noise(x // 3, y, z // 3, 95)
+        if n < 0.2:
+            put(b, (x, y, z), GRASS)
+            top = GRASS
+        elif n < 0.55:
+            put(b, (x, y, z), MOSS)
+            top = MOSS
+        else:
+            continue
+        m = noise(x, y, z, 96)
+        on_way = y <= GROUND_Y + 1 and keep_clear(x, z)
+        if top == MOSS and m < 0.5:
+            b[(x, y + 1, z)] = (MOSS_CARPET, None, None)
+        elif (top == GRASS and m < 0.22 and GROUND_Y < y < GROUND_Y + 11 and not on_way
+              and not (abs(x - CX) <= 22 and 25 <= z <= 35)):      # never over the murals
+            for dy, dx, dz in ((1, 0, 0), (1, 1, 0), (1, 0, 1), (2, 0, 0)):
+                if noise(x + dx, y + dy, z + dz, 97) < 0.75 and (x + dx, y + dy, z + dz) not in b:
+                    b[(x + dx, y + dy, z + dz)] = LEAF
+
+
+VINE_RATE = 0.34
 
 
 def vines(b):
-    """Accents only: hanging runs of 1-3 vines on ~2% of exposed stone faces. Each is attached
-    in the direction of its property to a full stone block, never inside a carved passage."""
-    solid = ({n for n, _ in STONE} | {'minecraft:chiseled_stone_bricks', 'minecraft:polished_andesite',
-                                        GRASS, MOSS, 'minecraft:andesite', 'minecraft:stone',
-                                        'minecraft:mossy_cobblestone', 'minecraft:tuff'} | set(STRATA))
+    """Hanging runs of 1-3 vines down the ruins (pyramids, pylons, columns) and a few from the tree trunks
+    and crowns. Each is attached in the direction of its property to a full block, never inside a carved
+    passage and never on the murals."""
+    stone = ({n for n, _ in STONE} | STONE_NAMES | {'minecraft:chiseled_stone_bricks', 'minecraft:polished_andesite',
+                                                     GRASS, MOSS, 'minecraft:andesite', 'minecraft:stone',
+                                                     'minecraft:mossy_cobblestone', 'minecraft:tuff'})
+    trees = {'minecraft:jungle_log': 0.30, 'minecraft:jungle_leaves': 0.07}
+    solid = stone | set(trees)
     count = 0
     candidates = [p for p, v in b.items() if v[0] in solid and p[1] > GROUND_Y]
     for (x, y, z) in sorted(candidates):
-        if noise(x, y, z, 77) > VINE_RATE:
+        rate = trees.get(b[(x, y, z)][0], VINE_RATE)
+        if noise(x, y, z, 77) > rate:
             continue
         if z == ZIG_CZ + TIERS[0][0] and GROUND_Y < y <= GROUND_Y + PANEL_H + 1:
             continue                           # keep the dragon mural face clear
@@ -1074,12 +1164,14 @@ def vines(b):
             cell = (x + dx, y, z + dz)
             if cell in b:                      # listed (air carved on purpose, or something placed)
                 continue
-            if not (0 <= cell[0] < SIZE[0] and 0 <= cell[2] < SIZE[2]):
+            if not (0 <= cell[0] < SIZE[0] and 0 <= cell[2] < SIZE[2] and 0 <= x < SIZE[0] and 0 <= z < SIZE[2]):
                 continue
             if noise(x, y, z, 78 + dx * 3 + dz) > 0.55:
                 continue
             attach = OPPOSITE[facing]
             length = 1 + int(noise(x, y, z, 79) * 3)
+            if b[(x, y, z)][0] == 'minecraft:jungle_leaves':
+                length += 1
             for k in range(length):
                 c = (cell[0], cell[1] - k, cell[2])
                 back = (c[0] - dx, c[1], c[2] - dz)
@@ -1252,7 +1344,35 @@ def self_check(b, pads):
     assert (east[0] - 4, GROUND_Y + 13, east[1]) in reach
     bridge_route = path_to(reach, (east[0], GROUND_Y + 13, east[1]))
     assert any(c[1] == GROUND_Y + 13 and TOWERS[0][0] + 5 < c[0] < east[0] - 5 for c in bridge_route), 'bridge unused'
+    functional_check(b)
     return names
+
+
+def functional_check(b):
+    """The pinned functional geometry (the GameTests and the Ran/Shaw rite read it): the Eternal Flame
+    chest, the altar and both cave volumes, the pyramid's stair and the dragon pair, no glowstone spires."""
+    chest_pos = (CX, ZIG_TOP + 1, ZIG_CZ - 2)
+    assert b[chest_pos][0] == 'minecraft:chest' and b[chest_pos][1] == {'facing': 'south'}, 'flame chest moved'
+    (wx, wz, wi), (ex, ez, ei) = TOWERS
+    mid = ((wx + 5) + (ex - 5)) // 2
+    assert b[(mid, PLAT_TOP + 1, wz)][0] == 'avatarbending:dragon_offering_altar', 'altar moved'
+    for (tx, tz, inner) in TOWERS:                                    # both cave volumes (and porches) stay open
+        fx = tx + inner * 6
+        for x in range(min(fx - inner * 5, fx + inner * 2), max(fx - inner * 5, fx + inner * 2) + 1):
+            for y in range(GROUND_Y + 1, GROUND_Y + 4):
+                for z in range(tz - 2, tz + 3):
+                    if (x, y, z) == (fx - inner * 5, GROUND_Y + 2, tz) or (x, y, z) == (fx - inner * 5, GROUND_Y + 1, tz) \
+                            or (x, y, z) == (fx - inner * 4, GROUND_Y + 3, tz):
+                        continue                                      # the cave's campfire, its dais and its lantern
+                    assert b.get((x, y, z), (AIR,))[0] == AIR, 'cave cell %s is not open' % ((x, y, z),)
+    assert not any(v[0] == 'minecraft:glowstone' for v in b.values()), 'no glowstone spires'
+    start_z = ZIG_CZ + TIERS[0][0] + 1
+    for m in range(2 * N_TIERS):                                      # the stair: 7 wide, 12 steps, plaza to summit
+        for x in range(CX - STAIR_HALF, CX + STAIR_HALF + 1):
+            assert b[(x, GROUND_Y + 1 + m, start_z - m)][0].endswith('_stairs'), 'stair gap at step %d' % m
+    for k in range(N_TIERS):                                          # six tiers, each a flat ledge
+        x0, x1, z0, z1 = tier_box(k)
+        assert b[(x0, GROUND_Y + 1 + 2 * k, ZIG_CZ)][0] in {n for n, _ in PYR} | {'minecraft:chiseled_stone_bricks'}
 
 
 def crop(b, x0, z0, x1, z1, y0=0):
@@ -1271,17 +1391,22 @@ def build():
     ziggurat(b)
     mural(b)
     shrine(b)
-    sun_crown(b)
     pads, statues = sunstone_chamber(b)
     descent(b)
     peak(b)
-    terraces(b)
+    small_pyramids(b)
     forecourt(b)
     ruins_dressing(b)
+    jungle(b)
     overgrow(b)
     n_vines = vines(b)
+    for pos, v in b.items():                    # explicit default properties (axis-state rock, snowy soil)
+        if v[1] is None and v[0] in ('minecraft:deepslate', 'minecraft:basalt'):
+            b[pos] = (v[0], {'axis': 'y'}, v[2])
+        elif v[1] is None and v[0] in (GRASS, 'minecraft:podzol'):
+            b[pos] = (v[0], {'snowy': 'false'}, v[2])
     for pos in [p for p in b if not (0 <= p[0] < SIZE[0] and 0 <= p[1] < SIZE[1] and 0 <= p[2] < SIZE[2])]:
-        del b[pos]                              # crowns and spurs that overhang the template box
+        del b[pos]                              # crowns and mountain flanks that overhang the template box
     return b, pads, n_vines
 
 
