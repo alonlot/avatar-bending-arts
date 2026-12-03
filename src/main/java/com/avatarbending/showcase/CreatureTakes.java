@@ -48,13 +48,16 @@ public final class CreatureTakes {
             this(species, action, ticks, camera, ridden, script, FOLLOW_STAGE);
         }
 
-        public boolean chase() { return FOLLOW_CHASE.equals(follow); }
+        public boolean chase() { return FOLLOW_CHASE.equals(follow) || FOLLOW_RIGID.equals(follow); }
+
+        /** True: the camera is rigidly attached to the subject (body frame offset, no floor clamp) and looks at it. */
+        public boolean rigid() { return FOLLOW_RIGID.equals(follow); }
 
         public boolean fixed() { return FOLLOW_FIXED.equals(follow); }
     }
 
     /** Camera follow modes: the default drift-follow of the ability camera, a chase behind the subject, or no follow at all. */
-    public static final String FOLLOW_STAGE = "", FOLLOW_CHASE = "chase", FOLLOW_FIXED = "fixed";
+    public static final String FOLLOW_STAGE = "", FOLLOW_CHASE = "chase", FOLLOW_FIXED = "fixed", FOLLOW_RIGID = "rigid";
 
     /** Ticks recorded after the performance ends. */
     public static final int TAIL = 20;
@@ -150,7 +153,7 @@ public final class CreatureTakes {
         add(new Spec("winged_lemur", "idle", 140, new double[]{1.0, 0.55, 1.3, 0.0, 0.3, 0.0, 38}, false, List.of()));
         add(new Spec("winged_lemur", "move", 150, new double[]{2.6, 2.4, 2.6, 0.0, 0.0, 1.0, 52}, false, List.of()));
         // a chase from below, the side and a little behind (about 2.4 blocks, 45 degrees up): the spread flank skins read as a flat kite against the sky (the chase camera never sinks below 1.3 blocks above the floor)
-        add(new Spec("winged_lemur", "glide", 125, new double[]{1.7, -1.5, -0.8, 0.0, 0.2, 0.0, 55}, false, List.of(), FOLLOW_CHASE));
+        add(new Spec("winged_lemur", "glide", 130, new double[]{0.8, -1.7, 0.0, 0.0, 0.2, 0.0, 36}, false, List.of(), FOLLOW_RIGID));
         // the fetch is filmed at about four blocks, chasing the lemur from behind and to the side
         add(new Spec("winged_lemur", "fetch", 240, new double[]{1.7, 0.4, 1.7, 0.0, 0.3, 0.0, 50}, false, List.of(), FOLLOW_CHASE));
         // the subject is the player: the lemur rides as shoulder data, not as an entity

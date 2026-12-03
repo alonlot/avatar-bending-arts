@@ -145,7 +145,8 @@ public final class ShowcaseDirector {
         creatureSpec = CreatureTakes.spec(roster.get(index)).orElse(null);
         gearSpec = GearTakes.spec(roster.get(index)).orElse(null);
         if (creatureSpec != null) {
-            if (creatureSpec.chase()) ShowcaseCamera.frameChase(creatureSpec.camera());
+            if (creatureSpec.rigid()) ShowcaseCamera.frameRigid(creatureSpec.camera());
+            else if (creatureSpec.chase()) ShowcaseCamera.frameChase(creatureSpec.camera());
             else if (creatureSpec.fixed()) ShowcaseCamera.frameFixed(creatureSpec.camera());
             else ShowcaseCamera.frame(creatureSpec.camera());
         }

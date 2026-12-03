@@ -116,8 +116,17 @@ public final class ShowcaseCamera {
         chase = true;
     }
 
+    /** A rigid framing: the camera is attached to the subject (offset in its body frame, no floor clamp) and looks at it. */
+    public static void frameRigid(double[] spec) {
+        frame(spec);
+        chase = true;
+        rigid = true;
+    }
+
     /** Set by {@link #frameChase}. */
     private static boolean chase;
+    /** Set by {@link #frameRigid}: no floor clamp. */
+    private static boolean rigid;
     /** A chase camera never goes lower than this above the staged floor (keeps it above a pool's surface). */
     private static final double CHASE_MIN_UP = 1.3;
 
@@ -126,7 +135,7 @@ public final class ShowcaseCamera {
         Vec3 pos = s.getPosition(partial);
         float yaw = s instanceof net.minecraft.world.entity.LivingEntity le ? Mth.rotLerp(partial, le.yBodyRotO, le.yBodyRot) : s.getYRot();
         Vec3 e = pos.add(toWorld(eye, yaw));
-        if (e.y < anchor.y + CHASE_MIN_UP) e = new Vec3(e.x, anchor.y + CHASE_MIN_UP, e.z);
+        if (!rigid && e.y < anchor.y + CHASE_MIN_UP) e = new Vec3(e.x, anchor.y + CHASE_MIN_UP, e.z);
         return new Vec3[]{e, pos.add(toWorld(look, yaw))};
     }
 
@@ -139,6 +148,7 @@ public final class ShowcaseCamera {
     public static void defaultFraming() {
         fixedFrame = false;
         chase = false;
+        rigid = false;
         fighters = false;
         fightTarget = null;
         followVertical = true;

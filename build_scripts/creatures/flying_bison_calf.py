@@ -21,8 +21,8 @@ from creature_model import Model, hexc, mix, shade, smooth_noise3, hash_noise  #
 M = Model("flying_bison_calf", "FlyingBisonCalf", (256, 240))
 
 # ---------------------------------------------------------------- geometry (units, +y down)
-BODY_CY = -21.0   # body bone height above the ground (base space, ground y = 0)
-LEG_TOP = -12.0
+BODY_CY = -23.0   # body bone height above the ground (base space, ground y = 0)
+LEG_TOP = -14.0
 M.bone("base", None, pivot=(0, 24, 0))
 M.bone("body", "base", pivot=(0, BODY_CY, 0))
 
@@ -72,20 +72,21 @@ for i, z in enumerate((-10, 0, 10)):
     shag("body", f"belly_{i}", (0, 10.5, z), (22, 3, 9))
 
 # six short thick legs (three a side), each with a fur cuff and a dark foot pad
-LEG_Z = {"front": -12, "middle": 0, "back": 12}
+LEG_Z = {"front": -13.5, "middle": 0, "back": 13.5}
 for pos, z in LEG_Z.items():
     for side, sx in (("left", 1), ("right", -1)):
         n = f"leg_{pos}_{side}"
         M.bone(n, "base", pivot=(sx * 11, LEG_TOP, z))
-        M.box(n, (-4, 0, -4), (8, 12, 8), tag="leg")
-        M.box(n, (-5, 1.5, -5), (10, 5, 10), tag="cuff")
-        M.box(n, (-4.5, 10, -5.5), (9, 2, 10), tag="pad")
+        M.box(n, (-3.5, 0, -3.5), (7, 14, 7), tag="leg")
+        M.box(n, (-4.25, 4.5, -4.25), (8.5, 5, 8.5), tag="cuff")
+        M.box(n, (-4, 12, -5), (8, 2, 9.5), tag="pad")
 
 # head: a broad flat face (30 wide, about the body's width), raised brows, muzzle, nose pad, horn buds
 M.bone("head", "body", pivot=(0, -2, -17))
 M.box("head", (-15, -9, -14), (30, 19, 14), tag="face")
-M.box("head", (-8, 0, -15), (16, 9, 1), tag="muzzle")
-M.box("head", (-4, 3, -16.5), (8, 4, 2), tag="nose")
+# a broad coat-coloured muzzle (wider than tall) that protrudes; the nose is painted on its face, no nose-pad cube
+M.box("head", (-10, 0.5, -17.5), (20, 8.5, 4), tag="muzzle")
+M.box("head", (-8, 8.5, -16.5), (16, 2.5, 3), tag="muzzle")
 M.box("head", (-12.5, -7.5, -15.5), (7, 3, 2), tag="brow")
 M.box("head", (5.5, -7.5, -15.5), (7, 3, 2), tag="brow")
 for side, sx in (("left", 1), ("right", -1)):
@@ -103,18 +104,18 @@ for side, sx in (("l", 1), ("r", -1)):
 for i, x in enumerate((-11.5, -4, 4, 11.5)):
     shag("head", f"ruff_{i}", (x, 10, -11), (8, 5, 4))
 
-# the broad furry paddle tail: a short stem and three stacked plates (narrow root, wide middle, rounded tip) with a
-# fringe of short shag on the edges, held up about 15 degrees behind
-M.bone("tail", "body", pivot=(0, -4, 17), rot=(15, 0, 0))
-M.box("tail", (-5, -2.5, -1), (10, 5, 8), tag="stem")
-M.bone("tail_fin", "tail", pivot=(0, 0, 6))
-M.box("tail_fin", (-9, -2.25, 0), (18, 4.5, 7), tag="tail")
-M.box("tail_fin", (-14, -2.25, 6), (28, 4.5, 8), tag="tail")
-M.box("tail_fin", (-11, -2.25, 13), (22, 4.5, 6), tag="tail")
-for i, (x, z, rz) in enumerate(((-15, 9, -14), (-14.5, 14, -20), (15, 9, 14), (14.5, 14, 20))):
-    shag("tail_fin", f"tail_edge_{i}", (x, 0, z), (4, 3.5, 6), rot=(jit("te", i, 6), 0, rz))
-for i, x in enumerate((-9, -3, 3, 9)):
-    shag("tail_fin", f"tail_tip_{i}", (x, 0, 19.5 - 0.8 * abs(x) / 3), (7, 3.5, 4), rot=(-8 + jit("tt", i, 5), jit("tt", i + 9, 8), 0))
+# the broad flat beaver tail, as wide as the rear of the body and short, curled up over the rump so its flat top face
+# shows from the side 3/4: a short stem, a lower plate and a smaller upper plate (two layers, so it has mass from the
+# side) and a fringe of fur cards on the edges
+M.bone("tail", "body", pivot=(0, -4, 18), rot=(42, 0, 0))
+M.box("tail", (-6, -3, -1), (12, 6, 6), tag="stem")
+M.bone("tail_fin", "tail", pivot=(0, 0, 5))
+M.box("tail_fin", (-13, -3.5, 0), (26, 4, 13), tag="tail")
+M.box("tail_fin", (-11, 0.2, 1), (22, 4, 11), tag="tail")
+for i, (x, z, rz) in enumerate(((-13.5, 3, -14), (-14, 8, -20), (-13.5, 12, -26), (13.5, 3, 14), (14, 8, 20), (13.5, 12, 26))):
+    shag("tail_fin", f"tail_edge_{i}", (x, -1, z), (4, 6, 5), rot=(jit("te", i, 6), 0, rz))
+for i, x in enumerate((-10, -3.3, 3.3, 10)):
+    shag("tail_fin", f"tail_tip_{i}", (x, -0.5, 13.5 - 0.5 * abs(x) / 3), (7, 5.5, 4), rot=(-8 + jit("tt", i, 5), jit("tt", i + 9, 8), 0))
 
 # ---------------------------------------------------------------- texture
 FUR = hexc("f0e4cc")
@@ -123,9 +124,11 @@ FUR_SHADOW = hexc("b6a58f")
 FUR_BELLY = hexc("cdbfa8")
 HORN = hexc("e8d6a8")
 HORN_DARK = hexc("b59c68")
-NOSE = hexc("5a3a28")
+NOSE = hexc("4a3a36")
 NOSE_DARK = hexc("2e1c14")
-PAD = hexc("4b3123")
+PAD = hexc("34261e")
+LEG_DARK = hexc("5a4c46")
+LEG_TOP_C = hexc("7a6a5e")
 EYE = hexc("14100e")
 EYE_RING = hexc("8a755f")
 MOUTH = hexc("6b4a3a")
@@ -178,18 +181,18 @@ def painter(p, n, box, face, s, t):
                         c = hexc("fffaf0")           # the highlight
         return c + (255,)
     if tag == "muzzle":
-        c = shade(mix(FUR_LIGHT, FUR, 0.4 * t), 0.96 + 0.06 * hash_noise(int(s * w), int(t * h), seed=4))
-        if face == "north":
-            i, j = int(s * w), int(t * h)
-            if (j == 7 and 4 <= i <= 11) or (j == 6 and (i in (3, 12))):
-                c = MOUTH                            # a small curled smile under the nose
-        return c + (255,)
-    if tag == "nose":
-        c = mix(NOSE, hexc("6e4a36"), 0.35 * (1 - t))
-        if face == "north":
-            i, j = int(s * w), int(t * h)
-            if j == 2 and i in (2, 5):
-                c = NOSE_DARK                        # nostrils
+        c = fur_colour(p, n, FUR_LIGHT)
+        c = shade(c, 0.97 + 0.06 * hash_noise(int(s * w), int(t * h), seed=4))
+        if face == "north" and w > 19:
+            i, j = s * w, t * h
+            # a soft dark-grey nose shape, wider than tall, low on the muzzle, with feathered edges; no nostril dots
+            dx, dy = (i - 10.0) / 3.9, (j - 4.8) / 1.7
+            d = dx * dx + dy * dy
+            if d < 1.6:
+                k = max(0.0, min(1.0, (1.6 - d) / 0.9))
+                c = mix(c, mix(NOSE, hexc("7a6a64"), 0.5 * (1 - t)), 0.9 * k)
+            if j > 6.6 and 5.5 < i < 14.5 and abs(i - 10) > 0.5 and int(j) == 7:
+                c = mix(c, MOUTH, 0.55)
         return c + (255,)
     if tag == "brow":
         c = shade(fur_colour(p, n), 0.9 + 0.08 * t)
@@ -204,13 +207,15 @@ def painter(p, n, box, face, s, t):
         c = fur_colour(p, n, FUR_LIGHT if t > 0.5 else FUR)
         return shade(c, tint * (0.88 + 0.16 * t)) + (255,)
     if tag == "leg":
-        return shade(fur_colour(p, n), 0.95) + (255,)
+        # dark grey-brown from the knee down, a lighter fur colour only at the very top
+        c = mix(LEG_TOP_C, LEG_DARK, min(1.0, t * 2.2))
+        return shade(c, 0.94 + 0.1 * hash_noise(int(s * 7), int(t * 14), seed=6)) + (255,)
     if tag == "cuff":
         if face == "bottom":
             return (0, 0, 0, 0)
         if face != "top" and ragged(s, t, w if face in ("north", "south") else d, int(abs(p[0]) * 7 + abs(p[2]) * 3) % 97, 0.5, 0.97):
             return (0, 0, 0, 0)
-        return shade(fur_colour(p, n, FUR_LIGHT), tint) + (255,)
+        return shade(mix(LEG_TOP_C, FUR_SHADOW, 0.3), tint * (0.9 + 0.12 * t)) + (255,)
     if tag == "pad":
         c = mix(PAD, hexc("6a4a38"), 0.4 * (1 - t) * (face not in ("bottom",)))
         return shade(c, 0.95 + 0.1 * hash_noise(int(s * 9), int(t * 9), seed=2)) + (255,)

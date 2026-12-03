@@ -576,20 +576,22 @@ public final class CreatureStage {
             case "move", "glide" -> {
                 // a ten-block pillar: the lemur leaps off the top and glides down across the arena (a longer,
                 // higher glide, so the chase camera below it stays above the floor for most of the take)
-                int bx = net.minecraft.util.Mth.floor(x), bz = net.minecraft.util.Mth.floor(z) - 5;
-                for (int i = 0; i < 10; i++) {
+                int bx = net.minecraft.util.Mth.floor(x), bz = net.minecraft.util.Mth.floor(z) - (spec.action().equals("glide") ? 10 : 5);
+                int pillar = spec.action().equals("glide") ? 16 : 10;
+                for (int i = 0; i < pillar; i++) {
                     level.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx, (int) y + i, bz),
                             net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
                 }
-                l.moveTo(bx + 0.5, y + 10, bz + 0.5, 0f, 0f);
+                l.moveTo(bx + 0.5, y + pillar, bz + 0.5, 0f, 0f);
                 Vec3[] landed = {null};
+                int leapAt = spec.action().equals("glide") ? 18 : 30;
                 run(l, t -> {
-                    if (t < 30) {
+                    if (t < leapAt) {
                         l.setYRot(0f);
                         l.setYBodyRot(0f);
                         l.setYHeadRot(0f);
                     }
-                    if (t == 30) l.leap(new Vec3(0, 0, 1), 0.22);
+                    if (t == leapAt) l.leap(new Vec3(0, 0, 1), 0.22);
                     if (t == 65) l.flap();
                     if (t == 72) l.flap();
                     if (l.onGround() && t > 50 && landed[0] == null) {
