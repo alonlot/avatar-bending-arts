@@ -2,6 +2,7 @@ package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.core.water.WaterSplashRules;
 import com.avatarbending.network.VfxSpecCodec;
 import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.MeshKind;
@@ -139,7 +140,8 @@ class WaterLookTest {
     @Test
     void aBulletSplashesAndAnIceSlugShattersAndBothHeavyOnesShake() {
         VfxSpec splash = WaterProjectileVfx.impact(AT, UP, WaterPhase.LIQUID, 1f, true);
-        assertTrue(splash.decals().get(0).kind() == DecalKind.WET && !splash.shakes().isEmpty());
+        // Fight-feel 1.7 replaces the old wet decal: a clean splash leaves nothing on the floor.
+        assertTrue(splash.decals().isEmpty() && !splash.shakes().isEmpty());
         VfxSpec shatter = WaterProjectileVfx.impact(AT, UP, WaterPhase.ICE, 1f, true);
         assertTrue(shatter.decals().get(0).kind() == DecalKind.FROST && !shatter.shakes().isEmpty());
         assertTrue(WaterProjectileVfx.impact(AT, UP, WaterPhase.LIQUID, 1f).shakes().isEmpty(), "a bullet does not shake");
@@ -205,16 +207,39 @@ class WaterLookTest {
     }
 
     @Test
-    void aTapBulletTrailsLongerAndSplashesInSpikesButTheBlastIsUnchanged() {
+    void aTapBulletTrailsLongerAndSplashesInBigBlobsButTheBlastIsUnchanged() {
         int plain = WaterProjectileVfx.flight(WaterPhase.LIQUID, 1f).ribbons().get(0).anchorTrailTicks();
         int bullet = WaterProjectileVfx.bulletFlight(WaterPhase.LIQUID, 1f).ribbons().get(0).anchorTrailTicks();
         assertTrue(bullet >= plain * 1.5, "bullet streak " + bullet + " vs " + plain);
         assertEquals(plain, WaterProjectileVfx.bulletFlight(WaterPhase.ICE, 1f).ribbons().get(0).anchorTrailTicks());
         VfxSpec hit = WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.LIQUID, 1f);
-        long spikes = hit.ribbons().stream().filter(r -> !r.isAnchorTrail()).count();
-        assertTrue(spikes >= 6 && spikes <= 10, "radial spikes: " + spikes);
-        assertTrue(WaterProjectileVfx.impact(AT, UP, WaterPhase.LIQUID, 1f, true).ribbons().isEmpty(), "blast splash unchanged");
-        assertTrue(WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.ICE, 1f).ribbons().isEmpty(), "ice still shatters");
+        assertTrue(hit.ribbons().isEmpty(), "fight-feel 1.7: no spike ribbons, big blobs instead");
         assertDoesNotThrow(() -> roundTrip(hit));
+        assertTrue(WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.ICE, 1f).ribbons().isEmpty(), "ice still shatters");
+    }
+
+    @Test
+    void everyLiquidImpactIsFiveToTenBigBlobsGoneInFourteenTicksWithNothingOnTheFloor() {
+        VfxSpec[] hits = {
+                WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.LIQUID, 0.4f),
+                WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.LIQUID, 2.8f),
+                WaterProjectileVfx.impact(AT, UP, WaterPhase.LIQUID, 1f, true),
+                WaterProjectileVfx.torrentImpact(AT, UP, 2f),
+                WaterProjectileVfx.groundWaveBreak(AT, new Vec3(0, 0, 1), 2.5f),
+                WaterProjectileVfx.groundWaveBreak(AT, new Vec3(0, 0, 1), 6f),
+        };
+        for (VfxSpec hit : hits) {
+            int blobs = 0;
+            for (VfxSpec.Emitter e : hit.emitters()) {
+                assertEquals(VfxSprite.BLOB.id(), e.sprite(), "only big blobs: no spray, mist or droplet cloud");
+                assertTrue(WaterSplashRules.maxLife(e.lifetimeTicks()) <= WaterSplashRules.MAX_LIFE_TICKS, "blob life " + e.lifetimeTicks());
+                assertTrue(WaterSplashRules.blobBlocks(0.2f, e.scale()) >= WaterSplashRules.MIN_BLOB_BLOCKS, "big: " + e.scale());
+                blobs += e.baseCount();
+            }
+            assertTrue(blobs >= WaterSplashRules.MIN_BLOBS && blobs <= WaterSplashRules.MAX_BLOBS, "blobs " + blobs);
+            assertTrue(hit.decals().isEmpty(), "nothing left on the floor");
+            assertTrue(hit.ribbons().isEmpty());
+            for (VfxSpec.Mesh m : hit.meshes()) assertTrue(m.lifetimeTicks() <= WaterSplashRules.MAX_LIFE_TICKS);
+        }
     }
 }

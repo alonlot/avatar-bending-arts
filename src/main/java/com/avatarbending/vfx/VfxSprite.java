@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  *   <li>{@link #DUST} - earthy puffs that settle (earth, air).</li>
  *   <li>{@link #DEBRIS} - tumbling rock chips under gravity (earth).</li>
  *   <li>{@link #WIND} - curved streaks along their velocity (air).</li>
+ *   <li>{@link #BLOB} - one big solid flat-toned blob with a bright edge that falls and shrinks away (water splash).</li>
  * </ul>
  */
 public enum VfxSprite {
@@ -31,7 +32,8 @@ public enum VfxSprite {
     MIST("mist", false, VfxRamp.VAPOR),
     DUST("dust", false, VfxRamp.SMOKE),
     DEBRIS("debris", false, VfxRamp.SMOKE),
-    WIND("wind", true, VfxRamp.VAPOR);
+    WIND("wind", true, VfxRamp.VAPOR),
+    BLOB("blob", false, VfxRamp.WATER);
 
     private final String path;
     private final boolean emissive;

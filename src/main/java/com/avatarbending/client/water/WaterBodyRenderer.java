@@ -705,11 +705,14 @@ final class WaterBodyRenderer {
         try {
             rimGain = 0.45f;
             // {back offset, centre height fraction, radius fraction, tint (0 deep, 1 body, 2 foam), alpha}
+            // A wall profile (fight-feel 2.2): four thin tubes stacked up the face, leaning forward as they climb, at
+            // the see-through alpha of the other water bodies, instead of two fat near-opaque tubes (dark grey lumps).
             double[][] layers = {
-                    {-0.5, 0.30, 0.34, 0, 0.92},
-                    {0.0, 0.43, 0.44, 1, 0.92},
-                    {0.55, 0.16, 0.15, 1, 0.9},
-                    {0.12, 0.93, 0.0, 2, 1.0}};
+                    {-0.5, 0.20, 0.20, 0, 0.62},
+                    {-0.25, 0.42, 0.21, 1, 0.58},
+                    {0.0, 0.64, 0.20, 1, 0.58},
+                    {0.4, 0.14, 0.13, 1, 0.55},
+                    {0.12, 0.93, 0.0, 2, 0.85}};
             for (double[] ly : layers) {
                 double[][] c = new double[n][3];
                 double[] radii = new double[n];

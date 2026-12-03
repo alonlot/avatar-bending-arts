@@ -65,6 +65,7 @@ public class VfxParticle extends TextureSheetParticle {
             case MIST -> { baseSize = 0.5f * s; gravity = 0f; friction = 0.93f; hasPhysics = false; }
             case DUST -> { baseSize = 0.25f * s; gravity = 0.06f; friction = 0.9f; hasPhysics = true; }
             case DEBRIS -> { baseSize = 0.1f * s; gravity = 1.0f; friction = 0.98f; hasPhysics = true; }
+            case BLOB -> { baseSize = 0.2f * s; gravity = 0.9f; friction = 0.97f; hasPhysics = true; }
             default -> { baseSize = 0.3f * s; gravity = 0f; friction = 0.96f; hasPhysics = false; } // WIND
         }
         this.quadSize = baseSize;
@@ -110,12 +111,13 @@ public class VfxParticle extends TextureSheetParticle {
             case MIST -> 1f + 1.2f * life;
             case DUST -> 1f + 0.8f * life;
             case EMBER -> 1f - 0.5f * life;
+            case BLOB -> life < 0.6f ? 1f : Math.max(0.1f, 1f - 0.9f * (life - 0.6f) / 0.4f); // a solid blob that shrinks away
             default -> 1f;
         };
     }
 
     private void applyLook(float life) {
-        float[] rgba = ramp.sample(life);
+        float[] rgba = ramp.sample(kind == VfxSprite.BLOB ? 0.35f : life); // a blob keeps one flat colour
         setColor(rgba[0], rgba[1], rgba[2]);
         float a = rgba[3];
         switch (kind) {
@@ -123,6 +125,7 @@ public class VfxParticle extends TextureSheetParticle {
             case FLASH -> a = (1f - life) * (1f - life);
             case DEBRIS -> a = Math.min(1f, (1f - life) * 4f);
             case SPRAY -> a = Math.min(0.9f, (1f - life) * 3f);
+            case BLOB -> a = life < 0.8f ? 1f : (1f - life) / 0.2f; // opaque, gone in the last fifth
             case SMOKE -> a = Math.min(0.95f, a * 1.7f); // cartoon smoke is solid; the ramp's alpha is for embers
             default -> { }
         }

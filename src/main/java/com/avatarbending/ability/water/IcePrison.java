@@ -131,7 +131,9 @@ public final class IcePrison extends WaterAbility {
         WaterSoundCues.play(level, c, WaterSoundCues.Cue.WHIP, 0.6f);
         freezeUp(ctx, player, feet, IcePrisonRules.dome(), power, IcePrisonRules.DOME_WATER_TICKS,
                 IcePrisonRules.DOME_LAYER_TICKS, c, IcePrison.DOME_FROST_RADIUS, false);
-        if (target != null) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
+        // The hold lands with the water (HOLD_APPLY_TICKS = 0): the dome walls are real ice within FREEZE_MAX_TICKS.
+        // TODO FIGHTFEEL-CORE: a trap hit reaction (target pose, break-out burst) belongs to the combat core; the slow stays.
+        if (target != null) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, IcePrisonRules.LOCK_TICKS, 6));
     }
 
     private static void encase(AbilityContext ctx, WaterCast.Power power) {

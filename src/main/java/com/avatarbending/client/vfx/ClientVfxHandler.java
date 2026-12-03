@@ -96,7 +96,10 @@ public final class ClientVfxHandler {
 
         VfxQuality quality = VfxConfig.get();
         for (VfxSpec.Emitter emitter : spec.emitters()) {
-            emit(level, emitter, quality.scaleParticles(emitter.baseCount()), 0, 0, 0, 0, 0, 0);
+            // A splash blob count is a rule (5-10 big blobs, WaterSplashRules): it does not follow the quality tier.
+            int count = com.avatarbending.vfx.VfxSprite.BLOB.id().equals(emitter.sprite()) ? emitter.baseCount()
+                    : quality.scaleParticles(emitter.baseCount());
+            emit(level, emitter, count, 0, 0, 0, 0, 0, 0);
         }
         for (VfxSpec.Ribbon ribbon : spec.ribbons()) {
             if (ribbon.isAnchorTrail()) {

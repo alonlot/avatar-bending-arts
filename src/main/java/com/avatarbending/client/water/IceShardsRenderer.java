@@ -43,13 +43,13 @@ public class IceShardsRenderer extends EntityRenderer<IceShardsConstruct> {
         Vec3 cam = this.entityRenderDispatcher.camera.getPosition().subtract(origin);
         double age = e.tickCount + partial;
         IceShardRules.Kind kind = e.kind();
-        int growTicks = switch (kind) { case SPIRE -> 6; case ROW -> 4; case RING -> 6; case COLUMN -> 3; };
+        int growTicks = switch (kind) { case SPIRE -> 6; case ROW -> 4; case RING -> com.avatarbending.core.water.IcePrisonRules.RING_GROW_TICKS; case COLUMN -> 3; };
         double fade = IceShardRules.fade(age, e.totalTicks(), IceShardsConstruct.FADE_TICKS);
         List<IceShardRules.Shard> shards = IceShardRules.shards(kind, e.param(), e.heading(), e.getId());
         for (int i = 0; i < shards.size(); i++) {
             IceShardRules.Shard s = shards.get(i);
             // the leading cone leaps up first; the lean shards and ring follow a tick apart
-            double stagger = kind == IceShardRules.Kind.RING ? 0.5 * i : (i == 0 || kind == IceShardRules.Kind.ROW ? 0 : 1.0 + 0.4 * i);
+            double stagger = kind == IceShardRules.Kind.RING ? com.avatarbending.core.water.IcePrisonRules.ringStagger(i, shards.size()) : (i == 0 || kind == IceShardRules.Kind.ROW ? 0 : 1.0 + 0.4 * i);
             double g = IceShardRules.grow(age - stagger, growTicks) * fade;
             if (g < 0.02) continue;
             float length = (float) (s.length() * g);

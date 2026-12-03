@@ -2,6 +2,7 @@ package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.core.water.WaterSplashRules;
 import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
@@ -109,6 +110,33 @@ public final class WaterLook {
     }
 
     /**
+     * The clean splash (fight-feel spec 1.7): {@link WaterSplashRules#blobCount} big solid blobs ({@link VfxSprite#BLOB}: one
+     * shape, three flat tones and a bright edge) thrown out of the struck face, and a flat ring that snaps across it. Every part
+     * is gone within {@link WaterSplashRules#MAX_LIFE_TICKS} ticks; no spray, no mist, no wet decal: nothing is left on the floor.
+     */
+    public static VfxSpec.Builder cleanSplash(VfxSpec.Builder b, Vec3 point, Vec3 normal, float power, boolean heavy) {
+        float p = clamp(power);
+        Vec3 n = unit(normal);
+        Vec3 face = point.add(n.scale(0.06));
+        int blobs = WaterSplashRules.blobCount(p);
+        b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, face).axis(n).radius(0.9f + 0.9f * p).length(0.35f)
+                        .lifetime(WaterSplashRules.RING_LIFE_TICKS).ramp(VfxRamp.WATER))
+                // The big blobs: most thrown out of the face in a fan, the rest straight up.
+                .emitter(blob(VfxSpec.Emitter.cone(face, n.add(0, 0.25, 0), 60f), 2.6f + 1.0f * p)
+                        .count(Math.max(1, blobs - blobs / 3)).speed(0.2f + 0.08f * p))
+                .emitter(blob(VfxSpec.Emitter.sphere(point, 0.15f + 0.1f * p), 3.2f + 1.0f * p)
+                        .count(Math.max(1, blobs / 3)).speed(0.11f + 0.05f * p));
+        if (heavy) b.shake(point, 0.16f + 0.2f * p, 12f + 10f * p);
+        return b;
+    }
+
+    /** A big solid water blob that arcs and falls ({@link VfxSprite#BLOB}), gone within {@link WaterSplashRules#MAX_LIFE_TICKS}. */
+    public static VfxSpec.Emitter.Builder blob(VfxSpec.Emitter.Builder shape, float scale) {
+        return shape.sprite(VfxSprite.BLOB.id()).ramp(VfxRamp.WATER).scale(scale).emissive(0f).turbulence(0f)
+                .lifetime(WaterSplashRules.BLOB_LIFE_TICKS);
+    }
+
+    /**
      * A radial burst of {@code count} short water spikes: thin tapered ribbons from just off {@code point},
      * fanned round {@code normal} (tilted about 55 degrees off it so they flare out of the struck face), each
      * about {@code length} blocks long (every other one shorter).
@@ -158,7 +186,7 @@ public final class WaterLook {
     public static VfxSpec.Builder impact(VfxSpec.Builder b, Vec3 point, Vec3 normal, WaterPhase phase, float power,
                                          boolean heavy) {
         return switch (phase) {
-            case LIQUID -> splash(b, point, normal, power, heavy);
+            case LIQUID -> cleanSplash(b, point, normal, power, heavy);
             case ICE -> shatter(b, point, normal, power, heavy);
             case VAPOR -> b.emitter(mist(VfxSpec.Emitter.sphere(point, 0.3f), MIST_SCALE * 1.4f)
                     .count(n(12 + 8 * clamp(power))).speed(0.05f).lifetime(30));

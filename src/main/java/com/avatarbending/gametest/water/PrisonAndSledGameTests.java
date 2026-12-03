@@ -115,6 +115,83 @@ public class PrisonAndSledGameTests {
         });
     }
 
+    // Fight-feel 2.2: a trap reads as a colour step. From contact (the hold first showing) to solid ice <= 4 ticks.
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void creepingIceHoldsAndShacklesWithinFourTicksOfContact(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        for (int z = 0; z <= 10; z++) h.setBlock(2, 1, z, Blocks.STONE);
+        ServerPlayer caster = caster(h, 2, 2, 1, 0f, 10f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 2, 8));
+        h.assertTrue(cast(caster, state, "ice_prison", 0f), "the creeping ice must be accepted");
+        int[] contact = {-1};
+        h.onEachTick(() -> {
+            MobEffectInstance slow = zombie.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            if (contact[0] < 0 && slow != null && slow.getAmplifier() >= 5) contact[0] = 0;
+            else if (contact[0] >= 0) contact[0]++;
+            if (contact[0] < 0) return;
+            int shackles = countBlocks(h, Blocks.ICE, new BlockPos(1, 2, 7), new BlockPos(3, 2, 9));
+            if (shackles >= 3) {
+                h.assertTrue(contact[0] <= IcePrisonRules.FREEZE_MAX_TICKS, "shackles at tick " + contact[0] + " after the hold");
+                h.succeed();
+            } else {
+                h.assertTrue(contact[0] < IcePrisonRules.FREEZE_MAX_TICKS, "no shackles " + contact[0] + " ticks after the hold");
+            }
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void encasementHoldAndSolidIceWithinFourTicksOfTheStrike(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 6, 1, 7, 2);
+        ServerPlayer caster = caster(h, 2, 1, 1, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
+        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+        h.assertTrue(cast(caster, state, "ice_prison_encase", 0f), "R must be accepted");
+        int[] contact = {-1};
+        h.onEachTick(() -> {
+            MobEffectInstance slow = zombie.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            boolean held = slow != null && slow.getAmplifier() >= 5 && ArmBinding.isBound(zombie);
+            if (contact[0] < 0 && held) contact[0] = 0;
+            else if (contact[0] >= 0) contact[0]++;
+            if (contact[0] < 0) return;
+            List<IceShellConstruct> shells = inTest(h, IceShellConstruct.class);
+            boolean floor = h.getBlockState(new BlockPos(2, 0, 6)).is(Blocks.ICE);
+            if (!shells.isEmpty() && floor) {
+                h.assertTrue(shells.get(0).riseTicks() <= IcePrisonRules.FREEZE_MAX_TICKS, "the shell climbs in <= 4 ticks");
+                h.assertTrue(contact[0] <= IcePrisonRules.FREEZE_MAX_TICKS, "solid ice at tick " + contact[0] + " after the hold");
+                h.succeed();
+            } else {
+                h.assertTrue(contact[0] < IcePrisonRules.FREEZE_MAX_TICKS, "ice not solid " + contact[0] + " ticks after the hold");
+            }
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void domeHoldsAtOnceAndClosesWithinFourTicks(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 13, 1, 14, 2);
+        ServerPlayer caster = caster(h, 7, 1, 1, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(7, 1, 7));
+        h.assertTrue(cast(caster, state, "ice_prison", 1f), "hold L must be accepted");
+        MobEffectInstance slow = zombie.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        h.assertTrue(slow != null && slow.getAmplifier() >= 5, "the hold lands on the cast tick");
+        h.assertTrue(IcePrisonRules.domeClosedTicks() <= IcePrisonRules.FREEZE_MAX_TICKS, "the rules close the dome in <= 4 ticks");
+        int[] age = {0};
+        h.onEachTick(() -> {
+            age[0]++;
+            int walls = countBlocks(h, Blocks.ICE, new BlockPos(5, 1, 5), new BlockPos(9, 4, 9));
+            if (walls == IcePrisonRules.dome().size()) h.succeed();
+            else h.assertTrue(age[0] <= IcePrisonRules.FREEZE_MAX_TICKS + 1, "dome not whole after " + age[0] + " ticks: " + walls);
+        });
+    }
+
     @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
     public static void theEncasementShellBreaksWhenThePrisonerBurns(GameTestHelper h) {
         ordinaryDay(h);

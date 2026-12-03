@@ -269,7 +269,7 @@ public final class WaterWhipVfx {
                         .count(n(5 + h)).speed(0.2f).lifetime(16));
             }
         }
-        WaterLook.splash(b, groundEnd, new Vec3(0, 1, 0).add(dir.scale(-0.5)), 0.4f, false);
+        WaterLook.cleanSplash(b, groundEnd, new Vec3(0, 1, 0).add(dir.scale(-0.5)), 0.4f, false);
         return b.build();
     }
 

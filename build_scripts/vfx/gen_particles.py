@@ -112,6 +112,21 @@ def spray(seed, size=32):
     return value, alpha
 
 
+def blob(seed, size=32):
+    """One big solid water blob: a wobbly round body in three flat tones (body, lobe, bright edge)."""
+    x, y = va.grid(size)
+    rng = np.random.default_rng(seed)
+    ang = np.arctan2(y, x)
+    wob = 1.0 + 0.07 * np.sin(ang * 3 + rng.random() * 6.28) + 0.05 * np.sin(ang * 5 + rng.random() * 6.28)
+    r = np.hypot(x, y)
+    d = r - 0.82 * wob
+    alpha = va.smooth_band(d, 1.0 * px(size))
+    edge = va.smooth_band(d + 0.14, 1.0 * px(size))
+    lobe = va.smooth_band(np.hypot(x + 0.22, y + 0.22) - 0.38, 1.0 * px(size))
+    value = 0.62 + 0.20 * lobe + 0.18 * (1.0 - edge)
+    return np.clip(value, 0, 1), alpha
+
+
 def mist(seed, size=64):
     """A soft drifting wisp: two flat bands with a soft outer edge."""
     x, y = va.grid(size)
@@ -196,6 +211,7 @@ def main():
     total += write_sheet('spark', [spark(500 + i) for i in range(2)], preview)
     total += write_sheet('flash', [flash(600 + i) for i in range(4)], preview)
     total += write_sheet('spray', [spray(700 + i) for i in range(4)], preview)
+    total += write_sheet('blob', [blob(1200 + i) for i in range(4)], preview)
     total += write_sheet('mist', [mist(800 + i) for i in range(4)], preview)
     total += write_sheet('dust', [dust(900 + i) for i in range(4)], preview)
     total += write_sheet('debris', [debris(1000 + i) for i in range(6)], preview)
