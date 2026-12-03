@@ -5,7 +5,7 @@ Brief written. Next: T1 (core model + packets) and T2 (icons) in parallel.
 
 ## Tasks
 - T1 core loadout model, packets, server rules, client prediction, tests: TODO
-- T2 icons (61) + sheets: TODO
+- T2 icons (61) + sheets: DONE (00c0571, 2 review rounds; lane viewed icons_16 after each)
 - T3 bending bar, fast switch, stance, toast, config, keys: TODO
 - T4 icon wheel: TODO
 - T5 loadout screen + categories: TODO
@@ -24,3 +24,4 @@ Brief written. Next: T1 (core model + packets) and T2 (icons) in parallel.
   Cost if wrong: the Avatar cannot scroll slots with Alt while glowing (Alt+1..5 still works).
 
 ## Open findings
+- Icons still soft at 16 px (lane review round 2): leg_forms (rough kick), ice_breath (thin snowflake), earth_armor (bands read as a striped shirt), air_shield (faint inner swirls).
