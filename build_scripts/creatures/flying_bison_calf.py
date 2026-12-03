@@ -18,7 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from creature_model import Model, hexc, mix, shade, smooth_noise3, hash_noise  # noqa: E402
 
-M = Model("flying_bison_calf", "FlyingBisonCalf", (256, 288))
+M = Model("flying_bison_calf", "FlyingBisonCalf", (256, 384))
 
 # ---------------------------------------------------------------- geometry (units, +y down)
 BODY_CY = -23.0   # body bone height above the ground (base space, ground y = 0)
@@ -26,12 +26,26 @@ LEG_TOP = -14.0
 M.bone("base", None, pivot=(0, 24, 0))
 M.bone("body", "base", pivot=(0, BODY_CY, 0))
 
-# the barrel: a main drum with chamfer boxes on every edge (octagonal section, rounded ends), so it reads round and fluffy
-M.box("body", (-14, -9, -18), (28, 18, 36), tag="fur")
-M.box("body", (-11, -12, -15), (22, 3, 30), tag="fur")
-M.box("body", (-11, 9, -15), (22, 3, 30), tag="fur")
-M.box("body", (-12.5, -11, -16.5), (25, 22, 33), tag="fur")
-M.box("body", (-11.5, -10.5, -19.5), (23, 21, 39), tag="fur")
+# the barrel: stepped overlapping boxes. The back arches (highest at the shoulder/middle-front, falling to the rump),
+# the corners are cut, and the belly sags in the middle, so the side silhouette is round, not a block.
+M.box("body", (-13, -7.5, -14), (26, 15, 28), tag="fur")          # core drum
+M.box("body", (-12, -8, -18.5), (24, 16, 37), tag="fur")            # long drum, cut corners at both ends
+M.box("body", (-12.5, -6, -17.5), (25, 12, 35), tag="fur")            # fills the side corners
+# arched back, in steps that narrow and shorten as they rise
+M.box("body", (-12.5, -11, -15), (25, 3, 26), tag="fur")
+M.box("body", (-10.5, -13, -13), (21, 3, 19), tag="fur")
+M.box("body", (-8, -14.5, -12), (16, 3, 14), tag="fur")
+M.box("body", (-11, -10, 10), (22, 2, 8), tag="fur")            # soft rump top, lower than the middle
+# shoulder hump just behind the head, over the front legs
+M.box("body", (-9.5, -14.4, -16.5), (19, 3, 9), tag="fur")
+M.box("body", (-7, -16.2, -15.5), (14, 3, 6), tag="fur")
+# sagging belly, stepped, deepest in the middle
+M.box("body", (-11.5, 8, -13), (23, 3, 26), tag="fur")
+M.box("body", (-9.5, 10.5, -10), (19, 3, 20), tag="fur")
+M.box("body", (-7, 12.5, -6), (14, 2, 12), tag="fur")
+# chest and rump rounding
+M.box("body", (-10, -6, -20.5), (20, 13, 3), tag="fur")
+M.box("body", (-9.5, -5, 18.2), (19, 12, 3), tag="fur")
 
 
 def jit(name, k, spread):
@@ -45,18 +59,55 @@ def shag(parent, name, centre, size, tag="shag", rot=None, spread=7.0):
     M.box(name, (-size[0] / 2, -size[1] / 2, -size[2] / 2), size, tag=tag)
 
 
-# flanks: two long, low, softly outward-tilted lappets per side (ragged lower edge), so the barrel stays round above them
+def tuft(parent, name, x, y, z, w, h, d, tilt=8.0):
+    """A short hanging fur tuft: pivot at its root (top), hangs down, random tilt."""
+    r = (jit(name, 1, tilt), jit(name, 2, tilt * 0.6), jit(name, 3, tilt))
+    M.bone(name, parent, pivot=(x, y, z), rot=r)
+    w, h, d = max(2, round(w)), max(2, round(h)), max(2, round(d))
+    M.box(name, (-w / 2, 0, -d / 2), (w, h, d), tag="tuft")
+
+
+def bellyy(z):
+    """body-space y of the lower edge of the barrel at z (sags in the middle)."""
+    return 9.0 + 3.2 * max(0.0, 1 - (abs(z) / 17.0) ** 2)
+
+
+# fur fringe along the lower body: uneven overlapping tufts on both flanks, chest and rump
+n = 0
 for side, sx in (("l", 1), ("r", -1)):
-    for i, z in enumerate((-6, 8)):
-        h = 11 + 2 * hash_noise(i, 1 if sx > 0 else 2, seed=31)
-        shag("body", f"flank_a_{side}{i}", (sx * 13.6, 3.0 + 0.5 * h, z), (3, h, 15),
-             rot=(jit(f"fa{side}{i}", 1, 2), 0, sx * (9 + jit(f"fa{side}{i}", 3, 2))))
-# chest bib, rump and a belly skirt
-for j, x in enumerate((-7, 7)):
-    shag("body", f"chest_{j}", (x, 4, -19.5), (12, 9, 3), rot=(jit("ch", j, 3), 0, 0))
-    shag("body", f"rump_{j}", (x, 3, 19.5), (12, 9, 3), rot=(jit("ru", j, 3), 0, 0))
-for i, z in enumerate((-8, 6)):
-    shag("body", f"belly_{i}", (0, 11, z), (22, 2.5, 13), rot=(0, 0, 0))
+    z = -17.0
+    while z < 17.5:
+        n += 1
+        nm = f"fringe_{side}{n}"
+        h = 2.5 + 4.0 * hash_noise(n, 3, seed=41)
+        w = 2.2 + 1.6 * hash_noise(n, 4, seed=43)
+        yb = min(bellyy(z) - 1.5, 9.5) + 1.0 * hash_noise(n, 5, seed=47)
+        tuft("body", nm, sx * (12.6 + 1.2 * hash_noise(n, 6, seed=49)), yb - 3.0 * hash_noise(n, 7, seed=51), z, w, h + 3.0, 4.2,
+             tilt=9.0)
+        z += 2.0 + 1.6 * hash_noise(n, 8, seed=53)
+# dense overlapping rows of tufts over the flank wall (three staggered rows) so the side is shaggy, not a flat plane
+for side, sx in (("l", 1), ("r", -1)):
+    for row, y0 in enumerate((-6.5, -1.0, 4.5)):
+        z = -16.0 + 1.5 * row
+        while z < 16.5:
+            n += 1
+            nm = f"flank_{side}{n}"
+            tuft("body", nm, sx * (13.2 + 0.9 * hash_noise(n, 10, seed=57)), y0 + 1.5 * hash_noise(n, 9, seed=55), z,
+                 3.0 + 1.5 * hash_noise(n, 11, seed=59), 4.5 + 3.5 * hash_noise(n, 12, seed=61), 3.0, tilt=12.0)
+            z += 2.6 + 1.8 * hash_noise(n, 13, seed=63)
+for side, sx in (("l", 1), ("r", -1)):
+    z = -14.0
+    while z < 14:
+        n += 1
+        nm = f"back_{side}{n}"
+        yt = -11.0 - 2.5 * (1 - (abs(z + 4) / 16.0) ** 2) + 2.0 * hash_noise(n, 14, seed=65)
+        tuft("body", nm, sx * (7.5 + 3.5 * hash_noise(n, 15, seed=67)), yt, z, 3.0, 3.0 + 2.5 * hash_noise(n, 16, seed=69), 3.4, tilt=12.0)
+        z += 3.4 + 2.4 * hash_noise(n, 17, seed=71)
+# chest and rump fringe
+for j, x in enumerate((-9, -6, -3, 0, 3, 6, 9)):
+    for zz, nmz, sg in ((-20.2, "chest", -1), (20.2, "rump", 1)):
+        n += 1
+        tuft("body", f"{nmz}_{j}", x + jit(nmz, j, 1.0), 3.0 + 3.0 * hash_noise(n, 18, seed=73), zz, 3.4, 5.0 + 4.0 * hash_noise(n, 19, seed=75), 3.0, tilt=9.0)
 
 # six short thick legs (three a side), each with a fur cuff and a dark foot pad
 LEG_Z = {"front": -13.5, "middle": 0, "back": 13.5}
@@ -65,8 +116,13 @@ for pos, z in LEG_Z.items():
         n = f"leg_{pos}_{side}"
         M.bone(n, "base", pivot=(sx * 11, LEG_TOP, z))
         M.box(n, (-3.5, 0, -3.5), (7, 14, 7), tag="leg")
-        M.box(n, (-4.25, 4.5, -4.25), (8.5, 5, 8.5), tag="cuff")
-        M.box(n, (-4, 12, -5), (8, 2, 9.5), tag="pad")
+        M.box(n, (-4.5, 4.5, -4.5), (9, 5, 9), tag="cuff")
+        M.box(n, (-4, 12, -5), (8, 2, 10), tag="pad")
+        # shaggy fur tufts round the upper leg, over the cuff
+        for k in range(8):
+            ang = k * math.pi / 4 + 0.3 * jit(n, k, 1)
+            rx, rz = 4.4 * math.cos(ang), 4.4 * math.sin(ang)
+            tuft(n, f"{n}_fur{k}", rx, 3.0 + 1.5 * hash_noise(k, 2, seed=81), rz, 3.0, 3.2 + 2.2 * hash_noise(k, 3, seed=83), 3.0, tilt=14.0)
 
 # head: a broad flat face (30 wide, about the body's width), raised brows, muzzle, nose pad, horn buds
 M.bone("head", "body", pivot=(0, -2, -17))
@@ -196,6 +252,9 @@ def painter(p, n, box, face, s, t):
             return (0, 0, 0, 0)
         c = fur_colour(p, n, FUR_LIGHT if t > 0.5 else FUR)
         return shade(c, tint * (0.88 + 0.16 * t)) + (255,)
+    if tag == "tuft":
+        c = fur_colour(p, n, FUR_LIGHT if t > 0.55 else FUR)
+        return shade(c, tint * (0.82 + 0.2 * t)) + (255,)
     if tag == "leg":
         # dark grey-brown from the knee down, a lighter fur colour only at the very top
         c = mix(LEG_TOP_C, LEG_DARK, min(1.0, t * 2.2))
