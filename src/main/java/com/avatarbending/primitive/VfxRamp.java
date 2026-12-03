@@ -16,26 +16,26 @@ public enum VfxRamp {
      *  exact stops {@code FlameParticle} carried before F3 moved them here. */
     FIRE(0, new ColorRamp(
             new ColorRamp.Stop(0.00f, 1.00f, 0.95f, 0.55f, 0.00f),
-            new ColorRamp.Stop(0.10f, 1.00f, 0.85f, 0.30f, 0.95f),
-            new ColorRamp.Stop(0.55f, 0.98f, 0.45f, 0.08f, 0.85f),
+            new ColorRamp.Stop(0.10f, 1.00f, 0.85f, 0.12f, 0.95f),
+            new ColorRamp.Stop(0.55f, 0.95f, 0.55f, 0.02f, 0.85f),
             new ColorRamp.Stop(1.00f, 0.35f, 0.10f, 0.05f, 0.00f))),
 
     /** Azula's blue fire (opt-in, MASTER only; /bending bluefire): pale white-blue core to deep blue, with FIRE's exact
      *  keyframe times and alpha envelope so it behaves identically and only the hue changes. */
     BLUE_FIRE(1, new ColorRamp(
             new ColorRamp.Stop(0.00f, 0.88f, 0.95f, 1.00f, 0.00f),
-            new ColorRamp.Stop(0.10f, 0.62f, 0.82f, 1.00f, 0.95f),
-            new ColorRamp.Stop(0.55f, 0.18f, 0.40f, 1.00f, 0.85f),
-            new ColorRamp.Stop(1.00f, 0.04f, 0.07f, 0.42f, 0.00f))),
+            new ColorRamp.Stop(0.10f, 0.60f, 0.93f, 0.99f, 0.95f),
+            new ColorRamp.Stop(0.55f, 0.30f, 0.62f, 0.90f, 0.85f),
+            new ColorRamp.Stop(1.00f, 0.10f, 0.30f, 0.65f, 0.00f))),
 
-    /** Lightning generation/redirection: flashes white almost immediately, decays through violet
-     *  to blue, and is mostly gone by mid-life - a spark, not a flame. */
+    /** Lightning generation/redirection: flashes white almost immediately, decays through cyan
+     *  to teal, and is mostly gone by mid-life - a spark, not a flame. */
     LIGHTNING(2, new ColorRamp(
             new ColorRamp.Stop(0.00f, 1.00f, 1.00f, 1.00f, 0.00f),
             new ColorRamp.Stop(0.04f, 1.00f, 1.00f, 1.00f, 1.00f),
-            new ColorRamp.Stop(0.30f, 0.80f, 0.68f, 1.00f, 0.60f),
-            new ColorRamp.Stop(0.60f, 0.45f, 0.45f, 1.00f, 0.15f),
-            new ColorRamp.Stop(1.00f, 0.30f, 0.35f, 0.95f, 0.00f))),
+            new ColorRamp.Stop(0.30f, 0.75f, 0.95f, 1.00f, 0.60f),
+            new ColorRamp.Stop(0.60f, 0.30f, 0.75f, 0.82f, 0.15f),
+            new ColorRamp.Stop(1.00f, 0.20f, 0.55f, 0.70f, 0.00f))),
 
     /** Grey smoke/soot. Note: on an ADDITIVE render type (flame embers, ribbons) a dark ramp can
      *  only brighten, so it reads as a faint grey haze; for real occluding smoke use a vanilla
@@ -83,10 +83,15 @@ public enum VfxRamp {
 
     // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
     // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.
-    WHIP_BODY(24, solid(1.00f, 0.416f, 0.10f)),
-    WHIP_OUTER(25, solid(0.847f, 0.188f, 0.059f)),
-    WHIP_LICKS(26, solid(0.93f, 0.26f, 0.07f)),
-    WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f));
+    WHIP_BODY(24, solid(0.95f, 0.62f, 0.12f)),
+    WHIP_OUTER(25, solid(0.84f, 0.38f, 0.0f)),
+    WHIP_LICKS(26, solid(0.92f, 0.5f, 0.05f)),
+    WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f)),
+
+    // Energybending's orange beam keeps the whip's old colours (the whip ramps were retuned). Wire ids 32 and 33
+    // are taken here: every id 0-31 is in use or reserved across the lanes.
+    ENERGY_ORANGE_BODY(32, solid(1.00f, 0.416f, 0.10f)),
+    ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f));
 
     private final int wireId;
     private final ColorRamp ramp;

@@ -31,7 +31,7 @@ class FireFistsClipTest {
     private static final List<String> BONES =
             List.of("right_arm", "left_arm", "torso", "right_leg", "left_leg", "head", "body");
     private static final double EPS = 1e-6;
-    private static final double STRIKE = 0.1;   // FireFistsAnimation.STRIKE_SECONDS (2 ticks)
+    private static final double STRIKE = 0.3;   // FireFistsAnimation.STRIKE_SECONDS (a 0.2 s cock-back, then the snap: 6 ticks)
     private static final double CHARGED_STRIKE = 0.4;   // FireFistsAnimation.CHARGED_STRIKE_SECONDS: a 0.3 s cock-back, then 2 ticks
 
     private record Key(double[] v, String easing) {}
@@ -160,9 +160,9 @@ class FireFistsClipTest {
         assertEquals(0.0, strike[1], EPS, "a straight punch: the eyes stay on the fist's line (no head yaw)");
         assertTrue(windup.at("head", "rotation", 0.3)[0] - windup.at("head", "rotation", 0.55)[0] >= 20,
                 "the gather looks down at the hands, the chamber snap lifts the eyes to the target");
-        assertTrue(strike[0] - release.at("head", "rotation", 0.35)[0] >= 20,
+        assertTrue(strike[0] - release.at("head", "rotation", 0.55)[0] >= 20,
                 "the head snaps back with the recoil (>= 20 deg), so the beat reads from the game camera");
-        assertEquals("easeOutExpo", release.track("head", "rotation").get(0.25).easing, "and the snap is sharp");
+        assertEquals("easeOutExpo", release.track("head", "rotation").get(0.45).easing, "and the snap is sharp");
         for (Clip clip : List.of(windup, load(LOOP), release)) {
             for (Key k : clip.track("head", "rotation").values()) {
                 for (double c : k.v) assertTrue(Math.abs(c) <= 25, "the head is an offset on the look (big enough to read in game, never a pose), got " + c);
@@ -178,7 +178,7 @@ class FireFistsClipTest {
         assertTrue(strike[0] >= 10 && strike[0] > ready[0], "the torso leans forward behind the fist, pitch " + strike[0]);
         // JSON torso Y = -torsoYaw: + = wound back (right shoulder back), - = into the right punch
         assertTrue(ready[1] >= 10, "the hips start wound back, JSON yaw " + ready[1]);
-        assertTrue(release.at("torso", "rotation", 0.05)[1] <= -35, "and peak turned into the punch one tick before it lands");
-        assertEquals("easeOutExpo", release.track("torso", "rotation").get(0.0).easing, "the hip turn is explosive");
+        assertTrue(release.at("torso", "rotation", 0.25)[1] <= -35, "and peak turned into the punch one tick before it lands");
+        assertEquals("easeOutExpo", release.track("torso", "rotation").get(0.2).easing, "the hip turn out of the cock-back is explosive");
     }
 }

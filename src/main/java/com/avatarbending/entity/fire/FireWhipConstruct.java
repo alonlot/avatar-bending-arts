@@ -248,7 +248,8 @@ public class FireWhipConstruct extends BendingConstruct {
         for (int i : live()) {
             Vec3 root = roots == null ? base : roots[i];
             double[] b = {root.x, root.y, root.z};
-            double side = (i % 2 == 0) ? 1.0 : -1.0; // neighbouring lashes bulge opposite ways
+            double side = roots != null ? FireWhipGeometry.barrageSide(i) // each lash bows round the outside of its own hand
+                    : (i % 2 == 0) ? 1.0 : -1.0; // neighbouring lashes bulge opposite ways
             if (i == 0 && held instanceof LivingEntity target && target.isAlive()) {
                 Vec3 at = target.getBoundingBox().getCenter();
                 out.add(FireWhipGeometry.arc(b, new double[] {at.x, at.y, at.z}, side,

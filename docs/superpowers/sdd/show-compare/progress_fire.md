@@ -1,0 +1,30 @@
+# lane-show-fire progress
+
+Branch `lane-show-fire` from origin/dev 275bc0a6. Source of work: `gaps_fire.md` (Top fixes order), then CLOSE items,
+then MISSING moves (13 combustion, 14 redirect).
+
+Process: coding by sub-agents (sonnet), one Gradle build at a time; the lane session reviews diffs and reads
+every contact sheet itself. At most 3 record-judge-fix rounds per move.
+
+## Plan (updated 18:10 for round 2, coordinator order)
+Step 1 DONE (A, B, C1, C2).
+Step 2 (round-1 CLOSE/GAP rest): 02 charged blast; 04 reduced to round-2 08 (stream re-emits for the whole hold, one arm, no smoke); 09 reduced to round-2 11 (keep prone flight, one thick continuous saturated jet trail, no hanging embers); 12 deflect arcs; 15 NOT FIXED (earth lane owns lavabending).
+Step 2b (round-2 GAP/CLOSE, gaps_fire_2.md): 01 redirect catch-through-stomach-out (out-bolt 12-16 tick delay) TOP; 02 windup arcs 1-2 bodies around the whole body + fingertip ring, channel hold 30-40 ticks; 13 Ozai claw on scatter; 06 expanding blazing ring (keep body motion); 09 blue jet exhaust + blue re-records; 12 fire_stream_track re-record vs off-axis target.
+Step 3 (MISSING, both rounds): r1-13 combustion third-eye blast, r1-14 fire redirection (Iroh), r2-07 fire pillar (fire_stream shift), r2-05 camp ring (blazing_ring full hold), r2-03 wrist-grab lightning deflection.
+Merge origin/dev (6cf8bd03+) after the running sub-agent finishes.
+
+## Resume point
+Batch A + B done. Next: Batch C (07, 11, 10, 05), then step 2 (02, 04, 09, 12), then step 3 (13, 14).
+
+## Log
+- Batch A: ff85eb48, e93a7e82, 54f14571 accepted after reading lightning_primary_full/_tap sheets and 10 fps tiles; blue fire_fists sheet reads Azula cyan.
+- Coordinator rule (2026-12-03 17:43): keep our version where it is clearly cooler/better and a show viewer still recognises the move; then write "KEPT OURS: <why>" in the gap list instead of FIXED. A gaps addendum may arrive on origin/dev.
+- Batch B: 57a7b0a6 accepted after reading fire_fists 10 fps tiles, fire_stream_primary_tap sheet, barrage 10 fps tiles. Tests 2801/0 failures.
+- Ruling: FireFistsCurve.TAP_SPEED 2.5 -> 1.2 b/t (the fireball must be seen in flight, show 0.75-1.5 s on screen) - cost if wrong: tap fireballs are easier to dodge at long range; revert to about 1.8 if playtests say so.
+- Next: Batch C (07 kick wave, 11 thrown horizontal crescent, 10 continuous wall, 05 two-arm whips). fire_fists_primary_full sheet is from an earlier build: re-record with item 02.
+- Batch C1: feb229da, 4e7cdbf2, 7f4124b3, 08f29269 accepted after reading the leg_forms 10 fps tiles and the fire_blade contact sheet + 10 fps tiles. ./gradlew test 2819 green; GameTests 1584 pass (rerun). Note: feb229da/4e7cdbf2 carry a different Co-Authored-By trailer line (sub-agent error; not rewritten). Merged origin/dev (ee3a73a9).
+- Batch C2: 0858b1ab, 49708662 accepted after reading the flame_shield wall and fire_whip barrage 10 fps tiles. Tests 2822 green, GameTests 1584 pass. STEP 1 DONE.
+- Open finding: several flames now read yellow rather than amber-orange (wall #ffd847 vs #fb9923; crescent #f2b32f vs #f8a945). Candidate follow-up: pull the FIRE ramp 0.10 stop green down a little (0.85 -> about 0.75). Not done yet.
+- Coordinator review (19:16): lightning ACCEPTED; fireball REOPENED (no ball at the front in flight) -> added to D1 as E1; Energybending must keep the old orange look -> ENERGY_ORANGE_BODY/CORE ramps (E2).
+- D1 (e549c50a, 5d995c75, 4f8c74f0->90b24aaf wire ids 32/33, e8438d23): charged orb + horse stance + big comet ACCEPTED (ff_flight2 tiles). Tap fireball: in flight the ball IS at the front (tap3 tiles); the "headless streak" the coordinator saw is the tail left after impact -> D1b F1. Stream full: lasts about 2.5 s but swells to about 3 blocks and hides both targets the whole time (FAIL) -> D1b F2. Tests 2826 green, GameTests 1584 pass.
+- D1b bf5bc774 accepted (t2 tap impact tiles, s1 stream tiles). Tests 2826, GameTests 1584.

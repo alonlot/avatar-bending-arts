@@ -7,6 +7,9 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.fire.FirePassives;
+import com.avatarbending.entity.fire.FireCrescentConstruct;
+import com.avatarbending.entity.fire.FireProjectileConstruct;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
@@ -66,11 +69,14 @@ public class FireBlade implements ServerAbility {
     static final String DISC_RELEASE_CLIP = "avatarbending:fire_blade_disc_release";
 
     /**
-     * Seconds into {@code fire_blade_release} at which the arm reaches the end of the crescent
-     * (the "sharp stop"). Only the CLIENT's effect is held back to this beat; the damage is
-     * resolved by the server at the instant of the cast (never delayed). Whole ticks (3).
+     * Seconds into {@code fire_blade_release} at which both arms finish the swing (the "sharp stop"):
+     * 0.35 s, a visible two-arm swing in a horse stance. The server resolves the close slash and
+     * throws the travelling crescent on this beat ({@code DelayedCasts}, as the disc), and the
+     * client holds the effect back to it. Whole ticks (7).
      */
-    public static final float STRIKE_SECONDS = 0.15f;
+    public static final float STRIKE_SECONDS = 0.35f;
+    /** Server ticks between the cast and the strike beat. */
+    public static final int STRIKE_DELAY_TICKS = Math.round(STRIKE_SECONDS * 20);
     /**
      * The disc's registered strike beat: 0.35 s (7 ticks). The release clip opens with a 0.25 s
      * coil (the arm cocks back and the body winds), then the arm whips through at the beat; the
@@ -114,14 +120,62 @@ public class FireBlade implements ServerAbility {
     public void execute(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
+        // Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus.
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
+        // Same stance/sun/tier scaling for every creature this one swing cuts: computed once.
+        float damage = FireDamage.scale(player, ctx.state(), FireBladeCurve.ARC_DAMAGE);
+        float crescentDamage = FireDamage.scale(player, ctx.state(), FireSheetMath.CRESCENT_DAMAGE);
+        var abilityId = ctx.abilityId();
+
+        // The swing takes 0.35 s: the close slash and the thrown crescent come on its strike beat, the
+        // aim read then (as the disc and Fire Whip). Chi and cooldown were settled at the cast.
+        DelayedCasts.schedule(player.server, STRIKE_DELAY_TICKS, player, () -> {
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            strike(player, level, abilityId, damage, crescentDamage, ramp);
+        });
+
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
+        // A player-emitter play at cast time is the cast start (R29): it carries the release clip. The
+        // client holds it to the strike beat: the close slash and a small ring of flame at the waist.
+        Vec3 waist = player.position().add(0, 1.0, 0);
+        ctx.vfx().play(FireBladeVfx.slash(eye, look, ramp).and(FireSheetVfx.wrap(waist, look, ramp)));
+    }
 
-        // Same stance/sun/tier scaling for every creature this one slash cuts: computed once.
-        float damage = FireDamage.scale(player, ctx.state(), FireBladeCurve.ARC_DAMAGE);
+    /** The strike beat: the close slash (instant arc) and the crescent thrown from the waist. */
+    private void strike(ServerPlayer player, ServerLevel level, net.minecraft.resources.ResourceLocation abilityId,
+                        float damage, float crescentDamage, VfxRamp ramp) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
         DamageSource source = FireDamage.source(player);
         double[] eyeV = {eye.x, eye.y, eye.z};
         double[] lookV = {look.x, look.y, look.z};
+
+        // The thrown crescent first, so the close slash can tell it who it has already cut.
+        double[] d = FireSheetMath.horizontal(lookV, player.getYRot());
+        var params = new FireProjectileConstruct.Params(
+                new Vec3(d[0], 0, d[2]),
+                FireSheetMath.CRESCENT_SPEED,
+                FireSheetMath.CRESCENT_RANGE,
+                0f,   // the box is grown by the sheet's width and height instead (FireSheetConstruct)
+                crescentDamage,
+                0,    // slices without destroying: ignites no creature...
+                0,    // ...and no block
+                0,
+                ramp,
+                1f);
+        int life = FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED);
+        // A volley of claw arcs on ticks 0, 2, 4; they share one hit set so each creature is cut once in all.
+        java.util.Set<java.util.UUID> volleyHits = new java.util.HashSet<>();
+        FireCrescentConstruct crescent = FireCrescentConstruct.throwCrescent(player, abilityId, params, life);
+        crescent.shareHits(volleyHits);
+        for (int k = 1; k < FireSheetMath.CRESCENT_ARCS; k++) {
+            DelayedCasts.schedule(player.server, k * FireSheetMath.CRESCENT_ARC_STAGGER_TICKS, player, () -> {
+                if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+                FireCrescentConstruct next = FireCrescentConstruct.throwCrescent(player, abilityId, params, life);
+                next.shareHits(volleyHits);
+            });
+        }
 
         AABB reach = new AABB(eye, eye).inflate(FireBladeCurve.ARC_RANGE);
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, reach,
@@ -137,12 +191,9 @@ public class FireBlade implements ServerAbility {
             if (!canSee(level, player, eye, target)) continue;
             // "Slices without destroying": damage only - no setSecondsOnFire, no block edit.
             target.hurt(source, damage);
+            // This creature has been cut by the close slash: the crescent flying on does not cut it again.
+            crescent.markHit(target.getUUID());
         }
-
-        // Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus.
-        VfxRamp ramp = FirePassives.rampFor(ctx.state());
-        // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
-        ctx.vfx().play(FireBladeVfx.slash(eye, look, ramp));
 
         // Layered vanilla (CONTROLLER_RULES sound policy): a blade whoosh over a fire flare.
         FireCues.play(level, player, "fire_blade.cast");

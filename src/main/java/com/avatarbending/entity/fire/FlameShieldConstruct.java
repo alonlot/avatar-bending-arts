@@ -227,7 +227,7 @@ public class FlameShieldConstruct extends BendingConstruct {
     private VfxSpec spec() {
         return switch (mode) {
             case DEFLECT -> FlameShieldVfx.deflect(axis, ramp);
-            case WALL -> FlameShieldVfx.wall(normalX, normalZ, ramp);
+            case WALL -> FlameShieldVfx.wall(normalX, normalZ, ramp, lifeTicks());
             case SPHERE -> FlameShieldVfx.sphere(ramp);
         };
     }
@@ -237,6 +237,8 @@ public class FlameShieldConstruct extends BendingConstruct {
         if (effect == null) {
             effect = vfx().startAnchored(spec());
             sentAxis = mode == Mode.DEFLECT ? axis : null;
+        } else if (mode == Mode.WALL && lifeTicks() <= FlameShieldVfx.WALL_GROW_TICKS && lifeTicks() % 2 == 0) {
+            effect.update(spec()); // the visible sheet grows from the floor; the hit volume is full from the start
         } else if (mode == Mode.DEFLECT && sentAxis != null && axis.dot(sentAxis) < RESEND_COS) {
             effect.update(spec());
             sentAxis = axis;

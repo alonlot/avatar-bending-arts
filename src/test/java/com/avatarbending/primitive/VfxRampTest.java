@@ -10,16 +10,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class VfxRampTest {
 
-    /** The FIRE table exactly as it lived in FlameParticle before Plan 1D task F3 moved it here. */
-    private static final List<ColorRamp.Stop> LEGACY_FLAME_PARTICLE_FIRE = List.of(
+    /** The FIRE table: the F3 table with the amber retune (less blue at 0.10, a deeper orange at 0.55, so mid-tones read amber, not peach). */
+    private static final List<ColorRamp.Stop> FIRE_STOPS = List.of(
             new ColorRamp.Stop(0.00f, 1.00f, 0.95f, 0.55f, 0.00f),
-            new ColorRamp.Stop(0.10f, 1.00f, 0.85f, 0.30f, 0.95f),
-            new ColorRamp.Stop(0.55f, 0.98f, 0.45f, 0.08f, 0.85f),
+            new ColorRamp.Stop(0.10f, 1.00f, 0.85f, 0.12f, 0.95f),
+            new ColorRamp.Stop(0.55f, 0.95f, 0.55f, 0.02f, 0.85f),
             new ColorRamp.Stop(1.00f, 0.35f, 0.10f, 0.05f, 0.00f));
 
     @Test
-    void fireStopsAreExactlyTheOldFlameParticleStops() {
-        assertEquals(LEGACY_FLAME_PARTICLE_FIRE, VfxRamp.FIRE.ramp().stops());
+    void fireStopsAreTheAmberTable() {
+        assertEquals(FIRE_STOPS, VfxRamp.FIRE.ramp().stops());
     }
 
     @Test
@@ -57,18 +57,20 @@ class VfxRampTest {
         ColorRamp.Stop core = blue.get(0);
         ColorRamp.Stop tail = blue.get(blue.size() - 1);
         assertTrue(core.r() > 0.8f && core.g() > 0.8f, "core is pale (near white)");
-        assertTrue(tail.r() < 0.2f && tail.g() < 0.2f, "tail is deep blue");
+        assertTrue(tail.r() < 0.2f && tail.b() > 0.6f && tail.g() < core.g(), "tail is a deeper sky blue, not navy or royal");
+        float[] mid = VfxRamp.BLUE_FIRE.ramp().sample(0.55f);
+        assertTrue(mid[1] > 0.55f && mid[2] > mid[1] && mid[0] < 0.35f, "body is pale cyan / sky blue, not royal blue");
     }
 
     @Test
-    void lightningIsWhiteVioletBlueAndShort() {
+    void lightningIsWhiteCyanAndShort() {
         List<ColorRamp.Stop> stops = VfxRamp.LIGHTNING.ramp().stops();
         float[] peak = VfxRamp.LIGHTNING.ramp().sample(stops.get(1).t());
         assertTrue(peak[0] > 0.9f && peak[1] > 0.9f && peak[2] > 0.9f, "peaks white");
         assertTrue(stops.get(1).t() < VfxRamp.FIRE.ramp().stops().get(1).t(),
                 "lightning flashes to full brightness sooner than fire");
         float[] late = VfxRamp.LIGHTNING.ramp().sample(0.5f);
-        assertTrue(late[2] > late[0] && late[2] > late[1], "decays toward violet-blue");
+        assertTrue(late[1] > late[0] + 0.2f && late[2] > late[0] + 0.2f, "decays toward cyan, never violet");
         assertTrue(late[3] < VfxRamp.FIRE.ramp().sample(0.5f)[3], "short: mostly faded by mid-life");
     }
 
@@ -81,5 +83,17 @@ class VfxRampTest {
         }
         assertNull(VfxRamp.byWireId(9999));
         assertNull(VfxRamp.byWireId(-1));
+    }
+
+    @Test
+    void energyOrangeKeepsTheOldWhipColours() {
+        float[] body = VfxRamp.ENERGY_ORANGE_BODY.ramp().sample(0.5f);
+        float[] core = VfxRamp.ENERGY_ORANGE_CORE.ramp().sample(0.5f);
+        assertEquals(1.00f, body[0], 1e-4f);
+        assertEquals(0.416f, body[1], 1e-4f);
+        assertEquals(0.10f, body[2], 1e-4f);
+        assertEquals(0.93f, core[1], 1e-4f);
+        assertEquals(32, VfxRamp.ENERGY_ORANGE_BODY.wireId());
+        assertEquals(33, VfxRamp.ENERGY_ORANGE_CORE.wireId());
     }
 }

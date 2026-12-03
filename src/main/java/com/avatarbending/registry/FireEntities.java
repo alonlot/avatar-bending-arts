@@ -5,6 +5,8 @@ import com.avatarbending.entity.StilettoEntity;
 import com.avatarbending.entity.fire.BlazingRingConstruct;
 import com.avatarbending.entity.fire.BlazingRingFlamesConstruct;
 import com.avatarbending.entity.fire.FireBladeDiscConstruct;
+import com.avatarbending.entity.fire.FireCrescentConstruct;
+import com.avatarbending.entity.fire.FireKickWaveConstruct;
 import com.avatarbending.entity.fire.FireBreathConstruct;
 import com.avatarbending.entity.fire.FireDartConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
@@ -61,6 +63,29 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(1)
                             .build("fire_blade_disc"));
+
+    /**
+     * {@code avatarbending:fire_kick_wave}: Leg Forms' travelling kick wave (a flat piercing sheet,
+     * {@link FireKickWaveConstruct}). Tracked and updated like the other projectiles.
+     */
+    public static final RegistryObject<EntityType<FireKickWaveConstruct>> FIRE_KICK_WAVE =
+            ENTITY_TYPES.register("fire_kick_wave", () ->
+                    EntityType.Builder.<FireKickWaveConstruct>of(FireKickWaveConstruct::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("fire_kick_wave"));
+
+    /** {@code avatarbending:fire_crescent}: Fire Blade's thrown horizontal crescent ({@link FireCrescentConstruct}). */
+    public static final RegistryObject<EntityType<FireCrescentConstruct>> FIRE_CRESCENT =
+            ENTITY_TYPES.register("fire_crescent", () ->
+                    EntityType.Builder.<FireCrescentConstruct>of(FireCrescentConstruct::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("fire_crescent"));
 
     /**
      * {@code avatarbending:blazing_ring_construct}: Blazing Ring's R variant (Task 9), the Sun

@@ -54,6 +54,10 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
     private int generation;
     /** Set when a redirection stance turned this bolt away: its end is then not a ground strike. */
     private boolean turnedAway;
+    /** Where the bolt left the hand (set on its first tick; not saved: a reloaded bolt just has no channel). */
+    private Vec3 origin;
+    /** The muzzle is at the eye; the fingers are a little lower. */
+    private static final double HAND_DROP = -0.25;
 
     public LightningBoltConstruct(EntityType<? extends LightningBoltConstruct> type, Level level) {
         super(type, level);
@@ -116,6 +120,8 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
 
     @Override
     protected VfxSpec flightSpec() {
+        // First called on the tick the bolt leaves the hand: where the channel is anchored.
+        if (origin == null) origin = position();
         return LightningVfx.flight(params().power());
     }
 
@@ -123,13 +129,20 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
     protected VfxSpec impactSpec(Vec3 at) {
         // A strike the stance caught ends in the body arc (LightningVfx.absorb), not in a stroke from
         // the sky and a blinding flash on top of the bender.
-        if (turnedAway) return LightningVfx.fizzle(at, params().power());
-        return LightningVfx.impact(at, params().power());
+        if (turnedAway) return withChannel(LightningVfx.fizzle(at, params().power()), at);
+        return origin == null ? LightningVfx.impact(at, params().power())
+                : withChannel(LightningVfx.impactAtEnd(at, params().power()), at);
     }
 
     @Override
     protected VfxSpec fizzleSpec() {
-        return LightningVfx.fizzle(position(), params().power());
+        return withChannel(LightningVfx.fizzle(position(), params().power()), position());
+    }
+
+    /** The whole channel from the hand to where the bolt ended (visual only), held on screen about 1.25 s. */
+    private VfxSpec withChannel(VfxSpec spec, Vec3 end) {
+        if (origin == null || params() == null) return spec;
+        return spec.and(LightningVfx.channel(origin.add(0, HAND_DROP, 0), end, params().power()));
     }
 
     @Override

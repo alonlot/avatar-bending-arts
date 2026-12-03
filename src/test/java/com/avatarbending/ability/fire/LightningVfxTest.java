@@ -72,6 +72,17 @@ class LightningVfxTest {
     }
 
     @Test
+    void theImpactAtTheEndOfAChannelHasNoStrokeFromTheSky() {
+        VfxSpec spec = LightningVfx.impactAtEnd(AT, 0.5f);
+        assertTrue(spec.ribbons().isEmpty(), "no sky stroke or forks");
+        assertTrue(spec.meshes().stream().noneMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.BOLT));
+        assertFalse(spec.heatSources().isEmpty());
+        VfxSpec ch = LightningVfx.channel(AT, AT.add(0, 0, 20), 0.5f);
+        assertEquals(20f, ch.meshes().get(0).length(), 1e-4);
+        assertTrue(ch.meshes().get(0).lifetimeTicks() >= 24);
+    }
+
+    @Test
     void theSameStrikeAlwaysDrawsTheSameBoltSoEveryViewerSeesOneShape() {
         assertEquals(LightningVfx.impact(AT, 0.7f).ribbons().get(0).points(),
                 LightningVfx.impact(AT, 0.7f).ribbons().get(0).points());
