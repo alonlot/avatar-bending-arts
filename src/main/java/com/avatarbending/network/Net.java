@@ -156,6 +156,23 @@ public final class Net {
                 com.avatarbending.network.earth.SMetalCablePacket::decode,
                 com.avatarbending.network.earth.SMetalCablePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // Fight feel (combat core, hit reactions and flashes) - appended last. All pinned PLAY_TO_CLIENT:
+        // the handlers reach client-only classes.
+        CHANNEL.registerMessage(id++, com.avatarbending.network.combat.SReactionPacket.class,
+                com.avatarbending.network.combat.SReactionPacket::encode,
+                com.avatarbending.network.combat.SReactionPacket::decode,
+                com.avatarbending.network.combat.SReactionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, com.avatarbending.network.combat.SImpactFlashPacket.class,
+                com.avatarbending.network.combat.SImpactFlashPacket::encode,
+                com.avatarbending.network.combat.SImpactFlashPacket::decode,
+                com.avatarbending.network.combat.SImpactFlashPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, com.avatarbending.network.combat.SScreenFlashPacket.class,
+                com.avatarbending.network.combat.SScreenFlashPacket::encode,
+                com.avatarbending.network.combat.SScreenFlashPacket::decode,
+                com.avatarbending.network.combat.SScreenFlashPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {
