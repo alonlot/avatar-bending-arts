@@ -12,8 +12,13 @@ Each box is (name, origin, size, inflate, paint). UVs are shelf-packed into the 
 """
 import json
 import os
+import sys
 
+import numpy as np
 from PIL import Image
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'gear'))
+import voxel_sculpt as vs  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'avatarbending')
@@ -101,25 +106,6 @@ STYLES = {
         ('guard_b', (-7, 0, 5), (14, 6, 1), 0.0, BLACK),
         ('guard_r', (-7, 0, -3), (2, 4, 8), 0.0, DARK_RED),
         ('guard_l', (5, 0, -3), (2, 4, 8), 0.0, DARK_RED),
-    ]),
-    # Fire Army light: DOMED helmet (four stepped tiers narrowing upward), a crest ridge running front to back that
-    # ends in a forward point, side flaps that hang to the jaw and flare outward (rotated boxes), a WIDE neck guard
-    # that flares down and out at the back. OPEN face. A 6th tuple item is an optional {'rot': deg xyz, 'pivot': xyz}.
-    'fire_army_light_helmet': ('fire_army_light', [
-        ('tier0', (-4, -8, -4), (8, 3, 8), 0.7, DARK_RED),
-        ('tier1', (-4, -10, -4), (8, 2, 8), -0.1, DARK_RED),
-        ('tier2', (-3.5, -11.5, -3.5), (7, 2, 7), -0.4, DARK_RED),
-        ('tier3', (-2.5, -13, -2.5), (5, 2, 5), -0.5, DARK_RED),
-        ('ridge_f', (-1, -12, -4.5), (2, 1, 6), 0.0, BLACK, {'rot': (30, 0, 0), 'pivot': (0, -11.5, -1.5)}),
-        ('ridge_m', (-0.5, -13.4, -1.5), (1, 1, 3), 0.0, BLACK),
-        ('ridge_b', (-0.5, -13.2, 0), (1, 1, 4), 0.0, BLACK, {'rot': (-25, 0, 0), 'pivot': (0, -12.7, 2)}),
-        ('fr1', (-7.1, -5.5, -3.5), (3, 4, 7), 0.0, DARK_RED, {'rot': (0, 0, 10), 'pivot': (-4.6, -5.5, 0)}),
-        ('fr2', (-8.0, -1.7, -3), (3, 4, 6), 0.0, DARK_RED, {'rot': (0, 0, 24), 'pivot': (-5.2, -1.7, 0)}),
-        ('fl1', (4.1, -5.5, -3.5), (3, 4, 7), 0.0, DARK_RED, {'rot': (0, 0, -10), 'pivot': (4.6, -5.5, 0)}),
-        ('fl2', (5.0, -1.7, -3), (3, 4, 6), 0.0, DARK_RED, {'rot': (0, 0, -24), 'pivot': (5.2, -1.7, 0)}),
-        ('neck1', (-5, -5, 3.7), (10, 3, 1), 0.0, DARK_RED),
-        ('neck2', (-6.5, -2.3, 4.4), (13, 4, 1), 0.0, DARK_RED, {'rot': (18, 0, 0), 'pivot': (0, -2.3, 4.4)}),
-        ('neck3', (-8, 1.3, 5.2), (16, 3, 1), 0.0, DARK_RED, {'rot': (26, 0, 0), 'pivot': (0, 1.3, 5.2)}),
     ]),
     # Yuyan Archer: thin headband, small raised triangle plate on the forehead, dark top-knot, two cloth tails
     'yuyan_headband': ('yuyan_archer', [
@@ -316,30 +302,6 @@ def decor(img, style, name, fc):
                 x, y, w, h = fc[fn]
                 rect(img, x, y, x + w, y + 1, c(238, 112, 32))                        # flame-orange edge
 
-    elif style == 'fire_army_light_helmet':
-        if name == 'tier0':
-            for fn in ('front', 'right', 'left', 'back'):
-                x, y, w, h = fc[fn]
-                rect(img, x, y + h - 1, x + w, y + h, shade(GOLD, -12))                            # gold brow band
-                rect(img, x, y + h - 2, x + w, y + h - 1, shade(DARK_RED, -45))                    # dark crimson line above it
-        if name in ('tier1', 'tier2', 'tier3'):
-            for fn in ('front', 'right', 'left', 'back'):
-                x, y, w, h = fc[fn]
-                rect(img, x, y + h - 1, x + w, y + h, shade(DARK_RED, -38))                        # tier shadow line
-            if name != 'tier3':
-                for fn in ('right', 'left', 'back'):
-                    x, y, w, h = fc[fn]
-                    rect(img, x + w // 2, y, x + w // 2 + 1, y + h - 1, shade(DARK_RED, -22))      # plate seam
-        if name.startswith('ridge'):
-            for fn in ('right', 'left'):
-                x, y, w, h = fc[fn]
-                rect(img, x, y, x + w, y + 1, shade(GOLD, -40))                                    # gold ridge line
-            x, y, w, h = fc['top']
-            rect(img, x, y, x + w, y + h, shade(GOLD, -40))
-        if name.startswith(('fr', 'fl', 'neck')):
-            for fn in ('front', 'right', 'left', 'back'):
-                x, y, w, h = fc[fn]
-                rect(img, x, y + h - 1, x + w, y + h, shade(GOLD, -30))                            # gold hem
     elif style == 'yuyan_headband':
         if name == 'band':
             for fn in ('front', 'right', 'left', 'back'):
@@ -381,6 +343,114 @@ def decor(img, style, name, fc):
                 x, y, w, h = fc[fn]
                 rect(img, x + 1, y, x + 2, y + h, shade(RED, -26))
 
+# ---------------------------------------------------------------- Fire Army light helmet: procedural voxel sculpt
+# A low egg-shaped dome (hollow superellipsoid shell, 0.5 px voxels), a crest ridge ending in a short gold point,
+# a thin gold brow line, two side flaps that flare outward, and a wide back neck guard (a sloped skirt shell).
+ARMY_PALETTE = {
+    'hi': (172, 34, 38), 'mid': (140, 26, 32), 'lo': (108, 20, 26), 'dk': (80, 14, 20),
+    'inner': (30, 8, 11), 'ridge': (74, 12, 17), 'ridge_hi': (104, 18, 24),
+    'gold': (226, 184, 62), 'hem': (58, 10, 14),
+}
+HEAD_X, HEAD_Z, HEAD_Y0, HEAD_Y1 = 4.2, 4.2, -8.2, 0.2
+
+
+def _in_head(P, margin=0.0):
+    """True where a voxel centre is inside the head cube; coarse (1 px) voxels are rejected if their box touches it."""
+    margin = margin if margin > 0.3 else 0.0
+    return ((np.abs(P[:, 0]) < HEAD_X + margin) & (np.abs(P[:, 2]) < HEAD_Z + margin)
+            & (P[:, 1] > HEAD_Y0 - margin) & (P[:, 1] < HEAD_Y1 + margin))
+
+
+def _dome_field(ax, az, zc, cy, ry, power=3.5):
+    """Superellipsoid shell field: a rounded-square plan that is a cylinder below cy and an ellipse above it."""
+    def g(P):
+        q = (np.abs(P[:, 0] / ax) ** power + np.abs((P[:, 2] - zc) / az) ** power) ** (1.0 / power)
+        v = np.maximum(cy - P[:, 1], 0) / ry
+        return q * q + v * v - 1.0
+    return vs.implicit(g)
+
+
+def _brow_y(z):
+    """Lower edge of the dome: high on the forehead, down over the ears, lowest at the back."""
+    return -5.8 + 1.7 * vs.smoothstep((z + 4.5) / 7.0)
+
+
+def army_light_sculpt():
+    outer = _dome_field(5.5, 5.6, 0.2, -6.7, 3.9)
+    inner = _dome_field(4.6, 4.7, 0.2, -6.7, 3.0)
+    dome = lambda P: np.maximum(np.maximum(outer(P), -inner(P)), P[:, 1] - _brow_y(P[:, 2]))
+    ridge_grow = _dome_field(5.5, 5.6, 0.2, -6.7, 4.9)
+    ridge_zone = lambda P: np.maximum.reduce([ridge_grow(P), -inner(P), np.abs(P[:, 0]) - 0.5,
+                                              P[:, 2] - 4.4, -5.0 - P[:, 2], P[:, 1] - (-7.0)])
+    tip = vs.capsule((0, -9.9, -3.2), (0, -8.3, -5.9), 0.55, 0.15)
+
+    # side flaps: inner surface flares outward with height above the hem
+    def flap_in(y):
+        return 4.5 + 1.8 * np.clip((y + 3.6) / 4.2, 0, 1) ** 2
+
+    def flap(P):
+        xin = flap_in(P[:, 1])
+        ax = np.abs(P[:, 0])
+        d_wall = np.maximum(xin - ax, ax - (xin + 1.0))
+        plan = (np.abs(P[:, 2] - 0.7) / 2.9) ** 3 + (np.maximum(P[:, 1] + 1.6, 0) / 2.6) ** 3 - 1.0
+        return np.maximum.reduce([d_wall, plan * 1.4, -4.4 - P[:, 1]])
+
+    # neck guard: a half cone skirt at the back, flaring out and down
+    def guard(P):
+        t = np.clip((P[:, 1] + 5.6) / 9.8, 0, 1)
+        rx = 6.2 + 3.3 * t ** 1.1
+        rz = 5.9 + 1.6 * t ** 1.1
+        q = (np.abs(P[:, 0] / rx) ** 3 + np.abs(P[:, 2] / rz) ** 3) ** (1 / 3)
+        d_out = (q - 1.0) * rz
+        d_in = q * rz - (rz - 1.0)   # shell 1 px thick
+        shell = np.maximum(d_out, -d_in)
+        return np.maximum.reduce([shell, 1.2 - P[:, 2], -5.6 - P[:, 1], P[:, 1] - 4.2])
+
+    def dome_color(P):
+        n = vs.normals(vs.offset(outer, 0), P)
+        depth = -outer(P)                    # how far below the outer surface
+        lit = np.clip(-n[:, 1] * 0.85 - n[:, 2] * 0.15, 0, 1)
+        keys = np.where(lit > 0.72, 'hi', np.where(lit > 0.45, 'mid', np.where(lit > 0.18, 'lo', 'dk')))
+        keys = np.where((depth > 0.5) & (P[:, 1] > _brow_y(P[:, 2]) - 0.6), 'inner', keys)
+        gold = (P[:, 1] > _brow_y(P[:, 2]) - 1.0) & (P[:, 2] < -0.3)
+        return np.where(gold, 'gold', keys).astype(object)
+
+    def ridge_color(P):
+        return np.where(P[:, 1] < -10.2, 'ridge_hi', 'ridge').astype(object)
+
+    def tip_color(P):
+        return np.full(len(P), 'gold', dtype=object)
+
+    def flap_color(P):
+        xin = flap_in(P[:, 1])
+        outside = np.abs(P[:, 0]) > xin + 0.5
+        low = P[:, 1] > -1.0
+        keys = np.where(low, 'lo', 'mid')
+        keys = np.where(P[:, 1] > 0.2, 'dk', keys)
+        return keys.astype(object)
+
+    def guard_color(P):
+        t = np.clip((P[:, 1] + 5.6) / 9.8, 0, 1)
+        rx = 6.2 + 3.3 * t ** 1.1
+        rz = 5.9 + 1.6 * t ** 1.1
+        q = (np.abs(P[:, 0] / rx) ** 3 + np.abs(P[:, 2] / rz) ** 3) ** (1 / 3)
+        keys = np.where(t > 0.9, 'hem', np.where(t > 0.55, 'dk', np.where(t > 0.25, 'lo', 'mid')))
+        return keys.astype(object)
+
+    layers = [
+        vs.voxelize(guard, guard_color, (-10, 10), (-5, 5), (0, 8), res=1.0,
+                     carve=_in_head),
+        vs.voxelize(flap, flap_color, (-8, 8), (-5, 2), (-4, 5), carve=_in_head),
+        vs.voxelize(dome, dome_color, (-6, 6), (-12, -1), (-6.5, 6.5), carve=_in_head),
+        vs.voxelize(ridge_zone, ridge_color, (-1, 1), (-12, -5), (-6, 5), carve=_in_head),
+        vs.voxelize(tip, tip_color, (-1, 1), (-11, -7), (-7, -2), carve=_in_head),
+    ]
+    boxes = vs.merge_boxes(vs.merge_layers(layers[1:]))
+    boxes += vs.merge_boxes(layers[0], res=1.0)
+    jb, img, ts = vs.pack_boxes({'head': boxes}, ARMY_PALETTE, name_prefix='h', with_part=False)
+    return {'texture_size': [ts, ts], 'boxes': jb}, img
+
+
 def box_json(layout, b):
     n, o, s, i, _p, *x = b
     out = {'name': n, 'uv': list(layout[n]), 'origin': list(o), 'size': list(s), 'inflate': i}
@@ -394,6 +464,9 @@ def build():
     geo = {'texture_size': [TS, TS], 'styles': {}}
     os.makedirs(os.path.dirname(GEO_PATH), exist_ok=True)
     os.makedirs(TEX_DIR, exist_ok=True)
+    sculpt = army_light_sculpt()
+    geo['styles']['fire_army_light_helmet'] = sculpt[0]
+    sculpt[1].save(os.path.join(TEX_DIR, 'fire_army_light_helmet_fire_army_light.png'))
     for style, (material, boxes) in STYLES.items():
         layout = pack(boxes)
         geo['styles'][style] = {'texture_size': [TS, TS], 'boxes': [
@@ -404,6 +477,9 @@ def build():
             paint_box(img, fc, base, n)
             decor(img, style, n, fc)
         img.save(os.path.join(TEX_DIR, '%s_%s.png' % (style, material)))
+    order = ['imperial_helmet', 'fire_lord_crown', 'crown_prince_crown', 'fire_sage_headpiece',
+             'fire_army_heavy_helmet', 'fire_army_light_helmet', 'yuyan_headband']
+    geo['styles'] = {k: geo['styles'][k] for k in order}
     with open(GEO_PATH, 'w') as f:
         json.dump(geo, f, indent=1)
         f.write('\n')
