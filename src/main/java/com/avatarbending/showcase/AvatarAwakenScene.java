@@ -53,6 +53,7 @@ public final class AvatarAwakenScene {
 
     static void apply(ServerPlayer player, ShowcaseStage.Placement at) {
         var level = player.serverLevel();
+        ShowcaseStage.dressTrailerMonk(player);
         BenderData.of(player).ifPresent(d -> {
             var s = d.state();
             s.forceElement(Element.FIRE);

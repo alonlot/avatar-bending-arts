@@ -23,43 +23,43 @@
   },
   {
    "file": "whoosh",
-   "at_shot": 8,
+   "at_shot": 9,
    "offset": -0.3,
    "gain_db": -8
   },
   {
    "file": "whoosh",
-   "at_shot": 15,
+   "at_shot": 16,
    "offset": -0.3,
    "gain_db": -8
   },
   {
    "file": "whoosh",
-   "at_shot": 22,
+   "at_shot": 24,
    "offset": -0.3,
    "gain_db": -8
   },
   {
    "file": "whoosh",
-   "at_shot": 30,
+   "at_shot": 32,
    "offset": -0.3,
    "gain_db": -8
   },
   {
    "file": "riser",
-   "at_shot": 41,
+   "at_shot": 43,
    "offset": -3.0,
    "gain_db": -9
   },
   {
    "file": "boom_end",
-   "at_shot": 41,
+   "at_shot": 43,
    "offset": 0.6,
    "gain_db": -3
   },
   {
    "file": "drum_hit",
-   "at_shot": 42,
+   "at_shot": 44,
    "offset": 0.0,
    "gain_db": -5
   }
@@ -109,8 +109,8 @@
   },
   {
    "take": "fire_stream/primary_full",
-   "in": -0.3,
-   "out": 1.6,
+   "in": -0.1,
+   "out": 1.8,
    "crop": {
     "cx": 0.5,
     "cy": 0.56,
@@ -137,9 +137,33 @@
    "review_row": "fire.md fire_stream"
   },
   {
+   "take": "fireball_barrage/primary_tap",
+   "in": 0.1,
+   "out": 1.4,
+   "crop": {
+    "cx": 0.45,
+    "cy": 0.55,
+    "w": 0.85
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.55,
+    "w": 0.75
+   },
+   "sounds": [
+    {
+     "file": "fire/fireball_barrage_volley",
+     "at": 0.1,
+     "gain_db": -2
+    }
+   ],
+   "section": "FIRE",
+   "review_row": "fire.md fireball_barrage"
+  },
+  {
    "take": "blazing_ring/primary_tap",
-   "in": -0.2,
-   "out": 1.2,
+   "in": 0.35,
+   "out": 1.5,
    "crop": {
     "cx": 0.24,
     "cy": 0.6,
@@ -154,7 +178,7 @@
    "sounds": [
     {
      "file": "fire/blazing_ring_sweep",
-     "at": -0.1,
+     "at": 0.35,
      "gain_db": -2
     }
    ],
@@ -163,8 +187,8 @@
   },
   {
    "take": "fire_breathing/modifier_tap",
-   "in": -0.2,
-   "out": 1.1,
+   "in": 0.15,
+   "out": 1.4,
    "crop": {
     "cx": 0.33,
     "cy": 0.62,
@@ -178,7 +202,7 @@
    "sounds": [
     {
      "file": "fire/fire_breathing_wall",
-     "at": 0,
+     "at": 0.15,
      "gain_db": -2
     }
    ],
@@ -187,8 +211,8 @@
   },
   {
    "take": "fire_whip/primary_full",
-   "in": -0.3,
-   "out": 0.8,
+   "in": 0.35,
+   "out": 1.0,
    "crop": {
     "cx": 0.3,
     "cy": 0.48,
@@ -198,7 +222,7 @@
    "sounds": [
     {
      "file": "fire/fire_stream_release",
-     "at": 0,
+     "at": 0.4,
      "gain_db": -4
     }
    ],
@@ -217,7 +241,7 @@
    "sounds": [
     {
      "file": "fire/jet_propulsion_launch",
-     "at": 0,
+     "at": 0.05,
      "gain_db": -2
     },
     {
@@ -237,7 +261,7 @@
   },
   {
    "take": "water_whip/primary_full",
-   "in": -0.4,
+   "in": -0.2,
    "out": 0.9,
    "crop": {
     "cx": 0.33,
@@ -247,7 +271,7 @@
    "sounds": [
     {
      "file": "water/water_whip_windup",
-     "at": -0.4,
+     "at": -0.2,
      "gain_db": -6
     },
     {
@@ -290,8 +314,8 @@
   },
   {
    "take": "ice_prison/shift_tap",
-   "in": -0.2,
-   "out": 1.4,
+   "in": 0.2,
+   "out": 1.6,
    "crop": {
     "cx": 0.42,
     "cy": 0.55,
@@ -305,7 +329,7 @@
    "sounds": [
     {
      "file": "water/ice_prison_release",
-     "at": 0,
+     "at": 0.2,
      "gain_db": -2
     },
     {
@@ -319,8 +343,8 @@
   },
   {
    "take": "water_spout/shift_tap",
-   "in": 0.35,
-   "out": 1.9,
+   "in": 0.75,
+   "out": 2.2,
    "crop": {
     "cx": 0.28,
     "cy": 0.6,
@@ -334,7 +358,7 @@
    "sounds": [
     {
      "file": "water/water_spout_release",
-     "at": 0,
+     "at": 0.75,
      "gain_db": -3
     }
    ],
@@ -344,16 +368,16 @@
   {
    "take": "water_spout/primary_full",
    "in": 1.0,
-   "out": 2.7,
+   "out": 2.9,
    "crop": {
     "cx": 0.3,
-    "cy": 0.5,
-    "w": 0.75
+    "cy": 0.46,
+    "w": 0.85
    },
    "crop_end": {
-    "cx": 0.28,
-    "cy": 0.48,
-    "w": 0.6
+    "cx": 0.3,
+    "cy": 0.46,
+    "w": 0.75
    },
    "sounds": [
     {
@@ -367,8 +391,8 @@
   },
   {
    "take": "water_shield/modifier_tap",
-   "in": 0.1,
-   "out": 1.4,
+   "in": 0.75,
+   "out": 1.9,
    "crop": {
     "cx": 0.42,
     "cy": 0.55,
@@ -382,7 +406,7 @@
    "sounds": [
     {
      "file": "water/ice_freeze",
-     "at": 0.2,
+     "at": 0.75,
      "gain_db": -3
     }
    ],
@@ -397,8 +421,8 @@
   },
   {
    "take": "earth_wall/primary_full",
-   "in": -0.2,
-   "out": 1.4,
+   "in": 0.1,
+   "out": 1.5,
    "crop": {
     "cx": 0.5,
     "cy": 0.5,
@@ -412,7 +436,7 @@
    "sounds": [
     {
      "file": "earth/earth.earth_wall.release",
-     "at": 0,
+     "at": 0.1,
      "gain_db": -1
     }
    ],
@@ -421,17 +445,17 @@
   },
   {
    "take": "rock_column/primary_tap",
-   "in": -0.2,
-   "out": 1.0,
+   "in": 0.35,
+   "out": 1.4,
    "crop": {
-    "cx": 0.55,
-    "cy": 0.45,
-    "w": 0.65
+    "cx": 0.45,
+    "cy": 0.5,
+    "w": 0.85
    },
    "sounds": [
     {
      "file": "earth/earth.rock_column.release",
-     "at": 0,
+     "at": 0.35,
      "gain_db": -1
     },
     {
@@ -445,8 +469,8 @@
   },
   {
    "take": "earthquake_stomp/primary_full",
-   "in": -0.3,
-   "out": 1.4,
+   "in": 0.45,
+   "out": 1.8,
    "crop": {
     "cx": 0.42,
     "cy": 0.6,
@@ -460,7 +484,12 @@
    "sounds": [
     {
      "file": "earth/earth.earthquake_stomp.release",
-     "at": 0,
+     "at": 0.45,
+     "gain_db": -2
+    },
+    {
+     "file": "earth/earth.earthquake_stomp.impact",
+     "at": 0.8,
      "gain_db": -1
     }
    ],
@@ -492,23 +521,62 @@
    "review_row": "earth.md metalbending"
   },
   {
-   "take": "earth_wave/primary_full",
-   "in": 0.0,
-   "out": 1.1,
+   "take": "earth_wave/modifier_tap",
+   "in": 0.25,
+   "out": 1.6,
    "crop": {
     "cx": 0.4,
+    "cy": 0.55,
+    "w": 0.8
+   },
+   "crop_end": {
+    "cx": 0.45,
+    "cy": 0.55,
+    "w": 0.7
+   },
+   "sounds": [
+    {
+     "file": "earth/earth.earth_wave.release",
+     "at": 0.25,
+     "gain_db": -2
+    },
+    {
+     "file": "earth/earth.earth_wave.impact",
+     "at": 0.8,
+     "gain_db": -2
+    }
+   ],
+   "section": "EARTH",
+   "review_row": "earth.md earth_wave_outward_surge"
+  },
+  {
+   "take": "lavabending/primary_full",
+   "in": 0.45,
+   "out": 2.6,
+   "crop": {
+    "cx": 0.45,
     "cy": 0.5,
+    "w": 0.95
+   },
+   "crop_end": {
+    "cx": 0.5,
+    "cy": 0.48,
     "w": 0.85
    },
    "sounds": [
     {
-     "file": "earth/earth.earth_wall.release",
-     "at": 0,
-     "gain_db": -5
+     "file": "earth/earth.lavabending.impact",
+     "at": 0.55,
+     "gain_db": -1
+    },
+    {
+     "file": "earth/earth.lavabending.loop",
+     "at": 0.9,
+     "gain_db": -8
     }
    ],
    "section": "EARTH",
-   "review_row": "earth.md earth_wave"
+   "review_row": "earth.md lavabending (lava column)"
   },
   {
    "take": "sand_spout/primary_full",
@@ -547,8 +615,8 @@
   },
   {
    "take": "air_blast/primary_full",
-   "in": -0.4,
-   "out": 0.8,
+   "in": 0.25,
+   "out": 1.0,
    "crop": {
     "cx": 0.33,
     "cy": 0.55,
@@ -557,7 +625,7 @@
    "sounds": [
     {
      "file": "air/air_blast_release",
-     "at": 0,
+     "at": 0.3,
      "gain_db": -1
     }
    ],
@@ -619,8 +687,8 @@
   },
   {
    "take": "air_ball/primary_full",
-   "in": -0.3,
-   "out": 1.1,
+   "in": 0.4,
+   "out": 1.2,
    "crop": {
     "cx": 0.4,
     "cy": 0.55,
@@ -638,8 +706,8 @@
   },
   {
    "take": "directed_funnel/primary_full",
-   "in": -0.1,
-   "out": 1.4,
+   "in": 0.45,
+   "out": 1.7,
    "crop": {
     "cx": 0.4,
     "cy": 0.55,
@@ -648,7 +716,7 @@
    "sounds": [
     {
      "file": "air/tornado_windup",
-     "at": -0.1,
+     "at": 0.45,
      "gain_db": -5
     }
    ],
@@ -658,7 +726,7 @@
   {
    "take": "tornado/primary_tap",
    "in": 0.6,
-   "out": 2.2,
+   "out": 2.5,
    "crop": {
     "cx": 0.5,
     "cy": 0.5,
@@ -676,8 +744,8 @@
   },
   {
    "take": "gear_air/primary_glider",
-   "in": -5.7,
-   "out": -4.1,
+   "in": -5.5,
+   "out": -3.9,
    "crop": {
     "cx": 0.58,
     "cy": 0.4,
@@ -691,12 +759,12 @@
    "sounds": [
     {
      "file": "air/glider_snap_open",
-     "at": -5.7,
+     "at": -5.5,
      "gain_db": -3
     },
     {
      "file": "air/glider_flight_loop",
-     "at": -5.6,
+     "at": -5.4,
      "gain_db": -9
     }
    ],
@@ -900,8 +968,8 @@
   },
   {
    "take": "scene_avatar_state/primary_tap",
-   "in": -0.15,
-   "out": 2.4,
+   "in": 0.1,
+   "out": 3.0,
    "crop": {
     "cx": 0.2,
     "cy": 0.58,

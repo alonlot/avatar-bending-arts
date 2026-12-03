@@ -797,6 +797,42 @@ public final class ShowcaseStage {
         }
     }
 
+    /** Trailer mode only: the caster wears the mod's own outfit for the element (no-op otherwise). */
+    static void dressTrailerCaster(ServerPlayer player, Element element) {
+        if (!trailer()) return;
+        switch (element) {
+            case FIRE -> dress(player, "imperial_firebender_helmet", "imperial_firebender_chestplate",
+                    "imperial_firebender_leggings", "imperial_firebender_boots");
+            case WATER -> dress(player, "water_tribe_parka_helmet", "water_tribe_parka_chestplate",
+                    "water_tribe_parka_leggings", "water_tribe_parka_boots");
+            case EARTH -> dress(player, "earth_army_bender_helmet", "earth_army_bender_chestplate",
+                    "earth_army_bender_leggings", null); // the earth set has no boots by design
+            case AIR -> dress(player, null, "young_airbender_shawl", "young_airbender_trousers", "young_airbender_boots");
+            default -> { }
+        }
+    }
+
+    /** Trailer Avatar-State scenes: the Air Nomad monk look (no head item, bald). */
+    static void dressTrailerMonk(ServerPlayer player) {
+        if (!trailer()) return;
+        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+        dress(player, null, "monk_robe", "monk_trousers", null);
+    }
+
+    private static void dress(ServerPlayer player, String... ids) {
+        for (String id : ids) {
+            if (id == null) continue;
+            var item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("avatarbending", id));
+            if (item == null || item == Items.AIR) {
+                AvatarBending.LOGGER.warn("[showcase] trailer outfit: item avatarbending:{} is not registered, skipped", id);
+                continue;
+            }
+            ItemStack stack = new ItemStack(item);
+            player.setItemSlot(Mob.getEquipmentSlotForItem(stack), stack);
+        }
+    }
+
     private static Placement caster(ServerPlayer player, ShowcaseRoster.Take take, int y0) {
         player.setGameMode(GameType.CREATIVE);
         player.getAbilities().flying = false;
@@ -805,6 +841,7 @@ public final class ShowcaseStage {
         player.clearFire();
         player.setHealth(player.getMaxHealth());
         player.getInventory().clearContent();
+        dressTrailerCaster(player, take.element());
         player.stopRiding();
         double x = CASTER_X + 0.5, y = y0 + 1, z = CASTER_Z + 0.5;
         // The ledge lifts only the caster: the camera keeps framing the arena from the floor.

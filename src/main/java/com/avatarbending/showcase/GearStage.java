@@ -60,6 +60,7 @@ public final class GearStage {
         player.clearFire();
         player.setHealth(player.getMaxHealth());
         player.getInventory().clearContent();
+        if ("glider".equals(spec.action())) ShowcaseStage.dressTrailerCaster(player, Element.AIR); // trailer only
         player.stopRiding();
         AirData.of(player).ifPresent(d -> GliderController.stopGliding(player, d));
         GliderController.forceVanillaPhysics(player);

@@ -1,6 +1,6 @@
 # Trailer pipeline
 
-1. Record takes: `build_scripts/trailer/record_takes.sh` (trailer meadow, 1920x1080; about 45 min).
+1. Record takes: `build_scripts/trailer/record_takes.sh` (trailer meadow, 1920x1080; about 60 min). In trailer mode the caster wears the mod outfit of the take's element (`ShowcaseStage.dressTrailerCaster`).
    Under the hood (in-game, lockstep): `/bending showcase` writes `run/showcase/<family>/<variant>/frame_*.png` + `meta.json`.
    (See `build_scripts/showcase/make_media.py` for the take format.)
 2. `python3 build_scripts/trailer/make_shotlist.py` writes `shotlist.json` (edit the generator, not the JSON). Shot times (`in`/`out`, sound `at`) are seconds relative to the take's release tick.
