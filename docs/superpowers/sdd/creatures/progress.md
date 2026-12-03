@@ -251,3 +251,9 @@ positions; the loader `CreatureMarkers` rotates them with each jigsaw piece (nam
 (`CreatureSettlements` tick; key `markers:<structure>@<chunk>` in its saved data). Mappings: calf ->
 `flying_bison` with `babies`, `koi_anchor r=N` -> koi `circle` + `circle_radius` (count 3), tame flags are
 dropped (wild creatures, never saddled). GameTest seam: `CreatureMarkers.populate(level, onceKey, pieces)`.
+
+## Lane-creatures-d 2026-12-03 (resume point)
+- Eel hound ride: PASS (eel_hound_ride_d.jpg). Ruling: a ridden eel hound without descend floats back to the surface (SwimLift.eelLift) - cost if wrong: a rider must hold descend to stay deep.
+- Bison calf: own model (flying_bison_calf.py), WEAK near PASS (flying_bison_calf_d.jpg). Open: pig-like nose pad, stick-like tail side-on, legs merge.
+- Lemur glide: kite membranes + preview_pose.py, WEAK (winged_lemur_glide_d.jpg). Open: camera too far and behind; next a camera straight below at ~1.8 blocks.
+- Round caps used: calf 2, glide 2, ride 1.
