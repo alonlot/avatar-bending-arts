@@ -119,6 +119,7 @@ Catalogue corrections found while extracting:
 - Suggested fix (optional): in `ability/earth/SlabShacklesSlabShackles.java`, when the slabs clap, add two small
   rock cuffs (0.35-block rings, `RockBindingConstruct`) at hand height so the arms read as held.
 - Priority: L.
+- KEPT OURS (coordinator decision): the rock shackles stay as they are.
 
 ## 05 Sliding palisade of slabs (Dai Li vs Toph, throne room)  ->  earth_wave_outward_surge, modifier tap
 - Show: part8_2 9:26.6 to 9:30.6. 9:26.6: Toph crouched. 9:26.9: a row of thin upright slabs with jagged pointed
@@ -140,6 +141,7 @@ Catalogue corrections found while extracting:
   entity, fling the planks up and outward. Needs the non-uniform `drawScale(x, y, z)` from round-1 item 03.
   The tap can keep the low surge (Fong's version) if the coordinator wants both.
 - Priority: M (Dai Li signature; shares the slab renderer with round-1 item 03).
+- FIXED 290b8d53, 769c8949: on the Jing-full release (this modifier has no held charge) the surge is a fence of 5 thin planks (0.96 x 1.6-2.2 x 0.35) with jagged pointed tops, leaning 20 degrees; the first creature hit breaks it into flung planks (GameTests earthWaveOutwardSurgeJingFullIsATallPalisade, earthWavePalisadeBreaksApartOnHit). earth_wave_outward_surge_tap_jing.jpg @23.67-29 tall grey jagged fence, @31-36 planks fly up, husks thrown. KEPT OURS: the plain tap keeps the low surge (Fong's version). Left: the whole fence breaks at once, not plank by plank; plank texture changes dirt to stone mid-run.
 
 ## 06 Arms-overhead rubble wave that curls and crashes (Tyro, coal prison rig)  ->  earth_wave_outward_surge, modifier tap; UPDATES round-1 item 07
 - Show: part2_2 1:13.3 to 1:20.0. 1:13.3 to 1:14.5: a sweeping arm swing lifts a thick band of loose coal (about
@@ -161,6 +163,7 @@ Catalogue corrections found while extracting:
   The C-arc of loose coal at 1:13 has no direct match (nearest: dust_cloud_summon_the_storm's circling grit);
   not listed as its own item.
 - Priority: L.
+- NOT FIXED (round 1 of 3) 290b8d53: see round-1 item 07: palms-to-ground end key added, overhead beat not readable, loose-rubble crest coded but not yet seen in a take.
 
 ## 07 Heap lifted into a flying island with people on it (Tyro's prisoners)  ->  MISSING
 - Show: part2_2 2:15.5 to 2:22.0. 2:15.5: one arm raised. 2:16.0 to 2:17.0 (overhead): a round coal heap about
@@ -199,6 +202,7 @@ Catalogue corrections found while extracting:
   pitch is above 30 degrees, launch along the look (up to about 16 blocks) instead of the ground lob, so the
   move can hit fliers and gliders.
 - Priority: M.
+- FIXED 1556dbf2, d5fcb243: the earth bomb is a 2.2-wide tumbling disc, and a look above 30 degrees throws it up along the look (see round-1 item 04).
 
 ## 09 Mud / slurry bending, riding a mud mesa (Katara and Toph vs the drill)  ->  MISSING
 - Show: part7_2 9:13.0 to 9:31.0. 9:13.0 to 9:14.9: both stand knee-deep in a slurry pool, arms raised, palms
@@ -237,6 +241,7 @@ Catalogue corrections found while extracting:
 - Priority: H (only if the fix lane has not finished item 08; otherwise pass these three numbers on).
 
 ---
+- FIXED bbc865d1, a4e1d494: 5 rings 1.0 apart, 0.4 wide, out to 5.5 blocks; body bands climb feet to head in 16 ticks then the head glows; neutral grey-out (see round-1 item 08).
 
 ## Not judgeable from these parts
 - Dai Li rock gloves and wall clinging, metalbending, sandbending: not found in the new footage I scanned (see the
