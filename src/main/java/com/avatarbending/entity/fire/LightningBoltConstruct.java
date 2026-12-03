@@ -56,6 +56,10 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
     private boolean turnedAway;
     /** Where the bolt left the hand (set on its first tick; not saved: a reloaded bolt just has no channel). */
     private Vec3 origin;
+    /** Where the drawn channel starts: the hand; for a redirected bolt, the out-hand's fingertips. */
+    private Vec3 channelStart;
+    /** Where the stance's catching hand held this bolt's end (set when a stance turned it away). */
+    private Vec3 catchPoint;
     /** The muzzle is at the eye; the fingers are a little lower. */
     private static final double HAND_DROP = -0.25;
 
@@ -103,8 +107,12 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
      * through {@link #damageOnce} and is covered by the in-level GameTest in {@code LightningGameTests}.
      */
     public boolean interceptedBy(LivingEntity target) {
-        return target instanceof ServerPlayer defender
-                && LightningRedirectHandler.redirect(defender, getUUID(), generation, getDeltaMovement());
+        if (target instanceof ServerPlayer defender
+                && LightningRedirectHandler.redirect(defender, getUUID(), generation, getDeltaMovement())) {
+            catchPoint = LightningVfx.catchTip(defender.position(), defender.getYRot());
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -121,7 +129,13 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
     @Override
     protected VfxSpec flightSpec() {
         // First called on the tick the bolt leaves the hand: where the channel is anchored.
-        if (origin == null) origin = position();
+        if (origin == null) {
+            origin = position();
+            ServerPlayer owner = owner();
+            channelStart = generation > 0 && owner != null
+                    ? LightningVfx.outTip(owner.position(), owner.getYRot())
+                    : origin.add(0, HAND_DROP, 0);
+        }
         return LightningVfx.flight(params().power());
     }
 
@@ -129,7 +143,11 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
     protected VfxSpec impactSpec(Vec3 at) {
         // A strike the stance caught ends in the body arc (LightningVfx.absorb), not in a stroke from
         // the sky and a blinding flash on top of the bender.
-        if (turnedAway) return withChannel(LightningVfx.fizzle(at, params().power()), at);
+        if (turnedAway) {
+            // The channel ends at the catching hand's fingertips and stays up while the charge runs through the body.
+            Vec3 end = catchPoint != null ? catchPoint : at;
+            return withChannel(LightningVfx.fizzle(end, params().power()), end);
+        }
         return origin == null ? LightningVfx.impact(at, params().power())
                 : withChannel(LightningVfx.impactAtEnd(at, params().power()), at);
     }
@@ -139,10 +157,11 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
         return withChannel(LightningVfx.fizzle(position(), params().power()), position());
     }
 
-    /** The whole channel from the hand to where the bolt ended (visual only), held on screen about 1.25 s. */
+    /** The whole channel from the hand to where the bolt ended (visual only), held on screen about 1.8 s. */
     private VfxSpec withChannel(VfxSpec spec, Vec3 end) {
         if (origin == null || params() == null) return spec;
-        return spec.and(LightningVfx.channel(origin.add(0, HAND_DROP, 0), end, params().power()));
+        return spec.and(LightningVfx.channel(channelStart != null ? channelStart : origin.add(0, HAND_DROP, 0), end,
+                params().power()));
     }
 
     @Override

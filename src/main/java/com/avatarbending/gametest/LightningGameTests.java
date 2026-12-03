@@ -398,16 +398,21 @@ public class LightningGameTests {
 
             LightningBolt vanilla = vanillaBolt(helper);
             helper.assertTrue(struck(bender, vanilla), "a vanilla strike on a bender in the stance must be cancelled");
-            List<LightningBoltConstruct> back = boltsOf(helper, bender);
-            helper.assertTrue(back.size() == 1, "exactly one bolt must be sent back, found " + back.size());
-            helper.assertTrue(back.get(0).generation() == 1, "the return bolt is generation 1");
+            helper.assertTrue(boltsOf(helper, bender).isEmpty(), "the charge is held in the body: nothing leaves at the catch");
             helper.assertTrue(struck(bender, vanilla), "the same bolt's next strike is cancelled too");
-            helper.assertTrue(boltsOf(helper, bender).size() == 1, "but it is reflected only once");
+            helper.assertTrue(boltsOf(helper, bender).isEmpty(), "and still nothing has left");
         } catch (RuntimeException | Error e) {
             log.close();
             throw e;
         }
-        helper.runAfterDelay(8, () -> {
+        helper.runAfterDelay(LightningCurve.REDIRECT_DELAY_TICKS - 2, () -> helper.assertTrue(boltsOf(helper, bender).isEmpty(),
+                "two ticks before the delay ends the out-bolt has not left yet"));
+        helper.runAfterDelay(LightningCurve.REDIRECT_DELAY_TICKS + 2, () -> {
+            List<LightningBoltConstruct> back = boltsOf(helper, bender);
+            helper.assertTrue(back.size() == 1, "exactly one bolt must be sent back after the delay, found " + back.size());
+            helper.assertTrue(back.get(0).generation() == 1, "the return bolt is generation 1");
+        });
+        helper.runAfterDelay(LightningCurve.REDIRECT_DELAY_TICKS + 8, () -> {
             try {
                 helper.assertTrue(target.getHealth() < start, "the return bolt must hurt what the bender is looking at");
                 helper.assertTrue(!log.sources.isEmpty(), "the husk must have been attacked");
@@ -459,12 +464,14 @@ public class LightningGameTests {
         for (int i = 0; i < LightningCurve.STANCE_ABSORBS; i++) {
             helper.assertTrue(struck(bender, vanillaBolt(helper)), "strike " + (i + 1) + " must be cancelled");
         }
-        helper.assertTrue(boltsOf(helper, bender).size() == LightningCurve.STANCE_ABSORBS,
-                "one bolt back per absorbed strike, found " + boltsOf(helper, bender).size());
+        helper.assertTrue(boltsOf(helper, bender).isEmpty(), "the out-bolts are still held in the body");
         helper.assertFalse(LightningRedirectHandler.effectRunning(bender), "a spent stance's glow must end at once");
         helper.assertFalse(struck(bender, vanillaBolt(helper)), "the strike after the last absorb must land");
-        helper.assertTrue(boltsOf(helper, bender).size() == LightningCurve.STANCE_ABSORBS, "and sends nothing back");
-        helper.succeed();
+        helper.runAfterDelay(LightningCurve.REDIRECT_DELAY_TICKS + 2, () -> {
+            helper.assertTrue(boltsOf(helper, bender).size() == LightningCurve.STANCE_ABSORBS,
+                    "one bolt back per absorbed strike, found " + boltsOf(helper, bender).size());
+            helper.succeed();
+        });
     }
 
     // ------------------------------------------------------------------
@@ -494,16 +501,17 @@ public class LightningGameTests {
 
         helper.assertFalse(attackBolt.interceptedBy(bystander), "a mob is never redirected");
         helper.assertTrue(attackBolt.interceptedBy(first), "the first bender's stance must turn the attack bolt away");
-        List<LightningBoltConstruct> back = boltsOf(helper, first);
-        helper.assertTrue(back.size() == 1 && back.get(0).generation() == 1, "one generation-1 bolt must leave the first bender");
         helper.assertTrue(attackBolt.interceptedBy(first), "the same bolt striking again is still turned away...");
-        helper.assertTrue(boltsOf(helper, first).size() == 1, "...but not reflected twice");
-
-        helper.assertFalse(back.get(0).interceptedBy(second),
-                "a redirected bolt must NOT be redirected again by a second bender");
-        helper.assertTrue(boltsOf(helper, second).isEmpty(), "so the second bender sends nothing back: no ping-pong");
-        helper.assertTrue(LightningRedirectHandler.isActive(second), "and the second stance is untouched");
-        helper.succeed();
+        helper.runAfterDelay(LightningCurve.REDIRECT_DELAY_TICKS + 2, () -> {
+            List<LightningBoltConstruct> back = boltsOf(helper, first);
+            helper.assertTrue(back.size() == 1 && back.get(0).generation() == 1,
+                    "one generation-1 bolt must leave the first bender after the delay, found " + back.size());
+            helper.assertFalse(back.get(0).interceptedBy(second),
+                    "a redirected bolt must NOT be redirected again by a second bender");
+            helper.assertTrue(boltsOf(helper, second).isEmpty(), "so the second bender sends nothing back: no ping-pong");
+            helper.assertTrue(LightningRedirectHandler.isActive(second), "and the second stance is untouched");
+            helper.succeed();
+        });
     }
 
     // ------------------------------------------------------------------
@@ -562,7 +570,7 @@ public class LightningGameTests {
         helper.assertTrue(cast(bender, master(), REDIRECT, 0f), "setup: the stance must be accepted");
         LightningBolt flashing = vanillaBolt(helper);
         helper.assertTrue(struck(bender, flashing), "setup: the first flash is absorbed");
-        helper.assertTrue(boltsOf(helper, bender).size() == 1, "setup: one bolt was sent back");
+        helper.assertTrue(boltsOf(helper, bender).isEmpty(), "setup: the bolt leaves after the delay");
 
         MinecraftForge.EVENT_BUS.post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, bender));
         helper.assertTrue(LightningRedirectHandler.effectRunning(bender), "a tick inside the stance must not stop its effect");
@@ -576,6 +584,7 @@ public class LightningGameTests {
             helper.assertFalse(LightningRedirectHandler.isActive(bender), "and the stance is over");
 
             int sentBack = boltsOf(helper, bender).size();
+            helper.assertTrue(sentBack == 1, "the one absorbed bolt sent exactly one back, found " + sentBack);
             helper.assertTrue(struck(bender, flashing), "the absorbed bolt's late flash is still cancelled");
             helper.assertTrue(boltsOf(helper, bender).size() == sentBack, "and it is not reflected a second time");
             helper.assertFalse(struck(bender, vanillaBolt(helper)), "a bolt the stance never absorbed lands");
@@ -653,7 +662,7 @@ public class LightningGameTests {
             cleanup.run();
             throw e;
         }
-        helper.runAfterDelay(8, () -> {
+        helper.runAfterDelay(LightningCurve.REDIRECT_DELAY_TICKS + 8, () -> {
             try {
                 helper.assertTrue(fBenderLog.sources.isEmpty(),
                         "no attack may even reach a bender in the stance, saw " + fBenderLog.sources.size());

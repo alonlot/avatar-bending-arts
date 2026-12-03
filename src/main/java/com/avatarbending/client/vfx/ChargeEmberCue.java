@@ -104,10 +104,32 @@ public final class ChargeEmberCue {
             want.add(arc(elbowR, r, w));
             want.add(arc(shL, elbowL, w));
             want.add(arc(elbowL, l, w));
-            for (int k = 0; k < 4; k++) {
-                double a0 = rnd.nextDouble() * Math.PI * 2, a1 = a0 + 1.0 + rnd.nextDouble() * 1.6;
-                double y0 = 0.3 + rnd.nextDouble() * 1.5, y1 = 0.3 + rnd.nextDouble() * 1.5;
-                want.add(arc(ringPoint(player, a0, y0, 0.55), ringPoint(player, a1, y1, 0.55), 0.03f + 0.02f * f));
+            // Crackling arcs leaping around the WHOLE body, 1-2 body sizes out (the show's 4-6 thick white arcs
+            // that change shape every frame): from points on the torso and arms to points 0.9-2.6 blocks away.
+            int leaps = 4 + Math.round(2 * f);
+            for (int k = 0; k < leaps; k++) {
+                double a0 = rnd.nextDouble() * Math.PI * 2;
+                double y0 = 0.4 + rnd.nextDouble() * 1.2;
+                net.minecraft.world.phys.Vec3 from = ringPoint(player, a0, y0, 0.3);
+                double reach = 0.9 + rnd.nextDouble() * 1.7;
+                double a1 = a0 + (rnd.nextDouble() - 0.5) * 1.6;
+                net.minecraft.world.phys.Vec3 to = ringPoint(player, a1, Math.max(0.1, y0 + (rnd.nextDouble() - 0.4) * 1.6), reach);
+                net.minecraft.world.phys.Vec3 mid = from.add(to.subtract(from).scale(0.5)).add(jitter(rnd, 0.25));
+                float lw = 0.06f + 0.04f * f;
+                want.add(arc(from, mid, lw));
+                want.add(arc(mid, to, lw * 0.8f));
+            }
+            // The fingertip-drawn ring: the leading hand sweeps a full circle in the plane across the body (about
+            // 2.2 blocks wide, framing the caster) over the first 26 ticks and the ring then stays lit for about a second.
+            if (heldTicks < RING_DRAW_TICKS + RING_HOLD_TICKS) {
+                double sweep = Math.min(1.0, heldTicks / (double) RING_DRAW_TICKS);
+                int segs = Math.max(1, (int) Math.round(sweep * RING_SEGMENTS));
+                float rw = heldTicks < RING_DRAW_TICKS ? 0.07f : 0.07f * Math.max(0.3f,
+                        1f - (heldTicks - RING_DRAW_TICKS) / (float) RING_HOLD_TICKS);
+                for (int k = 0; k < segs; k++) {
+                    double t0 = Math.PI * 2 * k / RING_SEGMENTS - Math.PI / 2, t1 = Math.PI * 2 * (k + 1) / RING_SEGMENTS - Math.PI / 2;
+                    want.add(arc(ringInBodyPlane(player, t0, rnd), ringInBodyPlane(player, t1, rnd), rw));
+                }
             }
             if (f > 0.15f && level.random.nextFloat() < 0.5f + f) {
                 double[] from = level.random.nextBoolean() ? right : left;
@@ -176,6 +198,17 @@ public final class ChargeEmberCue {
         double fx = -Math.sin(yaw), fz = Math.cos(yaw);
         return new net.minecraft.world.phys.Vec3(player.getX() + fx * ahead - fz * side, player.getY() + up,
                 player.getZ() + fz * ahead + fx * side);
+    }
+
+    /** Ring length, in segments, and how long it takes to be drawn and how long it then stays lit (client ticks). */
+    private static final int RING_SEGMENTS = 16, RING_DRAW_TICKS = 26, RING_HOLD_TICKS = 24;
+    private static final double RING_RADIUS = 1.1;
+
+    /** A point of the fingertip ring: a circle round the torso in the plane across the body, a little ahead of it. */
+    private static net.minecraft.world.phys.Vec3 ringInBodyPlane(AbstractClientPlayer player, double angle,
+                                                                 java.util.Random rnd) {
+        double r = RING_RADIUS + (rnd.nextDouble() - 0.5) * 0.06;
+        return bodyVec(player, 0.35, 1.0 + Math.sin(angle) * r, Math.cos(angle) * r);
     }
 
     private static net.minecraft.world.phys.Vec3 ringPoint(AbstractClientPlayer player, double angle, double up, double radius) {

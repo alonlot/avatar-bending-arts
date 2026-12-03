@@ -1,8 +1,8 @@
 """Lightning (ability 13): the signature move. Northern Shaolin read: a slow circular breath that
 gathers tension (both arms circle out, overhead and down across the body), the Iroh charge hold
 (FA-8: lead arm at shoulder height, other hand low, wide stance), then an explosive side lunge with
-the lead arm POINTING down the bolt's line and a recoil that kicks the arm up. Redirection holds the
-crossed-forearm guard (FA-9) for the whole stance while the stance deepens and the torso guides."""
+the lead arm POINTING down the bolt's line and a recoil that kicks the arm up. Redirection: the catch arm out
+toward the bolt, the charge down through the stomach, a lunge with the other arm out."""
 from rig import Clip, Pose, NEUTRAL
 
 # The charge hold every clip of this chain passes through (FA-8).
@@ -58,16 +58,34 @@ RELEASE = Clip("lightning_release", 1.6, [
     (1.6, NEUTRAL, None),
 ])
 
-GUARD = Pose(ra=(-100, -30, 0), la=(-100, 30, 0), rl=(0, 0, 26), ll=(0, 0, -26), torso=(10, 0, 0), head=(18, 0, 0))
+# Redirection (Iroh's path: in through one arm, down through the stomach, out the other). Arm numbers are
+# mirrored in LightningCurve (CATCH_*, BELLY_*, LUNGE_LEFT): the arc through the body follows them.
+LEGS_WIDE = dict(rl=(0, 0, 28), ll=(0, 0, -28))
+CATCH = Pose(ra=(-10, 0, 85), la=(25, 0, -10), torso=(8, 25, 0), head=(6, 25, 0), **LEGS_WIDE)
+BELLY = Pose(ra=(-40, 0, -35), la=(-115, 0, -12), rl=(0, 0, 30), ll=(0, 0, -30), torso=(16, -8, 0), head=(14, 0, 0))
+# the lunge: the left arm straight out along the look, the right swept back (the show's out-hand)
+LUNGE = POINT.mirror().but(la=(-92, 0, -4), ra=(30, 0, 22))
+
+# At the cast: HOLD opens into the catch pose (the right arm straight out toward the bolt, a wide stance, the
+# torso and head turned to it) and holds it; the catch itself starts REDIRECT_ABSORB.
 REDIRECT = Clip("lightning_redirect_release", 2.5, [
     (0.0, HOLD, "easeOutExpo"),
-    (0.2, GUARD, "easeInOutSine"),
-    # in through one arm, down through the stomach: the stance sinks and the torso turns to guide
-    (0.8, GUARD.but(rl=(0, 0, 32), ll=(0, 0, -32), torso=(16, 30, 0), head=(14, -18, 0)), "easeInOutSine"),
-    # ...and out the other: the torso turns back the other way
-    (1.5, GUARD.but(rl=(0, 0, 32), ll=(0, 0, -32), torso=(16, -30, 0), head=(14, 18, 0)), "easeInOutSine"),
-    (2.2, GUARD, "easeOutCubic"),
+    (0.25, CATCH, "easeInOutSine"),
+    (2.2, CATCH.but(ra=(-10, 0, 80), la=(22, 0, -12), torso=(10, 22, 0)), "easeOutCubic"),
     (2.5, NEUTRAL, None),
 ])
 
-CHAINS = [{"windup": WINDUP, "loop": LOOP, "releases": [RELEASE, REDIRECT], "signature": True}]
+# On the catch (server phase MODIFIER): the catching arm folds to the stomach and the other arm is drawn up (0.3 s),
+# the charge is held in the belly while the torso turns front, then the lunge with the out-arm extended
+# (0.7 s: the new bolt leaves, REDIRECT_DELAY_TICKS after the catch), a recoil and the recovery.
+ABSORB = Clip("lightning_redirect_absorb", 1.8, [
+    (0.0, CATCH, {"*": "easeInOutSine"}),
+    (0.3, BELLY, {"*": "easeInOutSine"}),
+    (0.55, BELLY.but(la=(-125, 0, -8), torso=(20, -18, 0), head=(14, -6, 0)), {"*": "easeInQuint", "torso": "easeInOutSine"}),
+    (0.7, LUNGE, {"*": "easeOutCubic", "torso": "easeOutCubic", "head": "easeOutCubic"}),
+    (1.1, LUNGE.but(la=(-96, 0, -2), torso=(12, 48, 0)), "easeInOutSine"),
+    (1.8, NEUTRAL, None),
+])
+
+CHAINS = [{"windup": WINDUP, "loop": LOOP, "releases": [RELEASE, REDIRECT], "followups": [ABSORB],
+           "signature": True}]

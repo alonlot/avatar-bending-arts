@@ -48,8 +48,8 @@ public final class LightningVfx {
     private static final int SPARK_LIFE_TICKS = 6;
     private static final int TRAIL_TICKS = 4;
 
-    /** Ticks the resolved channel stays on screen (about 1.4 s: full strength for 60%, then it fades). */
-    public static final int CHANNEL_TICKS = 28;
+    /** Ticks the resolved channel stays on screen (about 1.8 s: full strength for 60%, then it fades). */
+    public static final int CHANNEL_TICKS = 36;
 
     private LightningVfx() {}
 
@@ -105,7 +105,7 @@ public final class LightningVfx {
 
     /**
      * The resolved bolt: the WHOLE jagged channel from the hand to where it ended, drawn at once and
-     * held about 1.25 s (the client re-shapes it every 2 ticks, so it crackles), with 3-5 short side
+     * held about 1.8 s (the client re-shapes it every 2 ticks, so it crackles), with 3-5 short side
      * branches, a white core in a cyan rim, and a white flash across the fingers.
      */
     public static VfxSpec channel(Vec3 hand, Vec3 end, float power) {
@@ -236,31 +236,25 @@ public final class LightningVfx {
     }
 
     /**
-     * The turned-away strike: the incoming bolt's last stretch reaching the near hand and the new
-     * bolt's first stretch leaving the far hand, with a small flash at the fingertips. The arc through
-     * the body ({@link LightningCurve#bodyPath}) is drawn frame by frame by {@link #arcHead}.
+     * The turned-away strike: the incoming bolt's last stretch reaching the catching hand's fingertips,
+     * with a small flash there. The charge's run through the body is drawn frame by frame by
+     * {@link #arcHead}; the new bolt leaves later ({@link #release}).
      *
      * @param feet     where the bender stands
      * @param yaw      the bender's look yaw (degrees)
      * @param incoming the direction the incoming bolt was travelling (any non-zero vector)
-     * @param out      the direction the new bolt leaves along
      */
-    public static VfxSpec absorb(Vec3 feet, float yaw, Vec3 incoming, Vec3 out) {
-        double[][] local = LightningCurve.bodyPath();
+    public static VfxSpec absorb(Vec3 feet, float yaw, Vec3 incoming) {
+        double[][] local = LightningCurve.redirectPath(0);
         Vec3 in = unit(incoming);
-        Vec3 outDir = unit(out);
         Vec3 tipIn = world(local[0], feet, yaw);
-        Vec3 tipOut = world(local[local.length - 1], feet, yaw);
         Vec3 belly = world(local[4], feet, yaw);
         long seed = LightningBoltPath.seedFor(feet.x, feet.y, feet.z);
         VfxSpec.Builder spec = VfxSpec.builder()
                 .ribbon(new VfxSpec.Ribbon(toPoints(LightningBoltPath.stroke(vec(tipIn.subtract(in.scale(7.0))),
-                        vec(tipIn), 8, 0.7, seed)), 0.2f, ABSORB_STROKE_TICKS, VfxRamp.LIGHTNING, 3.0f))
-                .ribbon(new VfxSpec.Ribbon(toPoints(LightningBoltPath.stroke(vec(tipOut),
-                        vec(tipOut.add(outDir.scale(5.0))), 6, 0.35, seed + 2)), 0.2f, ABSORB_STROKE_TICKS,
-                        VfxRamp.LIGHTNING, 3.0f));
+                        vec(tipIn), 8, 0.7, seed)), 0.2f, ABSORB_STROKE_TICKS, VfxRamp.LIGHTNING, 3.0f));
         // Small flashes only: the caster stays visible every frame (the travelling arc is the show).
-        spec.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tipIn).radius(0.2f).lifetime(3).ramp(VfxRamp.LIGHTNING))
+        spec.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tipIn).radius(0.3f).lifetime(3).ramp(VfxRamp.LIGHTNING))
                 .shake(belly, 0.12f, 6f)
                 .emitter(VfxSpec.Emitter.sphere(tipIn, 0.12f).count(6).speed(0.15f).scale(0.5f).lifetime(6)
                         .ramp(VfxRamp.LIGHTNING))
@@ -268,35 +262,71 @@ public final class LightningVfx {
         return spec.build();
     }
 
-    /** Ticks the absorb's incoming and outgoing strokes stay bright (short: the arc is the show). */
+    /** Where the redirected bolt leaves: the out-hand's fingertips at the end of the lunge (world space). */
+    public static Vec3 outTip(Vec3 feet, float yaw) {
+        double[][] local = LightningCurve.redirectPath(LightningCurve.LUNGE_TICKS);
+        return world(local[local.length - 1], feet, yaw);
+    }
+
+    /** Where the incoming bolt is caught: the catching hand's fingertips (world space). */
+    public static Vec3 catchTip(Vec3 feet, float yaw) {
+        return world(LightningCurve.redirectPath(0)[0], feet, yaw);
+    }
+
+    /** The moment the new bolt leaves the out-hand: a white flash and sparks along the look. */
+    public static VfxSpec release(Vec3 tip, Vec3 forward) {
+        Vec3 dir = unit(forward);
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius(1.0f).lifetime(5).ramp(VfxRamp.LIGHTNING))
+                .emitter(VfxSpec.Emitter.cone(tip, dir, 30f).count(10).speed(0.3f).scale(0.7f)
+                        .lifetime(SPARK_LIFE_TICKS).ramp(VfxRamp.LIGHTNING))
+                .shake(tip, 0.15f, 8f)
+                .heat(tip, 0.6f)
+                .build();
+    }
+
+    /** Ticks the absorb's incoming stroke stays bright (short: the arc is the show). */
     public static final int ABSORB_STROKE_TICKS = 6;
-    /** Fraction of the body path the arc's bright trail covers behind its head. */
-    private static final double ARC_TRAIL = 0.3;
+    /** Samples along the lit part of the body path. */
+    private static final int ARC_SAMPLES = 18;
+    /** Sideways crackle of the arc, blocks. */
+    private static final double ARC_JITTER = 0.05;
 
     /**
-     * One frame of the arc's travel: a thin bright trail ending in a small bright head that moves along
-     * {@link LightningCurve#bodyPath} from the in-hand's fingertips, down the arm, through the stomach, up
-     * the other arm to the out-hand's fingertips. Played once per tick; {@code progress} runs 0..1 over the
-     * arc ({@link LightningCurve#ARC_TICKS} ticks). Only a few blocks of ribbon are lit at a time, never the whole torso.
+     * One frame of the charge's run through the body, {@code tick} ticks after the catch: a thick bright arc
+     * from the catching hand's fingertips along {@link LightningCurve#redirectPath} (the arms move with the
+     * animation) up to a head that runs down the arm, through the stomach and up the other arm to the
+     * out-hand's fingertips within {@link LightningCurve#ARC_TRAVEL_TICKS} ticks; after that the whole path
+     * stays lit while the out-hand's fingertips swell with the gathered charge. Played every tick.
      */
-    public static VfxSpec arcHead(Vec3 feet, float yaw, double progress, int pulse) {
-        double[][] local = LightningCurve.bodyPath();
-        double end = Math.max(0.0, Math.min(1.0, progress));
-        double start = Math.max(0.0, end - ARC_TRAIL);
-        int samples = 6;
-        List<Vec3> pts = new ArrayList<>(samples);
-        for (int i = 0; i < samples; i++) {
-            double t = start + (end - start) * i / (samples - 1);
-            pts.add(world(LightningCurve.pathPoint(local, t), feet, yaw));
+    public static VfxSpec arcHead(Vec3 feet, float yaw, int tick) {
+        double[][] local = LightningCurve.redirectPath(tick);
+        double end = Math.max(0.0, Math.min(1.0, (tick + 1) / (double) LightningCurve.ARC_TRAVEL_TICKS));
+        List<Vec3> pts = new ArrayList<>(ARC_SAMPLES);
+        java.util.Random rnd = new java.util.Random(tick * 7919L + 17);
+        for (int i = 0; i < ARC_SAMPLES; i++) {
+            double t = end * i / (ARC_SAMPLES - 1);
+            Vec3 p = world(LightningCurve.pathPoint(local, t), feet, yaw);
+            boolean ends = i == 0 || i == ARC_SAMPLES - 1;
+            pts.add(ends ? p : p.add((rnd.nextDouble() - 0.5) * 2 * ARC_JITTER,
+                    (rnd.nextDouble() - 0.5) * 2 * ARC_JITTER, (rnd.nextDouble() - 0.5) * 2 * ARC_JITTER));
         }
-        Vec3 head = pts.get(samples - 1);
+        Vec3 head = pts.get(ARC_SAMPLES - 1);
+        Vec3 outTip = world(local[local.length - 1], feet, yaw);
+        float swell = Math.max(0f, (tick - LightningCurve.ARC_TRAVEL_TICKS) / (float) (LightningCurve.ARC_TICKS - LightningCurve.ARC_TRAVEL_TICKS));
         VfxSpec.Builder spec = VfxSpec.builder()
-                .ribbon(new VfxSpec.Ribbon(pts, 0.1f, 3, VfxRamp.LIGHTNING, 3.5f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, head).radius(0.22f).lifetime(3).ramp(VfxRamp.LIGHTNING))
+                .ribbon(new VfxSpec.Ribbon(pts, ARC_WIDTH, 3, VfxRamp.LIGHTNING, 3.5f))
+                .ribbon(new VfxSpec.Ribbon(pts, ARC_WIDTH * 2.2f, 3, VfxRamp.LIGHTNING, 1.4f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, head).radius(0.4f).lifetime(3).ramp(VfxRamp.LIGHTNING))
                 .emitter(VfxSpec.Emitter.sphere(head, 0.06f).count(3).speed(0.08f).scale(0.5f)
                         .lifetime(SPARK_LIFE_TICKS).ramp(VfxRamp.LIGHTNING));
+        if (swell > 0f) spec.mesh(VfxSpec.Mesh.of(MeshKind.ORB, outTip).radius(0.15f + 0.35f * swell).lifetime(3)
+                .ramp(VfxRamp.LIGHTNING).intensity(1.5f + swell));
         return spec.build();
     }
+
+    /** Width of the arc's bright core, blocks (the show's arc is a thick white line, about a fifth of a block). */
+    public static final float ARC_WIDTH = 0.2f;
 
     private static Vec3 world(double[] local, Vec3 feet, float yaw) {
         double[] w = LightningCurve.toWorld(local, feet.x, feet.y, feet.z, yaw);
