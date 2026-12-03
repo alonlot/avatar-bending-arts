@@ -33,6 +33,19 @@ class WaterWhipRulesTest {
     }
 
     @Test
+    void thePrimaryLashArcsOverTheHead() {
+        double peak = 0;
+        for (int i = 0; i <= 100; i++) peak = Math.max(peak, WaterWhipRules.lift(i / 100.0, 6, true));
+        assertEquals(2.1, WaterWhipRules.overheadPeak(6), 1e-9);
+        assertTrue(peak >= 2.1 && peak < 2.1 + WaterWhipRules.bow(6), "hump of 0.35*len: " + peak);
+        assertEquals(2.5, WaterWhipRules.overheadPeak(10), 1e-9, "capped at 2.5 blocks");
+        assertEquals(0.0, WaterWhipRules.lift(0, 8, true), 1e-9);
+        assertEquals(0.0, WaterWhipRules.lift(1, 8, true), 1e-9);
+        assertTrue(WaterWhipRules.lift(0.4, 8, true) > 2.0 && WaterWhipRules.lift(0.9, 8, true) < 1.0, "drops onto the target");
+        assertEquals(WaterWhipRules.lift(0.5, 8), WaterWhipRules.lift(0.5, 8, false), 1e-12, "other whips unchanged");
+    }
+
+    @Test
     void onlyTheFarEndOfTheIceWhipFreezes() {
         assertFalse(WaterWhipRules.frozenAt(0.0));
         assertFalse(WaterWhipRules.frozenAt(0.5));

@@ -70,8 +70,23 @@ public final class WaterWhipRules {
      * S toward the tip (the wave travelling down a cracking whip) - zero at both ends.
      */
     public static double lift(double f, double length) {
+        return lift(f, length, false);
+    }
+
+    /** Peak height of the primary lash's overhead hump for a whip of {@code length}: 0.35 of it, at most 2.5 blocks. */
+    public static double overheadPeak(double length) {
+        return Math.max(0.0, Math.min(2.5, 0.35 * length));
+    }
+
+    /**
+     * {@link #lift(double, double)}; with {@code overhead} (the primary lash) the rope also rises from the
+     * hand up over the caster's head and drops onto the target: a hump of {@link #overheadPeak} that peaks
+     * a little before the middle (f = 0.4) and is zero at both ends.
+     */
+    public static double lift(double f, double length, boolean overhead) {
         double t = clamp01(f);
-        return bow(length) * (0.35 * Math.sin(Math.PI * t) + 0.3 * Math.sin(2 * Math.PI * t) * (1.0 - t));
+        double hump = overhead ? overheadPeak(length) * Math.sin(Math.PI * Math.pow(t, 0.75)) : 0.0;
+        return hump + bow(length) * (0.35 * Math.sin(Math.PI * t) + 0.3 * Math.sin(2 * Math.PI * t) * (1.0 - t));
     }
 
     /** Share of the whip, from the palm, that stays liquid on the partial ice whip. */

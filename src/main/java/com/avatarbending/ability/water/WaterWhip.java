@@ -127,7 +127,9 @@ public final class WaterWhip extends WaterAbility {
             tip = block.getLocation();
         }
         // The sweep comes across from the right: the belly trails on the palm's side.
+        // The hits follow the flat line; the drawn rope arcs overhead.
         List<Vec3> path = WaterWhipVfx.path(leadPalm(player), tip, rightOf(player));
+        List<Vec3> drawn = WaterWhipVfx.path(leadPalm(player), tip, rightOf(player), true);
 
         boolean struck = false;
         float crack = power.damage(WaterWhipRules.crackDamage(c));
@@ -142,7 +144,7 @@ public final class WaterWhip extends WaterAbility {
         if (target == null && block != null && block.getType() == HitResult.Type.BLOCK) {
             WaterWorldEdit.splash(level, player, block, 1, WaterWorldEdit.budget(4), power.freeze());
         }
-        ctx.vfx().play(WaterWhipVfx.lash(path, false, heft, struck));
+        ctx.vfx().play(WaterWhipVfx.lash(drawn, false, heft, struck));
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", 1f);
     }
 
