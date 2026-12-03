@@ -322,8 +322,12 @@ public class EarthquakeStompGameTests {
         EarthBlockConstruct rock = made.get(0);
         double y0 = rock.getY();
         h.runAtTickTime(EarthquakeStompEarthBomb.RISE_TICKS, () -> {
-            h.assertTrue(rock.mode() == EarthBlockConstruct.Mode.RISE && rock.getY() > y0 + 1.8,
-                    "the rock is levitated over the bender's head, " + rock.mode() + " at +" + (rock.getY() - y0));
+            h.assertTrue(rock.mode() != EarthBlockConstruct.Mode.BOMB && rock.getY() > y0 + 1.8
+                            && rock.getY() > caster.getY() + 2.0
+                            && Math.hypot(rock.getX() - caster.getX(), rock.getZ() - caster.getZ()) < 0.8,
+                    "the rock is carried over the bender's head, " + rock.mode() + " at +" + (rock.getY() - y0));
+            h.assertTrue(rock.look() == com.avatarbending.core.earth.RockShapes.Look.ROUGH && rock.renderScale() > 1.7f,
+                    "a big rough rock, scale " + rock.renderScale());
             h.assertTrue(husk.getHealth() == start, "nothing lands yet");
         });
         h.runAtTickTime(EarthquakeStompEarthBomb.LAUNCH_TICKS + 3, () ->

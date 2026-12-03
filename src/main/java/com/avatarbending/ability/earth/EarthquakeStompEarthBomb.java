@@ -45,6 +45,11 @@ public class EarthquakeStompEarthBomb extends EarthAbility {
     /** The rock climbs out of the ground and over the bender's head in this many ticks. */
     public static final int RISE_TICKS = 10;
     static final double RISE_HEIGHT = 2.6;
+    /** The rock is drawn this many blocks across (show: about 2 m, wider than the bender's torso). */
+    static final float BOMB_SCALE = 1.8f;
+    /** Once the tear-out clears the ground the rock glides to over the bender's head, its foot this high above their feet. */
+    static final double OVERHEAD_BOTTOM = 2.5;
+    static final int CARRY_FROM_TICK = 5;
     static final double RANGE = 14.0;
     static final double LEVEL_REACH = 8.0;
     static final double MIN_RANGE = 2.5;
@@ -90,7 +95,8 @@ public class EarthquakeStompEarthBomb extends EarthAbility {
                             id(), WATCH_TICKS + 60)
                     .damage(EarthRules.scaled(DAMAGE, release), 0)
                     .rise(LAUNCH_TICKS + 3, 0.0, Direction.UP, RISE_HEIGHT)
-                    .drawScale(1.25f);
+                    .drawScale(BOMB_SCALE)
+                    .rough();
             if (take.phantom()) bomb.phantom();
         }
         EarthquakeStompVfx.bombTearOut(level, mouth, rockState);
@@ -98,6 +104,14 @@ public class EarthquakeStompEarthBomb extends EarthAbility {
         for (int t = RISE_TICKS; t < LAUNCH_TICKS; t += 2) {
             EarthScheduler.schedule(level, t, () -> {
                 if (!bomb.isRemoved()) EarthquakeStompVfx.bombHover(level, bomb.position().add(0, 0.5, 0), rockState);
+            });
+        }
+        for (int t = CARRY_FROM_TICK; t < LAUNCH_TICKS; t++) {
+            EarthScheduler.schedule(level, t, () -> {
+                if (bomb.isRemoved() || player.isRemoved() || bomb.mode() == EarthBlockConstruct.Mode.BOMB) return;
+                Vec3 over = player.position().add(0, OVERHEAD_BOTTOM, 0);
+                Vec3 glide = bomb.position().add(over.subtract(bomb.position()).scale(0.4));
+                bomb.hold(glide, BOMB_SCALE);
             });
         }
         BlockPos under = EarthTargets.groundBelow(level, BlockPos.containing(aim.point().x, aim.point().y - 0.5,

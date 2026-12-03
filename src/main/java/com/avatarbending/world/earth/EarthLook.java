@@ -301,6 +301,42 @@ public final class EarthLook {
         play(level, foot, b.build());
     }
 
+    /**
+     * Dust jets shot straight up around the foot of a rising rock (show: jets at its base as it leaves the
+     * floor): four narrow cones of dust at the corners of the base, thrown upward fast.
+     */
+    public static void dustJets(ServerLevel level, Vec3 base, BlockState state, float half) {
+        if (state.isAir()) return;
+        VfxRamp ramp = rampFor(level, base, state);
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int i = 0; i < 4; i++) {
+            double a = Math.PI * 0.5 * i + Math.PI * 0.25;
+            Vec3 at = base.add(Math.cos(a) * half, 0.1, Math.sin(a) * half);
+            b.emitter(VfxSpec.Emitter.cone(at, UP.add(Math.cos(a) * 0.25, 0, Math.sin(a) * 0.25), 14f)
+                    .sprite(VfxSprite.DUST.id()).count(3).speed(0.3f).scale(2.2f).lifetime(14).ramp(ramp).emissive(0f));
+        }
+        play(level, base, b.build());
+    }
+
+    /**
+     * A tall pale plume billowing up out of a landing (the show's boulder drop: about 3 blocks tall, keeps
+     * rising): {@code radius} wide at the foot, {@code height} tall, in the pale sand-grey ramp, not the
+     * floor's own brown.
+     */
+    public static void plume(ServerLevel level, Vec3 foot, float radius, float height) {
+        VfxRamp ramp = VfxRamp.EARTH_SAND;
+        VfxSpec.Builder b = VfxSpec.builder();
+        b.emitter(VfxSpec.Emitter.ring(foot.add(0, 0.2, 0), UP, 0.5f).sprite(VfxSprite.SMOKE.id()).count(14)
+                .speed(0.06f + 0.02f * radius).scale(2.4f).lifetime(40).ramp(ramp).emissive(0f));
+        b.emitter(VfxSpec.Emitter.cone(foot.add(0, 0.3, 0), UP, 22f).radius(radius * 0.5f).sprite(VfxSprite.SMOKE.id())
+                .count(16).speed(0.045f * height).scale(2.8f).lifetime(46).ramp(ramp).emissive(0f));
+        b.emitter(VfxSpec.Emitter.sphere(foot.add(0, height * 0.55, 0), radius * 0.5f).sprite(VfxSprite.SMOKE.id()).count(8)
+                .speed(0.03f).scale(3.0f).lifetime(48).ramp(ramp).emissive(0f));
+        b.emitter(VfxSpec.Emitter.ring(foot.add(0, 0.15, 0), UP, radius * 0.4f).sprite(VfxSprite.DUST.id()).count(14)
+                .speed(0.12f + 0.03f * radius).scale(3.2f).lifetime(34).ramp(ramp).emissive(0f));
+        play(level, foot, b.build());
+    }
+
     // ------------------------------------------------------------------------- swirl
 
     /**

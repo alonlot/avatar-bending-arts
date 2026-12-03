@@ -39,15 +39,19 @@ public class EarthWallRockShield extends EarthAbility {
     public static final float STRIKE_SECONDS = LIFT_TICKS / 20f;
 
     static final double SOURCE_REACH = 5.0;
-    static final double LIFT_HEIGHT = 2.0;
+    /**
+     * The torn-up slab climbs this far: its 1.9-block plate is drawn centred on the 0.98 box, so a 1.5 lift
+     * leaves its foot just above the floor and its top about head height, stood beside the shoulder.
+     */
+    static final double LIFT_HEIGHT = 1.5;
     static final double SEARCH = 6.0;
     static final float HURL_DAMAGE = 6f;
     static final double HURL_KNOCKBACK = 0.9;
     static final double HURL_SPEED = 1.6;
     static final int HURL_LIFE = 100;
     static final int SHIELD_LIFE = 400;
-    /** The slab is drawn bigger than its block box: a shield to hide behind, not a pebble. */
-    static final float SLAB_SCALE = 1.4f;
+    /** The slab is a thin upright plate (show: about 1.8 m tall, 1.0 m wide, 0.3 m thick): blocks wide, tall, thick. */
+    static final float SLAB_WIDTH = 1.1f, SLAB_HEIGHT = 1.9f, SLAB_THICKNESS = 0.35f;
 
     public EarthWallRockShield() {
         super("earth_wall_rock_shield", "earth_wall", AbilityVariant.MODIFIER, MasteryTier.NOVICE, 8f, 10);
@@ -111,7 +115,8 @@ public class EarthWallRockShield extends EarthAbility {
             EarthWallVfx.shieldTearOut(level, src.pos(), src.face(), take.state());
             slab = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
                     Vec3.atBottomCenterOf(src.pos()), take.state(), abilityId, SHIELD_LIFE);
-            slab.drawScale(SLAB_SCALE).rise(LIFT_TICKS, 0.0, src.face(), LIFT_HEIGHT);
+            slab.drawScale(SLAB_WIDTH, SLAB_HEIGHT, SLAB_THICKNESS).facing(player.getYRot())
+                    .rise(LIFT_TICKS, 0.0, src.face(), LIFT_HEIGHT);
             if (take.phantom()) slab.phantom();
             EarthSoundCues.play(level, Vec3.atCenterOf(src.pos()), "earth_wall", "windup", 0.9f, 1.05f);
         }

@@ -7,6 +7,7 @@ import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.vfx.VfxSprite;
+import com.avatarbending.world.earth.EarthLook;
 import com.avatarbending.world.earth.EarthParticles;
 import com.avatarbending.world.earth.EarthScheduler;
 import com.avatarbending.world.earth.EarthTargets;
@@ -241,6 +242,8 @@ final class EarthquakeStompVfx {
             thrown(level, centre.add(Math.cos(ang) * 0.9, 0.3, Math.sin(ang) * 0.9),
                     new Vec3(Math.cos(ang), 0, Math.sin(ang)), ground, 4, 0.34);
         }
+        // The show's landing: a tall pale plume (about 3 blocks) that keeps rising, not a low brown puff.
+        EarthLook.plume(level, centre, 1.5f, 3.0f);
         VfxSpec.Builder b = VfxSpec.builder()
                 .shake(centre, Math.min(0.8f, 0.5f + 0.06f * radius), 24f)
                 .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.12, 0), new Vec3(0, 1, 0), 1.0f)
