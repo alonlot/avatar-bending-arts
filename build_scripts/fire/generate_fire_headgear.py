@@ -31,6 +31,7 @@ def shade(col, d):
 
 
 BLACK = c(30, 28, 32)
+HAIR = c(38, 24, 20)
 IRON = c(38, 38, 43)
 IRON_HI = c(69, 69, 77)
 IRON_SH = c(20, 20, 23)
@@ -100,6 +101,27 @@ STYLES = {
         ('guard_b', (-7, 0, 5), (14, 6, 1), 0.0, BLACK),
         ('guard_r', (-7, 0, -3), (2, 4, 8), 0.0, DARK_RED),
         ('guard_l', (5, 0, -3), (2, 4, 8), 0.0, DARK_RED),
+    ]),
+    # Fire Army light: rounded dark-red helmet, low ridge crest, flared side and neck guards, OPEN face
+    'fire_army_light_helmet': ('fire_army_light', [
+        ('dome', (-4, -8, -4), (8, 2, 8), 0.6, DARK_RED),
+        ('top', (-3, -9, -3), (6, 1, 6), 0.3, DARK_RED),
+        ('ridge', (-1, -9.8, -4), (2, 1, 8), 0.0, BLACK),
+        ('brow', (-4.5, -6.4, -4.8), (9, 1, 1), 0.0, GOLD),
+        ('gr1', (-5.4, -5, -3), (1, 3, 6), 0.0, DARK_RED),
+        ('gr2', (-6.4, -2, -3), (1, 2, 6), 0.0, DARK_RED),
+        ('gl1', (4.4, -5, -3), (1, 3, 6), 0.0, DARK_RED),
+        ('gl2', (5.4, -2, -3), (1, 2, 6), 0.0, DARK_RED),
+        ('neck1', (-4.6, -4, 4), (9, 3, 1), 0.0, DARK_RED),
+        ('neck2', (-5.6, -1, 4.6), (11, 3, 1), 0.0, DARK_RED),
+    ]),
+    # Yuyan Archer: thin headband, small raised triangle plate on the forehead, dark top-knot, two cloth tails
+    'yuyan_headband': ('yuyan_archer', [
+        ('hair', (-4, -8, -4), (8, 1, 8), 0.8, HAIR),
+        ('band', (-4, -6.5, -4), (8, 2, 8), 0.25, DARK_RED),
+        ('tri', (-2.5, -7.5, -5.5), (5, 3, 1), 0.0, GOLD),
+        ('knot', (-1.5, -11, -1.5), (3, 3, 3), 0.0, BLACK),
+        ('tail', (-1, -7, 4.4), (2, 4, 1), 0.0, RED),
     ]),
 }
 
@@ -288,6 +310,61 @@ def decor(img, style, name, fc):
                 x, y, w, h = fc[fn]
                 rect(img, x, y, x + w, y + 1, c(238, 112, 32))                        # flame-orange edge
 
+    elif style == 'fire_army_light_helmet':
+        if name in ('dome', 'gr2', 'gl2', 'neck1', 'neck2'):
+            for fn in ('front', 'right', 'left', 'back'):
+                x, y, w, h = fc[fn]
+                rect(img, x, y + h - 1, x + w, y + h, BLACK if name == 'dome' else shade(GOLD, -30))   # trim line
+        if name == 'dome':
+            for fn in ('right', 'left', 'back'):
+                x, y, w, h = fc[fn]
+                rect(img, x + w // 2, y, x + w // 2 + 1, y + h - 1, shade(DARK_RED, -26))          # plate seam
+        if name == 'ridge':
+            for fn in ('right', 'left'):
+                x, y, w, h = fc[fn]
+                rect(img, x, y, x + w, y + 1, shade(GOLD, -40))                                    # gold ridge line
+            x, y, w, h = fc['top']
+            rect(img, x, y, x + w, y + h, shade(GOLD, -40))
+    elif style == 'yuyan_headband':
+        if name == 'band':
+            for fn in ('front', 'right', 'left', 'back'):
+                x, y, w, h = fc[fn]
+                rect(img, x, y, x + w, y + 1, shade(DARK_RED, 26))
+                rect(img, x, y + h - 1, x + w, y + h, shade(DARK_RED, -30))
+        if name == 'hair':
+            for fn in ('front', 'right', 'left', 'back'):
+                x, y, w, h = fc[fn]
+                for i in range(x, x + w, 2):
+                    rect(img, i, y, i + 1, y + h, shade(HAIR, -10))                                 # strands
+            x, y, w, h = fc['top']
+            rect(img, x + 3, y, x + 4, y + h, shade(HAIR, 22))                                      # parting sheen
+        if name == 'tri':
+            for fn, (x, y, w, h) in fc.items():
+                rect(img, x, y, x + w, y + h, CLEAR)
+            widths = [1, 3, 5]
+            for fn, ox in (('front', 0), ('back', 0)):
+                x, y, w, h = fc[fn]
+                for j, tw in enumerate(widths):
+                    lo = (5 - tw) // 2
+                    for i in range(lo, lo + tw):
+                        edge = j == 2 or i in (lo, lo + tw - 1)
+                        img.putpixel((x + i, y + j), shade(GOLD, -6) if edge else shade(RED, 6 + 6 * j))
+            for fn in ('right', 'left'):
+                x, y, w, h = fc[fn]
+                rect(img, x, y + 2, x + w, y + 3, shade(GOLD, -40))
+            x, y, w, h = fc['top']
+            rect(img, x + 2, y, x + 3, y + 1, shade(GOLD, 24))
+            x, y, w, h = fc['bottom']
+            rect(img, x, y, x + w, y + h, shade(GOLD, -50))
+        if name == 'knot':
+            for fn in ('front', 'right', 'left', 'back'):
+                x, y, w, h = fc[fn]
+                rect(img, x, y + h - 1, x + w, y + h, RED)                                          # red tie
+                rect(img, x + 1, y, x + 2, y + 1, shade(BLACK, 30))                                 # sheen
+        if name == 'tail':
+            for fn in ('front', 'back'):
+                x, y, w, h = fc[fn]
+                rect(img, x + 1, y, x + 2, y + h, shade(RED, -26))
 
 def build():
     geo = {'texture_size': [TS, TS], 'styles': {}}
