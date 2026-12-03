@@ -83,6 +83,8 @@ public final class StreamTheWater extends WaterAbility {
                 // beat, not the instant the key goes down (ruling T9-5 applied to the draw).
                 ServerPlayer player = ctx.player();
                 WaterSoundCues.playFamily(player.serverLevel(), player.position(), FAMILY, "windup", 0.8f);
+                // The source draw runs through the windup and reaches the hands on the strike beat.
+                WaterSourceDraw.playBlocks(this, player, WaterStreamRules.blocksToDraw(charge(ctx)));
                 WaterStrikes.onStrike(player, id(), () -> draw(ctx, power), refundOnDrop(ctx));
             }
             case MODIFIER -> freeze(ctx, power);
@@ -98,9 +100,7 @@ public final class StreamTheWater extends WaterAbility {
         WaterMassConstruct mass = drawMass(player, ctx.abilityId(), charge(ctx), power);
         Vec3 hand = mass.position().add(0, mass.size() * 0.5, 0);
         List<BlockPos> origins = mass.origins();
-        for (int i = known; i < origins.size(); i++) {
-            ctx.vfx().play(StreamTheWaterVfx.draw(Vec3.atCenterOf(origins.get(i)), hand, mass.size()));
-        }
+        // The ribbon from each source block was drawn during the windup (WaterSourceDraw).
         if (origins.size() > known) {
             WaterSoundPlayer.play(player.serverLevel(), hand.x, hand.y, hand.z, WaterSoundCatalog.STREAM_LOOP, 0.5f, 1f);
         }

@@ -161,7 +161,8 @@ public final class WaterMasterStaging {
 
     /** True when this take lays its own water, so the stage's standard pool must not be built (it would be boiled first). */
     public static boolean ownsPool(ShowcaseRoster.Take take) {
-        return "avatarbending:ice_breath_steam".equals(take.abilityId());
+        return "avatarbending:ice_breath_steam".equals(take.abilityId())
+                || WaterSourceDrawStaging.active(); // source-draw evidence: the water is staged ahead, not beside the caster
     }
 
     /**
@@ -202,7 +203,7 @@ public final class WaterMasterStaging {
      * rolled out). The standard pool beside the caster is not built for this take ({@link #ownsPool}).
      */
     private static void iceBreath(ServerLevel level, ShowcaseRoster.Take take, int y0) {
-        if (!ownsPool(take)) return;
+        if (!"avatarbending:ice_breath_steam".equals(take.abilityId())) return;
         // A pond (9 x 6) six blocks ahead: a big water body, so the steam becomes a fog bank. The stage's dummies are
         // moved out of it (they would stand in the water).
         clearDummies(level, y0);
@@ -383,7 +384,7 @@ public final class WaterMasterStaging {
     }
 
     private static void plantbending(ServerLevel level, ServerPlayer player, ShowcaseRoster.Take take, int y0) {
-        pool(level, y0);
+        if (!WaterSourceDrawStaging.active()) pool(level, y0); // source-draw takes stage their own source ahead
         // The thicket around the first dummy (7 ahead): moss floor, grass, ferns, two leaf bushes.
         for (int x = -3; x <= 3; x++) {
             for (int z = 5; z <= 9; z++) {

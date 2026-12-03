@@ -67,6 +67,7 @@ public final class IceClaws extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
+        WaterSourceDraw.playFor(this, player); // the little water the claws freeze out of, to the hands
         if (variant() == AbilityVariant.PRIMARY) talons(ctx);
         // The claws, darts and gauntlet all land on the release clip's strike beat, not the press.
         WaterStrikes.onStrike(player, id(), () -> {

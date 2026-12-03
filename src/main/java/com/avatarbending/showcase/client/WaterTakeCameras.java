@@ -12,6 +12,8 @@ final class WaterTakeCameras {
     private WaterTakeCameras() {}
 
     static Optional<double[]> of(ShowcaseRoster.Take take) {
+        // Source-draw evidence: the default side view, which shows the pond ahead and the ribbon to the hands.
+        if (com.avatarbending.showcase.WaterSourceDrawStaging.active()) return Optional.empty();
         // The held iceberg spire stands 5-7 blocks tall seven blocks ahead: a raised side view keeps the point in frame.
         if (take.abilityId().equals("avatarbending:ice_spear") && take.holdTicks() > ShowcaseRoster.TAP_TICKS) {
             return Optional.of(new double[]{4.2, 2.6, 1.2, 0.0, 3.0, 7.0, 58.0});

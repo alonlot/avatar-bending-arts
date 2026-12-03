@@ -78,6 +78,7 @@ public final class WaterWhip extends WaterAbility {
         ServerLevel level = player.serverLevel();
         // The draw swells as the arm winds; the whip itself lands on the clip's strike beat.
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
+        WaterSourceDraw.playFor(this, player); // where the whip's water comes from, to the hand, by the strike beat
         // Spec 7: the freeze is audible on every R press.
         if (variant() == AbilityVariant.MODIFIER) WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.8f);
         WaterStrikes.onStrike(player, id(), () -> {

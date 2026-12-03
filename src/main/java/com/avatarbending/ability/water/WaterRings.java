@@ -63,7 +63,8 @@ public final class WaterRings extends WaterAbility {
         if (variant() != AbilityVariant.PRIMARY) {
             WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.9f);
         }
-        if (variant() == AbilityVariant.PRIMARY && onGrass(level, player.blockPosition())) drawFromGrass(ctx, player, level, id());
+        // A tap that spends a ring as its water draws nothing; every other cast shows where its water comes from.
+        if (!isFiringPlatform(player, name(), charge(ctx))) WaterSourceDraw.playFor(this, player);
         WaterStrikes.onStrike(player, id(), () -> {
             switch (variant()) {
                 case PRIMARY -> raiseOrFire(ctx, power);
@@ -80,17 +81,6 @@ public final class WaterRings extends WaterAbility {
         return below.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
                 || at.is(net.minecraft.tags.BlockTags.REPLACEABLE_BY_TREES) || at.is(net.minecraft.tags.BlockTags.FLOWERS)
                 || at.is(net.minecraft.world.level.block.Blocks.GRASS) || at.is(net.minecraft.world.level.block.Blocks.TALL_GRASS);
-    }
-
-    /** The streaks rise out of the grass for {@link WaterWardVfx#GRASS_DRAW_TICKS} ticks just before the ring forms. */
-    private static void drawFromGrass(AbilityContext ctx, ServerPlayer player, ServerLevel level, String id) {
-        int lead = Math.max(0, WaterStrikes.strikeTicks(id) - WaterWardVfx.GRASS_DRAW_TICKS);
-        for (int stage = 0; stage < WaterWardVfx.GRASS_DRAW_TICKS; stage++) {
-            final int st = stage;
-            com.avatarbending.world.earth.EarthScheduler.schedule(level, lead + stage, () -> {
-                if (!player.isRemoved()) ctx.vfx().play(WaterWardVfx.grassDraw(player.position(), st));
-            });
-        }
     }
 
     /**
