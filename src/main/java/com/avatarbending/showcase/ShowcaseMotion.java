@@ -78,14 +78,14 @@ public final class ShowcaseMotion {
     private static Input move(boolean sprint, float yaw) { return new Input(true, sprint, yaw, Float.NaN, false, false); }
 
     /** Earth tunneling: the caster looks up this many ticks after the release to surface among the dummies. */
-    static final int TUNNEL_SURFACE_TICK = 32;
+    static final int TUNNEL_SURFACE_TICK = 26;
     static final float TUNNEL_SURFACE_PITCH = -55f;
 
     private static final Map<String, Script> SCRIPTS = Map.ofEntries(
             // Thick mud: the staged walker needs time to crawl the whole patch (a few blocks a second slower on mud).
             Map.entry("avatarbending:mire_thick_mud", new Script() {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }
-                @Override public int minFollow(boolean full) { return 110; }
+                @Override public int minFollow(boolean full) { return 120; }
             }),
             Map.entry("avatarbending:earth_armor_earth_tunneling", new Script() {
                 @Override public Input at(long t, boolean full) {
@@ -102,7 +102,7 @@ public final class ShowcaseMotion {
                     if (t >= 71 && t <= 100) return new Input(false, false, 0f, Float.NaN, false, false, false, true);
                     return Input.NONE;
                 }
-                @Override public int minFollow(boolean full) { return 110; }
+                @Override public int minFollow(boolean full) { return 120; }
             }),
             Map.entry("avatarbending:wind_run", new Script() {
                 @Override public Input at(long t, boolean full) {
@@ -143,7 +143,7 @@ public final class ShowcaseMotion {
             }),
             Map.entry("avatarbending:air_spout", new Script() {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }
-                @Override public int minFollow(boolean full) { return 110; }
+                @Override public int minFollow(boolean full) { return 120; }
             }),
             Map.entry("avatarbending:air_spout_levitation", new Script() {
                 // The board flies where the bender looks: turn on a circle.

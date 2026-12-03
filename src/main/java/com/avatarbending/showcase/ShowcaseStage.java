@@ -805,7 +805,7 @@ public final class ShowcaseStage {
         Mob walker = EntityType.HUSK.create(level);
         if (walker == null) return;
         double z = CASTER_Z + 5 + 0.5;
-        double startX = CASTER_X + 2.0; // right beside the patch's near edge: it steps on at once and crosses the whole 3 blocks
+        double startX = CASTER_X + 3.2; // a step outside the patch: walks at full speed, then crawls across all 3 blocks
         double endX = CASTER_X - 3.5;
         walker.moveTo(startX, y0 + 1, z, 90f, 0f);
         walker.setYHeadRot(90f);
@@ -831,7 +831,10 @@ public final class ShowcaseStage {
 
             @Override
             public boolean canUse() {
-                return level.getBlockState(mud).is(com.avatarbending.registry.EarthBlocks.THICK_MUD.get());
+                for (BlockPos q : BlockPos.betweenClosed(mud.offset(-2, 0, -2), mud.offset(2, 0, 2))) {
+                    if (level.getBlockState(q).is(com.avatarbending.registry.EarthBlocks.THICK_MUD.get())) return true;
+                }
+                return false;
             }
 
             @Override
@@ -841,13 +844,19 @@ public final class ShowcaseStage {
 
             @Override
             public void start() {
-                walker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.23);
+                walker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.3);
             }
 
             @Override
             public void tick() {
                 walked++;
-                walker.getMoveControl().setWantedPosition(endX, walker.getY(), z, 1.0);
+                // Pushed along by hand (the husk's own path-following does not run in the staged arena): a steady
+                // stride toward the far side, cut to the mud's crawl (its speed factor) while on thick mud.
+                if (walker.getX() > endX) {
+                    boolean inMud = level.getBlockState(walker.blockPosition().below()).is(com.avatarbending.registry.EarthBlocks.THICK_MUD.get());
+                    walker.setDeltaMovement(inMud ? -0.14 * 0.35 : -0.14, walker.getDeltaMovement().y, 0.0);
+                    walker.hurtMarked = true;
+                }
             }
         });
     }

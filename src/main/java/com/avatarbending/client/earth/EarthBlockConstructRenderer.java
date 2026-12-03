@@ -42,7 +42,12 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
 
     @Override
     public void render(EarthBlockConstruct entity, float yaw, float partialTick, PoseStack pose,
-                       MultiBufferSource buffers, int light) {
+                       MultiBufferSource buffers, int lightAtEye) {
+        // A block lifted out of the ground sits in a pit the light engine has not refilled: take the brighter
+        // of its own cell and the cell above, so loose ground is never drawn black.
+        int above = net.minecraft.client.renderer.LevelRenderer.getLightColor(entity.level(), entity.blockPosition().above());
+        int light = LightTexture.pack(Math.max(LightTexture.block(lightAtEye), LightTexture.block(above)),
+                Math.max(LightTexture.sky(lightAtEye), LightTexture.sky(above)));
         BlockState state = entity.carried();
         if (entity.isHand() && state.getRenderShape() == RenderShape.MODEL) {
             renderHand(entity, partialTick, pose, buffers, light, state);

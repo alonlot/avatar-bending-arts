@@ -206,6 +206,28 @@ public class EarthArmorAbilityGameTests {
         h.succeed();
     }
 
+    /** Looking up surfaces the bender with a burst, standing on the ground beside the hole, not back in the tunnel. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = BATCH, timeoutTicks = 100)
+    public static void tunnelingSurfacesOntoSolidGround(GameTestHelper h) {
+        stage(h, Blocks.STONE, 8);
+        ServerPlayer p = EarthTestSupport.caster(h, 8.5, 9, 3.5, 0f, 0f);
+        EarthTestSupport.earthbender(p, MasteryTier.MASTER, "earth_armor");
+        double startY = p.getY();
+        h.assertTrue(EarthTestSupport.cast(p, "earth_armor_earth_tunneling", 0f), "tunneling casts");
+        for (int i = 0; i < 30 && p.getY() > startY - 2.8 && EarthStatuses.has(p, EarthStatus.EARTH_TUNNELING); i++) swimStep(p);
+        for (int i = 0; i < 4 && EarthStatuses.has(p, EarthStatus.EARTH_TUNNELING); i++) swimStep(p);
+        h.assertTrue(EarthStatuses.has(p, EarthStatus.EARTH_TUNNELING) && p.getY() <= startY - 2.5, "swimming under the ground");
+        p.setXRot(-55f);
+        for (int i = 0; i < 30 && EarthStatuses.has(p, EarthStatus.EARTH_TUNNELING); i++) swimStep(p);
+        h.assertFalse(EarthStatuses.has(p, EarthStatus.EARTH_TUNNELING), "the swim ended by surfacing");
+        h.assertTrue(p.getY() >= startY - 0.01, "out of the ground, feet at or above the surface: " + (p.getY() - startY));
+        net.minecraft.core.BlockPos under = net.minecraft.core.BlockPos.containing(p.getX(), p.getY() - 0.6, p.getZ()); // the burst has lifted them 0.45 off the surface
+        h.assertTrue(!p.level().getBlockState(under).isAir(),
+                "standing on solid ground, not over their own tunnel: " + p.level().getBlockState(under));
+        h.assertTrue(p.getDeltaMovement().y > 0.3, "with a burst up: " + p.getDeltaMovement());
+        h.succeed();
+    }
+
     /** A low lump at the feet ahead (the stage's source blocks) must not turn the dive into a surface scrape. */
     @GameTest(template = EarthTestSupport.ARENA, batch = BATCH, timeoutTicks = 60)
     public static void tunnelingGoesFullyUnderTheSurfaceEvenWithALumpAhead(GameTestHelper h) {
