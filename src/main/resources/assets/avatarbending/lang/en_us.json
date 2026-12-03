@@ -47,6 +47,7 @@
   "ability.avatarbending.fireball_barrage_scatter": "Fireball Barrage: Scattering Darts",
   "ability.avatarbending.fireball_barrage_scatter.desc": "Three jabs, each throwing a fan of three darts that scatter wide; every dart that lands starts a fire. Hold the modifier key when you release.",
   "entity.avatarbending.fire_dart": "Fire Dart",
+  "entity.avatarbending.fire_redirect_blast": "Redirected Fireball",
   "entity.avatarbending.fire_volley": "Fireball Barrage",
   "ability.avatarbending.fire_whip": "Fire Whip",
   "ability.avatarbending.fire_whip.desc": "Fire whip / fire lashes. A lash of flame unfurls from your shoulder, burns what it crosses, and grabs the first creature it hurts and drags it to you. Hold to charge a longer reach. Modifier: a barrage of lashes that blankets an area.",
