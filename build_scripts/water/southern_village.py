@@ -458,10 +458,8 @@ def fire_navy_ship(v, zc=SHIP_ZC):
     b = v.b
     tip = ship_tip(v)
     DK = SHIP_DECK
-    side = [('minecraft:gray_concrete', 4), ('minecraft:black_concrete', 3), ('minecraft:polished_blackstone', 2),
-            ('minecraft:deepslate_tiles', 3)]
-    deck_m = [('minecraft:deepslate_tiles', 4), ('minecraft:polished_blackstone', 3),
-              ('minecraft:cracked_deepslate_tiles', 1)]
+    STEEL, SEAM = 'minecraft:gray_concrete', 'minecraft:black_concrete'
+    deck_m = [('minecraft:deepslate_tiles', 1)]
 
     def hw(d):
         if d > SHIP_LEN - 3:
@@ -488,60 +486,50 @@ def fire_navy_ship(v, zc=SHIP_ZC):
             edge = abs(z - zc) == w
             for y in range(k, DK):
                 if edge or d == 0 or d >= SHIP_LEN - 1:
-                    m = W.tex(side, x, y, z, 701)
+                    m = STEEL
                     if y == DK - 1:
                         m = 'minecraft:red_concrete'                     # the red trim below the deck edge
-                    elif d % 8 == 3 and y >= 5 and edge:
-                        m = 'minecraft:iron_block'                       # plating seam
-                    elif y == 6 and edge:
-                        m = 'minecraft:polished_deepslate'
+                    elif y <= 4:
+                        m = SEAM                                         # darker band at the waterline
+                    elif (d % 8 == 3 and edge) or (y == 7 and edge):
+                        m = SEAM                                         # thin plating seams
                     W.put(b, (x, y, z), m)
                 else:
                     W.put(b, (x, y, z), 'minecraft:deepslate_bricks')
             W.put(b, (x, DK, z), W.tex(deck_m, x, DK, z, 702))
             if edge and d >= 1:                                          # bulwark and rail
-                W.put(b, (x, DK + 1, z), 'minecraft:polished_blackstone_bricks')
+                W.put(b, (x, DK + 1, z), STEEL)
                 W.put(b, (x, DK + 2, z), 'minecraft:iron_bars')
             if d >= SHIP_LEN - 1:
-                W.put(b, (x, DK + 1, z), 'minecraft:polished_blackstone_bricks')
+                W.put(b, (x, DK + 1, z), STEEL)
                 W.put(b, (x, DK + 2, z), 'minecraft:iron_bars')
         if d % 5 == 2 and w >= 3:                                         # deck hatches
             W.put(b, (x, DK, zc), 'minecraft:red_nether_bricks')
-    # the raked stem
-    for d, top in ((0, 20), (1, 18), (2, 16), (3, 15)):
+    # the raked steel stem: the sides converge to a clean vertical prow at the deck rail
+    for d, top in ((0, 16), (1, 15), (2, 14)):
         x = tip + d
         for z in range(zc - hw(d), zc + hw(d) + 1):
             if d == 0 or abs(z - zc) == hw(d):
                 for y in range(DK + 1, top + 1):
-                    W.put(b, (x, y, z), 'minecraft:polished_blackstone_bricks' if y < top - 1 else
-                          'minecraft:red_nether_bricks')
-    for y in range(21, 24):
-        W.put(b, (tip, y, zc), 'minecraft:red_nether_brick_wall')
-    # the hinged bow ramp, lowered onto the snow inside the breach
+                    W.put(b, (x, y, z), STEEL)
+    # the hinged bow ramp: a flat 7-wide plate, dark steel with a lighter grey edge strip
     for k in range(1, 10):
         x = tip - k
         y = DK + 1 - k
         for z in range(zc - 3, zc + 4):
             for yy in range(y + 1, y + 4):
                 b.pop((x, yy, z), None)
-            if abs(z - zc) == 3:
-                W.stair(b, (x, y, z), 'minecraft:polished_blackstone_brick_stairs', 'east')
-                W.put(b, (x, y + 1, z), 'minecraft:iron_bars')
-                if k % 2 == 1:
-                    W.put(b, (x, y + 2, z), 'minecraft:iron_bars')
-            else:
-                W.stair(b, (x, y, z), 'minecraft:deepslate_tile_stairs' if (k + z) % 2 else
-                        'minecraft:polished_blackstone_brick_stairs', 'east')
+            W.stair(b, (x, y, z), 'minecraft:polished_andesite_stairs' if abs(z - zc) == 3 else
+                    'minecraft:deepslate_tile_stairs', 'east')
         if k % 3 == 0 and y > F + 1:                                       # struts under the ramp
             for z in (zc - 3, zc + 3):
                 for yy in range(F, y):
                     W.put(b, (x, yy, z), 'minecraft:polished_blackstone_wall')
-        if k in (3, 6, 9):                                                 # the lowering chains
-            for z in (zc - 3, zc + 3):
-                pass
-    for z in (zc - 2, zc + 2):                                             # chains from the stem head
-        for y in range(DK + 6, DK + 3, -1):
-            pass
+    for sgn in (-1, 1):                                                    # chains: bow top to the far corners
+        for i in range(0, 13):
+            t = i / 12.0
+            cx_, cy_, cz_ = tip - 9 * t, 16 - 11 * t, zc + sgn * 3 * t
+            W.put(b, (int(round(cx_)), int(round(cy_)), int(round(cz_))), 'minecraft:chain', {'axis': 'x', 'waterlogged': 'false'})
     # the bridge tower: three steps, a dark window band on the two upper ones
     def block(d0, d1, w, y0, y1, mat, trim=None, window=None):
         for d in range(d0, d1 + 1):
@@ -557,7 +545,7 @@ def fire_navy_ship(v, zc=SHIP_ZC):
                 for z in range(zc - w - 1, zc + w + 2):
                     if d in (d0 - 1, d1 + 1) or abs(z - zc) == w + 1:
                         W.put(b, (tip + d, y1 + 1, z), trim)
-    tower = [('minecraft:gray_concrete', 3), ('minecraft:black_concrete', 2), ('minecraft:deepslate_tiles', 3)]
+    tower = [(STEEL, 1)]
     block(22, 36, 5, DK + 1, DK + 5, tower, window=(DK + 4,))
     block(25, 34, 4, DK + 6, DK + 9, tower, window=(DK + 8,))
     block(27, 33, 3, DK + 10, DK + 12, tower, window=(DK + 11,))
@@ -606,7 +594,7 @@ def fire_navy_ship(v, zc=SHIP_ZC):
             elif y >= 30:
                 m = 'minecraft:coal_block' if y >= 31 else 'minecraft:black_concrete'
             else:
-                m = W.tex([('minecraft:gray_concrete', 3), ('minecraft:black_concrete', 2)], x, y, z, 704)
+                m = STEEL
             W.put(b, (x, y, z), m)
     # no thin snow within reach of the sea or the hull's sea lanterns; ash and burn marks round the bow
     for x in range(tip - 2, stern + 1):
@@ -614,21 +602,25 @@ def fire_navy_ship(v, zc=SHIP_ZC):
             for y in (G, G + 1, G + 2):
                 if b.get((x, y, z), ('',))[0] == 'minecraft:snow' and x >= v.shore(z):
                     del b[(x, y, z)]
-    for x in range(tip - 14, tip + 6):
-        for z in range(zc - 10, zc + 11):
+    blobs = []                                                             # soft ash blobs round the breach
+    for gx in range(tip - 16, tip + 8, 4):
+        for gz in range(zc - 12, zc + 13, 4):
+            if W.noise(gx, 4, gz, 720) < 0.7 - 0.02 * abs(gz - zc):
+                blobs.append((gx + 4 * W.noise(gx, 5, gz, 721), gz + 4 * W.noise(gx, 6, gz, 722),
+                              2.2 + 2.6 * W.noise(gx, 7, gz, 723)))
+    for x in range(tip - 20, tip + 10):
+        for z in range(zc - 16, zc + 17):
             if x >= v.shore(z) or (x, F, z) in b:
                 continue
             g = b.get((x, G, z))
             if not g or g[0] not in (SNOW, 'minecraft:white_concrete_powder'):
                 continue
-            dist = math.hypot(x - (tip - 3), (z - zc) * 0.8)
-            n = W.noise(x, 1, z, 710)
-            if n < 0.85 - dist * 0.045:
-                r = W.noise(x, 2, z, 711)
-                W.put(b, (x, G, z), 'minecraft:black_concrete_powder' if r < 0.3 else
-                      ('minecraft:gray_concrete_powder' if r < 0.75 else 'minecraft:light_gray_concrete_powder'))
-                if W.noise(x, 3, z, 712) < 0.18 and abs(x - 40) + abs(z - 31) > 9:
-                    W.put(b, (x, F, z), 'minecraft:snow', {'layers': '1'})
+            val = max([1 - math.hypot(bx - x, (bz - z) * 1.1) / br for bx, bz, br in blobs] + [0])
+            val += 0.25 * (W.noise(x // 2, 1, z // 2, 724) - 0.5)
+            if val > 0.62:
+                W.put(b, (x, G, z), 'minecraft:gray_concrete_powder')
+            elif val > 0.12:
+                W.put(b, (x, G, z), 'minecraft:light_gray_concrete_powder')
     return stern
 
 
@@ -1080,9 +1072,9 @@ def soot_streak(v, breach, hub):
             cn = W.noise(x // 3, 0, z // 3, 91) * 0.7 + W.noise(x // 2, 1, z // 2, 92) * 0.3
             q = abs(d) / w + (cn - 0.5) * 0.7 + 0.15 * (i / float(len(pts)))
             if q < 0.45:
-                blk = 'minecraft:coal_block' if cn > 0.82 else 'minecraft:black_concrete_powder'
-            elif q < 0.75:
                 blk = 'minecraft:gray_concrete_powder'
+            elif q < 0.75:
+                blk = 'minecraft:light_gray_concrete_powder'
             elif q < 1.0:
                 blk = 'minecraft:light_gray_concrete_powder'
             else:

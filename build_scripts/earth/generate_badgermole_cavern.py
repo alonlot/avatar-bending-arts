@@ -80,7 +80,7 @@ ZONES = [
     [('minecraft:stone', 5), ('minecraft:andesite', 3), ('minecraft:cobbled_deepslate', 2), ('minecraft:calcite', 1)],
     [('minecraft:tuff', 5), ('minecraft:stone', 2), ('minecraft:andesite', 2), ('minecraft:deepslate', 1)],
     [('minecraft:deepslate', 5), ('minecraft:cobbled_deepslate', 4), ('minecraft:tuff', 1)],
-    [('minecraft:andesite', 4), ('minecraft:tuff', 3), ('minecraft:dripstone_block', 2), ('minecraft:calcite', 1)],
+    [('minecraft:andesite', 4), ('minecraft:tuff', 4), ('minecraft:calcite', 1)],
 ]
 CLAW = ['minecraft:cobbled_deepslate', 'minecraft:deepslate', 'minecraft:stone',
         'minecraft:packed_mud']
@@ -93,7 +93,7 @@ FLOOR = [  # earthy tunnel floor (the dug-earth maze): darker and greyer than th
 # den walls: one grey rock family, one block per horizontal band (thickness = weight)
 STRATA = [('minecraft:stone', 3), ('minecraft:andesite', 2), ('minecraft:cobbled_deepslate', 2),
           ('minecraft:tuff', 2), ('minecraft:deepslate', 3), ('minecraft:calcite', 1),
-          ('minecraft:stone', 2), ('minecraft:tuff', 2), ('minecraft:dripstone_block', 1),
+          ('minecraft:stone', 2), ('minecraft:tuff', 3),
           ('minecraft:deepslate', 2)]
 CRYSTAL = [('minecraft:green_stained_glass', 4), ('minecraft:lime_stained_glass', 3),
            ('minecraft:emerald_block', 3)]
@@ -220,11 +220,11 @@ DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 # the burrow walls in three distinct bands so the vault reads in section: a dark earthen footing,
 # warm packed-mud walls, and a pale tuff / dripstone crown
-MAZE_BAND = [   # rough grey rock outside the smooth lining
+MAZE_BAND = [   # rough dark grey rock outside the smooth lining
+    [('minecraft:deepslate', 5), ('minecraft:cobbled_deepslate', 4)],
     [('minecraft:deepslate', 4), ('minecraft:cobbled_deepslate', 4), ('minecraft:tuff', 1)],
-    [('minecraft:stone', 5), ('minecraft:andesite', 3), ('minecraft:cobbled_deepslate', 2)],
-    [('minecraft:stone', 4), ('minecraft:tuff', 3), ('minecraft:andesite', 2)],
-    [('minecraft:tuff', 4), ('minecraft:andesite', 3), ('minecraft:stone', 2), ('minecraft:calcite', 1)],
+    [('minecraft:cobbled_deepslate', 4), ('minecraft:tuff', 3), ('minecraft:deepslate', 2)],
+    [('minecraft:tuff', 4), ('minecraft:cobbled_deepslate', 3), ('minecraft:andesite', 2), ('minecraft:calcite', 1)],
 ]
 
 
