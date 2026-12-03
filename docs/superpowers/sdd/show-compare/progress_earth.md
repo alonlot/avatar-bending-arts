@@ -32,3 +32,4 @@ Batch E (lava) next.
   4-5 rings about 1 block apart, 0.4 wide. Batch A did 4 rings 1.5 apart, 0.3 wide, bands DOWN: re-do as batch A2.
 - Round-2 item 04 (rock shackles): KEEP OURS (coordinator decision).
 - Round-2 item 08 (disc boulders, upward launch for the earth bomb) was passed to batch C while it runs.
+- VfxRamp wire ids: earth uses 36+ (coordinator 19:43); tell the coordinator the id.
