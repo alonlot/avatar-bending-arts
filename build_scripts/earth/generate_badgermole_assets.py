@@ -45,6 +45,8 @@ NOSE = (44, 32, 31)
 NOSE_SHINE = (96, 74, 70)
 PAD = (40, 30, 26)
 MUZZLE = (214, 200, 178)
+CREAM = (236, 222, 190)
+CREAM_SHADE = (208, 192, 160)
 
 # The back stripe: one 4 px white stripe between two 3 px black ones, centred on every face.
 STRIPE_W, BLACK_W = 4, 3
@@ -79,14 +81,20 @@ def bones():
         cube('rump', (-10, 7, 11), (20, 10, 3), 'coat'),
         cube('skirt', (-14, 3, -11), (28, 6, 24), 'skirt'),
         cube('belly', (-11, 4, -10), (22, 2, 20), 'belly'),
+        cube('bib', (-8, 4, -13), (16, 8, 1), 'bib'),                  # the pale cream chest
     ]
+    # A huge rounded head (18 px, about 70 % of the trunk's width) built in steps: the skull, a brow
+    # shelf, a crown and a chin, then a broad pale cream muzzle in front and the blunt snout.
     head = [
-        cube('skull', (-7, 9, -19), (14, 10, 7), 'skull'),
-        cube('muzzle', (-5, 9, -24), (10, 7, 5), 'muzzle'),
+        cube('skull', (-9, 8, -21), (18, 10, 9), 'skull'),
+        cube('brow', (-8, 17, -22), (16, 3, 2), 'crown'),
+        cube('crown', (-7, 18, -20), (14, 3, 7), 'crown'),
+        cube('chin', (-7, 7, -20), (14, 1, 7), 'chin'),
+        cube('muzzle', (-6, 8, -26), (12, 8, 5), 'muzzle'),
     ]
     snout = [
-        cube('snout', (-3, 9, -30), (6, 5, 6), 'snout'),
-        cube('nose', (-3, 9, -31), (6, 5, 1), 'nose'),
+        cube('snout', (-4, 9, -32), (8, 6, 6), 'snout'),
+        cube('nose', (-4, 9, -33), (8, 6, 1), 'nose'),
     ]
     fl_upper = cube('arm_front_left', (5, 4, -10), (9, 8, 8), 'leg')
     fl_paw = [cube('forearm_front_left', (6, 0, -10), (7, 5, 7), 'leg')] + claws('left', (6, 8.5, 11), 0, -10, 7, True)
@@ -375,27 +383,38 @@ def paint(cv, c, salt):
     elif kind == 'skull':
         fur(cv, f['top'], FUR_LIGHT, FUR, salt + 9, direction=(0.0, 1.0))
         stripe(cv, f['top'], salt + 25, black_w=2)
-        fill(cv, f['bottom'], WHITE_SHADE, salt + 10)
+        fill(cv, f['bottom'], CREAM_SHADE, salt + 10)
         for s in side:
             skull_side(cv, f[s], salt + 11)
         skull_front(cv, f['north'], salt + 12)
         fur(cv, f['south'], FUR, FUR_DARK, salt + 13)
     elif kind == 'muzzle':
-        fur(cv, f['top'], FUR_LIGHT, FUR, salt + 14, direction=(0.0, 1.0))
-        stripe(cv, f['top'], salt + 26, white_w=4, black_w=2)
-        for s in side:
-            muzzle_side(cv, f[s], salt + 15)
-        muzzle_front(cv, f['north'], salt + 16)
-        fill(cv, f['bottom'], WHITE_SHADE, salt + 17)
-        fill(cv, f['south'], FUR, salt + 18)
+        # a broad pale cream muzzle: short cream fur, a faint darker line for the mouth
+        for s_, rect in f.items():
+            fur(cv, rect, CREAM, CREAM_SHADE, salt + 14, direction=(1.0, 0.2), density=0.45, grain=8)
+        x0, y0, w, h = f['north']
+        for x in range(w):
+            cv.set(x0 + x, y0 + h - 2, (150, 124, 98))
+    elif kind == 'crown':
+        fur(cv, f['top'], FUR_LIGHT, FUR, salt + 40, direction=(0.0, 1.0))
+        stripe(cv, f['top'], salt + 41, black_w=2)
+        for s_ in side + ('north', 'south', 'bottom'):
+            fur(cv, f[s_], FUR_LIGHT, FUR, salt + 42, direction=(0.2, 1.0))
+        stripe(cv, f['north'], salt + 43, black_w=2)
+    elif kind == 'chin':
+        for s_, rect in f.items():
+            fur(cv, rect, CREAM, CREAM_SHADE, salt + 44, direction=(0.0, 1.0), density=0.5, grain=8)
+    elif kind == 'bib':
+        for s_, rect in f.items():
+            fur(cv, rect, CREAM, CREAM_SHADE, salt + 45, direction=(0.0, 1.0), density=0.7, grain=10)
     elif kind == 'snout':
         # Long blunt snout: pale, short-haired, a thin white blaze along the top.
         for s in side + ('top', 'south'):
-            fur(cv, f[s], MUZZLE, mix(MUZZLE, FUR_DARK, 0.45), salt + 19, direction=(1.0, 0.15), density=0.5, grain=8)
-        stripe(cv, f['top'], salt + 27, white_w=2, black_w=0)
-        fill(cv, f['bottom'], mix(MUZZLE, FUR_DARK, 0.5), salt + 30)
+            fur(cv, f[s], CREAM, mix(CREAM, FUR_DARK, 0.3), salt + 19, direction=(1.0, 0.15), density=0.5, grain=8)
+        pass
+        fill(cv, f['bottom'], mix(CREAM, FUR_DARK, 0.35), salt + 30)
         x0, y0, w, h = f['north']
-        fill(cv, f['north'], MUZZLE, salt + 31)
+        fill(cv, f['north'], CREAM, salt + 31)
         for s in side:  # the mouth line along the lower side
             x0, y0, w, h = f[s]
             for x in range(w):
@@ -443,7 +462,7 @@ def skull_front(cv, rect, salt):
             g = (hash01(x0 + x, y0 + y, salt + 1) - 0.5) * 10
             col = None
             if y >= 4:
-                col = WHITE if hash01(x0 + x, y0 + y, salt + 2) > 0.12 else WHITE_SHADE
+                col = CREAM if hash01(x0 + x, y0 + y, salt + 2) > 0.12 else CREAM_SHADE
             elif y >= 2 and (x <= 4 or x >= w - 5):
                 col = BLACK
             if col is None and (x in b1 or x in b2):
@@ -466,7 +485,7 @@ def skull_side(cv, rect, salt):
             if y in (2, 3):
                 cv.set(x0 + x, y0 + y, tuple(v + g for v in BLACK))
             elif y >= 4 + (1 if hash01(x0 + x, y0, salt) > 0.7 else 0):
-                cv.set(x0 + x, y0 + y, tuple(v + g for v in (WHITE if y < h - 1 else WHITE_SHADE)))
+                cv.set(x0 + x, y0 + y, tuple(v + g for v in (CREAM if y < h - 1 else CREAM_SHADE)))
 
 
 def muzzle_side(cv, rect, salt):

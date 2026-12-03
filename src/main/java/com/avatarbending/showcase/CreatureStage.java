@@ -97,6 +97,7 @@ public final class CreatureStage {
             case "hog_monkey" -> hogMonkey(level, spec, x, y, z);
             case "cat_owl" -> catOwl(level, spec, x, y, z);
             case "lion_turtle" -> lionTurtle(level, x, y, z);
+            case "badgermole" -> badgermole(level, spec, x, y, z);
             default -> throw new IllegalArgumentException("no staging for " + spec.species());
         };
         AvatarBending.LOGGER.info("Showcase staged creature take {} ({}) at {},{},{}", take.label(),
@@ -585,6 +586,37 @@ public final class CreatureStage {
     /** The lemur's real fetch goal, re-added after the stage clears its goals. */
     private static net.minecraft.world.entity.ai.goal.Goal newFetchGoal(WingedLemurEntity l) {
         return WingedLemurEntity.fetchGoal(l);
+    }
+
+    // ------------------------------------------------------------------ the earth lane's badgermole (ruling C-16)
+
+    private static com.avatarbending.entity.earth.BadgermoleEntity badgermole(ServerLevel level,
+            CreatureTakes.Spec spec, double x, double y, double z) {
+        var mole = spawn(level, com.avatarbending.registry.EarthEntities.BADGERMOLE.get(), x, y, z, 0f);
+        mole.goalSelector.removeAllGoals(g -> true);
+        mole.targetSelector.removeAllGoals(g -> true);
+        switch (spec.action()) {
+            case "idle" -> run(mole, t -> { });
+            case "calm" -> {
+                // PacifiedUntil far in the future: the same state the music sets
+                mole.pacify(level.getGameTime() + 1_000_000L);
+                run(mole, t -> { });
+            }
+            case "attack" -> {
+                // the badgermole does not dig on its own: its attack is the stamp, aimed at a target standing in front of it
+                var husk = spawn(level, EntityType.HUSK, x, y, z + 3.4, 180f);
+                husk.setNoAi(true);
+                husk.setSilent(true);
+                husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(80.0);
+                husk.setHealth(80f);
+                mole.setTarget(husk);
+                run(mole, t -> {
+                    if (t == 30 || t == 80) mole.doHurtTarget(husk);
+                });
+            }
+            default -> throw new IllegalArgumentException("no badgermole action " + spec.action());
+        }
+        return mole;
     }
 
     // ------------------------------------------------------------------ wild creatures (spec 3.8, 3.11)

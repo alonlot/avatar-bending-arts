@@ -163,6 +163,16 @@ public final class CreatureTakes {
         add(new Spec("spirit_koi", "circle", 220, new double[]{0.0, 9.0, -1.2, 0.0, -0.5, 0.2, 52}, false, List.of()));
     }
 
+    static {
+        // ------------------------------------------------ the earth lane's badgermole (ruling C-16: the one badgermole)
+        // 3/4 front, close: the broad head and the pale muzzle
+        add(new Spec("badgermole", "idle", 150, new double[]{3.6, 1.7, 6.2, 0.0, 1.0, 0.6, 48}, false, List.of()));
+        // pacified by music: the calm-sit (it does not dig; its attack is the stamp)
+        add(new Spec("badgermole", "calm", 150, new double[]{3.4, 1.2, 5.6, 0.0, 0.7, 0.3, 48}, false, List.of()));
+        // side-on: it rears up and slams its forepaws down in front of a target two stamps in a row
+        add(new Spec("badgermole", "attack", 110, new double[]{5.8, 1.7, 1.4, 0.0, 1.1, 1.2, 52}, false, List.of()));
+    }
+
     private CreatureTakes() {}
 
     /** Render distance (chunks) a take needs, or 0 for the recorder's own setting: the Lion Turtle is filmed from far out. */
