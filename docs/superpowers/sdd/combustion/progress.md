@@ -3,6 +3,8 @@
 ## Resume point
 - BUILT: rules + lesson (pure, tested); abilities combustion + combustion_spark; misfire ticker (hurt event, head in water); blast through FireWorldEdit with mobGriefing gate; VFX (ramps 50/51); 3 clips + clip test; gate (NpcTeaching, isCombustionMaster/becomeCombustionMaster, caldera_town roster slot, populate() calls it); scroll_combustion (FireItems, model, texture); lang; cue table + 3 sounds wired; GameTests (CombustionGameTests, CombustionTeacherGameTests, FireRosterGameTests row); showcase takes (combustion tap/full, misfire, spark tap/full) with a far-dummy stage and a wide side camera (ShowcaseDirector), CombustionStage hurts the caster mid-charge.
 - NOT DONE: showcase recording and judging (the recorder was not run, by instruction); optional barrage skipped; per-master NPC skin (see findings).
+- TESTS (last run): unit 2846 tests, 0 failures; runGameTestServer: all required pass except WingedLemurGameTests.aFallingLemurGlidesDownUnhurt (creatures lane, fails in every run, not touched here; not checked on dev). aHeldIceBolus... was red once and green once (flake).
+- origin/dev NOT merged into this branch yet.
 - Next: record `build_scripts/showcase/run_showcase.sh combustion`, read the sheets, judge, tune VFX sizes.
 
 ## Rulings
