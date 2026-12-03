@@ -48,8 +48,8 @@ public final class CombustionRules {
     public static final double SPARK_KNOCKBACK = 0.7;
 
     // ---- cost and cooldown (ticks) ----
-    public static final float CHI_COST = 24f;
-    public static final float SPARK_CHI_COST = 8f;
+    public static final float CHI_COST = 22f;
+    public static final float SPARK_CHI_COST = 6f;
     public static final int COOLDOWN_TICKS = 160;
     public static final int SPARK_COOLDOWN_TICKS = 30;
     /** A misfire uses the full cooldown. */

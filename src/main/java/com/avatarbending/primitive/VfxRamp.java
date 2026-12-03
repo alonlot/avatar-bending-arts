@@ -96,7 +96,12 @@ public enum VfxRamp {
 
     /** Energybending's orange (the target's light), kept apart from the fire whip: same values as WHIP_BODY / WHIP_CORE. */
     ENERGY_ORANGE_BODY(32, solid(1.00f, 0.416f, 0.10f)),
-    ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f));
+    ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f)),
+
+    /** Combustion blast body (wire id 50): the fireball's yellow, #f9e144, one hue end to end. */
+    COMBUSTION_BLAST(50, solid(0.976f, 0.882f, 0.267f)),
+    /** Combustion core (wire id 51): the blast's white-yellow heart, #fef8d1. */
+    COMBUSTION_CORE(51, solid(0.996f, 0.973f, 0.820f));
 
     private final int wireId;
     private final ColorRamp ramp;
