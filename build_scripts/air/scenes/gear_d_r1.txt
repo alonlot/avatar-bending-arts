@@ -1,0 +1,128 @@
+# lane-gear-d round 1: Southern warrior paint, Fire Army light helmet, Anointing robe+hood, bison whistle and small air items.
+/difficulty easy
+/time set 6000
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/gamerule doWeatherCycle false
+/weather clear
+/gamerule sendCommandFeedback false
+hud off
+view first
+/kill @e[type=!player]
+/tp @s 0 -60 3.5 180 0
+wait 60
+/summon minecraft:husk 0 -60 0 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:southern_warrior_boots",Count:1b},{id:"avatarbending:southern_warrior_leggings",Count:1b},{id:"avatarbending:southern_warrior_chestplate",Count:1b},{id:"avatarbending:southern_warrior_helmet",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]}
+wait 40
+/tp @s 0 -60 3.2 180 0
+wait 30
+shot warrior_front
+/tp @s 0 -60 1.9 180 2
+wait 30
+shot warrior_face_close
+/fill -3 -60 23 3 -56 23 minecraft:white_concrete
+/tp @s 0.5 -60 20.5 0 0
+wait 40
+/item replace entity @s armor.head with avatarbending:southern_warrior_helmet
+view front
+wait 40
+shot warrior_player_front
+view first
+/item replace entity @s armor.head with minecraft:air
+/tp @s 40 -60 3.5 180 0
+wait 60
+/summon minecraft:husk 40 -60 0 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_light_boots",Count:1b},{id:"avatarbending:fire_army_light_leggings",Count:1b},{id:"avatarbending:fire_army_light_chestplate",Count:1b},{id:"avatarbending:fire_army_light_helmet",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]}
+/summon minecraft:husk 48 -60 0 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_light_boots",Count:1b},{id:"avatarbending:fire_army_light_leggings",Count:1b},{id:"avatarbending:fire_army_light_chestplate",Count:1b},{id:"avatarbending:fire_army_light_helmet",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]}
+/summon minecraft:husk 56 -60 0 {Rotation:[180f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{id:"avatarbending:fire_army_light_boots",Count:1b},{id:"avatarbending:fire_army_light_leggings",Count:1b},{id:"avatarbending:fire_army_light_chestplate",Count:1b},{id:"avatarbending:fire_army_light_helmet",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]}
+wait 40
+/tp @s 40 -60 3.2 180 0
+wait 30
+shot fire_front
+/tp @s 40 -60 2.0 180 2
+wait 30
+shot fire_front_close_head
+/tp @s 48 -60 3.2 180 0
+wait 30
+shot fire_side
+/tp @s 56 -60 3.2 180 0
+wait 30
+shot fire_back
+/tp @s 80 -60 3.5 180 0
+wait 60
+/summon minecraft:husk 80 -60 0 {Rotation:[0f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{},{},{id:"avatarbending:anointing_robe",Count:1b},{id:"avatarbending:anointing_hood",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]}
+/summon minecraft:husk 88 -60 0 {Rotation:[45f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{},{},{id:"avatarbending:anointing_robe",Count:1b},{id:"avatarbending:anointing_hood",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]}
+/summon minecraft:husk 96 -60 0 {Rotation:[90f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{},{},{id:"avatarbending:anointing_robe",Count:1b},{id:"avatarbending:anointing_hood",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]}
+/summon minecraft:husk 104 -60 0 {Rotation:[180f,0f],NoAI:1b,Silent:1b,PersistenceRequired:1b,Invulnerable:1b,ArmorItems:[{},{},{id:"avatarbending:anointing_robe",Count:1b},{id:"avatarbending:anointing_hood",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]}
+wait 40
+/tp @s 80 -60 3.2 180 0
+wait 30
+shot anointing_front
+/tp @s 80 -60 2.1 180 2
+wait 30
+shot anointing_front_close
+/tp @s 85.5 -60 2.5 225 0
+wait 30
+shot anointing_34
+/tp @s 96 -60 3.2 180 0
+wait 30
+shot anointing_side
+/tp @s 104 -60 3.2 180 0
+wait 30
+shot anointing_back
+/tp @s 130 -60 0 0 0
+wait 60
+/fill 118 -61 -3 146 -61 8 minecraft:grass_block
+/fill 118 -60 3 142 -54 3 minecraft:white_concrete
+/summon item_display 130 -57.5 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:bison_whistle",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[2.6f,2.6f,2.6f],translation:[0f,0f,0f]}}
+/summon item_display 125.5 -57.5 2.3 {Rotation:[150f,0f],item:{id:"avatarbending:bison_whistle",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[2.6f,2.6f,2.6f],translation:[0f,0f,0f]}}
+/summon item_display 134.5 -57.5 2.3 {Rotation:[210f,0f],item:{id:"avatarbending:bison_whistle",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[2.6f,2.6f,2.6f],translation:[0f,0f,0f]}}
+/summon item_display 121.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:prayer_beads",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 123.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:air_nomad_necklace",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 125.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:airball",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 127.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:sand_vial_red",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 129.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:sand_vial_blue",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 131.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:fruit_pie_orange",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 133.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:egg_custard_tart",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_display 135.5 -59.6 2.3 {Rotation:[180f,0f],item:{id:"avatarbending:moon_peach",Count:1b},item_display:"fixed",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.5f,1.5f,1.5f],translation:[0f,0f,0f]}}
+/summon item_frame 138 -58 2 {Facing:2b,Item:{id:"avatarbending:bison_whistle",Count:1b},Fixed:1b}
+/summon item_frame 140 -58 2 {Facing:2b,Item:{id:"avatarbending:prayer_beads",Count:1b},Fixed:1b}
+wait 30
+/tp @s 130 -60 -0.3 0 -2
+wait 30
+shot items_whistle_big
+/tp @s 125.5 -59.6 0.4 0 0
+wait 30
+shot items_whistle_left34
+/tp @s 134.5 -59.6 0.4 0 0
+wait 30
+shot items_whistle_right34
+/tp @s 127 -59.5 -0.8 0 5
+wait 30
+shot items_row_left
+/tp @s 133 -59.5 -0.8 0 5
+wait 30
+shot items_row_right
+/tp @s 139 -59.5 -0.6 0 0
+wait 30
+shot items_frames
+/tp @s 150 -60 0 90 0
+hud on
+/item replace entity @s weapon.mainhand with avatarbending:bison_whistle
+wait 14
+shot hand_bison_whistle
+/item replace entity @s weapon.mainhand with avatarbending:prayer_beads
+wait 14
+shot hand_prayer_beads
+/item replace entity @s weapon.mainhand with avatarbending:air_nomad_necklace
+wait 14
+shot hand_air_nomad_necklace
+/item replace entity @s weapon.mainhand with avatarbending:airball
+wait 14
+shot hand_airball
+/item replace entity @s weapon.mainhand with avatarbending:sand_vial_red
+wait 14
+shot hand_sand_vial_red
+/item replace entity @s weapon.mainhand with avatarbending:fruit_pie_orange
+wait 14
+shot hand_fruit_pie_orange
+hud off
+quit

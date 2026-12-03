@@ -44,7 +44,7 @@ FRONT = [
     "..BBBB..",
     "BBBBBBBB",
     "BB.BB.BB",
-    "BB....BB",
+    ".B....B.",
     "WBWWWWBW",
     ".WWWWWW.",
 ]
