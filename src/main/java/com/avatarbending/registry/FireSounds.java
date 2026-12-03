@@ -47,16 +47,6 @@ public final class FireSounds {
             "combustion_charge", "combustion_release", "combustion_explosion"
     };
 
-    /** Handles to the Combustion events (registered by the CUE_NAMES loop below; resolved lazily). */
-    public static final RegistryObject<SoundEvent> COMBUSTION_CHARGE = handle("combustion_charge");
-    public static final RegistryObject<SoundEvent> COMBUSTION_RELEASE = handle("combustion_release");
-    public static final RegistryObject<SoundEvent> COMBUSTION_EXPLOSION = handle("combustion_explosion");
-
-    private static RegistryObject<SoundEvent> handle(String cue) {
-        return RegistryObject.create(new ResourceLocation(AvatarBending.MODID, "fire." + cue),
-                ForgeRegistries.SOUND_EVENTS, AvatarBending.MODID);
-    }
-
     /**
      * Kiai shouts (Fish Audio TTS, {@code build_scripts/fire_shouts_manifest.json}); each becomes the event
      * {@code fire_shout.<name>} playing {@code sounds/fire_shouts/<name>.ogg}. {@code FireShoutAssetsTest}
