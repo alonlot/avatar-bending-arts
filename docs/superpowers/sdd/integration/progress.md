@@ -454,3 +454,9 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Batch 44 verified 2026-12-03 14:39Z: lane-weak-g 3cbbf890 (bison calf and air small items still WEAK near PASS after 12+ rounds; improvements merged). Unit green, GameTest 1572/1572. Totals 257/259. Trailer session asked for v2 then a cinematic v3; safety stop moved to 17:05Z. Owner suggested comparing each ability with the show; direct wiki download is blocked (403) and a user-agent workaround was refused by the permission system (correctly); trying the web-fetch route for text.
 
 - Batch 45 verified 2026-12-03 15:08Z: lane-trailer-v2 at 75ba4860 (v2 76.8 s, 1080p 50.7 MB: all takes re-recorded with the head fix, per-element outfits, lava column and outward earth wave, fireball barrage, THE WORLD card). Coordinator checked an overview sheet and the fire section at 8 fps: heads attached. Unit green, GameTest 1572/1572. Sent to the owner. The same session continues with the cinematic v3 on lane-trailer-v2.
+
+## Batch 46: show comparison gap lists (2026-12-03 ~17:30Z)
+- Owner uploaded 5 show parts. 4 local agents compared 62 moves: 0 MATCH, 23 CLOSE, 32 GAP, 7 MISSING.
+- Text gap lists committed under docs/superpowers/sdd/show-compare/. No show frames in git.
+- Coordinator spot-checked 5 side-by-sides (water whip, ice daggers, seismic sense, air scooter, lightning): confirmed.
+- Next: 4 Opus fix lanes lane-show-{fire,water,earth,air} from this commit.
