@@ -69,9 +69,12 @@ PALETTES = {
     # officers wear yellow armor instead of the standard green
     'earth_officer': pal(B=(70, 108, 56), P=(224, 186, 76), p=(160, 122, 38), T=(116, 70, 36),
                          H=(222, 184, 72), A=(70, 108, 56)),
-    'omashu_leaf_green': pal(B=(106, 166, 72), P=(214, 214, 156), T=(230, 196, 86), H=(118, 172, 84)),
+    # Omashu: the lighter leaf green; its marks are a brown leather brim and a brown sash over the cuirass
+    'omashu_leaf_green': pal(B=(106, 166, 72), P=(214, 214, 156), T=(230, 196, 86), H=(118, 172, 84),
+                             R=(116, 78, 46), SA=(112, 74, 42)),
+    # Ba Sing Se mixed: dark green tunic, light green plates, brown sleeves and tassets, yellow trim
     'ba_sing_se_mixed': pal(B=(46, 80, 48), P=(144, 180, 106), T=(222, 186, 72), K=(118, 82, 48),
-                            H=(132, 168, 98)),
+                            H=(54, 92, 58), SL=(120, 82, 48), TP=(124, 86, 50), TB=(104, 72, 42)),
     # elite palace guard: deep green plate, heavy gold
     'royal_earthbender_guard': pal(B=(36, 64, 44), P=(64, 104, 68), T=(236, 198, 84), H=(60, 98, 64),
                                    royal=True),
@@ -688,8 +691,8 @@ def paint_shell(img, fc, style, material, p):
             if material == 'earth_army_nonbender':
                 # a cloth headdress under the helmet, falling to the neck at the sides and back
                 if name == 'front':
-                    fill_rect(img, x, y, x + w, y + 2, p['W'], salt=11, grain=8)
-                    hline(img, x, x + w, y + 2, p['w'])
+                    fill_rect(img, x, y, x + w, y + 1, p['W'], salt=11, grain=8)
+                    hline(img, x, x + w, y + 1, p['w'])
                     vline(img, x, y, y + h, p['W'])
                     vline(img, x + w - 1, y, y + h, p['W'])
                 else:
@@ -698,13 +701,14 @@ def paint_shell(img, fc, style, material, p):
                         hline(img, x, x + w, yy, p['w'])
                 continue
             if name == 'front':
-                fill_rect(img, x, y, x + w, y + 2, p['H'], salt=13, grain=6)
-                hline(img, x, x + w, y + 2, p['T'])
+                # only a thin brow band under the brim: the wearer's face shows below it
+                fill_rect(img, x, y, x + w, y + 1, p['H'], salt=13, grain=6)
+                hline(img, x, x + w, y + 1, p['T'])
             elif name == 'top':
                 fill_rect(img, x, y, x + w, y + h, p['H'], salt=13, grain=6)
             else:
-                ramp(img, x, y, x + w, y + 4, p['H'], p['h'], salt=13, grain=6)
-                hline(img, x, x + w, y + 4, p['T'])
+                ramp(img, x, y, x + w, y + 3, p['H'], p['h'], salt=13, grain=6)
+                hline(img, x, x + w, y + 3, p['T'])
         elif style == 'straw_hat':
             if name in ('right', 'left'):
                 vline(img, x + 4, y + 2, y + h, (196, 180, 140))   # the chin string
@@ -741,15 +745,19 @@ def headgear_texture(style, material, p, layout, boxes):
             continue
         paint_tier(img, fc, p['H'], p['h'], straw=style == 'straw_hat', lacquer=style == 'dai_li_hat')
         if style == 'conical_helmet':
+            if name == 'rim' and 'R' in p:                       # a leather brim in a second colour
+                for f in fc:
+                    paint_tier(img, {f: fc[f]}, p['R'], shade(p['R'], -30))
             if name == 'rim':
+                edge = shade(p['R'], 26) if 'R' in p else p['T']      # Omashu: a brown leather brim edge
                 for f in ('front', 'right', 'left', 'back'):
                     x, y, w, h = fc[f]
-                    hline(img, x, x + w, y, p['T'])
+                    hline(img, x, x + w, y, edge)
                 x, y, w, h = fc['top']
-                hline(img, x, x + w, y, p['T'])
-                hline(img, x, x + w, y + h - 1, p['T'])
-                vline(img, x, y, y + h, p['T'])
-                vline(img, x + w - 1, y, y + h, p['T'])
+                hline(img, x, x + w, y, edge)
+                hline(img, x, x + w, y + h - 1, edge)
+                vline(img, x, y, y + h, edge)
+                vline(img, x + w - 1, y, y + h, edge)
             if name == 'tier1':
                 x, y, w, h = fc['front']
                 grid(img, x + 3, y, ['####', '#..#', '####'], {'#': p['T']})   # the emblem
@@ -1226,7 +1234,7 @@ def main():
             (head_desert if body == 'desert' else head_metal_clan)(l1, p)
         save(l1, TEX_ARMOR, material + '_layer_1.png')
         save(l2, TEX_ARMOR, material + '_layer_2.png')
-        if headgear:
+        if headgear and (material, 'helmet') not in GARMENT_FOR:      # a garment helmet has its own texture
             tex = headgear_texture(headgear, material, p, layouts[headgear], HEADGEAR[headgear])
             save(tex, HEADGEAR_DIR, headgear + '_' + material + '.png')
         for piece in pieces:

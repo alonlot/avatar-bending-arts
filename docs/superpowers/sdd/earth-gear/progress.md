@@ -314,7 +314,22 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
 - Not verified by ear: the container has no audio device. Checked by format, length and the oracle only.
 - Fail-first: an item OGG removed -> `EarthSoundAssetsTest` 2 reds; restored. Unit green; GameTests 1055/1055.
 
+### M8 — final polish round (lane-gear-earth-final, 2026-12-02)
+- Armour (2 render rounds, evidence/earth-gear/final_armor_polish.jpg): `conical_helmet` face hollowed below the brim
+  (all army helmets show the face); Omashu brown brim + brown leather sash; Ba Sing Se dark green helmet and brown
+  sleeves/tassets/trousers; Royal Guard own helmet `royal_guard_helm` (wide gold brim, crest fin, cheek guards) and
+  gold-trimmed tabard (`army_cuirass_royal`); Metal Clan open-face `metal_clan_cap` with green crest stripe and a
+  cable spool on the hip (`metal_clan_greaves`). Test EarthArmorPolishGeometryTest; EarthArmorGameTests counts 11/22.
+- Surveyors' chains (1 round, final_chains.jpg): linked links along a sagging arch, weights at both ends
+  (`chains_model()`), test SurveyorsChainsModelTest. The thrown renderer uses the same item model.
+- Kit in use (1 round, final_kit_in_use.jpg): recorder takes of rock gloves, rock shoes (wall run) and the spool grapple.
+- Tool fix: gear_showcase.sh starts Xvfb with setsid and closed fds (it held a caller's flock fd forever).
+- Ruling: all seven rows PASS; weak points kept as notes in final-review/world.md - cost if wrong: one more polish round.
+
 ## RESUME POINT
-Next: the armor polish pass the coordinator asked for (18:54): Si Wong first (hooded head wrap silhouette
-with extra geometry, face cloth, BIG round dark goggles, darker sash, visible folds and fringes, higher
-detail shading), then the same bar on the other ten sets; re-render with close-ups. Gear cues DONE (M7).
+Final polish round DONE (rows in final-review/world.md updated). Open findings, in order of value:
+1. Royal Guard crest reads as a flat board: taper it or split it into a fan.
+2. Metal Clan spool: the dark cable winding shows only up close; cap is slightly beret-like.
+3. Chains weights are cubes: build them as a rough sphere of 3 rotated boxes; first-person links chunky.
+4. Rock shoes have no visible look on the feet during the slide; rock gloves small on screen.
+5. Omashu sash a little busy against the chest medallion.

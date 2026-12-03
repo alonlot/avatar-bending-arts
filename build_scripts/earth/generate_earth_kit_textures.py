@@ -270,35 +270,70 @@ def chains_icon():
 
 
 def chains_model():
-    def links(y0, y1, step=2.3):
-        out, flat, y = [], True, y0
-        while y < y1 - 0.5:
-            top = min(y + 2.8, y1)
-            if flat:
-                out.append(tool_part([7.15, y, 7.75], [8.85, top, 8.25], 'link'))
-            else:
-                out.append(tool_part([7.75, y, 7.15], [8.25, top, 8.85], 'link'))
-            flat = not flat
-            y += step
-        return out
+    """Chain laid out as a sagging curve of small links, each turned to the local heading.
 
-    def weight(cy, length):
-        h = length / 2.0
+    Element rotation is limited to +-45 degrees in 22.5 steps, so a link heading more than 45 degrees
+    off vertical is a horizontal box instead (heading 90 = +x, 180 = down)."""
+    def link(cx, cy, heading, flat):
+        h = heading % 360.0
+        if h > 180.0:
+            h -= 360.0
+        if abs(h) <= 45.0:
+            base, ang = 'v', h
+        elif abs(h) <= 135.0:
+            base, ang = 'h', (h - 90.0 if h > 0 else h + 90.0)
+        else:
+            base, ang = 'v', (h - 180.0 if h > 0 else h + 180.0)
+        ang = max(-45.0, min(45.0, round(ang / 22.5) * 22.5))
+        along, wide, thin = 1.5, 0.9, 0.35
+        w, d = (wide, thin) if flat else (thin, wide)
+        if base == 'v':
+            frm, to = [8 - w, cy - along, 8 - d], [8 + w, cy + along, 8 + d]
+        else:
+            frm, to = [cx - along, 0, 8 - d], [cx + along, 0, 8 + d]
+            frm[1], to[1] = cy - w, cy + w
+        if base == 'v':
+            frm[0], to[0] = cx - w, cx + w
+        el = tool_part(frm, to, 'link')
+        if ang:
+            # tool_part mirrors x about 8, so mirror the pivot and the angle with it
+            el['rotation'] = {'angle': -ang, 'axis': 'z', 'origin': [16 - cx, cy, 8]}
+        return el
+
+    def run(x, y, heading, length, turn, step=2.1):
+        """Chain of links from (x, y), turning `turn` degrees over its length (positive = toward +x)."""
+        out, n = [], max(1, int(length / step))
+        flat = True
+        for i in range(n):
+            mid = heading + turn * (i + 0.5) / n
+            r = math.radians(mid)
+            out.append(link(x + math.sin(r) * step / 2, y + math.cos(r) * step / 2, mid, flat))
+            x += math.sin(r) * step
+            y += math.cos(r) * step
+            flat = not flat
+        end = math.radians(heading + turn)
+        return out, x, y, heading + turn
+
+    def weight(cx, cy, heading):
+        """A small iron ball: four crossed boxes (reads as a sphere), hung on the chain end."""
+        r = math.radians(heading)
+        cx, cy = cx + math.sin(r) * 2.0, cy + math.cos(r) * 2.0
         return [
-            tool_part([7.6, cy - h - 1.0, 7.6], [8.4, cy - h, 8.4], 'bronze'),             # ring
-            tool_part([6.6, cy - h, 6.6], [9.4, cy + h, 9.4], 'weight'),                  # body
-            tool_part([6.2, cy - h + 1.0, 7.0], [9.8, cy + h - 1.0, 9.0], 'weight'),      # octagonal
-            tool_part([7.0, cy - h + 1.0, 6.2], [9.0, cy + h - 1.0, 9.8], 'weight'),
-            tool_part([7.2, cy + h, 7.2], [8.8, cy + h + 1.2, 8.8], 'iron_hi'),           # blunt point
+            tool_part([cx - 2.0, cy - 1.4, 6.0], [cx + 2.0, cy + 1.4, 10.0], 'weight'),
+            tool_part([cx - 1.4, cy - 2.0, 6.0], [cx + 1.4, cy + 2.0, 10.0], 'weight'),
+            tool_part([cx - 1.4, cy - 1.4, 5.6], [cx + 1.4, cy + 1.4, 10.4], 'weight'),
+            tool_part([cx - 0.5, cy + 1.8, 7.4], [cx + 0.5, cy + 2.5, 8.6], 'iron_hi'),
         ]
 
-    els = [tool_part([6.8, -2.5, 6.8], [9.2, 2.5, 9.2], 'iron_dark')]                     # chain bunched in the fist
-    els += [tool_part([6.6, -1.5, 6.6], [9.4, -0.5, 9.4], 'link'),
-            tool_part([6.6, 1.0, 6.6], [9.4, 2.0, 9.4], 'link')]
-    els += links(2.5, 23.0)
-    els += weight(26.5, 5.0)
-    els += links(-10.5, -2.5)
-    els += weight(-13.5, 4.0)[1:]                                                         # the short end
+    els = [tool_part([6.8, -2.0, 6.8], [9.2, 2.0, 9.2], 'iron_dark')]                     # chain bunched in the fist
+    # long end: rises from the fist and sags over in an arch, weight swinging below the apex
+    seg, x, y, hd = run(8.0, 2.0, 0.0, 22.0, 150.0)
+    els += seg
+    els += weight(x, y, hd)
+    # short end: hangs from the fist in a shallow sag the other way
+    seg, x, y, hd = run(8.0, -2.0, 180.0, 8.0, -50.0)
+    els += seg
+    els += weight(x, y, hd)
     return els
 
 

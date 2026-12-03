@@ -459,6 +459,7 @@ def army_belt(img, faces, p):
 
 
 def army_sleeve(img, faces, p):
+    p = dict(p, B=p['SL']) if 'SL' in p else p                       # Ba Sing Se: brown sleeves
     for name, (x, y, w, h) in faces.items():
         if name in ('top', 'bottom'):
             fill_rect(img, x, y, x + w, y + h, rgb(shade(p['B'], lit(name))), salt=13, grain=4)
@@ -538,6 +539,40 @@ def army_cuirass_style(heavy):
     return {'slot': 'chestplate', 'texture': (128, 64), 'boxes': boxes}
 
 
+def omashu_sash(img, faces, p):
+    """A brown leather sash over the right shoulder and across the chest to the left hip, with a
+    darker edge and a stitched centre line; the back carries the other diagonal. Everything else
+    stays clear so the lamellar cuirass shows."""
+    brown = p['SA']
+    for name, (x, y, w, h) in faces.items():
+        if name in ('top', 'bottom'):
+            if name == 'top':                                        # over the shoulder (right side)
+                fill_rect(img, x + 1, y, x + 4, y + h, rgb(shade(brown, 12)), salt=31, grain=3)
+            continue
+        if name in ('front', 'back'):
+            for yy in range(h):
+                # front: from the wearer's right shoulder (screen left) down to the left hip
+                c0 = (yy * (w - 5)) // max(1, h - 1) if name == 'front' else (w - 5) - (yy * (w - 5)) // max(1, h - 1)
+                for k in range(5):
+                    xx = c0 + k
+                    t = (-10 if k == 4 else (14 if k == 0 else 0)) + lit(name)
+                    put(img, x + xx, y + yy, shade(brown, t + (hash01(xx, yy, 33) - 0.5) * 4))
+                put(img, x + c0 + 1, y + yy, shade(brown, -22 + lit(name)) if yy % 2 else shade(brown, 8 + lit(name)))
+            continue
+        # the sides: where the sash climbs over the shoulder (top) and wraps the hip (bottom)
+        fill_rect(img, x, y, x + w, y + 2, rgb(shade(brown, lit(name))), salt=35, grain=3)
+        fill_rect(img, x, y + h - 3, x + w, y + h, rgb(shade(brown, lit(name) - 6)), salt=37, grain=3)
+
+
+def omashu_cuirass_style():
+    """The light army cuirass plus the Omashu brown sash."""
+    g = army_cuirass_style(heavy=False)
+    boxes = list(g['boxes'])
+    boxes.insert(3, ('sash', 'body', (-5, -0.2, -3.5), (10, 10, 7), 0.3, False, omashu_sash))
+    g['boxes'] = boxes
+    return g
+
+
 def army_waist(img, faces, p):
     for name, (x, y, w, h) in faces.items():
         if name in ('top', 'bottom'):
@@ -550,7 +585,7 @@ def army_waist(img, faces, p):
 def army_trousers(barefoot):
     """Trousers; the bending troops roll them up to the calf (bare feet on the earth)."""
     def painter(img, faces, p):
-        base = rgb(shade(p['B'], -8))
+        base = rgb(shade(p.get('TB', p['B']), -8))                   # Ba Sing Se: brown trousers
         for name, (x, y, w, h) in faces.items():
             if name == 'top':
                 fill_rect(img, x, y, x + w, y + h, rgb(shade(base, -20)), salt=23, grain=4)
@@ -573,6 +608,8 @@ def army_trousers(barefoot):
 def army_tasset(img, faces, p):
     """A lamellar flap over the thigh, hanging from the belt: two plate rows and a trim hem.
     The flaps are split at the front (the inner column is a dark seam)."""
+    if 'TP' in p:                                                    # Ba Sing Se: brown leather flaps
+        p = dict(p, P=p['TP'], p=rgb(shade(p['TP'], -34)))
     for name, (x, y, w, h) in faces.items():
         if name == 'bottom':
             clear_face(img, x, y, w, h)
@@ -618,6 +655,136 @@ def army_shin(img, faces, p):
             put(img, x + w // 2 - 1, y + 2, p['T'])
             continue
         fill_rect(img, x, y, x + w, y + h, rgb(shade(p['p'], lit(name))), salt=29, grain=3)
+
+
+def royal_tabard(img, faces, p):
+    """The Royal Guard tabard: a deep green cloth panel with a gold border, a gold Earth Kingdom
+    ring on the chest and a gold fringed hem. The same painter serves front and back."""
+    gold = p['T']
+    for name, (x, y, w, h) in faces.items():
+        if name in ('top', 'bottom', 'left', 'right'):
+            fill_rect(img, x, y, x + w, y + h, rgb(shade(gold, -34 + lit(name))), salt=41, grain=3)
+            continue
+        cloth(img, x, y, w, h, shade(p['B'], 6), name, salt=41, spacing=3, depth=10)
+        vline(img, x, y, y + h, shade(gold, lit(name) - 4))
+        vline(img, x + w - 1, y, y + h, shade(gold, lit(name) - 26))
+        hline(img, x, x + w, y, shade(gold, lit(name) + 14))
+        hline(img, x + 1, x + w - 1, y + 1, shade(gold, lit(name) - 22))
+        hline(img, x, x + w, y + h - 3, shade(gold, lit(name) + 6))          # the hem band
+        hline(img, x, x + w, y + h - 2, shade(gold, lit(name) - 20))
+        for xx in range(x, x + w, 2):                                         # fringe
+            put(img, xx, y + h - 1, shade(gold, lit(name) - 8))
+        if name == 'front':
+            cx = x + w // 2
+            for dy, row in enumerate(('.###.', '#...#', '#.#.#', '#...#', '.###.')):
+                for dx, ch in enumerate(row):
+                    if ch == '#':
+                        put(img, cx - 2 + dx, y + 4 + dy, shade(gold, 16 - 6 * dy - (8 if dx > 2 else 0)))
+            for yy in range(y + 11, y + h - 4, 2):                            # a gold stitched line
+                put(img, cx, yy, shade(gold, -10))
+        else:
+            for yy in range(y + 4, y + h - 4, 3):
+                put(img, x + w // 2, yy, shade(gold, -14))
+
+
+def army_cuirass_royal_style():
+    """The heavy cuirass plus a gold-trimmed tabard hanging in front and behind."""
+    g = army_cuirass_style(heavy=True)
+    boxes = list(g['boxes'])
+    boxes.insert(4, ('tabard_f', 'body', (-3, 0.6, -4.3), (6, 16, 1), 0.0, False, royal_tabard))
+    boxes.insert(5, ('tabard_b', 'body', (-3, 0.6, 3.3), (6, 16, 1), 0.0, False, royal_tabard))
+    g['boxes'] = boxes
+    return g
+
+
+# Royal Guard helmet: the conical army helmet made taller and grander - a very wide gold-edged brim,
+# a thin front-to-back gold crest fin that towers over the cone, and hanging cheek guards at the
+# sides. The face is open.
+def rg_cap(img, faces, p):
+    """A close skullcap: brow band only at the front, the sides and back to the ears."""
+    for name, (x, y, w, h) in faces.items():
+        if name == 'bottom':
+            continue
+        if name == 'top':
+            fill_rect(img, x, y, x + w, y + h, rgb(shade(p['H'], 8)), salt=45, grain=4)
+            continue
+        rows = 1 if name == 'front' else 4
+        ramp(img, x, y, x + w, y + rows, shade(p['H'], 6 + lit(name)), shade(p['h'], lit(name)), salt=45, grain=4)
+        hline(img, x, x + w, y + rows, shade(p['T'], lit(name)))
+
+
+def rg_brim(img, faces, p):
+    for name, (x, y, w, h) in faces.items():
+        if name == 'bottom':
+            fill_rect(img, x, y, x + w, y + h, rgb(shade(p['h'], -20)), salt=47, grain=4)
+            continue
+        if name == 'top':
+            for yy in range(h):
+                for xx in range(w):
+                    edge = min(xx, yy, w - 1 - xx, h - 1 - yy)
+                    c = shade(p['H'], 14 - 2 * min(edge, 4) + ((xx + yy) % 3 - 1) * 2)
+                    put(img, x + xx, y + yy, c if edge > 1 else shade(p['T'], 12 - 18 * (edge == 0)))
+            continue
+        fill_rect(img, x, y, x + w, y + h, rgb(shade(p['T'], lit(name))), salt=47, grain=3)
+
+
+def rg_cone(rows_h):
+    def painter(img, faces, p):
+        for name, (x, y, w, h) in faces.items():
+            if name == 'bottom':
+                fill_rect(img, x, y, x + w, y + h, rgb(shade(p['h'], -24)), salt=49, grain=3)
+                continue
+            if name == 'top':
+                fill_rect(img, x, y, x + w, y + h, rgb(shade(p['H'], 14)), salt=49, grain=4)
+                continue
+            ramp(img, x, y, x + w, y + h, shade(p['H'], 12 + lit(name)), shade(p['h'], lit(name)), salt=49, grain=4)
+            hline(img, x, x + w, y + h - 1, shade(p['T'], lit(name) - 10))
+            if name == 'front' and rows_h >= 3:
+                put(img, x + w // 2, y + 1, shade(p['T'], 20))
+    return painter
+
+
+def rg_crest(img, faces, p):
+    """The tall crest fin: gold edge, deep green centre with a gold line."""
+    gold, dark = p['T'], p['B']
+    for name, (x, y, w, h) in faces.items():
+        if name in ('top', 'front', 'back'):
+            fill_rect(img, x, y, x + w, y + h, rgb(shade(gold, 10 + lit(name))), salt=51, grain=3)
+            continue
+        if name == 'bottom':
+            fill_rect(img, x, y, x + w, y + h, rgb(shade(gold, -40)), salt=51, grain=3)
+            continue
+        soft(img, x, y, w, h, shade(dark, 6), name, salt=51, top=14, bottom=-8, grain=3)
+        hline(img, x, x + w, y, shade(gold, lit(name) + 12))
+        hline(img, x, x + w, y + h - 1, shade(gold, lit(name) - 20))
+        vline(img, x, y, y + h, shade(gold, lit(name) - 6))
+        vline(img, x + w - 1, y, y + h, shade(gold, lit(name) - 24))
+        for yy in range(y + 2, y + h - 2, 3):                                  # gold rivets down the fin
+            put(img, x + w // 2, yy, shade(gold, lit(name) + 8))
+
+
+def rg_cheek(img, faces, p):
+    for name, (x, y, w, h) in faces.items():
+        if name in ('top', 'bottom'):
+            fill_rect(img, x, y, x + w, y + h, rgb(shade(p['h'], -8)), salt=53, grain=3)
+            continue
+        plate_face(img, x, y, w, h, p['H'], name, salt=53)
+        hline(img, x, x + w, y + h - 1, shade(p['T'], lit(name) - 12))
+
+
+ROYAL_GUARD_HELM = {
+    'slot': 'helmet', 'texture': (128, 64),
+    'boxes': [
+        ('cap', 'head', (-4, -8, -4), (8, 8, 8), 0.6, False, rg_cap),
+        ('brim', 'head', (-9, -10, -9), (18, 1, 18), 0.0, False, rg_brim),
+        ('cone1', 'head', (-4.5, -13, -4.5), (9, 3, 9), 0.0, False, rg_cone(3)),
+        ('cone2', 'head', (-3, -16, -3), (6, 3, 6), 0.0, False, rg_cone(3)),
+        ('cone3', 'head', (-1.5, -18, -1.5), (3, 2, 3), 0.0, False, rg_cone(2)),
+        ('crest', 'head', (-0.5, -23, -7), (1, 12, 14), 0.0, False, rg_crest),
+        ('cheek_r', 'head', (-5, -6, -2.5), (1, 4, 5), 0.1, False, rg_cheek),
+        ('cheek_l', 'head', (4, -6, -2.5), (1, 4, 5), 0.1, True, rg_cheek),
+    ],
+}
 
 
 ARMY_BOOTS = {
@@ -1154,6 +1321,120 @@ def mc_bracelet(img, faces, p):
             put(img, x + 1, y, shade(p['T'], 40))
 
 
+def mc_cap(img, faces, p):
+    """A close-fitting grey skullcap: brow band at the front, sides and back down to the ears; the
+    face below is open. Faces are lit and bevelled like the other Zaofu plates."""
+    for name, (x, y, w, h) in faces.items():
+        if name == 'bottom':
+            continue
+        if name == 'top':
+            plate_face(img, x, y, w, h, p['P'], name, salt=105, bevel=False)
+            return_line = shade(p['p'], -10)
+            vline(img, x + 3, y, y + h, return_line)
+            vline(img, x + 4, y, y + h, return_line)
+            continue
+        rows = 2 if name == 'front' else (4 if name == 'back' else 3)
+        plate_face(img, x, y, w, rows, p['P'], name, salt=105)
+        hline(img, x, x + w, y + rows - 1, shade(p['p'], lit(name) - 6))
+        if name == 'front':
+            vline(img, x + 3, y, y + rows, rgb(p['B']))
+            vline(img, x + 4, y, y + rows, rgb(shade(p['B'], -24)))
+
+
+def mc_crest(img, faces, p):
+    """The green crest stripe along the top of the cap, grey edged."""
+    green = p['B']
+    for name, (x, y, w, h) in faces.items():
+        if name == 'bottom':
+            fill_rect(img, x, y, x + w, y + h, rgb(shade(green, -50)), salt=107, grain=2)
+            continue
+        if name == 'top':
+            for yy in range(h):
+                c = shade(green, 30 - 20 * yy / max(1, h - 1) + (hash01(x, y + yy, 107) - 0.5) * 3)
+                for xx in range(w):
+                    put(img, x + xx, y + yy, c)
+            continue
+        fill_rect(img, x, y, x + w, y + h, rgb(shade(green, 4 + lit(name))), salt=107, grain=3)
+        hline(img, x, x + w, y, shade(p['T'], lit(name)))
+
+
+def mc_ear(img, faces, p):
+    for name, (x, y, w, h) in faces.items():
+        if name in ('top', 'bottom'):
+            fill_rect(img, x, y, x + w, y + h, rgb(shade(p['p'], lit(name) // 2)), salt=109, grain=3)
+            continue
+        plate_face(img, x, y, w, h, p['P'], name, salt=109)
+        if name in ('right', 'left'):
+            put(img, x + w // 2, y + h // 2, rgb(shade(p['B'], 20)))   # a green stud
+
+
+METAL_CLAN_CAP = {
+    'slot': 'helmet', 'texture': (64, 32),
+    'boxes': [
+        ('cap', 'head', (-4, -8, -4), (8, 8, 8), 0.4, False, mc_cap),
+        ('crest', 'head', (-1, -10.4, -4.6), (2, 2, 10), 0.0, False, mc_crest),
+        ('ear_r', 'head', (-5.3, -5, -1.5), (1, 3, 3), 0.0, False, mc_ear),
+        ('ear_l', 'head', (4.3, -5, -1.5), (1, 3, 3), 0.0, True, mc_ear),
+    ],
+}
+
+
+def mc_trousers(img, faces, p):
+    """Black suit trousers with a thin grey seam and a green stripe down the outside."""
+    for name, (x, y, w, h) in faces.items():
+        if name in ('top', 'bottom'):
+            fill_rect(img, x, y, x + w, y + h, rgb(shade(p['K'], lit(name) // 2)), salt=111, grain=3)
+            continue
+        soft(img, x, y, w, h, p['K'], name, salt=111, top=10, bottom=-8, grain=3)
+        if name == 'right':
+            vline(img, x + w // 2, y, y + h, shade(p['B'], lit(name)))
+        hline(img, x, x + w, y, shade(p['P'], lit(name) - 20))
+
+
+def mc_waist(img, faces, p):
+    for name, (x, y, w, h) in faces.items():
+        fill_rect(img, x, y, x + w, y + h, rgb(shade(p['K'], -4 + lit(name) // 2)), salt=113, grain=3)
+        if name not in ('top', 'bottom'):
+            hline(img, x, x + w, y + h - 1, shade(p['P'], -26 + lit(name)))
+
+
+def mc_flange(img, faces, p):
+    """One flange of the cable spool: a grey disc with a dark hub."""
+    for name, (x, y, w, h) in faces.items():
+        if name in ('right', 'left'):                                 # the disc faces
+            plate_face(img, x, y, w, h, p['P'], name, salt=115)
+            cx, cy = x + w // 2, y + h // 2
+            put(img, cx, cy, rgb(shade(p['k'], 10)))
+            put(img, cx - 1, cy, rgb(shade(p['K'], 8)))
+            put(img, cx, cy - 1, rgb(shade(p['K'], 8)))
+            put(img, cx - 2, cy - 2, shade(p['T'], 30))
+            continue
+        fill_rect(img, x, y, x + w, y + h, rgb(shade(p['p'], lit(name))), salt=115, grain=3)
+
+
+def mc_cable(img, faces, p):
+    """The wound cable: dark turns side by side, each a lit crest over a shadow."""
+    cable = (46, 48, 54)
+    for name, (x, y, w, h) in faces.items():
+        for xx in range(w):
+            for yy in range(h):
+                turn = xx % 2
+                put(img, x + xx, y + yy, shade(cable, (14 if turn == 0 else -12) + lit(name) + (yy % 3 - 1)))
+
+
+METAL_CLAN_GREAVES = {
+    'slot': 'leggings', 'texture': (64, 64),
+    'boxes': [('waist', 'body', (-4, 7, -2), (8, 5, 4), 0.4, False, mc_waist)] + paired(
+        ('trousers_r', 'right_leg', (-2, 0, -2), (4, 12, 4), 0.3, False, mc_trousers),
+    ) + [
+        # the cable spool on the outside of the right thigh: two grey flanges, dark wound cable between
+        ('spool_in', 'right_leg', (-3.5, 0, -3.5), (1, 7, 7), 0.0, False, mc_flange),
+        ('spool_core', 'right_leg', (-5.5, 1, -2.5), (2, 5, 5), 0.0, False, mc_cable),
+        ('spool_out', 'right_leg', (-6.5, 0, -3.5), (1, 7, 7), 0.0, False, mc_flange),
+    ],
+}
+
+
 METAL_CLAN_PLATE = {
     'slot': 'chestplate', 'texture': (128, 64),
     'boxes': [
@@ -1172,6 +1453,8 @@ METAL_CLAN_PLATE = {
 
 ARMY_CUIRASS = army_cuirass_style(heavy=False)
 ARMY_CUIRASS_HEAVY = army_cuirass_style(heavy=True)
+ARMY_CUIRASS_OMASHU = omashu_cuirass_style()
+ARMY_CUIRASS_ROYAL = army_cuirass_royal_style()
 ARMY_TASSETS = army_tassets_style(barefoot=True, heavy=False)
 ARMY_TASSETS_HEAVY = army_tassets_style(barefoot=False, heavy=True)
 
@@ -1181,6 +1464,9 @@ GARMENTS = {
     'sandbender_robe': SANDBENDER_ROBE,
     'army_cuirass': ARMY_CUIRASS,
     'army_cuirass_heavy': ARMY_CUIRASS_HEAVY,
+    'army_cuirass_omashu': ARMY_CUIRASS_OMASHU,
+    'army_cuirass_royal': ARMY_CUIRASS_ROYAL,
+    'royal_guard_helm': ROYAL_GUARD_HELM,
     'army_tassets': ARMY_TASSETS,
     'army_tassets_heavy': ARMY_TASSETS_HEAVY,
     'army_boots': ARMY_BOOTS,
@@ -1190,6 +1476,8 @@ GARMENTS = {
     'farmer_trousers': FARMER_TROUSERS,
     'straw_sandals': STRAW_SANDALS,
     'metal_clan_plate': METAL_CLAN_PLATE,
+    'metal_clan_cap': METAL_CLAN_CAP,
+    'metal_clan_greaves': METAL_CLAN_GREAVES,
 }
 
 # (material, piece) -> garment style
@@ -1201,11 +1489,12 @@ GARMENT_FOR = {
     # Royal Guard are benders in the heavy cuirass
     ('earth_army_bender', 'chestplate'): 'army_cuirass',
     ('earth_army_bender', 'leggings'): 'army_tassets',
-    ('omashu_leaf_green', 'chestplate'): 'army_cuirass',
+    ('omashu_leaf_green', 'chestplate'): 'army_cuirass_omashu',
     ('omashu_leaf_green', 'leggings'): 'army_tassets',
     ('ba_sing_se_mixed', 'chestplate'): 'army_cuirass',
     ('ba_sing_se_mixed', 'leggings'): 'army_tassets',
-    ('royal_earthbender_guard', 'chestplate'): 'army_cuirass_heavy',
+    ('royal_earthbender_guard', 'helmet'): 'royal_guard_helm',
+    ('royal_earthbender_guard', 'chestplate'): 'army_cuirass_royal',
     ('royal_earthbender_guard', 'leggings'): 'army_tassets',
     ('earth_army_nonbender', 'chestplate'): 'army_cuirass_heavy',
     ('earth_army_nonbender', 'leggings'): 'army_tassets_heavy',
@@ -1218,5 +1507,7 @@ GARMENT_FOR = {
     ('earth_farmer', 'chestplate'): 'farmer_tunic',
     ('earth_farmer', 'leggings'): 'farmer_trousers',
     ('earth_farmer', 'boots'): 'straw_sandals',
+    ('metal_clan', 'helmet'): 'metal_clan_cap',
     ('metal_clan', 'chestplate'): 'metal_clan_plate',
+    ('metal_clan', 'leggings'): 'metal_clan_greaves',
 }

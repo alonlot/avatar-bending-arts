@@ -1336,6 +1336,850 @@
         }
       ]
     },
+    "army_cuirass_omashu": {
+      "texture_size": [
+        128,
+        64
+      ],
+      "boxes": [
+        {
+          "name": "tunic",
+          "part": "body",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -4.5,
+            0,
+            -2.5
+          ],
+          "size": [
+            9,
+            12,
+            5
+          ],
+          "inflate": 0.25,
+          "mirror": false
+        },
+        {
+          "name": "cuirass",
+          "part": "body",
+          "uv": [
+            28,
+            0
+          ],
+          "origin": [
+            -5,
+            0.2,
+            -3
+          ],
+          "size": [
+            10,
+            9,
+            6
+          ],
+          "inflate": 0.05,
+          "mirror": false
+        },
+        {
+          "name": "medallion",
+          "part": "body",
+          "uv": [
+            60,
+            0
+          ],
+          "origin": [
+            -2.5,
+            2.2,
+            -3.6
+          ],
+          "size": [
+            5,
+            5,
+            1
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "sash",
+          "part": "body",
+          "uv": [
+            72,
+            0
+          ],
+          "origin": [
+            -5,
+            -0.2,
+            -3.5
+          ],
+          "size": [
+            10,
+            10,
+            7
+          ],
+          "inflate": 0.3,
+          "mirror": false
+        },
+        {
+          "name": "belt",
+          "part": "body",
+          "uv": [
+            0,
+            17
+          ],
+          "origin": [
+            -5,
+            8.6,
+            -3
+          ],
+          "size": [
+            10,
+            2,
+            6
+          ],
+          "inflate": 0.3,
+          "mirror": false
+        },
+        {
+          "name": "sleeve_r",
+          "part": "right_arm",
+          "uv": [
+            32,
+            17
+          ],
+          "origin": [
+            -3,
+            -2,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "inflate": 0.55,
+          "mirror": false
+        },
+        {
+          "name": "sleeve_l",
+          "part": "left_arm",
+          "uv": [
+            48,
+            17
+          ],
+          "origin": [
+            -1,
+            -2,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "inflate": 0.58,
+          "mirror": true
+        },
+        {
+          "name": "bracer_r",
+          "part": "right_arm",
+          "uv": [
+            64,
+            17
+          ],
+          "origin": [
+            -3.5,
+            5.5,
+            -2.5
+          ],
+          "size": [
+            5,
+            4,
+            5
+          ],
+          "inflate": 0.25,
+          "mirror": false
+        },
+        {
+          "name": "bracer_l",
+          "part": "left_arm",
+          "uv": [
+            84,
+            17
+          ],
+          "origin": [
+            -1.5,
+            5.5,
+            -2.5
+          ],
+          "size": [
+            5,
+            4,
+            5
+          ],
+          "inflate": 0.28,
+          "mirror": true
+        },
+        {
+          "name": "cap_r",
+          "part": "right_arm",
+          "uv": [
+            104,
+            17
+          ],
+          "origin": [
+            -3.4,
+            -3.1,
+            -2.5
+          ],
+          "size": [
+            5,
+            1,
+            5
+          ],
+          "inflate": 0.05,
+          "mirror": false
+        },
+        {
+          "name": "cap_l",
+          "part": "left_arm",
+          "uv": [
+            0,
+            33
+          ],
+          "origin": [
+            -1.6,
+            -3.1,
+            -2.5
+          ],
+          "size": [
+            5,
+            1,
+            5
+          ],
+          "inflate": 0.08,
+          "mirror": true
+        },
+        {
+          "name": "pauldron1_r",
+          "part": "right_arm",
+          "uv": [
+            20,
+            33
+          ],
+          "origin": [
+            -3.9,
+            -2.2,
+            -3
+          ],
+          "size": [
+            6,
+            2,
+            6
+          ],
+          "inflate": 0.1,
+          "mirror": false
+        },
+        {
+          "name": "pauldron1_l",
+          "part": "left_arm",
+          "uv": [
+            44,
+            33
+          ],
+          "origin": [
+            -2.1,
+            -2.2,
+            -3
+          ],
+          "size": [
+            6,
+            2,
+            6
+          ],
+          "inflate": 0.13,
+          "mirror": true
+        },
+        {
+          "name": "pauldron2_r",
+          "part": "right_arm",
+          "uv": [
+            68,
+            33
+          ],
+          "origin": [
+            -4.5,
+            -0.5,
+            -3.5
+          ],
+          "size": [
+            6,
+            2,
+            7
+          ],
+          "inflate": 0.15,
+          "mirror": false
+        },
+        {
+          "name": "pauldron2_l",
+          "part": "left_arm",
+          "uv": [
+            94,
+            33
+          ],
+          "origin": [
+            -1.5,
+            -0.5,
+            -3.5
+          ],
+          "size": [
+            6,
+            2,
+            7
+          ],
+          "inflate": 0.18,
+          "mirror": true
+        }
+      ]
+    },
+    "army_cuirass_royal": {
+      "texture_size": [
+        128,
+        64
+      ],
+      "boxes": [
+        {
+          "name": "tunic",
+          "part": "body",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -4.5,
+            0,
+            -2.5
+          ],
+          "size": [
+            9,
+            12,
+            5
+          ],
+          "inflate": 0.25,
+          "mirror": false
+        },
+        {
+          "name": "cuirass",
+          "part": "body",
+          "uv": [
+            28,
+            0
+          ],
+          "origin": [
+            -5,
+            0.2,
+            -3
+          ],
+          "size": [
+            10,
+            9,
+            6
+          ],
+          "inflate": 0.05,
+          "mirror": false
+        },
+        {
+          "name": "medallion",
+          "part": "body",
+          "uv": [
+            60,
+            0
+          ],
+          "origin": [
+            -2.5,
+            2.2,
+            -3.6
+          ],
+          "size": [
+            5,
+            5,
+            1
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "belt",
+          "part": "body",
+          "uv": [
+            72,
+            0
+          ],
+          "origin": [
+            -5,
+            8.6,
+            -3
+          ],
+          "size": [
+            10,
+            2,
+            6
+          ],
+          "inflate": 0.3,
+          "mirror": false
+        },
+        {
+          "name": "tabard_f",
+          "part": "body",
+          "uv": [
+            104,
+            0
+          ],
+          "origin": [
+            -3,
+            0.6,
+            -4.3
+          ],
+          "size": [
+            6,
+            16,
+            1
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "tabard_b",
+          "part": "body",
+          "uv": [
+            0,
+            17
+          ],
+          "origin": [
+            -3,
+            0.6,
+            3.3
+          ],
+          "size": [
+            6,
+            16,
+            1
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "sleeve_r",
+          "part": "right_arm",
+          "uv": [
+            14,
+            17
+          ],
+          "origin": [
+            -3,
+            -2,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "inflate": 0.55,
+          "mirror": false
+        },
+        {
+          "name": "sleeve_l",
+          "part": "left_arm",
+          "uv": [
+            30,
+            17
+          ],
+          "origin": [
+            -1,
+            -2,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "inflate": 0.58,
+          "mirror": true
+        },
+        {
+          "name": "bracer_r",
+          "part": "right_arm",
+          "uv": [
+            46,
+            17
+          ],
+          "origin": [
+            -3.5,
+            5.5,
+            -2.5
+          ],
+          "size": [
+            5,
+            4,
+            5
+          ],
+          "inflate": 0.25,
+          "mirror": false
+        },
+        {
+          "name": "bracer_l",
+          "part": "left_arm",
+          "uv": [
+            66,
+            17
+          ],
+          "origin": [
+            -1.5,
+            5.5,
+            -2.5
+          ],
+          "size": [
+            5,
+            4,
+            5
+          ],
+          "inflate": 0.28,
+          "mirror": true
+        },
+        {
+          "name": "cap_r",
+          "part": "right_arm",
+          "uv": [
+            86,
+            17
+          ],
+          "origin": [
+            -3.4,
+            -3.1,
+            -2.5
+          ],
+          "size": [
+            5,
+            1,
+            5
+          ],
+          "inflate": 0.05,
+          "mirror": false
+        },
+        {
+          "name": "cap_l",
+          "part": "left_arm",
+          "uv": [
+            106,
+            17
+          ],
+          "origin": [
+            -1.6,
+            -3.1,
+            -2.5
+          ],
+          "size": [
+            5,
+            1,
+            5
+          ],
+          "inflate": 0.08,
+          "mirror": true
+        },
+        {
+          "name": "pauldron1_r",
+          "part": "right_arm",
+          "uv": [
+            0,
+            34
+          ],
+          "origin": [
+            -3.9,
+            -2.2,
+            -3
+          ],
+          "size": [
+            6,
+            2,
+            6
+          ],
+          "inflate": 0.1,
+          "mirror": false
+        },
+        {
+          "name": "pauldron1_l",
+          "part": "left_arm",
+          "uv": [
+            24,
+            34
+          ],
+          "origin": [
+            -2.1,
+            -2.2,
+            -3
+          ],
+          "size": [
+            6,
+            2,
+            6
+          ],
+          "inflate": 0.13,
+          "mirror": true
+        },
+        {
+          "name": "pauldron2_r",
+          "part": "right_arm",
+          "uv": [
+            48,
+            34
+          ],
+          "origin": [
+            -4.5,
+            -0.5,
+            -3.5
+          ],
+          "size": [
+            6,
+            2,
+            7
+          ],
+          "inflate": 0.15,
+          "mirror": false
+        },
+        {
+          "name": "pauldron2_l",
+          "part": "left_arm",
+          "uv": [
+            74,
+            34
+          ],
+          "origin": [
+            -1.5,
+            -0.5,
+            -3.5
+          ],
+          "size": [
+            6,
+            2,
+            7
+          ],
+          "inflate": 0.18,
+          "mirror": true
+        },
+        {
+          "name": "pauldron3_r",
+          "part": "right_arm",
+          "uv": [
+            100,
+            34
+          ],
+          "origin": [
+            -5.0,
+            1.1,
+            -3.5
+          ],
+          "size": [
+            6,
+            2,
+            7
+          ],
+          "inflate": 0.25,
+          "mirror": false
+        },
+        {
+          "name": "pauldron3_l",
+          "part": "left_arm",
+          "uv": [
+            0,
+            43
+          ],
+          "origin": [
+            -1.0,
+            1.1,
+            -3.5
+          ],
+          "size": [
+            6,
+            2,
+            7
+          ],
+          "inflate": 0.28,
+          "mirror": true
+        }
+      ]
+    },
+    "royal_guard_helm": {
+      "texture_size": [
+        128,
+        64
+      ],
+      "boxes": [
+        {
+          "name": "cap",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -4,
+            -8,
+            -4
+          ],
+          "size": [
+            8,
+            8,
+            8
+          ],
+          "inflate": 0.6,
+          "mirror": false
+        },
+        {
+          "name": "brim",
+          "part": "head",
+          "uv": [
+            32,
+            0
+          ],
+          "origin": [
+            -9,
+            -10,
+            -9
+          ],
+          "size": [
+            18,
+            1,
+            18
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "cone1",
+          "part": "head",
+          "uv": [
+            0,
+            19
+          ],
+          "origin": [
+            -4.5,
+            -13,
+            -4.5
+          ],
+          "size": [
+            9,
+            3,
+            9
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "cone2",
+          "part": "head",
+          "uv": [
+            36,
+            19
+          ],
+          "origin": [
+            -3,
+            -16,
+            -3
+          ],
+          "size": [
+            6,
+            3,
+            6
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "cone3",
+          "part": "head",
+          "uv": [
+            60,
+            19
+          ],
+          "origin": [
+            -1.5,
+            -18,
+            -1.5
+          ],
+          "size": [
+            3,
+            2,
+            3
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "crest",
+          "part": "head",
+          "uv": [
+            72,
+            19
+          ],
+          "origin": [
+            -0.5,
+            -23,
+            -7
+          ],
+          "size": [
+            1,
+            12,
+            14
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "cheek_r",
+          "part": "head",
+          "uv": [
+            102,
+            19
+          ],
+          "origin": [
+            -5,
+            -6,
+            -2.5
+          ],
+          "size": [
+            1,
+            4,
+            5
+          ],
+          "inflate": 0.1,
+          "mirror": false
+        },
+        {
+          "name": "cheek_l",
+          "part": "head",
+          "uv": [
+            114,
+            19
+          ],
+          "origin": [
+            4,
+            -6,
+            -2.5
+          ],
+          "size": [
+            1,
+            4,
+            5
+          ],
+          "inflate": 0.1,
+          "mirror": true
+        }
+      ]
+    },
     "army_tassets": {
       "texture_size": [
         64,
@@ -2825,6 +3669,222 @@
           ],
           "inflate": 0.18,
           "mirror": true
+        }
+      ]
+    },
+    "metal_clan_cap": {
+      "texture_size": [
+        64,
+        32
+      ],
+      "boxes": [
+        {
+          "name": "cap",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -4,
+            -8,
+            -4
+          ],
+          "size": [
+            8,
+            8,
+            8
+          ],
+          "inflate": 0.4,
+          "mirror": false
+        },
+        {
+          "name": "crest",
+          "part": "head",
+          "uv": [
+            32,
+            0
+          ],
+          "origin": [
+            -1,
+            -10.4,
+            -4.6
+          ],
+          "size": [
+            2,
+            2,
+            10
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "ear_r",
+          "part": "head",
+          "uv": [
+            56,
+            0
+          ],
+          "origin": [
+            -5.3,
+            -5,
+            -1.5
+          ],
+          "size": [
+            1,
+            3,
+            3
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "ear_l",
+          "part": "head",
+          "uv": [
+            0,
+            16
+          ],
+          "origin": [
+            4.3,
+            -5,
+            -1.5
+          ],
+          "size": [
+            1,
+            3,
+            3
+          ],
+          "inflate": 0.0,
+          "mirror": true
+        }
+      ]
+    },
+    "metal_clan_greaves": {
+      "texture_size": [
+        64,
+        64
+      ],
+      "boxes": [
+        {
+          "name": "waist",
+          "part": "body",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -4,
+            7,
+            -2
+          ],
+          "size": [
+            8,
+            5,
+            4
+          ],
+          "inflate": 0.4,
+          "mirror": false
+        },
+        {
+          "name": "trousers_r",
+          "part": "right_leg",
+          "uv": [
+            24,
+            0
+          ],
+          "origin": [
+            -2,
+            0,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "inflate": 0.3,
+          "mirror": false
+        },
+        {
+          "name": "trousers_l",
+          "part": "left_leg",
+          "uv": [
+            40,
+            0
+          ],
+          "origin": [
+            -2,
+            0,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "inflate": 0.33,
+          "mirror": true
+        },
+        {
+          "name": "spool_in",
+          "part": "right_leg",
+          "uv": [
+            0,
+            16
+          ],
+          "origin": [
+            -3.5,
+            0,
+            -3.5
+          ],
+          "size": [
+            1,
+            7,
+            7
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "spool_core",
+          "part": "right_leg",
+          "uv": [
+            16,
+            16
+          ],
+          "origin": [
+            -5.5,
+            1,
+            -2.5
+          ],
+          "size": [
+            2,
+            5,
+            5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "spool_out",
+          "part": "right_leg",
+          "uv": [
+            30,
+            16
+          ],
+          "origin": [
+            -6.5,
+            0,
+            -3.5
+          ],
+          "size": [
+            1,
+            7,
+            7
+          ],
+          "inflate": 0.0,
+          "mirror": false
         }
       ]
     }
