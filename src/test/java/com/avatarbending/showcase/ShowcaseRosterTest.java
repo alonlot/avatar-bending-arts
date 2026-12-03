@@ -7,6 +7,7 @@ import com.avatarbending.core.Element;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -132,24 +133,41 @@ class ShowcaseRosterTest {
         Set<String> expected = Set.of("water_healing", "water_drill", "water_rite", "water_lock",
                 "water_view_agna_qela", "water_view_southern_village_raided", "water_view_southern_village_rebuilt",
                 "water_view_foggy_swamp_village", "water_view_banyan_grove_tree", "water_view_fire_nation_prison");
-        assertEquals(expected, WaterScenes.NAMES);
-        for (String name : expected) {
-            List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, "scene:" + name);
-            assertEquals(1, takes.size(), name);
-            ShowcaseRoster.Take take = takes.get(0);
-            assertEquals("scene:" + name, take.profile());
-            assertEquals("scene_" + name, take.familyDir());
-            assertTrue(WaterScenes.owns(take.profile()), name);
-            assertFalse(FireScenes.owns(take.profile()), name);
-            double[] cam = WaterScenes.camera(take);
-            assertEquals(7, cam.length);
-            for (double c : cam) assertTrue(Double.isFinite(c), name);
-            assertTrue(cam[6] > 20 && cam[6] < 100, "vertical fov of " + name);
-            assertTrue(WaterScenes.sceneTicks(take) > 0 && WaterScenes.settleTicks(take) >= 20, name);
-            assertTrue(WaterScenes.renderDistance(take) >= 6, name);
-        }
+        Set<String> registered = new HashSet<>(WaterScenes.NAMES); // touch WaterScenes first: it registers the trailer views
+        Set<String> trailer = TrailerScenes.NAMES;
+        assertTrue(Collections.disjoint(expected, trailer), "water and trailer names must not overlap");
+        registered.removeAll(trailer);
+        assertEquals(expected, registered);
+        for (String name : expected) assertOneStagedTake(name);
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "scene:water_nope").isEmpty());
         assertEquals(2, ShowcaseRoster.build(Abilities.REGISTRY, "scene:water_healing,scene:water_lock").size());
+    }
+
+    /** Trailer structure views (TrailerScenes): registered through the water lane's view hook. */
+    @Test
+    void everyTrailerViewIsOneStagedTakeWithAFiniteCamera() {
+        assertFalse(WaterScenes.NAMES.isEmpty()); // initialises WaterScenes, which registers the trailer views
+        assertEquals(Set.of("trailer_view_omashu", "trailer_view_omashu_close", "trailer_view_summit_temple",
+                "trailer_view_summit_temple_close", "trailer_view_caldera_town", "trailer_view_earth_rumble"),
+                TrailerScenes.NAMES);
+        assertTrue(WaterScenes.NAMES.containsAll(TrailerScenes.NAMES));
+        for (String name : TrailerScenes.NAMES) assertOneStagedTake(name);
+    }
+
+    private static void assertOneStagedTake(String name) {
+        List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, "scene:" + name);
+        assertEquals(1, takes.size(), name);
+        ShowcaseRoster.Take take = takes.get(0);
+        assertEquals("scene:" + name, take.profile());
+        assertEquals("scene_" + name, take.familyDir());
+        assertTrue(WaterScenes.owns(take.profile()), name);
+        assertFalse(FireScenes.owns(take.profile()), name);
+        double[] cam = WaterScenes.camera(take);
+        assertEquals(7, cam.length);
+        for (double c : cam) assertTrue(Double.isFinite(c), name);
+        assertTrue(cam[6] > 20 && cam[6] < 100, "vertical fov of " + name);
+        assertTrue(WaterScenes.sceneTicks(take) > 0 && WaterScenes.settleTicks(take) >= 20, name);
+        assertTrue(WaterScenes.renderDistance(take) >= 6, name);
     }
 
     @Test
