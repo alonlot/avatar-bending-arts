@@ -460,3 +460,5 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Text gap lists committed under docs/superpowers/sdd/show-compare/. No show frames in git.
 - Coordinator spot-checked 5 side-by-sides (water whip, ice daggers, seismic sense, air scooter, lightning): confirmed.
 - Next: 4 Opus fix lanes lane-show-{fire,water,earth,air} from this commit.
+- 17:09Z Opus fix lanes started from 2ea6d401: lane-show-fire session_01RfGAotme6sxRjNaE47Ds96, lane-show-water session_01RfGAotukWGWfjik4x227Dt, lane-show-earth session_01RfGAouWTonNf3WQ8bp6u6J, lane-show-air session_01RfGAouBv6ja9oCMX2ZQb7K. Order: Top fixes (GAP), CLOSE, then MISSING as variants.
+- Trailer v3: safety stop fired 17:05Z with no READY; coordinator sent a time box (no new scope, deadline 18:45Z) instead of STOP. Check at 18:50Z.
