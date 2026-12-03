@@ -51,7 +51,12 @@ public final class WaterMasterStaging {
         if (take.abilityId().equals("avatarbending:ice_spear_anchor") || take.abilityId().equals("avatarbending:ice_sled_ramp")) {
             openWall(level, y0);
         }
-        if (take.abilityId().equals("avatarbending:water_shield")) shieldArrow(level, player);
+        if (bigWater() && take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY && take.holdTicks() > ShowcaseRoster.TAP_TICKS
+                && (take.abilityId().equals("avatarbending:water_bullet") || take.abilityId().equals("avatarbending:water_shield"))) {
+            bigWater(level, take, y0); // round-2 items 02 / 13: a lake beside the caster (extra takes, named *_bigwater)
+        } else if (take.abilityId().equals("avatarbending:water_shield")) {
+            shieldArrow(level, player);
+        }
         switch (family) {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
@@ -118,6 +123,39 @@ public final class WaterMasterStaging {
                 set(level, rel(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
                 set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
             }
+        }
+    }
+
+    /** Whether the recorder stages the large-source takes of Water Bullet and Water Shield (env {@code AVATARBENDING_SHOWCASE_BIGWATER=1}). */
+    public static boolean bigWater() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_BIGWATER")); }
+
+    /**
+     * Round-2 items 02 and 13: a lake of 7 x 7 sources beside the caster (49, past the 20 that make a source large).
+     * Water Bullet full: three ice steps (a rise of one block per block of run) climb to a plateau where the dummies
+     * stand, so the ground wave is seen climbing. Water Shield full: the dummies stand in the curtain's crash zone
+     * (5 wide, 6 forward of the wall, which rises 4 blocks ahead); a hardy dummy survives the crash for the whole take.
+     */
+    private static void bigWater(ServerLevel level, ShowcaseRoster.Take take, int y0) {
+        for (int x = 1; x <= 7; x++) {
+            for (int z = -5; z <= 1; z++) {
+                set(level, rel(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
+            }
+        }
+        if (take.abilityId().equals("avatarbending:water_bullet")) {
+            for (int x = -3; x <= 3; x++) {
+                for (int z = 2; z <= 14; z++) {
+                    int h = Math.min(3, z - 1); // z=2 one block, z=3 two, z>=4 three: a staircase, then a plateau
+                    for (int y = 0; y < h; y++) set(level, rel(x, y0 + y, z), Blocks.PACKED_ICE.defaultBlockState());
+                }
+            }
+            stand(level, y0, 3, "dummy 1", 0, 7, true);
+            stand(level, y0, 3, "dummy 2", 2, 9, true);
+            stand(level, y0, 3, "dummy 3", -2, 10, true);
+        } else {
+            stand(level, y0, "dummy 1", 0, 7, true);
+            stand(level, y0, "dummy 2", 2, 9, true);
+            stand(level, y0, "dummy 3", -1, 10, true);
         }
     }
 
@@ -212,7 +250,12 @@ public final class WaterMasterStaging {
 
     /** Moves a stage dummy to {@code lateral}/{@code forward} of the caster, facing it; {@code hardy} makes it survive the whole take. */
     private static void stand(ServerLevel level, int y0, String name, int lateral, int forward, boolean hardy) {
-        BlockPos at = rel(lateral, y0 + 1, forward);
+        stand(level, y0, 0, name, lateral, forward, hardy);
+    }
+
+    /** {@link #stand(ServerLevel, int, String, int, int, boolean)} on a platform {@code lift} blocks above the floor. */
+    private static void stand(ServerLevel level, int y0, int lift, String name, int lateral, int forward, boolean hardy) {
+        BlockPos at = rel(lateral, y0 + 1 + lift, forward);
         for (Mob mob : level.getEntitiesOfClass(Mob.class, stageBox(y0))) {
             if (mob.getCustomName() == null || !name.equals(mob.getCustomName().getString())) continue;
             mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);

@@ -239,6 +239,59 @@ public final class WaterWardVfx {
                 .build();
     }
 
+    /**
+     * The water curtain's sustained foam (round-2 item 13), world space: the wall body itself is the mesh the renderer draws
+     * ({@code WaterBodyRenderer.curtain}); this is the white foam streaming off its top edge, water pouring down both faces
+     * and mist rolling off the foot. {@code topple} is the ticks since it began to fall (-1 standing); the edge follows the
+     * leaning top, and once it lies down the foam flood sprays along the ground.
+     */
+    public static VfxSpec curtain(Vec3 foot, Vec3 facing, int topple, int age, WaterPhase phase) {
+        Vec3 f = unit(new Vec3(facing.x, 0, facing.z), new Vec3(0, 0, 1));
+        Vec3 side = new Vec3(-f.z, 0, f.x).scale(com.avatarbending.core.water.BigWaterRules.CURTAIN_WIDTH * 0.5);
+        double h = com.avatarbending.core.water.BigWaterRules.CURTAIN_HEIGHT
+                * com.avatarbending.core.water.BigWaterRules.rise(age);
+        double lean = Math.toRadians(topple < 0 ? 0 : com.avatarbending.core.water.BigWaterRules.lean(topple));
+        Vec3 up = f.scale(Math.sin(lean)).add(0, Math.cos(lean), 0); // along the wall's face, foot to top
+        VfxSpec.Builder b = VfxSpec.builder();
+        Vec3 top = foot.add(up.scale(h));
+        Vec3 mid = foot.add(up.scale(h * 0.55));
+        b.emitter(WaterLook.spray(VfxSpec.Emitter.line(top.subtract(side), top.add(side)), VfxRamp.VAPOR,
+                WaterLook.SPRAY_SCALE * 1.3f).count(n(8)).speed(0.05f).lifetime(10))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(mid.subtract(side), mid.add(side)), WaterVfx.ramp(phase),
+                        WaterLook.SPRAY_SCALE).count(n(5)).speed(0.03f).lifetime(12))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.line(foot.subtract(side), foot.add(side)), WaterLook.MIST_SCALE * 1.5f)
+                        .count(2).speed(0.04f).lifetime(16));
+        if (topple >= 0) {
+            Vec3 lip = foot.add(f.scale(Math.max(0.5, h * Math.sin(lean) * 0.8))).add(0, 0.2, 0);
+            b.emitter(WaterLook.spray(VfxSpec.Emitter.line(lip.subtract(side), lip.add(side)), VfxRamp.VAPOR,
+                    WaterLook.SPRAY_SCALE * 1.4f).count(n(10)).speed(0.12f).lifetime(14));
+        }
+        return b.build();
+    }
+
+    /**
+     * The wall hitting the ground: a shockwave ring of water, a wall of white spray thrown forward across the 5 block
+     * width, a rolling geyser of foam and a heavy cloud of mist (heavy camera shake).
+     */
+    public static VfxSpec curtainCrash(Vec3 at, Vec3 facing) {
+        Vec3 f = unit(new Vec3(facing.x, 0, facing.z), new Vec3(0, 0, 1));
+        Vec3 side = new Vec3(-f.z, 0, f.x).scale(com.avatarbending.core.water.BigWaterRules.CURTAIN_WIDTH * 0.5);
+        Vec3 p = at.add(0, 0.3, 0);
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, p).axis(new Vec3(0, 1, 0)).radius(3.2f).length(0.6f)
+                        .lifetime(14).ramp(VfxRamp.WATER))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(p.subtract(side), p.add(side)), VfxRamp.VAPOR,
+                        WaterLook.SPRAY_SCALE * 1.6f).count(n(60)).speed(0.35f).lifetime(24))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(p.subtract(side), p.add(side)), VfxRamp.WATER,
+                        WaterLook.SPRAY_SCALE * 1.3f).count(n(50)).speed(0.3f).lifetime(22))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(p, new Vec3(0, 1, 0).add(f.scale(0.4)), 40f), VfxRamp.VAPOR,
+                        WaterLook.SPRAY_SCALE * 1.5f).count(n(40)).speed(0.45f).lifetime(26))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(p.add(f.scale(1.5)), 1.8f), WaterLook.MIST_SCALE * 1.8f)
+                        .count(n(14)).speed(0.07f).lifetime(34))
+                .shake(p, 0.6f, 12f)
+                .build();
+    }
+
     /** A projectile turned back off the face whose outward normal is {@code normal}. */
     public static VfxSpec parry(Vec3 at, Vec3 normal, WaterPhase phase) {
         Vec3 n = unit(normal, new Vec3(0, 1, 0));

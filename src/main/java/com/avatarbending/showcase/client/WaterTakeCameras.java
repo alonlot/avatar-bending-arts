@@ -12,6 +12,15 @@ final class WaterTakeCameras {
     private WaterTakeCameras() {}
 
     static Optional<double[]> of(ShowcaseRoster.Take take) {
+        // The large-source takes (round-2 items 02 and 13): the bullet from the lake side (the staircase in profile, the wave climbing it), the curtain from behind the caster's right shoulder (the wall face-on, the crash running away from the camera).
+        if (com.avatarbending.showcase.WaterMasterStaging.bigWater() && take.holdTicks() > ShowcaseRoster.TAP_TICKS) {
+            if (take.abilityId().equals("avatarbending:water_bullet")) {
+                return Optional.of(new double[]{-5.5, 3.4, 4.0, 0.0, 2.3, 6.0, 50.0});
+            }
+            if (take.abilityId().equals("avatarbending:water_shield")) {
+                return Optional.of(new double[]{7.5, 4.2, -4.5, 0.0, 2.6, 5.5, 62.0});
+            }
+        }
         return switch (take.abilityId()) {
             // The staging moves the wall to four blocks ahead (WaterMasterStaging.openWall): from behind the caster's
             // right shoulder the caster and the wall face the spear or ramp meets share the frame.

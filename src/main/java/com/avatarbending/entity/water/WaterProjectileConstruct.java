@@ -5,6 +5,7 @@ import com.avatarbending.ability.water.WaterCast;
 import com.avatarbending.ability.water.WaterProjectileVfx;
 import com.avatarbending.ability.water.WaterSoundCues;
 import com.avatarbending.ability.water.WaterWorldEdit;
+import com.avatarbending.core.water.BigWaterRules;
 import com.avatarbending.core.water.CounterOrbit;
 import com.avatarbending.core.water.PhaseChangeRules;
 import com.avatarbending.core.water.WaterAbilityIds;
@@ -110,7 +111,14 @@ public class WaterProjectileConstruct extends WaterConstruct {
         /** A visual-only dagger of the ice-claws swarm: no damage, no knockback, no world edit, only chips on arrival. */
         ICE_SHARD(0f, 0.6, 0f, 0.15, 24, 0.0, false, 1),
         ICE_SPEAR(8f, 2.2, 0.3f, 0.3, 32, 0.006, true, 1),
-        ICE_DISC(5f, 0.55, 0.3f, 0.4, 24, 0.002, false, 1);
+        ICE_DISC(5f, 0.55, 0.3f, 0.4, 24, 0.002, false, 1),
+        /**
+         * A big-source ground wave (round-2 item 02): a foam-crested wall of water that hugs the floor, climbs steps
+         * and sweeps everything in its width off its feet. 6 blocks a second for 12 blocks; hits are swept, not
+         * single, so it keeps running through the crowd.
+         */
+        GROUND_WAVE(BigWaterRules.WAVE_DAMAGE, BigWaterRules.WAVE_SPEED, BigWaterRules.WAVE_KNOCKBACK, 0.9,
+                BigWaterRules.WAVE_RANGE, 0.0, false, 1);
 
         private final float baseDamage;
         private final double speed;
@@ -425,6 +433,8 @@ public class WaterProjectileConstruct extends WaterConstruct {
             flight = vfx().startAnchored(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowFlight(size())
                     : kind == Kind.ICE_DISC ? WaterProjectileVfx.discFlight()
                     : kind == Kind.ICE_DART ? WaterProjectileVfx.dartFlight()
+                    : kind == Kind.GROUND_WAVE ? WaterProjectileVfx.groundWave(Vec3.ZERO, velocity, BigWaterRules.waveWidth(size()),
+                            BigWaterRules.waveHeight(size()))
                     : kind == Kind.BLAST && phase() == WaterPhase.LIQUID ? WaterProjectileVfx.torrentFlight(size())
                     : kind == Kind.BULLET ? WaterProjectileVfx.bulletFlight(phase(), size())
                     : WaterProjectileVfx.flight(phase(), size()));
@@ -436,6 +446,10 @@ public class WaterProjectileConstruct extends WaterConstruct {
             return;
         }
 
+        if (kind == Kind.GROUND_WAVE) {
+            tickGroundWave(level, owner);
+            return;
+        }
         if (kind == Kind.ICE_SHARD) weave();
         Vec3 from = position();
         Vec3 step = velocity;
@@ -477,6 +491,91 @@ public class WaterProjectileConstruct extends WaterConstruct {
             onExpire();
             discard();
         }
+    }
+
+    // ---- the big-source ground wave ----------------------------------------------------------------
+
+    /** Entities the wave has already swept (it hits each once and runs on). */
+    private final java.util.Set<Integer> swept = new java.util.HashSet<>();
+
+    /** Top of the floor under {@code (x, z)} within a few blocks of {@code refY}, or NaN when there is none. */
+    public static double floorAt(Level level, double x, double refY, double z) {
+        int bx = Mth.floor(x), bz = Mth.floor(z);
+        int top = Mth.floor(refY) + 2;
+        for (int y = top; y >= Mth.floor(refY) - 3; y--) {
+            BlockPos below = new BlockPos(bx, y - 1, bz);
+            var shape = level.getBlockState(below).getCollisionShape(level, below);
+            if (!shape.isEmpty()) return below.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
+        }
+        return Double.NaN;
+    }
+
+    private void tickGroundWave(ServerLevel level, @Nullable ServerPlayer owner) {
+        Vec3 dir = new Vec3(velocity.x, 0, velocity.z);
+        if (dir.lengthSqr() < 1e-9) {
+            discard();
+            return;
+        }
+        dir = dir.normalize();
+        double step = Math.min(kind.speed() * speedScale, remaining);
+        Vec3 here = position();
+        Vec3 ahead = here.add(dir.scale(step));
+        double groundHere = floorAt(level, here.x, here.y + 0.3, here.z);
+        // The wave's front edge is probed half its body ahead: a wall taller than a step stops it.
+        Vec3 probe = here.add(dir.scale(0.6 + step));
+        double groundAhead = floorAt(level, probe.x, here.y + 0.3, probe.z);
+        if (Double.isFinite(groundAhead) && BigWaterRules.blocked(Double.isFinite(groundHere) ? groundHere : here.y, groundAhead)) {
+            breakWave(level, here, dir);
+            return;
+        }
+        double nextY = Double.isFinite(groundAhead) ? BigWaterRules.followHeight(here.y, groundAhead) : here.y - BigWaterRules.DROP_PER_TICK;
+        if (!level.hasChunkAt(BlockPos.containing(ahead)) || level.isOutsideBuildHeight(BlockPos.containing(ahead))) {
+            breakWave(level, here, dir);
+            return;
+        }
+        setPos(ahead.x, nextY, ahead.z);
+        remaining -= step;
+        velocity = new Vec3(dir.x * kind.speed() * speedScale, 0, dir.z * kind.speed() * speedScale);
+        setDeltaMovement(velocity);
+        sweep(level, owner, dir);
+        if (tickCount % 12 == 1) WaterSoundCues.play(level, position(), WaterSoundCues.Cue.RELEASE, 0.35f);
+    }
+
+    /** Everything in the wave's width and height this tick is shoved along it, lifted and drenched, once. */
+    private void sweep(ServerLevel level, @Nullable ServerPlayer owner, Vec3 dir) {
+        if (owner == null) return;
+        float width = BigWaterRules.waveWidth(size());
+        float height = BigWaterRules.waveHeight(size());
+        Vec3 side = new Vec3(-dir.z, 0, dir.x);
+        Vec3 c = position();
+        AABB box = new AABB(c, c).inflate(width * 0.5 + 1.0, 0, width * 0.5 + 1.0).expandTowards(0, height + 0.6, 0).expandTowards(0, -0.6, 0);
+        boolean flood = damage <= 0f;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, this::canHit)) {
+            if (swept.contains(e.getId())) continue;
+            Vec3 rel = e.position().subtract(c);
+            double lateral = Math.abs(rel.dot(side)) - e.getBbWidth() * 0.5;
+            double forward = Math.abs(rel.dot(dir)) - e.getBbWidth() * 0.5;
+            if (lateral > width * 0.5 || forward > 1.0 || e.getY() > c.y + height || e.getBoundingBox().maxY < c.y - 0.4) continue;
+            swept.add(e.getId());
+            boolean landed = flood || damageOnce(e, hitDamage(), damageSource());
+            if (!landed) continue;
+            float scale = Math.min(1.5f, size() / BigWaterRules.WAVE_REF_SIZE) * (flood ? 0.55f : 1f);
+            e.knockback(kind.knockback() * scale, -dir.x, -dir.z);
+            e.setDeltaMovement(e.getDeltaMovement().add(0, BigWaterRules.WAVE_LIFT * (flood ? 0.6 : 1.0), 0));
+            e.hurtMarked = true;
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1));
+            e.clearFire();
+            vfx().play(WaterProjectileVfx.impact(e.getBoundingBox().getCenter(), dir.reverse(), WaterPhase.LIQUID, 1f, false));
+            WaterSoundCues.playFamily(level, e.position(), "water_bullet", "impact", 0.8f);
+        }
+    }
+
+    /** The wave meets a wall: it breaks into a foam flood against it. */
+    private void breakWave(ServerLevel level, Vec3 at, Vec3 dir) {
+        stopFlight();
+        vfx().play(WaterProjectileVfx.groundWaveBreak(at.add(dir.scale(0.4)), dir, BigWaterRules.waveWidth(size())));
+        playImpact(level, at);
+        discard();
     }
 
     private static Entity resolve(Entity candidate) {
@@ -612,7 +711,11 @@ public class WaterProjectileConstruct extends WaterConstruct {
     @Override
     protected void onExpire() {
         stopFlight();
-        if (kind != null && kind != Kind.ICE_SHARD) vfx().play(WaterProjectileVfx.fizzle(position(), phase(), size()));
+        if (kind == Kind.GROUND_WAVE) {
+            vfx().play(WaterProjectileVfx.groundWaveBreak(position(), velocity, BigWaterRules.waveWidth(size())));
+        } else if (kind != null && kind != Kind.ICE_SHARD) {
+            vfx().play(WaterProjectileVfx.fizzle(position(), phase(), size()));
+        }
     }
 
     private void stopFlight() {
