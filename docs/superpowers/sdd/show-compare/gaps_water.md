@@ -69,6 +69,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Add a 0.3-block curl hook at the tip in `snap(...)`; the `curl` ribbon at width 0.07 is too thin, use about 0.15.
   - `src/main/resources/assets/avatarbending/player_animation/water_whip_release.json`: at about 0.35-0.55 s raise the lead arm straight overhead (pitch about -170 degrees), then sweep it down diagonally across the body on the 0.65 beat, with a torso yaw of about 30 degrees.
 - Priority: H (the most-shown waterbending move, and ours is clearly different).
+- FIXED 826e4e59 (with e8f29dd9, e227d2c6): rope width 0.18+0.05*h (about 0.23 block), overhead hump min(2.5, 0.35*len) so the apex is about 3.5 blocks above the feet; the rope grows out of the hand over 4 ticks (20-80 % partial paths) with a 0.5-block scythe hook and white edge on the tip, then lands on the 0.65 s beat. Pose: right arm -172..-176 deg at 0.25-0.5 s after release, then a diagonal sweep across the body with a 30 deg torso turn. Seen in evidence/water/final/water_whip_primary_tap_10fps.jpg (growth and hook in 3 frames) and water_whip_primary_tap_caster_10fps.jpg (arm raised frames 2-4, sweep 6-10, limbs attached). Limit: the hand only reaches head-top height, not well above it; the wide sheets were recorded before the last pose change (rope VFX unchanged).
 
 ## 03 Crescent water blade (Katara cuts the chain)
 
