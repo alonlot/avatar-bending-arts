@@ -316,3 +316,13 @@ large-gust builders named below. Shift `AIR` and `AIR_STREAK` from blue-white to
   yangchen_suffocation, air_flight (unassisted flight).
 - Sound (show parts have no audio).
 - Exact scale: show sizes are estimated relative to Aang's height (taken as one player height, 1.8 blocks).
+
+---
+
+## Fix log (lane-show-air)
+
+- 01 Air scooter: FIXED c2bb184e: solid pale-teal ball (AIR_TEAL, radius 0.5, ~1 block wide) with two light spinning bands, dark ground shadow, tan dust trail; rider stands on the ball top (RIDE_OFFSET 1.0, player riding offset dropped), crouched loop pose (body pitch ~30 deg, body down 0.25, legs -40 deg, arms back). Seen in air_scooter_primary_tap.jpg / air_scooter_caster.jpg (moving take).
+- 02 Scooter mount and dismount: FIXED c2bb184e (code): 4 body-sized mount arcs (radius 1.0, 5 ticks) and a new 11-ribbon dismount burst played from the single ride exit. Mount seen only at small size on the sheet; dismount NOT verified in an image (the take ends while riding).
+- 05 Low ground sweep (kick): FIXED dc7bc6ea: deep crouch (body ~0.4 block lower), low sweeping leg, packet at ankle height with a ground band and dust trail; hit box stays tall. Seen in air_blast_modifier_tap.jpg ticks 16-26.
+- 11 Avatar State glow: FIXED 769bbdcf: END_ROD and client confetti (END_ROD, CLOUD, GLOW particles in AvatarGlowClient) removed, steady glow, warm eye bloom, white glowing arrow tattoo (new *_glow textures), blue aura box passes removed, flash texture edge faded. Recorded on an air Avatar (new scene avatar_state_air): avatar_state_air.jpg, glow on in every sampled frame ticks 36-192.
+- 12 Avatar State sphere and levitation: FIXED 769bbdcf: a thin spinning wind SHELL radius 2.6 round the chest, low dust ring and ribbons outside it; an air Avatar in the state hovers ~1 block up when idle (AvatarRules.hoverVelocityY, unit test + GameTest). Seen in avatar_state_air.jpg: body clear inside the sphere, feet ~1 block up.
