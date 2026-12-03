@@ -153,6 +153,61 @@ public class SourceDrawGameTests {
         pondCase(h, "phase_change", "phase_change", MasteryTier.MASTER, 20f);
     }
 
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void waterBulletDrawsFromThePond(GameTestHelper h) {
+        pondCase(h, "water_bullet", "water_bullet", MasteryTier.NOVICE, 20f);
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void frozenWaterBulletDrawsFromThePond(GameTestHelper h) {
+        pondCase(h, "water_bullet", "water_bullet_frozen", MasteryTier.NOVICE, 20f);
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void waterShieldDrawsFromThePond(GameTestHelper h) {
+        pondCase(h, "water_shield", "water_shield", MasteryTier.NOVICE, 20f);
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void iceSpearDrawsFromThePond(GameTestHelper h) {
+        pondCase(h, "ice_spear", "ice_spear", MasteryTier.ADEPT, 20f);
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void icePrisonDrawsFromThePond(GameTestHelper h) {
+        pondCase(h, "ice_prison", "ice_prison", MasteryTier.ADEPT, 20f);
+    }
+
+    /** Next to a lake (20+ sources) the charged bullet fires the ground wave and the shield raises the curtain: both still draw. */
+    private static void lakeCase(GameTestHelper h, String family, String name, float charge) {
+        arena(h);
+        pool(h, 2, 6, 10, 9);
+        ServerPlayer caster = caster(h, 3, 1, 2, 0f, 20f);
+        BenderState state = water(caster, MasteryTier.NOVICE, family);
+        h.assertTrue(WaterSources.isLargeSource(h.getLevel(), caster.blockPosition()), "setup: the pond is a lake");
+        BlockPos expected = WaterSources.nearestDrawable(caster, WaterSources.DRAW_RADIUS);
+        h.assertTrue(expected != null, "setup: the lake must be drawable from the caster");
+        h.assertTrue(cast(caster, state, name, charge), name + " must be accepted");
+        List<WaterSourceDraw.Sent> sent = WaterSourceDraw.allSent(caster.getUUID());
+        h.assertTrue(!sent.isEmpty(), name + " next to a lake must send a source-draw message");
+        WaterSourceDraw.Sent first = sent.get(0);
+        h.assertTrue(first.source().kind() == SourceKind.WATER_SOURCE, name + ": got " + first.source().kind());
+        h.assertTrue(first.source().pos().distanceTo(Vec3.atCenterOf(expected)) < 1e-6,
+                name + ": from the lake block the server took, " + Vec3.atCenterOf(expected) + " but was " + first.source().pos());
+        assertTiming(h, first, name);
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void chargedWaterBulletNextToALakeDraws(GameTestHelper h) {
+        lakeCase(h, "water_bullet", "water_bullet", 1f);
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void waterShieldCurtainNextToALakeDraws(GameTestHelper h) {
+        lakeCase(h, "water_shield", "water_shield", 0f);
+    }
+
     /**
      * Ice, snow and cauldron blocks keep their own kind (the melt look), and a cast next to ice sends the kind of whatever
      * block the server picked. (A neighbouring plot's pond may be nearer, so the picked block is read back, not assumed.)
