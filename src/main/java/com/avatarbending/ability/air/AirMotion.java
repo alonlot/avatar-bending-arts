@@ -91,6 +91,27 @@ public final class AirMotion {
         return !e.level().noCollision(e, box);
     }
 
+    /**
+     * How far the body can move along the horizontal {@code heading} before it touches a solid block
+     * (scanned in 0.1 steps up to {@code maxReach}), or NaN when nothing stands within {@code maxReach}.
+     */
+    public static double wallDistance(Entity e, Vec3 heading, double maxReach) {
+        Vec3 h = new Vec3(heading.x, 0, heading.z);
+        if (h.lengthSqr() < 1e-8) return Double.NaN;
+        h = h.normalize();
+        net.minecraft.world.phys.AABB box = e.getBoundingBox().deflate(0.02, 0.05, 0.02);
+        for (double d = 0.1; d <= maxReach + 1e-9; d += 0.1) {
+            if (!e.level().noCollision(e, box.move(h.scale(d)))) return Math.max(0.0, d - 0.1);
+        }
+        return Double.NaN;
+    }
+
+    /** The unit horizontal part of {@code v} (+Z when it has none). */
+    public static Vec3 flatDir(Vec3 v) {
+        Vec3 h = new Vec3(v.x, 0, v.z);
+        return h.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : h.normalize();
+    }
+
     public static void velocity(Entity e, Vec3 v) {
         e.setDeltaMovement(v);
         e.hasImpulse = true;

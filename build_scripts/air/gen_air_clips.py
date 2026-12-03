@@ -900,7 +900,7 @@ def java_table():
 
 
 SHIPPED_ELSEWHERE = {"air_glider_glide",   # 4A Task 11's clip: the glide pose reuses it
-                     "air_leap_tuck", "air_leap_land", "air_scooter_sit"}   # authored by gen_air_leap_clips.py
+                     "air_leap_tuck", "air_leap_land", "air_scooter_sit", "air_wall_kick"}   # authored by gen_air_leap_clips.py
 
 
 # ==========================================================================================================

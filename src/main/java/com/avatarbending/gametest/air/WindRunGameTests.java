@@ -7,6 +7,7 @@ import com.avatarbending.ability.air.AirMotion;
 import com.avatarbending.ability.air.WindRun;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.air.bending.WallKickRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -160,6 +161,78 @@ public class WindRunGameTests {
         p.setPos(p.getX(), p.getY(), p.getZ() + 0.25); // the client moved it 0.25 blocks along +z
         tickChannels(p, s, 1);
         helper.assertTrue(Math.abs(p.getDeltaMovement().z - 0.25) < 0.02, "the runner keeps its own 0.25 blocks a tick, vz " + p.getDeltaMovement().z);
+        helper.succeed();
+    }
+
+    /** Clears a box of the plot to air (no drops, no updates), then builds two facing stone walls {@code gap} blocks apart. */
+    private static void buildShaft(GameTestHelper helper, int gap, int height) {
+        var level = helper.getLevel();
+        int flags = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE
+                | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS;
+        for (int x = 0; x <= 8; x++) for (int y = 1; y <= height + 2; y++) for (int z = 0; z <= 10; z++) {
+            level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), Blocks.AIR.defaultBlockState(), flags);
+        }
+        for (int x = 1; x <= 6; x++) for (int y = 1; y <= height; y++) {
+            level.setBlock(helper.absolutePos(new BlockPos(x, y, 2)), Blocks.STONE_BRICKS.defaultBlockState(), flags);
+            level.setBlock(helper.absolutePos(new BlockPos(x, y, 3 + gap)), Blocks.STONE_BRICKS.defaultBlockState(), flags);
+        }
+    }
+
+    /** The runner's body for one tick, as a client would move it: the channel's velocity, then gravity. */
+    private static void physics(ServerPlayer p) {
+        p.move(net.minecraft.world.entity.MoverType.SELF, p.getDeltaMovement());
+        var v = p.getDeltaMovement();
+        p.setDeltaMovement(v.x * 0.9, (v.y - 0.08) * 0.98, v.z * 0.9);
+    }
+
+    // Red if: RunChannel.wallStep's kick (WallKickRules.shouldKick -> kickDir flight) is deleted: the runner stays on one wall and the shaft climb stalls at the first body height.
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 200)
+    public static void theWallRunKicksFromWallToWallUpANarrowGap(GameTestHelper helper) {
+        buildShaft(helper, 3, 24); // walls at z = 2 and z = 6, three blocks of air between them
+        ServerPlayer p = caster(helper, 3, 1, 5, 0f, 0f); // faces +Z, the wall at z = 6
+        p.moveTo(p.getX(), p.getY(), helper.absolutePos(new BlockPos(3, 1, 6)).getZ() - 0.31, 0f, 0f);
+        BenderState s = freshAirState(MasteryTier.ADEPT, WindRun.ID);
+        helper.assertTrue(cast(p, s, WindRun.WALL, 0f), "the wall run starts");
+        double y0 = p.getY();
+        double zMin = Double.MAX_VALUE, zMax = -Double.MAX_VALUE;
+        double zFront = helper.absolutePos(new BlockPos(3, 1, 3)).getZ(), zBack = helper.absolutePos(new BlockPos(3, 1, 6)).getZ();
+        for (int i = 0; i < 58; i++) {
+            p.horizontalCollision = false;
+            tickChannels(p, s, 1);
+            physics(p);
+            zMin = Math.min(zMin, p.getZ());
+            zMax = Math.max(zMax, p.getZ());
+        }
+        helper.assertTrue(zMax > zBack - 0.5 && zMin < zFront + 0.9, "the runner crossed the gap both ways: z " + zMin + " .. " + zMax);
+        int kicks = AirChannels.find(p, WindRun.RunChannel.class).map(WindRun.RunChannel::kicks).orElse(0);
+        helper.assertTrue(kicks >= 3, "at least three kicks, got " + kicks);
+        double gained = p.getY() - y0;
+        helper.assertTrue(gained >= 3 * WallKickRules.KICK_HEIGHT * 0.9, "gained height across the kicks: " + gained);
+        helper.succeed();
+    }
+
+    // Red if: the single-wall climb is changed so that a lone wall also kicks: with no wall behind the runner must keep climbing the one wall.
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 200)
+    public static void withoutASecondWallTheWallRunJustClimbsAsBefore(GameTestHelper helper) {
+        buildShaft(helper, 3, 24);
+        var level = helper.getLevel();
+        for (int x = 1; x <= 6; x++) for (int y = 1; y <= 26; y++) {
+            level.setBlock(helper.absolutePos(new BlockPos(x, y, 2)), Blocks.AIR.defaultBlockState(), 2 | 16 | 32);
+        }
+        ServerPlayer p = caster(helper, 3, 1, 5, 0f, 0f);
+        p.moveTo(p.getX(), p.getY(), helper.absolutePos(new BlockPos(3, 1, 6)).getZ() - 0.31, 0f, 0f);
+        BenderState s = freshAirState(MasteryTier.ADEPT, WindRun.ID);
+        cast(p, s, WindRun.WALL, 0f);
+        double zWall = p.getZ();
+        for (int i = 0; i < 30; i++) {
+            p.horizontalCollision = false;
+            tickChannels(p, s, 1);
+            physics(p);
+        }
+        int kicks = AirChannels.find(p, WindRun.RunChannel.class).map(WindRun.RunChannel::kicks).orElse(-1);
+        helper.assertTrue(kicks == 0, "no second wall, no kick, got " + kicks);
+        helper.assertTrue(p.getY() > 1 + 4.0, "still climbing the one wall, y " + (p.getY() - 1));
+        helper.assertTrue(Math.abs(p.getZ() - zWall) < 0.4, "stayed on its wall, moved " + (p.getZ() - zWall));
         helper.succeed();
     }
 }
