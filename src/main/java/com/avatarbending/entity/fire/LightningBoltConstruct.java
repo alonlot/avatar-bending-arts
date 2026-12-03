@@ -130,7 +130,8 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
         // A strike the stance caught ends in the body arc (LightningVfx.absorb), not in a stroke from
         // the sky and a blinding flash on top of the bender.
         if (turnedAway) return withChannel(LightningVfx.fizzle(at, params().power()), at);
-        return withChannel(LightningVfx.impact(at, params().power()), at);
+        return origin == null ? LightningVfx.impact(at, params().power())
+                : withChannel(LightningVfx.impactAtEnd(at, params().power()), at);
     }
 
     @Override

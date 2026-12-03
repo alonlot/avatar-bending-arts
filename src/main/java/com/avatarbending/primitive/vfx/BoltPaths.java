@@ -29,6 +29,28 @@ public final class BoltPaths {
         return generate(ax, ay, az, bx, by, bz, seed, passes, jaggedness, forkChance, Double.POSITIVE_INFINITY);
     }
 
+    /**
+     * As above for a long bolt that must stay close to its straight line: the main path strays at most about
+     * {@code maxOffset} blocks sideways (many small kinks, no big humps) and {@code forks} branches (about
+     * {@code maxForkLength} blocks long) leave it at evenly spread points.
+     */
+    public static List<Channel> generateDirect(double ax, double ay, double az, double bx, double by, double bz,
+                                               long seed, int passes, double jaggedness, double maxOffset,
+                                               int forks, double maxForkLength) {
+        SplittableRandom rng = new SplittableRandom(seed);
+        List<Channel> out = new ArrayList<>();
+        double[] main = jagged(ax, ay, az, bx, by, bz, Math.max(0, Math.min(8, passes)), jaggedness, rng, maxOffset);
+        int n = main.length / 3;
+        out.add(new Channel(main, n, 1f, 0));
+        double len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az));
+        for (int k = 0; k < forks && n > 4; k++) {
+            int i = (int) Math.round((n - 1) * (k + 0.3 + rng.nextDouble() * 0.4) / forks);
+            i = Math.max(1, Math.min(n - 2, i));
+            fork(out, main, i, n, len, rng, passes, jaggedness, 1, maxForkLength);
+        }
+        return out;
+    }
+
     /** As above, with every fork capped at {@code maxForkLength} blocks (a long bolt's branches stay short). */
     public static List<Channel> generate(double ax, double ay, double az, double bx, double by, double bz,
                                          long seed, int passes, double jaggedness, double forkChance,
@@ -77,6 +99,13 @@ public final class BoltPaths {
     /** A jagged polyline from a to b with {@code 2^passes + 1} points; the ends are exact. */
     public static double[] jagged(double ax, double ay, double az, double bx, double by, double bz,
                                   int passes, double jaggedness, SplittableRandom rng) {
+        return jagged(ax, ay, az, bx, by, bz, passes, jaggedness, rng, Double.POSITIVE_INFINITY);
+    }
+
+    /** As above with the sideways push capped per pass (halving each pass, never below 0.15 block) so the whole
+     *  path strays about {@code maxOffset} at most. */
+    public static double[] jagged(double ax, double ay, double az, double bx, double by, double bz,
+                                  int passes, double jaggedness, SplittableRandom rng, double maxOffset) {
         int n = 2;
         double[] pts = {ax, ay, az, bx, by, bz};
         double cx = bx - ax, cy = by - ay, cz = bz - az;
@@ -87,7 +116,7 @@ public final class BoltPaths {
                 double x0 = pts[i * 3], y0 = pts[i * 3 + 1], z0 = pts[i * 3 + 2];
                 double x1 = pts[i * 3 + 3], y1 = pts[i * 3 + 4], z1 = pts[i * 3 + 5];
                 double seg = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0));
-                double off = seg * jaggedness;
+                double off = Math.min(seg * jaggedness, Math.max(0.15, maxOffset * 0.5 / (1 << pass)));
                 double a = (rng.nextDouble() * 2 - 1) * off, b = (rng.nextDouble() * 2 - 1) * off;
                 next[i * 6] = x0; next[i * 6 + 1] = y0; next[i * 6 + 2] = z0;
                 next[i * 6 + 3] = (x0 + x1) * 0.5 + a * f.ux + b * f.vx;
