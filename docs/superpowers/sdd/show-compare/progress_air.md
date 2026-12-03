@@ -29,3 +29,4 @@ Branch `lane-show-air` from origin/dev 275bc0a6. Source: `gaps_air.md` (show com
   short of the target and is line art, not a filled band. Round 2 pending.
 
 - Coordinator rule (2026-12-03 17:43): keep our version where it is clearly cooler and still recognisable; mark it "KEPT OURS: <why>" in the gap list.
+- Coordinator correction (18:06): Avatar State glow near-white core with faint cyan edge (not yellow), no blue outer sprites; big gusts pale cyan-grey ~#D4E8E8 (not neutral grey). Sent to the gust sub-agent round 2.
