@@ -283,7 +283,8 @@ def tier_box(k):
     return CX - half, CX + half, ZIG_CZ - (11 - k), ZIG_CZ + FRONT0 - 2 * k
 
 
-CAP = [('minecraft:polished_blackstone_bricks', 3), ('minecraft:cracked_polished_blackstone_bricks', 1)]
+CAP = [('minecraft:deepslate_tiles', 4), ('minecraft:cracked_deepslate_tiles', 2), ('minecraft:cobbled_deepslate', 2),
+       ('minecraft:mossy_cobblestone', 1)]      # weathered dark edges, darker than the tier faces but not black
 
 
 def ziggurat(b):
@@ -318,7 +319,13 @@ def ziggurat(b):
     place_walls(b, 'minecraft:stone_brick_wall', rim)
     # the central stair, up the south face: 12 steps, 9 wide, from the plaza (z=34) to the summit edge (z=23)
     start_z = ZIG_CZ + FRONT0 + 1
-    ascend(b, (CX, GROUND_Y + 1, start_z), (0, -1), 2 * N_TIERS, 2 * STAIR_HALF + 1)
+    cells = ascend(b, (CX, GROUND_Y + 1, start_z), (0, -1), 2 * N_TIERS, 2 * STAIR_HALF + 1)
+    for (x, y, z) in cells:                              # break the uniform grey sheet: mossy, rough and andesite treads
+        n = noise(x, y, z, 125)
+        name = ('minecraft:mossy_stone_brick_stairs' if n < 0.27 else 'minecraft:cobblestone_stairs' if n < 0.34
+                else 'minecraft:andesite_stairs' if n < 0.40 else None)
+        if name:
+            stair(b, (x, y, z), name, 'north')
     # balustrades: per flank an inner parapet (one block above the tread, dark-capped) and an outer ramp of stair blocks
     for m in range(2 * N_TIERS):
         z, ys = start_z - m, GROUND_Y + 1 + m
@@ -327,12 +334,14 @@ def ziggurat(b):
             for yy in range(GROUND_Y + 1, ys + 1):
                 put(b, (xi, yy, z), tex(PYR, xi, yy, z, 120))
             put(b, (xi, ys + 1, z), tex(CAP, xi, ys + 1, z, 121))
+            if noise(xi, ys, z, 126) < 0.45:
+                b[(xi, ys + 2, z)] = (MOSS_CARPET, None, None)
             for yy in range(GROUND_Y + 1, ys):
                 put(b, (xo, yy, z), tex(PYR, xo, yy, z, 122))
             stair(b, (xo, ys, z), 'minecraft:mossy_stone_brick_stairs', 'north')
     # the foot of the stair: a dark threshold step across the plaza end
     for x in range(CX - STAIR_HALF - 2, CX + STAIR_HALF + 3):
-        put(b, (x, GROUND_Y, start_z + 1), 'minecraft:polished_blackstone_bricks')
+        put(b, (x, GROUND_Y, start_z + 1), tex(CAP, x, GROUND_Y, start_z + 1, 123))
 
 
 HOUSE = [('minecraft:stone_bricks', 5), ('minecraft:mossy_stone_bricks', 2), ('minecraft:cracked_stone_bricks', 3)]
@@ -355,13 +364,22 @@ def shrine(b):
     carve(b, CX - 1, top + 1, z1, CX + 1, top + 2, z1)                                     # dark doorway
     for dx in (-2, 2):
         fill(b, CX + dx, top + 1, z1, CX + dx, top + 2, z1, 'minecraft:polished_blackstone_bricks')
-    fill(b, CX - 1, top + 3, z1, CX + 1, top + 3, z1, 'minecraft:polished_blackstone_bricks')
+    for dx, name in ((-2, 'yellow'), (-1, 'red'), (0, 'yellow'), (1, 'red'), (2, 'yellow')):    # red and gold lintel
+        put(b, (CX + dx, top + 3, z1), 'minecraft:%s_terracotta' % name)
     # flat roof with a 1-block overhang, a slab lip and the roof brazier
     fill(b, x0 - 1, top + 4, z0 - 1, x1 + 1, top + 4, z1 + 1, 'minecraft:stone_bricks')
     for x in range(x0 - 1, x1 + 2):
         for z in range(z0 - 1, z1 + 2):
             if x in (x0 - 1, x1 + 1) or z in (z0 - 1, z1 + 1):
                 slab(b, (x, top + 5, z), 'minecraft:stone_brick_slab')
+    # a stepped roof line: a 5x5 setback of stairs rising inward round a 3x3 stone course, the brazier on top
+    fill(b, CX - 1, top + 5, ZIG_CZ - 1, CX + 1, top + 5, ZIG_CZ + 1, 'minecraft:stone_bricks')
+    for i in range(-2, 3):
+        stair(b, (CX + i, top + 5, ZIG_CZ + 2), 'minecraft:stone_brick_stairs', 'north')
+        stair(b, (CX + i, top + 5, ZIG_CZ - 2), 'minecraft:stone_brick_stairs', 'south')
+    for j in (-1, 0, 1):
+        stair(b, (CX + 2, top + 5, ZIG_CZ + j), 'minecraft:stone_brick_stairs', 'west')
+        stair(b, (CX - 2, top + 5, ZIG_CZ + j), 'minecraft:stone_brick_stairs', 'east')
     put(b, (CX, top + 5, ZIG_CZ), 'minecraft:polished_blackstone_bricks')
     b[(CX, top + 6, ZIG_CZ)] = ('minecraft:campfire', {'lit': 'true', 'facing': 'north',
                                                      'signal_fire': 'false', 'waterlogged': 'false'}, None)
@@ -657,11 +675,11 @@ def volc_block(x, y, z, index=0):
 # The twin volcanoes stand north of the lagoons, behind the platforms and the bridge:
 # (px, pz, height, radius west, east, north, south). Heights are rock layers above y = GROUND_Y.
 PEAKS = [
-    (61, 8, 28, 15, 14, 12, 10),      # west volcano
-    (48, 11, 16, 8, 9, 12, 7),        # its western shoulder
-    (72, 9, 21, 7, 8, 11, 8),         # the saddle between the two
-    (87, 8, 34, 14, 10, 10, 11),      # east volcano: reaches the top of the template (y = 42)
-    (78, 12, 22, 8, 8, 12, 8),        # its western shoulder
+    (61, 8, 22, 15, 14, 12, 10),      # west volcano (tip y30)
+    (48, 11, 15, 8, 9, 12, 7),        # its western shoulder
+    (72, 9, 19, 7, 8, 11, 8),         # the saddle between the two
+    (87, 8, 22, 14, 10, 10, 11),      # east volcano (tip y30; the template's top layer is held by a structure void)
+    (78, 12, 20, 8, 8, 12, 8),        # its western shoulder
     (95, 17, 15, 7, 6, 12, 8),        # a spur toward the east edge
 ]
 MAX_PEAK = SIZE[1] - 1 - GROUND_Y
@@ -1439,6 +1457,7 @@ def build():
             b[pos] = (v[0], {'axis': 'y'}, v[2])
         elif v[1] is None and v[0] in (GRASS, 'minecraft:podzol'):
             b[pos] = (v[0], {'snowy': 'false'}, v[2])
+    b[(0, SIZE[1] - 1, 0)] = ('minecraft:structure_void', None, None)   # keeps the 43-high template box (never placed)
     for pos in [p for p in b if not (0 <= p[0] < SIZE[0] and 0 <= p[1] < SIZE[1] and 0 <= p[2] < SIZE[2])]:
         del b[pos]                              # crowns and mountain flanks that overhang the template box
     return b, pads, n_vines
