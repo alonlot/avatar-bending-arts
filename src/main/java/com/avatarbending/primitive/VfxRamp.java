@@ -96,7 +96,17 @@ public enum VfxRamp {
 
     /** Energybending's orange (the target's light), kept apart from the fire whip: same values as WHIP_BODY / WHIP_CORE. */
     ENERGY_ORANGE_BODY(32, solid(1.00f, 0.416f, 0.10f)),
-    ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f));
+    ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f)),
+
+    // Fight feel (combat core): flat one-hue ramps, ids 52-55 only.
+    /** A clash or break-out flash: pure white. */
+    CLASH_FLASH(52, solid(1.00f, 1.00f, 1.00f)),
+    /** Steam from fire meeting water: a flat white-grey puff. */
+    STEAM(53, solid(0.86f, 0.88f, 0.90f)),
+    /** The body of a dust puff: beige (#d9c49a). */
+    DUST_LIGHT(54, solid(0.851f, 0.769f, 0.604f)),
+    /** The rim of a dust puff: brown (#8a6a44). */
+    DUST_DARK(55, solid(0.541f, 0.416f, 0.267f));
 
     private final int wireId;
     private final ColorRamp ramp;
