@@ -15,4 +15,12 @@ Brief written. Next: T1 (core model + packets) and T2 (icons) in parallel.
 ## Rulings
 - R-UI-1: slot switch while a charge is held is refused (see brief). Cost if wrong: one extra beat to switch.
 
+- R-UI-2 (coordinator addition, fight-feel SPEC 2.5): in the Avatar State, MODIFIER + scroll steps the bar
+  ELEMENT (fire, water, earth, air, only elements the Avatar bends) instead of the slot; the new element's active
+  slot is equipped on the same frame (client prediction, one packet). MODIFIER + 1..5 and stance scroll still pick
+  slots. Reason: keeps the per-element loadouts (no special mixed bar to persist or explain), one notch = one element
+  switch, 0 ticks of menu. Rejected: a mixed 4+1 bar in the Avatar State, because its slot contents would need a
+  second persisted loadout and would change under the player's fingers when the state starts and ends.
+  Cost if wrong: the Avatar cannot scroll slots with Alt while glowing (Alt+1..5 still works).
+
 ## Open findings
