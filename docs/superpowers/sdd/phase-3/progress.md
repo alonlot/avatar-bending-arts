@@ -670,3 +670,18 @@ Open caveats: slab_shackles clap not readable; etching groove grey dust (no glow
 on grey; sand compaction leaves a sand block at impact; Earth Wall crossed-forearm pose; Metalbending fan from the side,
 cable not cancelled on spool swap; Rock Gloves grip reads as blocks. The GameTestInfo.tickInternal NPE from the earlier
 STOP ledger was never reproduced (5 full runs green).
+
+## Final polish round (lane-earth, 2026-12-03)
+Implementer commits 6ad6a0d1, b770fea8 (one sonnet agent, round 1 of max 2). All four rows re-judged PASS from the
+new sheets (earth.md rows updated with frames and caveats): rock_column_ground_shift (lit plate with dark trailing
+seam, thin skid dust; caveat: dust covers the plate from @33, plate 0.14 above ground), mire (soft-landing pool sets
+back to grass, caster lands on solid ground; ripple-band texture by generate_mire_textures.py, matte, can look like
+furrows), mire_thick_mud (husk crawls across the patch @33-132 with mud strands; walker pushed by staging code),
+earth_armor_earth_tunneling (exit burst beside the husks @49-55; emerge() now puts the caster beside the hole, new
+GameTest tunnelingSurfacesOntoSolidGround; staged look-up via ShowcaseMotion.Input setPitch). earth.md totals:
+37 PASS / 0 WEAK / 0 FAIL (stairs take inside the earth_wave_earth_elevator PASS row still WEAK).
+
+## RESUME POINT (2026-12-03, after READY for the final polish round)
+lane-earth tip = the commit after this ledger. No WIP branches. All 37 earth ids PASS. Open only as caveats: the
+earth_wave_earth_elevator stairs take (blocks lift and tumble), plus the caveats listed in earth.md rows and in the
+2026-12-02 resume point above. Nothing else is planned for this lane.
