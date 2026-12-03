@@ -15,8 +15,8 @@ public final class BloodbendingRules {
     public static final int STRIKE_INTERVAL_TICKS = 20;
     /** The hold drags its victim to this point in front of the bender (blocks) ... */
     public static final double HOLD_DISTANCE = 4.0;
-    /** ... lifted this high above the bender's eye line. */
-    public static final double LIFT = 0.6;
+    /** ... and held barely off the ground (anchor height relative to the bender's eye line; the show victims stand or kneel rigid). */
+    public static final double LIFT = -0.4;
     /** Most speed (blocks per tick) the grip moves a body. */
     public static final double MAX_PULL = 0.8;
     /** Fraction of the remaining gap closed each tick. */
