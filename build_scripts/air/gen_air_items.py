@@ -73,13 +73,50 @@ def pit():
     return img
 
 
+def outline16(img, col=(56, 34, 18, 255)):
+    """1 px dark outline round every opaque pixel (only on empty neighbours)."""
+    src = img.copy()
+    for y in range(16):
+        for x in range(16):
+            if src.getpixel((x, y))[3] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < 16 and 0 <= ny < 16 and src.getpixel((nx, ny))[3] > 0:
+                        img.putpixel((x, y), col)
+                        break
+    return img
+
+
+BONE = (236, 220, 176, 255)
+BONE_SH = (190, 164, 112, 255)
+ORANGE = (232, 120, 40, 255)
+ORANGE_HI = (255, 170, 70, 255)
+SWIRL_ROWS = ('.GLLLG.',
+              'GLGGGLG',
+              'LGLLLGL',
+              'LGLGLGL',
+              'LGLGGGL',
+              'GGLLLLG',
+              '.GGGGG.')
+
+
 def whistle():
+    """Bison whistle: a small carved clay-brown whistle (round bulb with a dark air hole, a narrow mouthpiece pointing
+    up right, an orange cord ring and tassel)."""
     img = canvas()
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([2, 6, 13, 10], radius=2, fill=WOOD, outline=WOOD_DARK)
-    d.rectangle([10, 7, 11, 8], fill=WOOD_DARK)   # the voicing hole
-    d.line([2, 8, 0, 8], fill=WOOD_DARK)          # mouthpiece
-    return img
+    clay, clay_hi, clay_sh = (168, 108, 60, 255), (214, 156, 96, 255), (120, 74, 40, 255)
+    d.ellipse([2, 6, 9, 13], fill=clay)                 # the bulb
+    d.arc([3, 7, 8, 12], 180, 300, fill=clay_hi)        # light on the upper left
+    d.arc([3, 7, 8, 12], 0, 100, fill=clay_sh)          # shade lower right
+    d.line([8, 8, 13, 3], fill=clay, width=3)           # tapered mouthpiece tube
+    d.line([9, 9, 14, 4], fill=clay_sh, width=1)
+    d.rectangle([12, 2, 14, 4], fill=clay_hi)           # the lip
+    d.ellipse([4, 8, 6, 10], fill=(40, 22, 12, 255))    # the air hole
+    d.rectangle([1, 11, 2, 12], outline=ORANGE)         # cord ring
+    d.line([2, 13, 1, 15], fill=ORANGE_HI, width=1)     # tassel
+    d.line([3, 13, 3, 15], fill=ORANGE, width=1)
+    return outline16(img)
 
 
 def triskele(d, cx, cy, colour):
@@ -88,24 +125,45 @@ def triskele(d, cx, cy, colour):
     d.arc([cx - 3, cy - 1, cx + 1, cy + 3], 240, 510, fill=colour)
 
 
+def swirl_disc(img, x0, y0):
+    """The 7x7 air-swirl medallion (same pattern as the monk and nun robe pendant) at (x0, y0)."""
+    for j, row in enumerate(SWIRL_ROWS):
+        for i, ch in enumerate(row):
+            if ch != '.':
+                img.putpixel((x0 + i, y0 + j), (112, 70, 34, 255) if ch == 'G' else (244, 228, 188, 255))
+
+
 def beads():
+    """Prayer beads: a loop of 2 px wooden beads (dark and warm wood alternating, a highlight each), a large orange
+    guru bead at the bottom and an orange tassel."""
     img = canvas()
     d = ImageDraw.Draw(img)
-    for i in range(12):
-        x = 8 + round(5 * math.cos(i * 0.5236))
-        y = 6 + round(4 * math.sin(i * 0.5236))
-        d.point((x, y), fill=(92, 52, 30, 255))
-    d.ellipse([5, 10, 11, 15], fill=(196, 150, 70, 255), outline=WOOD_DARK)
-    triskele(d, 8, 12, (70, 40, 20, 255))
+    cols = [(86, 50, 28, 255), (176, 116, 62, 255)]
+    pts = []
+    for i in range(16):
+        a = math.pi / 2 + (i + 0.5) * (2 * math.pi / 16)
+        pts.append((round(7.5 + 5.6 * math.cos(a)), round(6.5 + 4.6 * math.sin(a))))
+    for i, (x, y) in enumerate(pts):
+        d.rectangle([x - 1, y - 1, x, y], fill=cols[i % 2])
+        d.point((x - 1, y - 1), fill=(236, 190, 120, 255) if i % 2 else (140, 90, 50, 255))
+    d.ellipse([6, 10, 9, 13], fill=ORANGE, outline=(120, 52, 20, 255))   # guru bead
+    d.point((7, 11), fill=ORANGE_HI)
+    d.line([7, 14, 7, 15], fill=ORANGE_HI)
+    d.line([8, 14, 8, 15], fill=ORANGE)
     return img
 
 
 def necklace():
+    """Air Nomad insignia necklace: a cord loop over a 7x7 dark-wood medallion with the cream air swirl."""
     img = canvas()
     d = ImageDraw.Draw(img)
-    d.arc([2, 0, 13, 11], 20, 160, fill=(70, 50, 30, 255))
-    d.ellipse([4, 7, 11, 14], fill=WOOD, outline=WOOD_DARK)
-    d.arc([5, 8, 10, 13], 0, 300, fill=WOOD_DARK)  # carved insignia whorl
+    d.line([3, 0, 5, 6], fill=(150, 110, 70, 255))     # cord, left strand
+    d.line([12, 0, 10, 6], fill=(150, 110, 70, 255))   # cord, right strand
+    medal = canvas()
+    swirl_disc(medal, 4, 6)
+    outline16(medal, (200, 150, 70, 255))              # pale wood rim round the medallion
+    img.alpha_composite(medal)
+    d.point((4, 6), fill=(0, 0, 0, 0))
     return img
 
 

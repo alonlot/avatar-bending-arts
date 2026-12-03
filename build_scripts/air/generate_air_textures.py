@@ -307,13 +307,16 @@ def gate_panel_post():
 
 @texture('item/airball')
 def airball():
-    """Hollow wood with slotted sides (spec 7)."""
+    """Hollow slatted wood sphere (spec 7): pale wood, an equator band, curved meridian slots that meet at the poles."""
     img = Image.new('RGBA', (16, 16), CLEAR)
     d = ImageDraw.Draw(img)
-    d.ellipse([1, 1, 14, 14], fill=WOOD, outline=WOOD_DARK)
-    for x in (4, 7, 10):
-        d.line([(x, 3), (x + 1, 12)], fill=(40, 26, 14, 255), width=1)  # the slots
-    d.arc([1, 1, 14, 14], 200, 300, fill=(190, 150, 100, 255))
+    light = (226, 184, 118, 255)
+    d.ellipse([1, 1, 14, 14], fill=light, outline=WOOD_DARK)
+    slot = (52, 32, 16, 255)
+    d.ellipse([3, 1, 12, 14], outline=slot)           # meridian slot, left and right
+    d.ellipse([5, 1, 10, 14], outline=slot)           # inner meridian pair
+    d.line([(1, 7), (14, 7)], fill=(150, 104, 60, 255))  # equator seam
+    d.arc([2, 2, 13, 13], 200, 290, fill=(250, 226, 170, 255))  # highlight
     return img
 
 
