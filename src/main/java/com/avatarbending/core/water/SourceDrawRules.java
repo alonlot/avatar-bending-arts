@@ -19,8 +19,11 @@ public final class SourceDrawRules {
     public static final double DRAW_RADIUS = 8.0;
     /** The shortest a compressed draw may be. */
     public static final int MIN_COMPRESSED_TICKS = 3;
-    /** The ribbon fades out over this many ticks after it arrives. */
-    public static final int FADE_TICKS = 4;
+    /**
+     * The ribbon does not outlive its arrival: its tail runs up the path ({@link #tailFraction}) and the
+     * last of it is drawn into the hands ON the release tick, so nothing is left over the strike.
+     */
+    public static final int FADE_TICKS = 0;
     /** The ribbon's front reaches the hands after this share of the travel; from then it connects both ends. */
     public static final double HEAD_FRACTION = 0.5;
     /** The surface swells (or the pouch opens) for this many ticks before the ribbon lifts off. */
@@ -98,10 +101,22 @@ public final class SourceDrawRules {
         return x * x * (3 - 2 * x);
     }
 
-    /** Opacity 0..1: full until the water has arrived, then fading over {@link #FADE_TICKS}. */
+    /**
+     * How far along the curve the ribbon's tail (the source end) is {@code age} ticks after lift-off: at
+     * the source until the head has reached the hands, then it runs up the path and is at the hands
+     * (1.0) exactly when the travel is over, so the ribbon is consumed into the hands by the release tick.
+     */
+    public static double tailFraction(double age, int travel) {
+        double reach = Math.max(1.0, travel * HEAD_FRACTION);
+        double span = Math.max(1.0, travel - reach);
+        if (age <= reach) return 0.0;
+        double x = Math.min(1.0, (age - reach) / span);
+        return x * x * (3 - 2 * x);
+    }
+
+    /** Opacity 0..1: full until the water has arrived (the tail has eaten the ribbon by then), then gone. */
     public static double fade(double age, int travel) {
-        if (age <= travel) return 1.0;
-        return Math.max(0.0, 1.0 - (age - travel) / FADE_TICKS);
+        return age < travel + FADE_TICKS ? 1.0 : 0.0;
     }
 
     /** Full ribbon thickness in blocks: thicker for a nearer source, kept within 0.3 to 0.5. */
@@ -112,7 +127,7 @@ public final class SourceDrawRules {
 
     /** Whether the draw is over (nothing left to draw) {@code age} ticks after it lifted off. */
     public static boolean finished(double age, int travel) {
-        return age > travel + FADE_TICKS;
+        return age >= travel + FADE_TICKS;
     }
 
     private static double sq(double v) { return v * v; }

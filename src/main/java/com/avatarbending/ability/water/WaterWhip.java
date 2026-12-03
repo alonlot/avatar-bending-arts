@@ -78,7 +78,8 @@ public final class WaterWhip extends WaterAbility {
         ServerLevel level = player.serverLevel();
         // The draw swells as the arm winds; the whip itself lands on the clip's strike beat.
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
-        WaterSourceDraw.playFor(this, player); // where the whip's water comes from, to the hand, by the strike beat
+        // Where the whip's water comes from, to the hand, by the strike beat; a held mass is the water already in hand.
+        if (WaterConstructs.heldMass(player) == null) WaterSourceDraw.playFor(this, player);
         // Spec 7: the freeze is audible on every R press.
         if (variant() == AbilityVariant.MODIFIER) WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.8f);
         WaterStrikes.onStrike(player, id(), () -> {
@@ -88,38 +89,6 @@ public final class WaterWhip extends WaterAbility {
                 case SHIFT -> kick(ctx, power);
             }
         }, refundOnDrop(ctx));
-        if (variant() == AbilityVariant.PRIMARY) {
-            // The rope grows out of the hand over the last GROW_TICKS before the strike beat, tip leading.
-            StrikeTimer.schedule(level, Math.max(0, StrikeTimer.strikeTicks(id()) - GROW_TICKS), () -> grow(ctx, power, false));
-            if (WaterWhipRules.isFull(charge(ctx))) {
-                // The off hand's rope grows out on its own beat, 0.3 s behind the lead rope.
-                StrikeTimer.schedule(level, Math.max(0, StrikeTimer.strikeTicks(id()) - GROW_TICKS)
-                        + WaterWhipRules.TWIN_DELAY_TICKS, () -> grow(ctx, power, true));
-            }
-        }
-    }
-
-    /** Ticks the lash takes to grow from the hand to its target, ending on the strike beat. */
-    static final int GROW_TICKS = 4;
-
-    private static void grow(AbilityContext ctx, WaterCast.Power power, boolean offHand) {
-        ServerPlayer player = ctx.player();
-        if (!player.isAlive()) return;
-        float c = charge(ctx);
-        double reach = WaterWhipRules.reach(c);
-        LivingEntity target = Targeting.raycastEntity(player, reach, e -> lashable(player, e));
-        Vec3 tip = target != null ? target.position().add(0, target.getBbHeight() * 0.6, 0)
-                : Targeting.raycastBlock(player, reach).getLocation();
-        float heft = power.scale() * (1f + 0.5f * c);
-        Vec3 palm = offHand ? offPalm(player) : leadPalm(player);
-        Vec3 side = offHand ? rightOf(player).scale(-1) : rightOf(player);
-        double hump = offHand ? WaterWhipRules.OFF_HAND_HUMP : 1.0;
-        ServerLevel level = player.serverLevel();
-        for (int k = 0; k < GROW_TICKS; k++) {
-            final double frac = (k + 1) / (double) (GROW_TICKS + 1);
-            StrikeTimer.schedule(level, k, () -> ctx.vfx().play(
-                    WaterWhipVfx.lash(WaterWhipVfx.path(palm, tip, side, hump, frac), false, heft, false, true)));
-        }
     }
 
     /** The lead palm (right hand), a little below and beside the eye. */
@@ -158,12 +127,20 @@ public final class WaterWhip extends WaterAbility {
         }
     }
 
+    /**
+     * One rope's lash (fight feel 1.2, 2.2). It is NOT hit-scan: on the strike beat the tip leaves the palm and
+     * runs the whip's line at {@link WaterWhipRules#TIP_SPEED} blocks per tick, the rope growing out of the
+     * hand behind it. The body of the whip hits each creature it passes when the tip reaches it, the crack hits
+     * the aimed creature when the tip arrives, and a wall stops the tip where it stands. A held liquid mass is
+     * taken for the strike and coils back onto the bender after it ({@link WaterMassReturn}).
+     */
     private static void lash(AbilityContext ctx, WaterCast.Power power, boolean offHand) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         float c = charge(ctx);
         WaterMassConstruct held = WaterConstructs.heldMass(player);
         float heft = power.scale() * (1f + 0.5f * c) * (held != null ? Math.max(1f, held.size()) : 1f);
+        WaterMassReturn.Taken taken = held != null && held.phase() == WaterPhase.LIQUID ? WaterMassReturn.take(held) : null;
         double reach = WaterWhipRules.reach(c);
 
         LivingEntity target = Targeting.raycastEntity(player, reach, e -> lashable(player, e));
@@ -179,43 +156,87 @@ public final class WaterWhip extends WaterAbility {
         // The hits follow the flat line; the drawn rope arcs overhead.
         Vec3 palm = offHand ? offPalm(player) : leadPalm(player);
         Vec3 side = offHand ? rightOf(player).scale(-1) : rightOf(player);
-        List<Vec3> path = WaterWhipVfx.path(palm, tip, side);
-        List<Vec3> drawn = WaterWhipVfx.path(palm, tip, side, offHand ? WaterWhipRules.OFF_HAND_HUMP : 1.0, 1.0);
-
-        boolean struck = false;
-        float crack = power.damage(WaterWhipRules.crackDamage(c));
-        if (target != null && target.hurt(WaterDamage.source(player), crack)) {
-            struck = true; // side effects only when the hit landed (Task 1 amendment)
-            double kb = WaterWhipRules.knockback(c) * Math.min(1.6, heft);
-            target.knockback(kb, player.getX() - target.getX(), player.getZ() - target.getZ());
-            target.clearFire();
-            WaterSoundCues.playFamily(level, tip, FAMILY, "impact", 0.9f);
-        }
-        struck |= sweepBody(level, player, path, target, power.damage(WaterWhipRules.bodyDamage(c)));
-        if (target == null && block != null && block.getType() == HitResult.Type.BLOCK) {
-            WaterWorldEdit.splash(level, player, block, 1, WaterWorldEdit.budget(4), power.freeze());
-        }
-        ctx.vfx().play(WaterWhipVfx.lash(drawn, false, heft, struck));
+        double hump = offHand ? WaterWhipRules.OFF_HAND_HUMP : 1.0;
+        double length = palm.distanceTo(tip);
+        int arrival = WaterWhipRules.travelTicks(length);
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", offHand ? 0.8f : 1f);
+
+        Set<LivingEntity> seen = new HashSet<>();
+        if (target != null) seen.add(target);
+        Vec3[] prevTip = {palm};
+        boolean[] over = {false};
+        final LivingEntity crackTarget = target;
+        final BlockHitResult aimBlock = block;
+        final Vec3 aimTip = tip;
+        for (int k = 1; k <= arrival; k++) {
+            final int tick = k;
+            StrikeTimer.schedule(level, k, () -> {
+                if (over[0] || !player.isAlive() || player.isRemoved() || player.serverLevel() != level) return;
+                double f = WaterWhipRules.tipFraction(tick, length);
+                List<Vec3> flat = WaterWhipVfx.path(palm, aimTip, side, 0.0, f);
+                Vec3 tipNow = flat.get(flat.size() - 1);
+                // A wall in the way stops the tip where it stands.
+                BlockHitResult wall = level.clip(new ClipContext(prevTip[0], tipNow, ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE, player));
+                boolean wallStop = wall.getType() == HitResult.Type.BLOCK && !(tick == arrival && aimBlock != null);
+                if (wallStop) {
+                    over[0] = true;
+                    Vec3 end = wall.getLocation();
+                    ctx.vfx().play(WaterWhipVfx.lash(WaterWhipVfx.path(leadPalmOrOff(player, offHand), end, side, hump, 1.0),
+                            false, heft, false));
+                    WaterWorldEdit.splash(level, player, wall, 1, WaterWorldEdit.budget(4), power.freeze());
+                    WaterMassReturn.coilBack(ctx, player, end, taken, false, ctx.abilityId());
+                    return;
+                }
+                prevTip[0] = tipNow;
+                boolean struck = sweepBody(level, player, flat, seen, power.damage(WaterWhipRules.bodyDamage(c)));
+                if (tick < arrival) {
+                    ctx.vfx().play(WaterWhipVfx.lash(WaterWhipVfx.path(leadPalmOrOff(player, offHand), aimTip, side, hump, f),
+                            false, heft, false, true, 3));
+                    return;
+                }
+                // The tip has arrived: the crack.
+                over[0] = true;
+                if (crackTarget != null && crackTarget.isAlive()
+                        && crackTarget.getBoundingBox().inflate(0.9).contains(aimTip)
+                        && crackTarget.hurt(WaterDamage.source(player), power.damage(WaterWhipRules.crackDamage(c)))) {
+                    struck = true; // side effects only when the hit landed (Task 1 amendment)
+                    double kb = WaterWhipRules.knockback(c) * Math.min(1.6, heft);
+                    // FIGHTFEEL-CORE: a light hit should flinch the target (spec 1.3); only this knockback until the core lane lands.
+                    crackTarget.knockback(kb, player.getX() - crackTarget.getX(), player.getZ() - crackTarget.getZ());
+                    crackTarget.clearFire();
+                    WaterSoundCues.playFamily(level, aimTip, FAMILY, "impact", 0.9f);
+                }
+                if (crackTarget == null && aimBlock != null && aimBlock.getType() == HitResult.Type.BLOCK) {
+                    WaterWorldEdit.splash(level, player, aimBlock, 1, WaterWorldEdit.budget(4), power.freeze());
+                }
+                ctx.vfx().play(WaterWhipVfx.lash(WaterWhipVfx.path(leadPalmOrOff(player, offHand), aimTip, side, hump, 1.0),
+                        false, heft, struck));
+                WaterMassReturn.coilBack(ctx, player, aimTip, taken, false, ctx.abilityId());
+            });
+        }
+    }
+
+    private static Vec3 leadPalmOrOff(ServerPlayer player, boolean offHand) {
+        return offHand ? offPalm(player) : leadPalm(player);
     }
 
     /**
-     * The body of the whip lashes every other creature it passes through, once each, if the bender
-     * can see it (no lashing through walls). True if any hit landed.
+     * The body of the whip lashes every other creature along {@code path} (the part the tip has reached), once
+     * each, if the bender can see it (no lashing through walls). True if any hit landed.
      */
     private static boolean sweepBody(ServerLevel level, ServerPlayer player, List<Vec3> path,
-                                     LivingEntity crackTarget, float damage) {
-        Set<LivingEntity> seen = new HashSet<>();
-        if (crackTarget != null) seen.add(crackTarget);
+                                     Set<LivingEntity> seen, float damage) {
         boolean any = false;
         Vec3 eye = player.getEyePosition();
         for (int i = 0; i < path.size() - 1; i++) {
             Vec3 a = path.get(i), b = path.get(i + 1);
             AABB box = new AABB(a, b).inflate(WaterWhipRules.BODY_RADIUS);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> lashable(player, e))) {
-                if (!seen.add(e)) continue;
+                if (seen.contains(e)) continue;
                 if (e.getBoundingBox().inflate(WaterWhipRules.BODY_RADIUS).clip(a, b).isEmpty()
                         && !e.getBoundingBox().inflate(WaterWhipRules.BODY_RADIUS).contains(a)) continue;
+                seen.add(e);
                 BlockHitResult wall = level.clip(new ClipContext(eye, e.getBoundingBox().getCenter(),
                         ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
                 if (wall.getType() != HitResult.Type.MISS) continue;

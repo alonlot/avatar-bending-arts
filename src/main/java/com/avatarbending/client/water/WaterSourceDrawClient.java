@@ -224,34 +224,37 @@ public final class WaterSourceDrawClient {
             if (fade <= 0) continue;
             Vec3 hand = hands(who, partialTick);
             double head = SourceDrawRules.headFraction(age, d.travel);
+            double tail = SourceDrawRules.tailFraction(age, d.travel);
             double time = (mc.level.getGameTime() + partialTick) * 0.05;
             switch (d.kind) {
-                case WATER_SOURCE, FLOWING_WATER, CAULDRON -> main(view, surface(d), hand, head, fade, time, d, null);
-                case ICE, SNOW -> main(view, surface(d), hand, head, fade, time, d, FROST);
-                case WATER_SKIN -> pour(view, who, pouch(who, partialTick), hand, head, fade, time, d, partialTick);
-                case PLANT -> plants(view, d, hand, age, fade, time);
-                case RAIN -> rain(view, who, d, hand, age, fade, time);
-                case CONDENSATION -> ball(hand, age, d.travel, fade);
+                case WATER_SOURCE, FLOWING_WATER, CAULDRON -> main(view, surface(d), hand, tail, head, fade, time, d, null);
+                case ICE, SNOW -> main(view, surface(d), hand, tail, head, fade, time, d, FROST);
+                case WATER_SKIN -> pour(view, who, pouch(who, partialTick), hand, tail, head, fade, time, d, partialTick);
+                case PLANT -> plants(view, d, hand, age, fade * (1 - tail), time);
+                case RAIN -> rain(view, who, d, hand, age, fade * (1 - tail), time);
+                case CONDENSATION -> ball(hand, age, d.travel, fade * (1 - tail));
             }
         }
     }
 
-    private static void main(View view, Vec3 from, Vec3 hand, double head, double fade, double time, Draw d, float[] tint) {
+    private static void main(View view, Vec3 from, Vec3 hand, double tail, double head, double fade, double time, Draw d, float[] tint) {
         double dist = from.distanceTo(hand);
-        double[] pts = wobble(SourceDrawRules.path(arr(from), arr(hand), 0, Math.max(0.001, head), POINTS), POINTS, time, 0.07);
+        double lo = Math.min(tail, head - 0.02);
+        double[] pts = wobble(SourceDrawRules.path(arr(from), arr(hand), lo, Math.max(0.001, head), POINTS), POINTS, time, 0.07);
         double thick = SourceDrawRules.thickness(dist);
         stream(view, pts, POINTS, thick, (float) fade, BODY, CORE, (float) (-time * 1.7 + (d.seed & 255) / 64.0), 1.0, tint);
     }
 
     /** The pour: out of the pouch mouth, swinging out to the side and up in a loop before it comes in to the hands. */
-    private static void pour(View view, Entity who, Vec3 from, Vec3 hand, double head, double fade, double time, Draw d, float pt) {
-        double[] pts = SourceDrawRules.path(arr(from), arr(hand), 0, Math.max(0.001, head), POINTS);
+    private static void pour(View view, Entity who, Vec3 from, Vec3 hand, double tail, double head, double fade, double time, Draw d, float pt) {
+        double lo = Math.min(tail, head - 0.02);
+        double[] pts = SourceDrawRules.path(arr(from), arr(hand), lo, Math.max(0.001, head), POINTS);
         double yaw = Math.toRadians(bodyYaw(who, pt));
         Minecraft mc = Minecraft.getInstance();
         boolean first = who == mc.player && mc.options.getCameraType().isFirstPerson();
         double rx = first ? 0.0 : -Math.cos(yaw), rz = first ? 0.0 : -Math.sin(yaw); // the body's right
         for (int i = 0; i < POINTS; i++) {
-            double t = i / (double) (POINTS - 1) * Math.max(0.001, head);
+            double t = lo + (Math.max(0.001, head) - lo) * i / (double) (POINTS - 1);
             double swing = Math.sin(Math.PI * Math.min(1.0, t));
             pts[i * 3] += rx * 0.6 * swing;
             pts[i * 3 + 1] += 0.35 * swing;

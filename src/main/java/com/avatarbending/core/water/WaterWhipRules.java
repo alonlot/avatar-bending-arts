@@ -50,7 +50,36 @@ public final class WaterWhipRules {
     /** Points along a drawn whip (the VFX ribbon and the body sweep share them). */
     public static final int PATH_POINTS = 12;
 
+    /**
+     * Fight feel (spec 1.2): the lash is not hit-scan. Its tip leaves the palm on the strike beat and
+     * travels the whip's line at this speed (blocks per tick; spec range 1.5-3), hitting each creature
+     * when the tip reaches it. A tapped 6 block whip arrives in 4 ticks, a full 10 block whip in 7.
+     */
+    public static final double TIP_SPEED = 1.6;
+    /**
+     * The snap: a tap (and a full hold) strikes this many ticks after the release (0.3 s), inside the Light
+     * class windup of 3-10 ticks (spec 1.1). {@code WaterAnimations} keys the clip's strike to it.
+     */
+    public static final int SNAP_WINDUP_TICKS = 6;
+    public static final int MIN_LIGHT_WINDUP_TICKS = 3;
+    public static final int MAX_LIGHT_WINDUP_TICKS = 10;
+
     private WaterWhipRules() {}
+
+    /** Ticks the tip needs to run a whip of {@code length} blocks, from the strike tick: {@code ceil(length / speed)}, at least 1. */
+    public static int travelTicks(double length) {
+        if (!(length > 0) || !Double.isFinite(length)) return 1;
+        return Math.max(1, (int) Math.ceil(length / TIP_SPEED - 1e-9));
+    }
+
+    /** How far along the whip (0 = palm, 1 = full length) the tip is {@code ticksAfterStrike} after the strike beat. */
+    public static double tipFraction(double ticksAfterStrike, double length) {
+        if (!(length > 0) || !Double.isFinite(length) || !(ticksAfterStrike > 0)) return 0.0;
+        return Math.min(1.0, ticksAfterStrike * TIP_SPEED / length);
+    }
+
+    /** The tick after the strike beat on which the tip reaches something {@code distance} blocks along the whip. */
+    public static int arrivalTick(double distance) { return travelTicks(distance); }
 
     /** Whether a charge makes the full (twin rope) whip. */
     public static boolean isFull(float charge) { return Float.isFinite(charge) && charge >= FULL_CHARGE; }

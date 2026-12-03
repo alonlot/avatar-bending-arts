@@ -20,6 +20,7 @@ import com.avatarbending.core.water.WaterWhipRules;
 import com.avatarbending.ability.water.WaterWorldEdit;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.entity.water.WaterConstruct;
+import com.avatarbending.entity.water.WaterMassConstruct;
 import com.avatarbending.entity.water.WaterWardConstruct;
 import com.avatarbending.gametest.AbilityGameTestSupport;
 import com.avatarbending.primitive.VfxRamp;
@@ -88,6 +89,11 @@ public class WhipAndShieldGameTests {
         return WaterStrikes.strikeTicks(WaterAbilityIds.id(name)) + 2;
     }
 
+    /** Ticks after a cast by which a lash has struck AND its tip has run the longest whip (the lash travels, spec 1.2). */
+    static int whipLands() {
+        return WaterStrikes.strikeTicks(WaterAbilityIds.id("water_whip")) + WaterWhipRules.travelTicks(WaterWhipRules.MAX_REACH) + 2;
+    }
+
     private static void clearWards(GameTestHelper h) {
         inTest(h, WaterWardConstruct.class).forEach(WaterWardConstruct::discard);
     }
@@ -106,7 +112,7 @@ public class WhipAndShieldGameTests {
         h.assertTrue(cast(caster, state, "water_whip", 0f), "the lash must be accepted");
         h.assertTrue(WaterStrikes.strikeTicks(WaterAbilityIds.id("water_whip")) > 0, "setup: Single Whip has a strike beat");
         h.assertTrue(zombie.getHealth() == before, "the lash lands on the clip's strike, not before the arm moves");
-        h.runAfterDelay(strike("water_whip"), () -> {
+        h.runAfterDelay(whipLands(), () -> {
             h.assertTrue(zombie.getHealth() < before, "the whip must hit a zombie 4 blocks away");
             h.assertTrue(zombie.getDeltaMovement().z > 0, "the crack drives it away from the bender");
             h.succeed();
@@ -130,7 +136,7 @@ public class WhipAndShieldGameTests {
         float h1 = far1.getHealth(), h2 = far2.getHealth();
         h.assertTrue(cast(tapper, tapState, "water_whip", 0f), "a tap must be accepted");
         h.assertTrue(cast(holder, holdState, "water_whip", 1f), "a hold must be accepted");
-        h.runAfterDelay(strike("water_whip"), () -> {
+        h.runAfterDelay(whipLands(), () -> {
             h.assertTrue(far1.getHealth() == h1, "a tapped whip (reach " + WaterWhipRules.reach(0f) + ") must fall short");
             h.assertTrue(far2.getHealth() < h2, "hold L: a longer whip (reach " + WaterWhipRules.reach(1f) + ") reaches it");
             h.succeed();
@@ -413,7 +419,7 @@ public class WhipAndShieldGameTests {
         h.assertTrue(cast(plain, s1, "water_whip", 0f), "plain lash");
         h.assertTrue(cast(counter, s2, "water_whip", 0f), "counter lash");
         h.assertFalse(WaterCast.pushPullOpen(counter), "the window is spent by the cast");
-        h.runAfterDelay(strike("water_whip"), () -> {
+        h.runAfterDelay(whipLands(), () -> {
             float plainHit = a - pig1.getHealth(), counterHit = b - pig2.getHealth();
             h.assertTrue(plainHit > 0, "setup: the plain lash hits");
             float ratio = counterHit / plainHit;
@@ -472,5 +478,138 @@ public class WhipAndShieldGameTests {
     @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
     public static void aDroppedWardIsRefunded(GameTestHelper h) {
         droppedStrikeRefunds(h, "water_shield");
+    }
+
+    // ------------------------------------------------------------------ fight feel 2.2: the water flows
+
+    // Red if the lash is hit-scan: the target must be untouched on the strike tick and for the first ticks of the
+    // tip's run, and hit only after the tip has travelled the distance (spec 1.2).
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
+    public static void whipHitsOnlyAfterTheTipHasTravelled(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 7, 1, 8, 2);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 7)); // 5 blocks away
+        float before = zombie.getHealth();
+        int strike = WaterStrikes.strikeTicks(WaterAbilityIds.id("water_whip"));
+        int arrival = WaterWhipRules.arrivalTick(5.0);
+        h.assertTrue(arrival >= 3, "setup: a 5 block lash needs several ticks, " + arrival);
+        h.assertTrue(cast(caster, state, "water_whip", 0f), "the lash must be accepted");
+        h.assertTrue(zombie.getHealth() == before, "not on the cast tick");
+        h.runAfterDelay(strike, () -> h.assertTrue(zombie.getHealth() == before, "not on the strike tick: the tip is still in the hand"));
+        h.runAfterDelay(strike + arrival - 1L, () -> h.assertTrue(zombie.getHealth() == before,
+                "not before the tip has run the distance (tick " + (strike + arrival - 1) + ")"));
+        h.runAfterDelay(strike + arrival + 2L, () -> {
+            h.assertTrue(zombie.getHealth() < before, "hit once the tip arrives");
+            h.succeed();
+        });
+    }
+
+    // Red if a wall does not stop the lash: the zombie behind it must be unharmed.
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
+    public static void whipIsStoppedByAWall(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 7, 1, 8, 2);
+        for (int x = 0; x <= 4; x++) for (int y = 1; y <= 4; y++) h.setBlock(x, y, 4, Blocks.STONE);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
+        float before = zombie.getHealth();
+        h.assertTrue(cast(caster, state, "water_whip", 0f), "the lash must be accepted");
+        h.runAfterDelay(whipLands() + 4L, () -> {
+            h.assertTrue(zombie.getHealth() == before, "the wall must stop the whip: the zombie behind it is unharmed");
+            h.succeed();
+        });
+    }
+
+    // Red if a wall that appears while the tip is running does not stop it.
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
+    public static void whipTipStopsAtAWallRaisedMidFlight(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 7, 1, 8, 2);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
+        float before = zombie.getHealth();
+        int strike = WaterStrikes.strikeTicks(WaterAbilityIds.id("water_whip"));
+        h.assertTrue(cast(caster, state, "water_whip", 0f), "the lash must be accepted");
+        h.runAfterDelay(strike + 1L, () -> {
+            for (int x = 0; x <= 4; x++) for (int y = 1; y <= 4; y++) h.setBlock(x, y, 4, Blocks.STONE);
+        });
+        h.runAfterDelay(whipLands() + 4L, () -> {
+            h.assertTrue(zombie.getHealth() == before, "a wall raised in the tip's path stops it");
+            h.succeed();
+        });
+    }
+
+    private static WaterMassConstruct heldMassOf(GameTestHelper h, ServerPlayer caster, int volume) {
+        WaterMassConstruct mass = WaterConstruct.spawnFor(h.getLevel(), com.avatarbending.registry.WaterEntities.WATER_MASS.get(),
+                caster, new ResourceLocation(WaterAbilityIds.id("stream_the_water")),
+                WaterMassConstruct.hoverPosition(caster, caster.position(), caster.getYRot(), 0, 1f),
+                WaterMassConstruct.LIFE_TICKS, com.avatarbending.core.water.WaterPhase.LIQUID, 1f);
+        mass.setVolume(volume);
+        return mass;
+    }
+
+    // Red if the bullet discards the held mass for good: the water must come back to the hands 20-40 ticks after.
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD, timeoutTicks = 120)
+    public static void bulletWithAHeldMassReturnsItAfterTheStrike(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 7, 1, 8, 2);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "water_bullet");
+        h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
+        WaterMassConstruct mass = heldMassOf(h, caster, 2);
+        float startSize = mass.size();
+        h.assertTrue(com.avatarbending.entity.water.WaterConstructs.heldMass(caster) == mass, "setup: a held mass");
+        int strike = WaterStrikes.strikeTicks(WaterAbilityIds.id("water_bullet"));
+        h.assertTrue(cast(caster, state, "water_bullet", 0f), "the bullet must be accepted");
+        h.runAfterDelay(strike + 2L, () -> h.assertTrue(com.avatarbending.entity.water.WaterConstructs.heldMass(caster) == null,
+                "the bullet takes the held mass"));
+        h.runAfterDelay(strike + 8L, () -> h.assertTrue(com.avatarbending.entity.water.WaterConstructs.heldMass(caster) == null,
+                "and the water is still coiling back, not yet a held mass"));
+        h.runAfterDelay(strike + 40L, () -> {
+            WaterMassConstruct back = com.avatarbending.entity.water.WaterConstructs.heldMass(caster);
+            h.assertTrue(back != null, "the water must be the held mass again by 40 ticks after the strike");
+            h.assertTrue(back.size() > 0.4f && back.size() < startSize, "a little smaller than before, " + back.size() + " vs " + startSize);
+            back.discard();
+            h.succeed();
+        });
+    }
+
+    // Red if frozen water or a big move still returns a held mass.
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD, timeoutTicks = 120)
+    public static void iceSlugAndBlastDoNotReturnTheMass(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 7, 1, 8, 2);
+        ServerPlayer slug = caster(h, 2, 1, 2, 0f, 0f);
+        ServerPlayer blast = caster(h, 10, 1, 2, 0f, 0f);
+        BenderState s1 = water(slug, MasteryTier.NOVICE, "water_bullet");
+        BenderState s2 = water(blast, MasteryTier.NOVICE, "water_bullet");
+        heldMassOf(h, slug, 2);
+        heldMassOf(h, blast, 2);
+        int strike = WaterStrikes.strikeTicks(WaterAbilityIds.id("water_bullet"));
+        h.assertTrue(cast(slug, s1, "water_bullet_frozen", 0f), "R: the ice slug");
+        h.assertTrue(cast(blast, s2, "water_bullet", 1f), "hold L: the blast");
+        h.runAfterDelay(strike + 45L, () -> {
+            h.assertTrue(com.avatarbending.entity.water.WaterConstructs.heldMass(slug) == null, "set as ice: nothing returns");
+            h.assertTrue(com.avatarbending.entity.water.WaterConstructs.heldMass(blast) == null, "spent in the big blast: nothing returns");
+            h.succeed();
+        });
+    }
+
+    // Red if the tap whip is slower than a Light snap (spec 1.1: windup 3-10 ticks).
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
+    public static void theTapWhipWindupIsASnap(GameTestHelper h) {
+        int ticks = WaterStrikes.strikeTicks(WaterAbilityIds.id("water_whip"));
+        h.assertTrue(ticks >= WaterWhipRules.MIN_LIGHT_WINDUP_TICKS && ticks <= WaterWhipRules.MAX_LIGHT_WINDUP_TICKS,
+                "the tap whip strikes " + ticks + " ticks after the cast");
+        h.succeed();
     }
 }

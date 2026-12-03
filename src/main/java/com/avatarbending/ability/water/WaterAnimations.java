@@ -62,7 +62,7 @@ public final class WaterAnimations {
             Map.entry("water_bullet", 0.55f),
             Map.entry("water_bullet_frozen", 0.5f),
             Map.entry("water_bullet_snowball", 0.7f),
-            Map.entry("water_whip", 0.65f),
+            Map.entry("water_whip", 0.3f),   // the snap: strike 6 ticks after the release (fight feel 1.1 Light class)
             Map.entry("water_whip_ice", 0.5f),
             Map.entry("water_whip_kick", 0.55f),
             Map.entry("water_shield", 0.45f),
