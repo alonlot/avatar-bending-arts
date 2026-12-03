@@ -514,3 +514,12 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   lane-combat-core.
 - New lanes started: lane-combustion (owner request "add combustion bending"), lane-ability-ui (owner request: faster
   switching and a visual selection GUI), lane-combat-core (this spec, sections 1.x).
+
+## Batch 53: lane-show-air follow-up (2026-12-03 ~23:47Z)
+- Merged lane-show-air c6820947 (fast-forward). Fixed: blades rock-split clean take (checked: rock whole before release,
+  destroyed by the blade at about +0.3 s; it turns to dust, the show splits it: sent to fight-feel 2.4), energybending wide
+  shot, wall-to-wall kicks (runner still crosses backwards), Avatar State flight in the bubble. Not fixed: R2-04 swipe lens
+  after 3 rounds (needs a renderer change).
+- Water source-draw (lane-show-water 9d7e7bc9) reviewed and accepted on water_whip_water / water_whip_snow; merge waits for
+  the lane's READY with origin/dev merged. Finding: the draw arc stays visible after the strike (overlaps the whip).
+- Tests on the merge: unit 2842 tests, 0 failures; GameTests 1586/1586 required passed.
