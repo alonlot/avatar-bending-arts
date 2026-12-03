@@ -217,18 +217,27 @@ final class WaterBodyRenderer {
      */
     static void ice(PoseStack pose, MultiBufferSource buffers, int light, Vec3 centre, WaterMeshes.Mesh mesh,
                     float scale, Vec3 heading, float spin, Vec3 cam) {
-        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam, 1f);
+        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam, 1f,
+                ICE_RGB, 0f);
+    }
+
+    /** {@link #ice} in a steel-blue tint and a fixed translucency ({@code alpha}): the swarm's small daggers. */
+    static void iceTinted(PoseStack pose, MultiBufferSource buffers, int light, Vec3 centre, WaterMeshes.Mesh mesh,
+                          float scale, Vec3 heading, float spin, Vec3 cam, float[] rgb, float alpha) {
+        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam, 1f,
+                rgb, alpha);
     }
 
     /** {@link #ice}, brighter and fully opaque ({@code boost} above 1): a white-cyan core with bright edges. */
     static void iceBright(PoseStack pose, MultiBufferSource buffers, int light, Vec3 centre, WaterMeshes.Mesh mesh,
                           float scale, Vec3 heading, float spin, Vec3 cam, float boost) {
-        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam, boost);
+        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, scale, cam, boost,
+                ICE_RGB, 0f);
     }
 
     /** The shared ice look: flat-shaded translucent ice facets with an additive facet glint. */
     private static void drawIce(PoseStack pose, MultiBufferSource buffers, int light, float[] pos, int[] tri,
-                                Vec3 centre, float scale, Vec3 cam, float boost) {
+                                Vec3 centre, float scale, Vec3 cam, float boost, float[] rgb, float alphaFixed) {
         PoseStack.Pose last = pose.last();
         Matrix4f m = last.pose();
         Matrix3f nm = last.normal();
@@ -244,13 +253,13 @@ final class WaterBodyRenderer {
             // Every facet its own value (a hash of its index): the crystal reads cut, not smooth.
             float facet = 0.84f + 0.32f * (((t * 2654435761L) >>> 7 & 255) / 255f);
             float shade = (0.66f + 0.6f * ndl + 0.2f * fres) * facet * boost;
-            float alpha = boost > 1f ? 1f : Math.min(1f, 0.88f + 0.12f * fres);
+            float alpha = alphaFixed > 0f ? alphaFixed : boost > 1f ? 1f : Math.min(1f, 0.88f + 0.12f * fres);
             for (int k = 0; k < 4; k++) {
                 int kk = Math.min(k, 2);
                 int i = tri[t + kk];
                 body.vertex(m, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
-                        .color(Math.min(1f, ICE_RGB[0] * shade), Math.min(1f, ICE_RGB[1] * shade),
-                                Math.min(1f, ICE_RGB[2] * shade * 1.08f), alpha)
+                        .color(Math.min(1f, rgb[0] * shade), Math.min(1f, rgb[1] * shade),
+                                Math.min(1f, rgb[2] * shade * 1.08f), alpha)
                         .uv(ice.getU(uv[kk * 2] * 16), ice.getV(uv[kk * 2 + 1] * 16))
                         .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
                         .normal(nm, fn[0], fn[1], fn[2]).endVertex();
@@ -564,7 +573,7 @@ final class WaterBodyRenderer {
             }
         }
         if (razor) {
-            drawIce(pose, buffers, light, pos, grid(segs, sides, true, true), centre, 0.5f, cam, 1f);
+            drawIce(pose, buffers, light, pos, grid(segs, sides, true, true), centre, 0.5f, cam, 1f, ICE_RGB, 0f);
         } else {
             drawLiquid(pose, buffers, light, pos, grid(segs, sides, true, false, true), centre, time, cam, 0.62f, false);
         }

@@ -104,7 +104,10 @@ public class WaterProjectileConstruct extends WaterConstruct {
         BLAST(6f, 1.2, 1.2f, 0.9, 16, 0.02, true, 2),
         ICE_SLUG(7f, 1.8, 0.5f, 0.35, 28, 0.012, true, 1),
         SNOWBALL(1f, 1.5, 0.15f, 0.25, 20, 0.025, false, 1),
-        ICE_DART(3f, 2.0, 0.1f, 0.2, 24, 0.008, false, 1),
+        /** About 12 blocks a second (0.6 a tick): slow enough to read as separate daggers (the show's swarm). */
+        ICE_DART(3f, 0.6, 0.1f, 0.2, 24, 0.0, false, 1),
+        /** A visual-only dagger of the ice-claws swarm: no damage, no knockback, no world edit, only chips on arrival. */
+        ICE_SHARD(0f, 0.6, 0f, 0.15, 24, 0.0, false, 1),
         ICE_SPEAR(8f, 2.2, 0.3f, 0.3, 32, 0.006, true, 1),
         ICE_DISC(5f, 0.55, 0.3f, 0.4, 24, 0.002, false, 1);
 
@@ -206,13 +209,52 @@ public class WaterProjectileConstruct extends WaterConstruct {
         syncKind();
         this.damage = Float.isFinite(damage) ? Math.max(0f, damage) : 0f;
         this.remaining = this.kind.range();
-        this.life = ProjectileMath.lifeTicksFor(this.kind.range(), this.kind.speed(), LIFE_MARGIN);
+        this.life = ProjectileMath.lifeTicksFor(this.kind.range(), this.kind.speed() * speedScale, LIFE_MARGIN);
         ServerPlayer owner = waterOwner();
         if (owner != null && level() == owner.level()) {
             Vec3 p = clearOf(owner, owner.getEyePosition(), position());
             if (!p.equals(position())) setPos(p);
         }
         aim(direction);
+    }
+
+    /**
+     * {@link #launch} for the ice-claws swarm: the piece first spreads from where it stands to
+     * {@code cloud} over {@code gather} ticks, hangs there (drifting a little along {@code direction}) until
+     * {@code release} ticks after the launch, then flies at {@code speedScale} times the kind's speed.
+     */
+    public void launchSwarm(Kind kind, Vec3 direction, float damage, Vec3 cloud, int gather, int release,
+                            double speedScale) {
+        this.speedScale = Double.isFinite(speedScale) ? Math.max(0.5, Math.min(2.0, speedScale)) : 1.0;
+        launch(kind, direction, damage);
+        int wait = Math.max(0, release);
+        this.hangFrom = position();
+        this.hangTo = cloud == null ? position() : cloud;
+        this.gatherTicks = Math.max(1, Math.min(gather, wait));
+        this.releaseAt = wait;
+        this.hangAge = wait > 0 ? 0 : -1;
+        this.life += wait;
+    }
+
+    /** True for the visual-only daggers of the swarm (they deal nothing). */
+    public boolean isVisualOnly() { return kind == Kind.ICE_SHARD; }
+
+    private void tickHang() {
+        hangAge++;
+        if (hangAge >= releaseAt) {
+            hangAge = -1;
+            setPos(hangTo.add(velocity.normalize().scale(0.02 * (releaseAt - gatherTicks))));
+            setDeltaMovement(velocity);
+            return;
+        }
+        if (hangAge <= gatherTicks) {
+            double t = hangAge / (double) gatherTicks;
+            double e = 1 - Math.pow(1 - t, 3);
+            setPos(hangFrom.lerp(hangTo, e));
+        } else {
+            setPos(hangTo.add(velocity.normalize().scale(0.02 * (hangAge - gatherTicks))));
+        }
+        setDeltaMovement(Vec3.ZERO);
     }
 
     /** Counter-phase (#13 R) sends a stolen projectile back where its new owner looks; the range restarts. */
@@ -230,7 +272,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
             ServerPlayer owner = waterOwner();
             d = owner != null ? owner.getLookAngle() : new Vec3(0, 0, 1);
         }
-        velocity = d.normalize().scale(kind.speed());
+        velocity = d.normalize().scale(kind.speed() * speedScale);
         setDeltaMovement(velocity);
         setRot((float) (Mth.atan2(velocity.x, velocity.z) * (180.0 / Math.PI)),
                 (float) (Mth.atan2(velocity.y, velocity.horizontalDistance()) * (180.0 / Math.PI)));
@@ -242,6 +284,15 @@ public class WaterProjectileConstruct extends WaterConstruct {
     public static final int HOLD_SWEEP_TICKS = 20;
 
     private int heldTicks = -1;
+
+    // The swarm's hang: formed at the hands, spread into a cloud, held, then released (not saved: a reloaded
+    // shard simply flies on).
+    private int hangAge = -1;
+    private int gatherTicks;
+    private int releaseAt;
+    private Vec3 hangFrom = Vec3.ZERO;
+    private Vec3 hangTo = Vec3.ZERO;
+    private double speedScale = 1.0;
     private Vec3 heldFrom = Vec3.ZERO;
 
     /**
@@ -322,7 +373,11 @@ public class WaterProjectileConstruct extends WaterConstruct {
             discard();
             return;
         }
-        if (flight == null) {
+        if (hangAge >= 0) {
+            tickHang();
+            return;
+        }
+        if (flight == null && kind != Kind.ICE_SHARD) {
             flight = vfx().startAnchored(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowFlight(size())
                     : kind == Kind.ICE_DISC ? WaterProjectileVfx.discFlight()
                     : WaterProjectileVfx.flight(phase(), size()));
@@ -392,7 +447,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
 
     private void hitEntity(ServerLevel level, @Nullable ServerPlayer owner, LivingEntity target, Entity struck) {
         Vec3 at = target.getBoundingBox().getCenter();
-        if (owner != null) {
+        if (owner != null && kind != Kind.ICE_SHARD) {
             float amount = hitDamage();
             if (damageOnce(target, struck, amount, damageSource())) afterLandedHit(target, 1f);
             if (kind == Kind.BLAST && phase() != WaterPhase.ICE) splashAround(level, target, amount);
@@ -427,7 +482,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
 
     private void hitBlock(ServerLevel level, @Nullable ServerPlayer owner, BlockHitResult hit) {
         Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
-        if (owner != null) editWorld(level, owner, hit);
+        if (owner != null && kind != Kind.ICE_SHARD) editWorld(level, owner, hit);
         conclude(level, hit.getLocation(), normal);
     }
 
@@ -461,6 +516,11 @@ public class WaterProjectileConstruct extends WaterConstruct {
     private void conclude(ServerLevel level, Vec3 at, Vec3 away) {
         setPos(at);
         stopFlight();
+        if (kind == Kind.ICE_SHARD) { // a chip burst, no sound
+            vfx().play(com.avatarbending.ability.water.IceClawsVfx.shardBurst(at, away));
+            discard();
+            return;
+        }
         vfx().play(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowImpact(at, away)
                 : WaterProjectileVfx.impact(at, away, phase(), size(), kind == Kind.BLAST || kind == Kind.ICE_SLUG));
         playImpact(level, at);
@@ -488,7 +548,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
     @Override
     protected void onExpire() {
         stopFlight();
-        if (kind != null) vfx().play(WaterProjectileVfx.fizzle(position(), phase(), size()));
+        if (kind != null && kind != Kind.ICE_SHARD) vfx().play(WaterProjectileVfx.fizzle(position(), phase(), size()));
     }
 
     private void stopFlight() {

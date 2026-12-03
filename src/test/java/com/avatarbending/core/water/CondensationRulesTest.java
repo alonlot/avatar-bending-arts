@@ -16,6 +16,36 @@ class CondensationRulesTest {
     }
 
     @Test
+    void theSwarmIsManySmallDaggersThatHangThenFlyAtTwelveBlocksASecond() {
+        assertTrue(CondensationRules.SHARD_COUNT >= 15 && CondensationRules.SHARD_COUNT <= 30);
+        assertTrue(CondensationRules.SHARD_LENGTH >= 0.25f && CondensationRules.SHARD_LENGTH <= 0.35f);
+        assertEquals(0.6, CondensationRules.shardBlocksPerTick(), 1e-9, "12 blocks a second");
+        assertEquals(0.6, com.avatarbending.entity.water.WaterProjectileConstruct.Kind.ICE_DART.speed(), 1e-9);
+        assertEquals(0.6, com.avatarbending.entity.water.WaterProjectileConstruct.Kind.ICE_SHARD.speed(), 1e-9);
+        assertEquals(0f, com.avatarbending.entity.water.WaterProjectileConstruct.Kind.ICE_SHARD.baseDamage(), 0f);
+        // the hang is half a second to a second before the first piece leaves
+        assertTrue(CondensationRules.SHARD_HANG_TICKS >= 10 && CondensationRules.SHARD_HANG_TICKS <= 20);
+        int min = Integer.MAX_VALUE, max = 0;
+        double maxR = 0;
+        java.util.Set<Integer> staggers = new java.util.HashSet<>();
+        for (int i = 0; i < CondensationRules.SHARD_COUNT; i++) {
+            int r = CondensationRules.shardRelease(i);
+            min = Math.min(min, r);
+            max = Math.max(max, r);
+            staggers.add(CondensationRules.shardStagger(i));
+            double[] o = CondensationRules.shardSlot(i);
+            maxR = Math.max(maxR, Math.hypot(o[1], o[2]));
+            assertTrue(o[0] > 0.5, "the cloud is in front of the hands");
+            double sc = CondensationRules.shardSpeedScale(i);
+            assertTrue(sc >= 0.9 - 1e-9 && sc <= 1.1 + 1e-9);
+        }
+        assertTrue(max > min && staggers.size() >= 3, "the pieces leave out of step");
+        assertTrue(maxR <= CondensationRules.CLOUD_RADIUS + 1e-9 && maxR > 0.8 * CondensationRules.CLOUD_RADIUS,
+                "the cloud fills a 1.5-3 block volume");
+        assertTrue(2 * CondensationRules.CLOUD_RADIUS >= 1.5 && 2 * CondensationRules.CLOUD_RADIUS <= 3.0);
+    }
+
+    @Test
     void aParryKeepsAFractionAndTheSheathCracksAfterThreeBlows() {
         assertEquals(4f, CondensationRules.parried(10f), 1e-6);
         assertEquals(0f, CondensationRules.parried(Float.NaN), 0f);

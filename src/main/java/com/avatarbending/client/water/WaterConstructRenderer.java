@@ -339,7 +339,8 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         if (phase == WaterPhase.ICE) {
             float s = 0.6f * size;
             WaterMeshes.Mesh mesh = switch (kind) {
-                case ICE_DART -> WaterMeshes.crystal(seed, 4, 1.6f, 0.9f, 0.16f, 0.16f);
+                // A dagger, tapered at both ends: about 0.35 block long at the dart size (1.95 units x 0.18).
+                case ICE_DART, ICE_SHARD -> WaterMeshes.crystal(seed, 4, 1.15f, 0.8f, 0.42f, 0.28f);
                 case ICE_SPEAR -> WaterMeshes.crystal(seed, 6, 2.6f, 2.0f, 0.26f, 0.26f);
                 case ICE_DISC -> DISC; // a flat disc, built round the +X axis so a vertical heading lays it flat
                 case BLAST -> WaterMeshes.merge(java.util.List.of(
@@ -364,6 +365,13 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 WaterBodyRenderer.ice(pose, buffers, light, c, mesh, 1.25f * size, normal, time * 0.9f + seed * 0.7f, cam);
                 return;
             }
+            if (kind == Kind.ICE_DART || kind == Kind.ICE_SHARD) {
+                // Translucent steel-blue (#7e93ab) at alpha 0.6 with a white glint; pointing along the aim (the
+                // entity's rotation) so the hanging cloud reads as a swarm of daggers aimed at the target.
+                Vec3 aimDir = Vec3.directionFromRotation(-shot.getXRot(), shot.getYRot());
+                WaterBodyRenderer.iceTinted(pose, buffers, light, c, mesh, s, aimDir, seed * 0.9f, cam, DAGGER_RGB, 0.6f);
+                return;
+            }
             float spin = time * 0.12f;
             WaterBodyRenderer.ice(pose, buffers, light, c, mesh, s, heading, spin, cam);
             return;
@@ -372,6 +380,9 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         WaterBodyRenderer.liquid(pose, buffers, light, c, (blast ? 0.36f : 0.42f) * size, heading,
                 blast ? BLAST : BULLET, time, cam, seed);
     }
+
+    /** Steel blue #7e93ab, lifted a little for the facet shading. */
+    private static final float[] DAGGER_RGB = {0.55f, 0.66f, 0.80f};
 
     @Override
     public ResourceLocation getTextureLocation(T entity) { return InventoryMenu.BLOCK_ATLAS; }

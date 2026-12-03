@@ -117,7 +117,10 @@ public class ClawsAndBreathGameTests {
         h.runAfterDelay(strike - 1, () -> h.assertTrue(inTest(h, WaterProjectileConstruct.class).isEmpty(),
                 "no dart may fly before the strike beat"));
         h.runAfterDelay(strike + 2, () -> {
-            List<WaterProjectileConstruct> darts = inTest(h, WaterProjectileConstruct.class);
+            List<WaterProjectileConstruct> all = inTest(h, WaterProjectileConstruct.class);
+            List<WaterProjectileConstruct> darts = all.stream().filter(d -> !d.isVisualOnly()).toList();
+            h.assertTrue(all.size() - darts.size() == CondensationRules.SHARD_COUNT,
+                    "the swarm's visual daggers must hang with them, got " + (all.size() - darts.size()));
             h.assertTrue(darts.size() == CondensationRules.DART_COUNT, "three darts must fly, got " + darts.size());
             for (WaterProjectileConstruct d : darts) {
                 h.assertTrue(d.kind() == WaterProjectileConstruct.Kind.ICE_DART && d.phase() == WaterPhase.ICE,
