@@ -73,8 +73,9 @@ public class RockColumnGameTests {
             h.assertTrue(husk.getDeltaMovement().y > 0.5, "and launched, got " + husk.getDeltaMovement());
             h.assertTrue(husk.getDeltaMovement().z > 0.4 && Math.abs(husk.getDeltaMovement().x) < 0.2,
                     "and thrown away from the caster along the lean (+z), got " + husk.getDeltaMovement());
-            h.assertTrue(rising(h) == 0, "the rising rock became the column");
         });
+        h.runAtTickTime(STOOD + 8, () -> h.assertTrue(rising(h) == 0,
+                "the leaning rock crumbles into the column a beat after it stands"));
         h.runAtTickTime(60, () -> {
             for (int y = 5; y <= 8; y++) {
                 h.assertTrue(EarthTestSupport.at(h, 8, y, 10).is(Blocks.STONE), "the column stays, y=" + y);
