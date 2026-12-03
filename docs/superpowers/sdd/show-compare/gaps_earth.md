@@ -137,6 +137,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   Lighten dust colours by about 35 percent toward cream in `primitive/earth/EarthRamps.java` (`forMapColour`, the
   dust ramp only) so dirt dust reads pale like the show. This also lifts the dust in every other earth move.
 - Priority: M.
+- FIXED 94c0b0cd, 90179130: the first stamp fires a full-radius burst (34 puffs, 90-tick life); dust ramps 35 percent toward cream; puffs more opaque (alpha 0.92/0.72); cloud 4.4 blocks tall. dust_cloud_primary_tap.jpg: large cloud at @33 (1.0 s after release), solid billows hang to @172. Left: colour reads tan/khaki on the dirt stage, not cream; the gameplay blind still starts at stamp 3 (GameTest pins it).
 
 ## 07 Arms-up earth wave (Earth Rumble fighter)  ->  earth_wave_outward_surge, modifier tap
 - Show: p5 6:11.7 to 6:14.3. 6:11.7 to 6:12.3: both arms raised straight overhead. 6:12.7 to 6:13.7: a slanted sheet
@@ -180,6 +181,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   overlay or post pass. Keep the cavity box but use a white wire.
 - Priority: H (Toph's signature, shown at length and very stylised).
 - FIXED c453574d, 51a167a2: world greys out to 60 percent for 0.6 s per tap, 4 white rings 0.3 block wide spaced 1.5 blocks per pulse, felt bodies grey with 3 white bands sliding down (kind tint only as a faint edge), white cavity wire. Seen in seismic_sense_primary_tap.jpg @23.67-36 and frame 75. Left: the grey-out keeps a blue-grey tint (no true desaturation shader).
+- FIXED bbc865d1, a4e1d494 (round-2 item 10 numbers): 5 rings at once 1.0 block apart, 0.4 wide, out to 5.5 blocks; body bands climb feet to head in 16 ticks, then the head glows; grey-out now neutral grey. seismic_sense_primary_tap.jpg @26-52 shows the rings and banded bodies, no blue cast.
 
 ## 09 Kick, line runs across the floor (Toph vs Boulder)  ->  rock_column, primary full (rut stream); also earthquake_stomp_fissure, full
 - Show: p5 7:40.3 to 7:46.3. 7:40.3 to 7:40.8: high lift of the lead leg (side kick). 7:41.3: the foot plants
@@ -254,6 +256,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   5 to 6 blocks and the bands to 4 blocks high, ochre tint; add a ground spiral of sand particles. Re-record on the
   sand stage.
 - Priority: M.
+- FIXED 94c0b0cd, 90179130: on sand the storm radius is 5.5 with 5 bands up to 3.9 blocks and a ground spiral; the showcase take now stands on a 17x17 sand floor. dust_cloud_modifier_tap.jpg @16-52: a large ochre sandstorm round the caster and both targets. Left: the ground spiral is not readable in the sheet, and the camera sits inside the storm, so the 10-block wall silhouette is not seen.
 
 ## 12b Sand sailing (Si Wong sandbenders)  ->  MISSING
 - Show: p6 8:51.0 and 9:12 to 9:15: sandbenders ride wind-and-sand sailers; each throws a sand plume behind
