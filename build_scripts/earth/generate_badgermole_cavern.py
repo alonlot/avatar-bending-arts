@@ -176,8 +176,18 @@ MAZE_CLAW = ['minecraft:coarse_dirt', 'minecraft:tuff', 'minecraft:packed_mud', 
 DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 
+# the burrow walls in three distinct bands so the vault reads in section: a dark earthen footing,
+# warm packed-mud walls, and a pale tuff / dripstone crown
+MAZE_BAND = [
+    [('minecraft:coarse_dirt', 5), ('minecraft:brown_terracotta', 3), ('minecraft:rooted_dirt', 1)],
+    [('minecraft:packed_mud', 6), ('minecraft:mud_bricks', 2), ('minecraft:dirt', 1)],
+    [('minecraft:terracotta', 4), ('minecraft:packed_mud', 3), ('minecraft:tuff', 1)],
+    [('minecraft:tuff', 5), ('minecraft:dripstone_block', 3), ('minecraft:packed_mud', 1)],
+]
+
+
 def maze_rock(x, y, z, salt=1):
-    return (tex(MAZE_ZONES[zone(x, z)], x, y, z, salt), None, None)
+    return (tex(MAZE_BAND[max(0, min(3, y - MO[1]))], x, y, z, salt), None, None)
 
 
 def _cell_centre(c, rng):
@@ -353,7 +363,7 @@ def maze_blocks(seed):
         if h >= 3 and top >= 2:
             if r < 0.07:
                 b[(x, top, z)] = roots()
-            elif r < 0.12:
+            elif r < 0.18:
                 b[(x, top, z)] = drip('down')
             elif r < 0.14 and top >= 3:
                 b[(x, top, z)] = drip('down', 'frustum')
@@ -689,21 +699,22 @@ def _figure(rows, mirror, ink):
 # pillar. H = hair, S = skin, R = robe. Oma (cols 0..5) has a bun and a warm red-sandstone robe;
 # Shu (cols 7..12, mirrored) has short hair and a white calcite robe.
 _LOVER = [
-    ".HHH..",    # hair (a bun at the back)
-    ".HSS..",    # head: hair behind, face to the east
-    "..S...",    # neck
+    ".HHHH.",    # hair (a bun at the back)
+    ".HSSE.",    # head: hair behind, a 3x2 face to the east with one dark eye
+    ".HSSS.",
     ".RRRSS",    # shoulders and the reaching arm
     ".RRRR.",    # robe
     "RRRRRR",    # robe flares
     "RRRRRR",    # robe to the floor
 ]
-_LOVER_SHU = [".HH...", ".HSS..", "..S...", ".RRRSS", ".RRRR.", "RRRRRR", "RRRRRR"]
+_LOVER_SHU = [".HHH..", ".HSSE.", ".HSSS.", ".RRRSS", ".RRRR.", "RRRRRR", "RRRRRR"]
 MURAL_NORTH = [o + 'P' + h[::-1] for o, h in zip(_LOVER, _LOVER_SHU)]
 MURAL_NORTH_INK = {
-    'H': 'minecraft:brown_terracotta', 'S': 'minecraft:smooth_sandstone',
+    'H': 'minecraft:brown_terracotta', 'S': 'minecraft:smooth_sandstone', 'E': 'minecraft:black_terracotta',
     'R': 'minecraft:smooth_red_sandstone', 'P': 'minecraft:chiseled_stone_bricks',
 }
 MURAL_NORTH_SHU_INK = {'H': 'minecraft:light_blue_terracotta', 'S': 'minecraft:smooth_sandstone',
+                       'E': 'minecraft:black_terracotta',
                        'R': 'minecraft:calcite', 'P': 'minecraft:chiseled_stone_bricks'}
 MURAL_SOUTH = [
     "...AAAAA...",

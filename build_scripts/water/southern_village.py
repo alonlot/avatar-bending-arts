@@ -181,6 +181,8 @@ SKINS += [
 ]
 SKINS.append(([('minecraft:smooth_sandstone', 3), ('minecraft:white_wool', 3), ('minecraft:brown_wool', 2),
                ('minecraft:light_gray_wool', 1)], 'minecraft:smooth_sandstone_stairs', 'minecraft:brown_wool'))   # pale tanned panels
+RIB = {'minecraft:white_wool': 'minecraft:light_gray_wool', 'minecraft:light_gray_wool': 'minecraft:gray_wool',
+       'minecraft:brown_terracotta': 'minecraft:terracotta'}
 BANDS = ('minecraft:blue_wool', 'minecraft:light_blue_wool', None, 'minecraft:blue_wool')
 DIRV = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}
 
@@ -321,11 +323,17 @@ def hide_cone(v, cx, cz, radius, height, kind, salt, door='east', loot=False, pe
     dx, dz = DIRV[door]
     door_a = math.atan2(dz, dx)
 
+    ribs = 6
+    rib_block = RIB.get(seam_block, seam_block)
+
     def mat(x, y, z):
         if band and y == F + 1:
             return band
-        if y == F:
-            return base(x, y, z)
+        if y > F + 1 and math.hypot(x - cx, z - cz) > 1.4:
+            # one stitched seam per sewn panel, running straight from the skirt to the smoke hole
+            a = (math.atan2(z - cz, x - cx) - door_a) % (2 * math.pi / ribs)
+            if min(a, 2 * math.pi / ribs - a) < 0.21:
+                return rib_block
         return base(x, y, z)
     cells = K.cone_shell(b, cx, cz, F, radius, height, mat)
     smooth_steps(b, cells, cx, cz, F, radius, height, stair)
@@ -406,8 +414,11 @@ def burnt_cone(v, cx, cz, r, salt, door, height=None):
             continue
         ang = math.atan2(z - cz, x - cx)
         near_door = abs(((ang - door_a) + math.pi) % (2 * math.pi) - math.pi) < 0.7
+        # the far side keeps a torn lower skirt of charred hide, ragged at the top
+        ragged = F + 2 + height * (0.30 + 0.30 * W.noise(x, 0, z, salt + 9))
         patch = W.noise(x // 2, y // 2, z // 2, salt + 9)
-        if patch < 0.2 and not near_door and y < F + height * 0.75 and (x, y, z) not in b:
+        if not near_door and ((y < ragged and patch < 0.8) or (patch < 0.12 and y < F + height * 0.75)) \
+                and (x, y, z) not in b:
             W.put(b, (x, y, z), val[0])
     # the snapped pole lying outward from the base
     a = door_a + 3.5 * 2 * math.pi / n
@@ -487,11 +498,24 @@ def raider_ship(v, zc=24):
     for i in (1, 2, 3):                                         # the ram, driven into the snow of the breach
         for y in (DECK - 1, DECK):
             W.put(b, (tip - i, y, zc), 'minecraft:polished_blackstone_bricks')
-    mx = tip + 5                                                # a snapped mast stump with a rag of black cloth
-    for y in range(DECK + 1, DECK + 8):
+    mx = tip + 5                                                # the mast, yard and a torn black sail
+    for y in range(DECK + 1, DECK + 16):
         W.log(b, (mx, y, zc), 'minecraft:dark_oak_log')
-    W.put(b, (mx, DECK + 8, zc), 'minecraft:dark_oak_fence')
-    W.put(b, (mx - 1, DECK + 7, zc), 'minecraft:black_wall_banner', {'facing': 'west'}, {'id': 'minecraft:banner'})
+    W.put(b, (mx, DECK + 16, zc), 'minecraft:dark_oak_fence')
+    yard = DECK + 14
+    for z in range(zc - 5, zc + 6):
+        W.log(b, (mx, yard, z), 'minecraft:dark_oak_log', 'z')
+    for z in range(zc - 4, zc + 5):                             # the sail, hanging in front of the mast
+        for y in range(DECK + 6, yard):
+            torn = (y < DECK + 9 and W.noise(z, y, 3, 611) < 0.35) or (abs(z - zc) == 4 and y < DECK + 8)
+            if torn:
+                continue
+            red = y in (DECK + 10, DECK + 11)
+            W.put(b, (mx - 1, y, z), 'minecraft:red_wool' if red else
+                  ('minecraft:black_wool' if W.noise(z, y, 5, 612) < 0.8 else 'minecraft:gray_wool'))
+    for z in (zc - 5, zc + 5):                                  # a shroud line to each rail
+        W.put(b, (mx, DECK + 4, z), 'minecraft:dark_oak_fence')
+        W.put(b, (mx, DECK + 5, z), 'minecraft:dark_oak_fence')
     # the lowered gangplank: out of a gap in the port bulwark (d = 2), west along the beach to the snow
     gx, gz = tip + 2, zc - 1
     for y in (DECK + 1, DECK + 2, DECK + 3):
@@ -1180,7 +1204,7 @@ def raided():
         if kind_name == 'cone' and j in burnt:
             doors.append(track(v, 'burnt%d' % j, burnt_cone, v, x, z, r - 0.4, 500 + j, door))
         elif kind_name == 'cone':
-            kind = (8, 6, 1, 7, 3, 6, 7)[j]
+            kind = (0, 6, 1, 3, 2, 6, 7)[j]
             h = int(round(r * (2.5 + 0.2 * W.noise(j, 0, 0, 381))))
             doors.append(track(v, 'tent%d' % j, hide_cone, v, x, z, r - 0.4, h, kind, 310 + j,
                                door=door, loot=(j == 3), band=BANDS[j % 4]))
