@@ -6,6 +6,7 @@ import com.avatarbending.core.water.WaterTorrentRules;
 import com.avatarbending.entity.water.IceGauntletConstruct;
 import com.avatarbending.entity.water.IceSledConstruct;
 import com.avatarbending.entity.water.SuspendedRainConstruct;
+import com.avatarbending.core.water.WaterCloakRules;
 import com.avatarbending.entity.water.WaterCloakConstruct;
 import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterMassConstruct;
@@ -143,6 +144,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 renderIceHands(hands, partialTicks, origin, cam, pose, buffers, light);
             } else if (entity instanceof WaterCloakConstruct cloak) {
                 renderCloakSpikes(cloak, partialTicks, cam, pose, buffers, light);
+                if (phase != WaterPhase.ICE) renderCloakArms(cloak, time, cam, pose, buffers, light);
             } else if (phase == WaterPhase.ICE && entity.rendersAsBlock()) {
                 float r = (float) HeldMassOrbit.bodyRadius(entity.size());
                 WaterBodyRenderer.ice(pose, buffers, light, new Vec3(0, entity.size() * 0.5, 0),
@@ -258,6 +260,27 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             // The frost flash as the rope freezes: a bright burst of ice at the cuff that fades in a few ticks.
             WaterBodyRenderer.iceBright(pose, buffers, light, end, WHIP_CUFF, (0.5f + 0.5f * (1 - flash)) * 0.9f, dir,
                     0.9f, cam, 1f + 1.2f * flash);
+        }
+    }
+
+    /** The liquid tendrils of a water cloak: round opaque tubes, curled at the tip (geometry from the pure rules). */
+    private void renderCloakArms(WaterCloakConstruct cloak, float time, Vec3 cam, PoseStack pose,
+                                 MultiBufferSource buffers, int light) {
+        float[] a = cloak.arms();
+        if (a.length < 8) return;
+        double fx = a[0], fz = a[1];
+        double rx = -fz, rz = fx;
+        for (int i = 0; i < (a.length - 5) / 3; i++) {
+            WaterCloakRules.Point tip = new WaterCloakRules.Point(a[5 + 3 * i], a[6 + 3 * i], a[7 + 3 * i]);
+            WaterCloakRules.Path path = WaterCloakRules.tendrilPath(i, tip, true);
+            double[][] c = new double[path.points().size()][3];
+            for (int k = 0; k < c.length; k++) {
+                WaterCloakRules.Point p = path.points().get(k);
+                c[k][0] = a[2] + rx * p.right() + fx * p.forward();
+                c[k][1] = a[3] + p.up();
+                c[k][2] = a[4] + rz * p.right() + fz * p.forward();
+            }
+            WaterBodyRenderer.tendril(pose, buffers, light, c, path.radii(), time, cam);
         }
     }
 

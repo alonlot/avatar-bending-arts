@@ -840,6 +840,28 @@ final class WaterBodyRenderer {
         return out;
     }
 
+    /**
+     * One water-cloak tendril: a glossy, opaque cyan tube of circular section along {@code c} (render-origin relative)
+     * with per-point {@code radii}, white specular streaks from the gloss shell.
+     */
+    static void tendril(PoseStack pose, MultiBufferSource buffers, int light, double[][] c, double[] radii, float time,
+                        Vec3 cam) {
+        float[] prevTint = liquidTint;
+        float prevAlpha = tintAlpha;
+        float prevRim = rimGain;
+        try {
+            liquidTint = new float[] {0.36f, 0.68f, 0.72f}; // glossy cyan, #3d858a lit towards #5facae
+            tintAlpha = 0.92f;
+            rimGain = 1.2f;
+            Vec3 mid = new Vec3(c[c.length / 2][0], c[c.length / 2][1], c[c.length / 2][2]);
+            drawLiquid(pose, buffers, light, tube(c, radii, 8), grid(c.length, 8, false, false), mid, time, cam, 0.92f, false);
+        } finally {
+            liquidTint = prevTint;
+            tintAlpha = prevAlpha;
+            rimGain = prevRim;
+        }
+    }
+
     // ------------------------------------------------------------------ shared
 
     /**
