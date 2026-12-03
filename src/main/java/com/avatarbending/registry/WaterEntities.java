@@ -54,6 +54,13 @@ public final class WaterEntities {
                             com.avatarbending.entity.water.CreepingIceConstruct::new, MobCategory.MISC)
                     .sized(0.5f, 0.2f).clientTrackingRange(4).updateInterval(1).build("creeping_ice"));
 
+    /** {@code avatarbending:ice_shards}: the pointed ice shards of the iceberg spire and of #8's creeping ice, lock ring and ice-line caps. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.IceShardsConstruct>> ICE_SHARDS =
+            ENTITIES.register("ice_shards", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.IceShardsConstruct>of(
+                            com.avatarbending.entity.water.IceShardsConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.2f).clientTrackingRange(8).updateInterval(20).build("ice_shards"));
+
     /** {@code avatarbending:ice_shell}: #8's rendered dome / encasement shell over the real ice blocks. */
     public static final RegistryObject<EntityType<com.avatarbending.entity.water.IceShellConstruct>> ICE_SHELL =
             ENTITIES.register("ice_shell", () -> EntityType.Builder

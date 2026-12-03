@@ -12,6 +12,10 @@ final class WaterTakeCameras {
     private WaterTakeCameras() {}
 
     static Optional<double[]> of(ShowcaseRoster.Take take) {
+        // The held iceberg spire stands 5-7 blocks tall seven blocks ahead: a raised side view keeps the point in frame.
+        if (take.abilityId().equals("avatarbending:ice_spear") && take.holdTicks() > ShowcaseRoster.TAP_TICKS) {
+            return Optional.of(new double[]{4.2, 2.6, 1.2, 0.0, 3.0, 7.0, 58.0});
+        }
         return switch (take.abilityId()) {
             // The staging moves the wall to four blocks ahead (WaterMasterStaging.openWall): from behind the caster's
             // right shoulder the caster and the wall face the spear or ramp meets share the frame.
