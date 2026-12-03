@@ -78,6 +78,8 @@ class EarthAnimationClipsTest {
         for (String pose : DustCloudDustStepping.POSE_CLIPS) put(pose, true);
         // The war hammer's overhead swing: its binding id is not an ability (the root names it when a hammer is held).
         Abilities.ANIMATIONS.get(EarthquakeStomp.HAMMER_BINDING).ifPresent(set -> put(set.release(), false));
+        // Earth Fists' low kick: its own animation-only binding, started by the ability on a downward look.
+        Abilities.ANIMATIONS.get(EarthFists.KICK_BINDING).ifPresent(set -> put(set.release(), false));
         // Charged release clips (a hold's own release, e.g. Rock Column's rut stream).
         Abilities.ANIMATIONS.forEachChargedRelease((id, clip) -> {
             if (id.startsWith(NS) && Abilities.REGISTRY.get(id).map(x -> x.element() == Element.EARTH).orElse(false)) {
@@ -406,6 +408,56 @@ class EarthAnimationClipsTest {
                 .getAsJsonObject("rotation");
         assertTrue(smashArm.has(String.valueOf(EarthFistsEarthSmash.STRIKE_SECONDS)),
                 "smash must key the right arm at its strike beat");
+    }
+
+    @Test
+    void theTapIsAReadableKneeLiftAndStampBeforeThePunch() throws IOException {
+        Abilities.bootstrap();
+        JsonObject bones = raw("earth_fists_release").getAsJsonObject("bones");
+        JsonObject leg = bones.getAsJsonObject("right_leg").getAsJsonObject("rotation");
+        String stamp = String.valueOf(EarthFists.STAMP_SECONDS);
+        assertTrue(EarthFists.STAMP_SECONDS >= 0.3f && EarthFists.STAMP_SECONDS <= 0.4f,
+                "0.3 - 0.4 s of anticipation before the rock rises, was " + EarthFists.STAMP_SECONDS);
+        assertTrue(leg.has(stamp), "the stamp is keyed at " + stamp);
+        // the lead knee is up (a hip-high lift: the leg raised past 60 degrees forward) before the stamp...
+        float lift = Float.MAX_VALUE;
+        for (String k : leg.keySet()) {
+            if (Float.parseFloat(k) < EarthFists.STAMP_SECONDS) {
+                lift = Math.min(lift, leg.getAsJsonObject(k).getAsJsonArray("vector").get(0).getAsFloat());
+            }
+        }
+        assertTrue(lift <= -60f && lift >= -95f, "knee lifted to about hip height before the stamp, pitch " + lift);
+        // ...and the foot is back down in the horse stance on the stamp (forward-angled like the deep stance, not raised)
+        float down = leg.getAsJsonObject(stamp).getAsJsonArray("vector").get(0).getAsFloat();
+        assertTrue(down > -40f, "planted on the stamp beat, pitch " + down);
+        // the rock's first move is the stamp, the punch follows the rise: 0.3 s apart (show: rises in about 0.3 s)
+        assertEquals(EarthFists.STAMP_TICKS + EarthFists.RISE_TICKS, EarthFists.LIFT_TICKS);
+        assertEquals(6, EarthFists.RISE_TICKS, "the rock rises in 0.3 s");
+        // a hold's release has no stamp: the charge already stands in the stance
+        assertEquals(EarthFists.CHARGED_LIFT_TICKS, Math.round(EarthFists.CHARGED_STRIKE_SECONDS * 20f));
+        JsonObject chargedArm = raw("earth_fists_release_charged").getAsJsonObject("bones").getAsJsonObject("right_arm")
+                .getAsJsonObject("rotation");
+        assertEquals(-90f, chargedArm.getAsJsonObject(String.valueOf(EarthFists.CHARGED_STRIKE_SECONDS))
+                .getAsJsonArray("vector").get(0).getAsFloat(), 1e-4f, "the hold's punch lands on its own beat");
+        assertEquals("avatarbending:earth_fists_release_charged", Abilities.ANIMATIONS.clipFor(
+                "avatarbending:earth_fists", com.avatarbending.primitive.AnimationPhase.CHARGED_RELEASE).orElseThrow());
+        assertEquals(com.avatarbending.primitive.AnimationPhase.CHARGED_RELEASE,
+                Abilities.ANIMATIONS.releasePhase("avatarbending:earth_fists", 1f));
+        assertEquals(com.avatarbending.primitive.AnimationPhase.RELEASE,
+                Abilities.ANIMATIONS.releasePhase("avatarbending:earth_fists", 0f));
+    }
+
+    @Test
+    void theKickSweepsTheLegForwardOnTheKickBeat() throws IOException {
+        Abilities.bootstrap();
+        assertEquals(EarthFists.KICK_TICKS, Abilities.ANIMATIONS.strikeTicks(EarthFists.KICK_BINDING));
+        assertEquals(EarthFists.KICK_CLIP, Abilities.ANIMATIONS.get(EarthFists.KICK_BINDING).orElseThrow().release());
+        JsonObject leg = raw("earth_fists_kick").getAsJsonObject("bones").getAsJsonObject("right_leg")
+                .getAsJsonObject("rotation");
+        float wind = leg.getAsJsonObject("0.1").getAsJsonArray("vector").get(0).getAsFloat();
+        float hit = leg.getAsJsonObject(String.valueOf(EarthFists.KICK_STRIKE_SECONDS)).getAsJsonArray("vector").get(0).getAsFloat();
+        assertTrue(wind > 10f, "the leg winds back first, pitch " + wind);
+        assertTrue(hit < -40f, "the leg has swept forward on the kick beat, pitch " + hit);
     }
 
     @Test

@@ -50,6 +50,19 @@ final class EarthFistsVfx {
         EarthLook.dustJets(level, base, state, 0.45f);
     }
 
+    /** The stamp: the foot comes down and a ring of dust is thrown out from under it. */
+    static void stamp(ServerLevel level, Vec3 feet, BlockState ground) {
+        EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 1.2, 14);
+        EarthParticles.dust(level, feet.add(0, 0.1, 0), ground, 8, 0.4);
+    }
+
+    /** The kick connects: a ring of dust and a spray of grit thrown out from the rock's launch spot. */
+    static void kickRing(ServerLevel level, Vec3 base, BlockState state) {
+        EarthParticles.ring(level, base.add(0, 0.05, 0), state, 1.5, 20);
+        EarthLook.groundDust(level, base.add(0, 0.2, 0), state, 16, 0.9);
+        EarthParticles.chips(level, base.add(0, 0.3, 0), state, 14, 0.3);
+    }
+
     /** The straight punch connecting with the levitated rock: chips sprayed off its face. */
     static void punch(ServerLevel level, Vec3 rockCentre, BlockState state) {
         EarthParticles.chips(level, rockCentre, state, 24, 0.35);

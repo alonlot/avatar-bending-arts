@@ -1,8 +1,8 @@
-"""Writes the four Earth Fists player-animation clips (Hung Gar) the game loads.
+"""Writes the Earth Fists player-animation clips (Hung Gar) the game loads.
 
     python build_scripts/earth/generate_earth_fists_clips.py
 
-Output: src/main/resources/assets/avatarbending/player_animation/earth_fists_{windup,charge_loop,release,smash}.json
+Output: src/main/resources/assets/avatarbending/player_animation/earth_fists_{windup,charge_loop,release,release_charged,smash,kick}.json
 (GeckoLib-style JSON read by playerAnimator's GeckoLibSerializer; same format as the fire clips).
 
 Poses are written as joint angles; this script derives the dependent numbers so the figure stays
@@ -181,7 +181,60 @@ def charge_loop():
 
 
 def release():
-    """1.0 s, strike at 0.4 s (EarthFists.LIFT_TICKS): from the deep horse (right fist at the hip, the
+    """1.0 s, the TAP. Hung Gar lift-and-stamp, then the punch (show: wide stance, lead knee up, stamp, the
+    rock shoots out beside him, he punches it). 0.0 standing -> 0.2 the right knee lifted to hip height, the
+    weight on the left leg, both hands drawn up -> 0.3 the STAMP (EarthFists.STAMP_TICKS: the rock leaves the
+    ground on this beat): the foot comes down into the deep horse stance, the body dipping -> 0.45 the left
+    hand scoops the rising rock, the torso coiling -> 0.6 the straight right fist (EarthFists.STRIKE_SECONDS)
+    -> follow-through -> recover. Total anticipation 0.3 s."""
+    lift = pose(right_leg=(-72, 8), left_leg=(-6, -8), spread=0.5, back=0.6, torso=(-6, 0), head=(-6, 0),
+                right_arm=(-30, 14), left_arm=(-60, -10), right_arm_px=(0, 0, 0.6), left_arm_px=(0, 0, -0.6))
+    stamp = deep(sink=3.4, torso=(8, 0), head=(14, 0),
+                 right_arm=HIP_CHAMBER_R, left_arm=(-30, -8), right_arm_px=CHAMBER_PX, left_arm_px=(0, 0, -1.0))
+    scoop = deep(sink=2.2, torso=(0, 12), head=(2, -8),
+                 right_arm=HIP_CHAMBER_R, left_arm=(-84, -4), right_arm_px=CHAMBER_PX, left_arm_px=(0, 0.8, -1.0))
+    strike = deep(sink=2.6, torso=(8, -8), head=(6, 0),
+                  right_arm=(-90, 0), left_arm=HIP_CHAMBER_L, right_arm_px=(0.6, 0, -2.0), left_arm_px=CHAMBER_PX)
+    follow = deep(sink=2.8, torso=(8, -5), head=(6, 0),
+                  right_arm=(-86, 2), left_arm=HIP_CHAMBER_L, right_arm_px=(0.5, 0, -1.5), left_arm_px=CHAMBER_PX)
+    hold = deep(sink=2.0, torso=(6, 0), head=(4, 0),
+                right_arm=(-80, 4), left_arm=HIP_CHAMBER_L, right_arm_px=(0.4, 0, -1.0), left_arm_px=CHAMBER_PX)
+    return clip("earth_fists_release", 1.1, [
+        (0.0, NEUTRAL, "easeOutCubic"),
+        (0.2, lift, "easeInExpo"),
+        (0.3, stamp, "easeOutQuad"),
+        (0.45, scoop, "easeInExpo"),
+        (0.6, strike, "easeOutQuart"),
+        (0.7, follow, "easeInOutSine"),
+        (0.85, hold, "easeInOutCubic"),
+        (1.1, NEUTRAL, None),
+    ])
+
+
+def kick():
+    """0.9 s, the foot meets the rock at 0.25 s (EarthFists.KICK_STRIKE_SECONDS): a low kick-launch. The right
+    leg winds back (0.1) with the torso leaning over the rock, then sweeps forward (0.25, foot at about knee
+    height, the torso thrown back for balance, arms out), follows through (0.4) and plants (0.6)."""
+    wind = pose(right_leg=(26, 4), left_leg=(-8, -10), spread=0.4, back=0.4, torso=(10, 0), head=(18, 0),
+                right_arm=(24, 14), left_arm=(-30, -14), right_arm_px=(0, 0, 0.6), left_arm_px=(0, 0, -0.6))
+    swing = pose(right_leg=(-62, 4), left_leg=(-14, -10), spread=0.4, back=0.8, torso=(-8, -6), head=(8, 0),
+                 right_arm=(30, 16), left_arm=(-52, -16), right_arm_px=(0, 0, 0.6), left_arm_px=(0, 0, -0.6))
+    follow = pose(right_leg=(-78, 6), left_leg=(-16, -10), spread=0.4, back=0.9, torso=(-10, -10), head=(6, 0),
+                  right_arm=(34, 18), left_arm=(-56, -18), right_arm_px=(0, 0, 0.6), left_arm_px=(0, 0, -0.6))
+    plant = deep(sink=2.4, torso=(6, 0), head=(8, 0),
+                 right_arm=HIP_CHAMBER_R, left_arm=HIP_CHAMBER_L, right_arm_px=CHAMBER_PX, left_arm_px=CHAMBER_PX)
+    return clip("earth_fists_kick", 0.9, [
+        (0.0, NEUTRAL, "easeInOutSine"),
+        (0.1, wind, "easeInExpo"),
+        (0.25, swing, "easeOutQuad"),
+        (0.4, follow, "easeInOutSine"),
+        (0.6, plant, "easeInOutCubic"),
+        (0.9, NEUTRAL, None),
+    ])
+
+
+def release_charged():
+    """1.0 s, strike at 0.4 s (EarthFists.CHARGED_LIFT_TICKS); the HOLD's release: the rock is already held: from the deep horse (right fist at the hip, the
     left bridge hand lifting the rock) the torso winds back and the left hand lifts high (0.2, coil) -> the
     straight right fist drives out from the hip, the torso turning into it, the left fist snapped back to its
     hip (0.4) -> follow-through (0.55) -> hold -> recover. The legs never move: the stance is the same
@@ -195,7 +248,7 @@ def release():
                   right_arm=(-86, 2), left_arm=HIP_CHAMBER_L, right_arm_px=(0.5, 0, -1.5), left_arm_px=CHAMBER_PX)
     hold = deep(sink=2.0, torso=(6, 0), head=(4, 0),
                 right_arm=(-80, 4), left_arm=HIP_CHAMBER_L, right_arm_px=(0.4, 0, -1.0), left_arm_px=CHAMBER_PX)
-    return clip("earth_fists_release", 1.0, [
+    return clip("earth_fists_release_charged", 1.0, [
         (0.0, start, "easeOutCubic"),
         (0.2, coil, "easeInExpo"),
         (0.4, strike, "easeOutQuart"),
@@ -234,7 +287,7 @@ def smash():
 
 
 def main():
-    for data in (windup(), charge_loop(), release(), smash()):
+    for data in (windup(), charge_loop(), release(), release_charged(), smash(), kick()):
         name = next(iter(data["animations"]))
         path = os.path.join(OUT, name + ".json")
         with open(path, "w", encoding="utf-8", newline="\n") as f:

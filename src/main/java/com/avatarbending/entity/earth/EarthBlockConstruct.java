@@ -1,5 +1,6 @@
 package com.avatarbending.entity.earth;
 
+import com.avatarbending.core.earth.EarthFistsRules;
 import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.core.earth.MetalCrumple;
@@ -11,6 +12,7 @@ import com.avatarbending.primitive.Targeting;
 import com.avatarbending.world.earth.EarthBindings;
 import com.avatarbending.world.earth.EarthDamage;
 import com.avatarbending.world.earth.EarthEditSession;
+import com.avatarbending.world.earth.EarthLook;
 import com.avatarbending.world.earth.EarthPulseKind;
 import com.avatarbending.world.earth.EarthPulses;
 import com.avatarbending.world.earth.EarthSoundCues;
@@ -134,6 +136,10 @@ public class EarthBlockConstruct extends BendingConstruct {
     private int riseTotal;
     private double riseHeight;
     private Vec3 riseDir = new Vec3(0, 1, 0);
+    /** Ticks the rock waits before its rise begins (Earth Fists: it leaves the ground on the stamp). */
+    private int riseDelay;
+    /** Kick-launch: the horizontal unit direction a low, gravity-free flight follows (null: an ordinary launch). */
+    @Nullable private Vec3 skimDir;
     private float squeezeFrom;
     /** Pulled metal that bends while it rises and flies (visual only). */
     private boolean crumples;
@@ -214,6 +220,26 @@ public class EarthBlockConstruct extends BendingConstruct {
     public EarthBlockConstruct rise(int ticks, double speed, Direction out) {
         return rise(ticks, speed, out, RISE_PER_TICK * Math.max(1, ticks));
     }
+
+    /** The rise starts after {@code ticks} ticks of the rock sitting still where it was torn out. */
+    public EarthBlockConstruct delayRise(int ticks) {
+        this.riseDelay = Math.max(0, ticks);
+        return this;
+    }
+
+    /**
+     * A kick-launch: when the rise ends (a rise of zero height is a rock lying still until the kick lands)
+     * the rock flies along the horizontal unit direction {@code dir} at {@code EarthFistsRules.KICK_FLIGHT_HEIGHT}
+     * above the floor, with no gravity, following the floor's height.
+     */
+    public EarthBlockConstruct skim(Vec3 dir) {
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        this.skimDir = flat.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : flat.normalize();
+        return this;
+    }
+
+    /** True while this rock is a kicked, floor-hugging one. */
+    public boolean skimming() { return skimDir != null; }
 
     /** {@link #rise(int, double, Direction)} over an explicit distance in blocks (0..4). */
     public EarthBlockConstruct rise(int ticks, double speed, Direction out, double height) {
@@ -533,6 +559,10 @@ public class EarthBlockConstruct extends BendingConstruct {
     }
 
     private void tickRise() {
+        if (riseDelay > 0) {
+            riseDelay--;
+            return;
+        }
         int done = riseTotal - riseTicks;
         double h = riseHeight;
         double step = h * (easeOut((done + 1) / (double) riseTotal) - easeOut(done / (double) riseTotal));
@@ -542,7 +572,7 @@ public class EarthBlockConstruct extends BendingConstruct {
             setRenderScale(squeezeFrom + (1f - squeezeFrom) * t);
         }
         if (crumples) setBend(MetalCrumple.riseProgress(done, riseTotal, BEND_AT_LIFT));
-        EarthConstructVfx.rising((ServerLevel) level(), position(), carried(), done);
+        if (riseHeight > 0.0) EarthConstructVfx.rising((ServerLevel) level(), position(), carried(), done);
         if (--riseTicks > 0) return;
         ServerPlayer owner = owner();
         if (owner == null || launchSpeed <= 0) {
@@ -554,6 +584,10 @@ public class EarthBlockConstruct extends BendingConstruct {
 
     /** Flies at the aimed creature (if it is still alive) or the owner's look point. */
     private void launch(ServerPlayer owner) {
+        if (skimDir != null) {
+            fly(skimDir.scale(launchSpeed));
+            return;
+        }
         Vec3 aim = null;
         if (aimTarget != null && ((ServerLevel) level()).getEntity(aimTarget) instanceof LivingEntity t && t.isAlive()) {
             aim = t.position().add(0, t.getBbHeight() * 0.55, 0);
@@ -586,7 +620,7 @@ public class EarthBlockConstruct extends BendingConstruct {
 
     private void tickFlight(double gravity, boolean hits) {
         ServerLevel level = (ServerLevel) level();
-        velocity = velocity.add(0, -gravity, 0);
+        velocity = skimDir != null ? new Vec3(velocity.x, 0, velocity.z) : velocity.add(0, -gravity, 0);
         if (isShard() && hits) aim(velocity);
         if (!hits) velocity = new Vec3(velocity.x * 0.9, velocity.y, velocity.z * 0.9);
         if (hits) {
@@ -608,6 +642,11 @@ public class EarthBlockConstruct extends BendingConstruct {
             return;
         }
         setPos(getX() + velocity.x, getY() + velocity.y, getZ() + velocity.z);
+        if (skimDir != null) {
+            // a kicked rock hugs the floor: its centre stays half a block above whatever it runs over
+            double floor = EarthLook.floorY(level, centre());
+            setPos(getX(), floor + EarthFistsRules.KICK_FLIGHT_HEIGHT - getBbHeight() / 2.0, getZ());
+        }
         if (getY() < level.getMinBuildHeight()) discard();
     }
 

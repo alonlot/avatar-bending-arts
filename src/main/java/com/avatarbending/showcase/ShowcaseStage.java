@@ -143,6 +143,11 @@ public final class ShowcaseStage {
         }
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
         if (take.abilityId().endsWith("earth_fists_earth_smash")) incomingRocks(level, y0);
+        if (ShowcaseRoster.PROFILE_FISTS_KICK.equals(take.profile())) { // the kick: the look pitched down at the floor
+            player.teleportTo(level, placement.x(), placement.y(), placement.z(), placement.yaw(), ShowcaseRoster.FISTS_KICK_PITCH);
+            player.setYHeadRot(placement.yaw());
+            placement = new Placement(placement.x(), placement.y(), placement.z(), placement.yaw(), ShowcaseRoster.FISTS_KICK_PITCH);
+        }
         if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
                 || ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(take.profile())) placement = writingNote(player, placement);
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)

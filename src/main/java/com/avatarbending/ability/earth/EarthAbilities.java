@@ -29,10 +29,7 @@ public final class EarthAbilities {
         EarthFistsEarthSmash smash = new EarthFistsEarthSmash();
         registry.register(fists);
         registry.register(smash);
-        animations.register(fists.id(), new AnimationClipSet(EarthFists.WINDUP_CLIP, EarthFists.CHARGE_LOOP_CLIP,
-                EarthFists.RELEASE_CLIP, EarthFistsEarthSmash.SMASH_CLIP), EarthFists.STRIKE_SECONDS);
-        animations.register(smash.id(), new AnimationClipSet(EarthFists.WINDUP_CLIP, null,
-                EarthFistsEarthSmash.SMASH_CLIP, null), EarthFistsEarthSmash.STRIKE_SECONDS);
+        EarthFists.bindAnimations(animations, fists, smash);
         // Mire (#7): quicksand (+ soft landing; hold: wider), thick mud (R), mudbending (shift).
         Mire mire = new Mire();
         MireThickMud thickMud = new MireThickMud();

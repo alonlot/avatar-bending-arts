@@ -73,6 +73,12 @@ public final class EarthTargets {
         if (hit.getType() == HitResult.Type.BLOCK && s.canBend(hit.getBlockPos())) {
             return new Source(hit.getBlockPos().immutable(), hit.getDirection());
         }
+        return bendableNearFeet(p, s);
+    }
+
+    /** The bendable ground nearest the feet, straight ahead first (no look ray): see {@link #NEAR_FEET}. */
+    @Nullable
+    public static Source bendableNearFeet(ServerPlayer p, EarthEditSession s) {
         Level level = p.level();
         Direction facing = p.getDirection();
         Direction right = facing.getClockWise();

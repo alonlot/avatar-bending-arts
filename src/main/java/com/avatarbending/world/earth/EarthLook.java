@@ -2,6 +2,7 @@ package com.avatarbending.world.earth;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.earth.EarthFistsRules;
 import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.network.Net;
 import com.avatarbending.network.SPlayVfxPacket;
@@ -298,6 +299,39 @@ public final class EarthLook {
         b.emitter(VfxSpec.Emitter.cone(foot.add(0, 0.2, 0), UP, 60f).sprite(VfxSprite.DEBRIS.id()).count(8)
                 .speed(0.25f).scale(1.4f).lifetime(28).ramp(ramp).emissive(0f));
         b.shake(foot, 0.14f, 8f);
+        play(level, foot, b.build());
+    }
+
+    /**
+     * One tick of a low rolling dust wall (show: a waist-high wall of dust rolls over the target): puffs
+     * scattered across a band {@link EarthFistsRules#WALL_WIDTH} wide and {@link EarthFistsRules#WALL_HEIGHT}
+     * high standing on {@code foot} and facing along the horizontal unit direction {@code (dx, dz)}, denser
+     * low down, with a few dust jets at its leading edge. Call it every tick while the wall rolls.
+     */
+    public static void dustWall(ServerLevel level, Vec3 foot, double dx, double dz, BlockState state,
+                                java.util.Random rnd) {
+        if (state.isAir()) return;
+        VfxRamp ramp = rampFor(level, foot, state);
+        VfxSpec.Builder b = VfxSpec.builder();
+        double sx = -dz, sz = dx;
+        for (int i = 0; i < 8; i++) {
+            double side = (rnd.nextDouble() - 0.5) * EarthFistsRules.WALL_WIDTH;
+            double up = 0.15 + Math.pow(rnd.nextDouble(), 1.4) * (EarthFistsRules.WALL_HEIGHT - 0.3);
+            double back = (rnd.nextDouble() - 0.4) * EarthFistsRules.WALL_DEPTH;
+            Vec3 at = foot.add(sx * side + dx * back, up, sz * side + dz * back);
+            b.emitter(VfxSpec.Emitter.point(at).radius(0.35f).sprite(VfxSprite.SMOKE.id()).count(1)
+                    .speed(0.01f).scale(2.4f).lifetime(14).ramp(ramp).emissive(0f));
+            if ((i & 1) == 0) {
+                b.emitter(VfxSpec.Emitter.point(at).radius(0.5f).sprite(VfxSprite.DUST.id()).count(1)
+                        .speed(0.02f).scale(2.0f).lifetime(12).ramp(ramp).emissive(0f));
+            }
+        }
+        Vec3 lead = foot.add(dx * EarthFistsRules.WALL_DEPTH * 0.5, 0.1, dz * EarthFistsRules.WALL_DEPTH * 0.5);
+        for (int k = -1; k <= 1; k++) {
+            Vec3 at = lead.add(sx * k * 1.0, 0, sz * k * 1.0);
+            b.emitter(VfxSpec.Emitter.cone(at, UP.add(dx * 0.5, 0, dz * 0.5), 18f).sprite(VfxSprite.DUST.id())
+                    .count(2).speed(0.22f).scale(1.6f).lifetime(10).ramp(ramp).emissive(0f));
+        }
         play(level, foot, b.build());
     }
 

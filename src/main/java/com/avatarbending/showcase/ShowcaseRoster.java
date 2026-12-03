@@ -94,6 +94,13 @@ public final class ShowcaseRoster {
     /** Target name of the hammer takes (family earthquake_stomp, recorded under its own folder). */
     public static final String TARGET_STOMP_HAMMER = "earthquake_stomp_hammer";
 
+    /** Earth Fists' low kick-launch: the tap with the caster looking down at the floor ahead (earth gap 13). */
+    public static final String PROFILE_FISTS_KICK = "fists_kick";
+    /** Target name of the kick take (family earth_fists, recorded under its own folder). */
+    public static final String TARGET_FISTS_KICK = "earth_fists_kick";
+    /** Degrees below the horizon the kick take looks (a kick is anything past EarthFistsRules.KICK_PITCH_DEG). */
+    public static final float FISTS_KICK_PITCH = 30f;
+
     /**
      * The caster stands on a ledge {@code ShowcaseStage.LEDGE_HEIGHT} blocks up and walks off it after
      * the release (air lane: Air Bomb's PRIMARY only detonates on a landing from height).
@@ -285,6 +292,7 @@ public final class ShowcaseRoster {
         /** {@code run/showcase/<familyDir>/<variantDir>/}. */
         public String familyDir() {
             if (PROFILE_WAR_HAMMER.equals(profile)) return TARGET_STOMP_HAMMER; // the hammer takes get their own folder
+            if (PROFILE_FISTS_KICK.equals(profile)) return TARGET_FISTS_KICK; // so does the kick
             // NPC/Avatar lane scenes (NpcScenes) record under run/showcase/scene_<name>/.
             if (ShowcaseMotion.PROFILE_FLIGHT.equals(profile)) return "air_flight"; // air mobility: not an ability
             return profile.startsWith(NpcScenes.PREFIX) ? "scene_" + profile.substring(NpcScenes.PREFIX.length())
@@ -334,6 +342,15 @@ public final class ShowcaseRoster {
                         PROFILE_WAR_HAMMER, root.get().element()));
                 out.add(new Take(root.get().id(), root.get().id(), AbilityVariant.PRIMARY, "full", FULL_TICKS,
                         PROFILE_WAR_HAMMER, root.get().element()));
+            }
+            return out;
+        }
+        // Earth Fists' low kick (earth lane): the root's tap with the look pitched down at the floor.
+        if (bare.equals(TARGET_FISTS_KICK)) {
+            Optional<Ability> root = registry.get("avatarbending:earth_fists");
+            if (root.isPresent()) {
+                out.add(new Take(root.get().id(), root.get().id(), AbilityVariant.PRIMARY, "tap", TAP_TICKS,
+                        PROFILE_FISTS_KICK, root.get().element()));
             }
             return out;
         }
