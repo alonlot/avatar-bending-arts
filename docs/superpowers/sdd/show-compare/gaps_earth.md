@@ -100,8 +100,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
 - Priority: M.
 - FIXED 1556dbf2, d5fcb243: rock is a 2.2-wide tumbling disc (round-2 item 08) carried over the caster's head (earthquake_stomp_earth_bomb_tap.jpg @21-36), pale plume about 3 blocks tall (radius 1.5) @43-52. Looking up more than 30 degrees throws it along the look (about 16 blocks; GameTest earthquakeStompEarthBombLookingUpThrowsStraight); not recorded.
 
-## 05
- Angled pillar launch (Boulder vs Fire Nation Man)  ->  rock_column, primary tap
+## 05 Angled pillar launch (Boulder vs Fire Nation Man)  ->  rock_column, primary tap
 - Show: p5 5:50.3 to 5:57.7. 5:50.3: a square-section pillar (about 1 m across, flat top) has already shot out of
   the floor at a slant, at least 5 m long. 5:56.3: stamp. 5:56.7 to 5:57.0: a second slanted pillar (about 20 to 30
   degrees off vertical) punches out in 2 to 3 frames (about 0.1 s) under the man, rubble at the base. 5:57.7:
