@@ -504,3 +504,13 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (leftover state from an earlier take), so the rock-split beat is not proven.
 - Separate: playtest 4851980b GameTests 1591/1591 passed (first run had died from a shell error, rerun clean).
 - Tests on the merge: unit 2836 tests, 0 failures; GameTests 1582/1582 required passed.
+
+## Batch 52: fight-feel spec (2026-12-03 ~22:55Z)
+- Owner re-uploaded the 13 parts (byte-identical to the 17:43Z upload) with a new request: fights must feel like the show.
+- Three local analysis agents measured 113 beats in 23 fights (fire 38, water/earth 39, air/Avatar 36). Reports and the
+  combined spec are in docs/superpowers/sdd/fight-feel/ (text only; footage and frames stay in the scratchpad).
+- Spec decisions: hit-stop is optional (default off), flash replaces most camera shake, clash table, visible dodges,
+  shared timing table, duel showcase scenes as acceptance evidence. VfxRamp 50-51 reserved for lane-combustion, 52-55 for
+  lane-combat-core.
+- New lanes started: lane-combustion (owner request "add combustion bending"), lane-ability-ui (owner request: faster
+  switching and a visual selection GUI), lane-combat-core (this spec, sections 1.x).
