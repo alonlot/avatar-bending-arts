@@ -52,7 +52,7 @@ class FireHeadgearGeometryTest {
                 assertEquals(th, img.getHeight(), texPath);
             }
             JsonArray boxes = st.getAsJsonArray("boxes");
-            assertTrue(boxes.size() > 0 && boxes.size() <= 20, style + " box count " + boxes.size());
+            assertTrue(boxes.size() > 0 && boxes.size() <= (style.equals("fire_army_light_helmet") ? 300 : 20), style + " box count " + boxes.size());
             for (JsonElement el : boxes) {
                 JsonObject b = el.getAsJsonObject();
                 int u = b.getAsJsonArray("uv").get(0).getAsInt();
@@ -207,37 +207,28 @@ class FireHeadgearGeometryTest {
     }
 
     @Test
-    void fireArmyLightHelmetIsADomeWithCrestFlaredFlapsAndWideNeckGuard() throws Exception {
+    void fireArmyLightHelmetIsAVoxelDomeWithCrestFlapsAndWideNeckGuard() throws Exception {
         var boxes = boxes("fire_army_light_helmet");
-        assertTrue(!boxes.containsKey("face") && !boxes.containsKey("mask"), "no faceplate (open face)");
-        for (var e : boxes.entrySet()) {
-            JsonObject b = e.getValue();
-            if (b.has("rotation")) continue;   // rotated boxes: checked by their pivots below
-            float frontZ = f(b, "origin", 2) - b.get("inflate").getAsFloat();
-            float bottom = f(b, "origin", 1) + f(b, "size", 1) + b.get("inflate").getAsFloat();
-            if (frontZ < -4f) assertTrue(bottom <= -3.5f, e.getKey() + " must not cover the eyes and mouth");
+        assertTrue(boxes.size() >= 100 && boxes.size() <= 300, "voxel sculpt box count " + boxes.size());
+        float minY = 99, maxX = 0, guardX = 0, flapX = 0, goldBrowY = -99;
+        int gold = 0;
+        for (JsonObject b : boxes.values()) {
+            assertTrue(!b.has("rotation"), "pure voxel boxes");
+            float x0 = f(b, "origin", 0), y0 = f(b, "origin", 1), z0 = f(b, "origin", 2);
+            float x1 = x0 + f(b, "size", 0), y1 = y0 + f(b, "size", 1), z1 = z0 + f(b, "size", 2);
+            boolean insideHead = x1 > -4.2f + 0.01f && x0 < 4.2f - 0.01f && z1 > -4.2f + 0.01f && z0 < 4.2f - 0.01f
+                    && y1 > -8.2f + 0.01f && y0 < 0.2f - 0.01f;
+            assertTrue(!insideHead, b.get("name").getAsString() + " must stay outside the head cube (open face)");
+            minY = Math.min(minY, y0);
+            maxX = Math.max(maxX, Math.max(Math.abs(x0), Math.abs(x1)));
+            if (z0 > 4.2f && y1 > 2f) guardX = Math.max(guardX, Math.max(Math.abs(x0), Math.abs(x1)));
+            if (Math.abs(x0) > 4.4f && z1 < 3.5f && y1 > -1f) flapX = Math.max(flapX, Math.abs(x0));
+            if (b.get("name").getAsString().endsWith("_gold")) gold++;
         }
-        // dome: 3+ tiers, each narrower than the one below, each higher
-        float prevWidth = 99, prevTop = 99;
-        for (String t : new String[] {"tier0", "tier1", "tier2", "tier3"}) {
-            JsonObject b = boxes.get(t);
-            float w = f(b, "size", 0) + 2 * b.get("inflate").getAsFloat();
-            float top = f(b, "origin", 1) - b.get("inflate").getAsFloat();
-            assertTrue(w < prevWidth, t + " narrower than the tier below");
-            assertTrue(top < prevTop, t + " higher than the tier below");
-            prevWidth = w;
-            prevTop = top;
-        }
-        assertTrue(prevWidth <= 4f, "the dome ends in a small top");
-        // crest: runs front to back, its front piece reaches past the dome front and is tilted
-        JsonObject rf = boxes.get("ridge_f");
-        assertTrue(rf.has("rotation") && f(rf, "origin", 2) < f(boxes.get("tier1"), "origin", 2) - 0.4f, "crest ends in a point at the front");
-        assertTrue(boxes.get("ridge_b").has("rotation") && boxes.containsKey("ridge_m"), "crest runs over the dome to the back");
-        // side flaps flare outward (rotated away from the head), neck guard is wide and angled back
-        assertTrue(f(boxes.get("fr2"), "rotation", 2) > 0 && f(boxes.get("fl2"), "rotation", 2) < 0, "flaps flare outward");
-        assertTrue(f(boxes.get("fr2"), "origin", 1) + f(boxes.get("fr2"), "size", 1) >= -0.5f, "flaps hang to the jaw");
-        assertTrue(f(boxes.get("neck3"), "size", 0) >= 16f && f(boxes.get("neck3"), "rotation", 0) > 0, "neck guard is wide and flares back");
-        assertTrue(f(boxes.get("neck2"), "size", 0) > f(boxes.get("neck1"), "size", 0), "neck guard flares");
+        assertTrue(minY <= -10.2f && minY >= -11.5f, "low dome / crest: top about 2.5-3.5 px above the head: " + minY);
+        assertTrue(guardX >= 8f, "neck guard flares out wide at the bottom: " + guardX);
+        assertTrue(flapX >= 5.5f, "side flaps flare outward: " + flapX);
+        assertTrue(gold > 0 && gold < 40, "gold only as the brow line and the crest tip: " + gold);
         assertTrue(!boxes("fire_army_heavy_helmet").containsKey("ridge_f"), "differs from the heavy helmet");
     }
 

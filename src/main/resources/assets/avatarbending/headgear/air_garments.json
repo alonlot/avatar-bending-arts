@@ -433,146 +433,6 @@
           ],
           "inflate": 0.12,
           "mirror": true
-        },
-        {
-          "name": "cowl_top",
-          "part": "body",
-          "uv": [
-            0,
-            32
-          ],
-          "origin": [
-            -6,
-            -1.2,
-            -3
-          ],
-          "size": [
-            12,
-            1,
-            6
-          ],
-          "inflate": 0.3,
-          "mirror": false
-        },
-        {
-          "name": "cowl_f",
-          "part": "body",
-          "uv": [
-            36,
-            32
-          ],
-          "origin": [
-            -5,
-            -0.5,
-            -3.3
-          ],
-          "size": [
-            10,
-            4,
-            1
-          ],
-          "inflate": 0.25,
-          "mirror": false,
-          "rotation": [
-            -20,
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            -0.5,
-            -3.3
-          ]
-        },
-        {
-          "name": "cowl_b",
-          "part": "body",
-          "uv": [
-            0,
-            39
-          ],
-          "origin": [
-            -5.5,
-            -0.2,
-            2.3
-          ],
-          "size": [
-            11,
-            4,
-            1
-          ],
-          "inflate": 0.15,
-          "mirror": false,
-          "rotation": [
-            12,
-            0,
-            0
-          ],
-          "pivot": [
-            0,
-            -0.2,
-            2.3
-          ]
-        },
-        {
-          "name": "cowl_r",
-          "part": "body",
-          "uv": [
-            24,
-            39
-          ],
-          "origin": [
-            -8.2,
-            -1.4,
-            -2.5
-          ],
-          "size": [
-            3,
-            2,
-            5
-          ],
-          "inflate": 0.2,
-          "mirror": false,
-          "rotation": [
-            0,
-            0,
-            -30
-          ],
-          "pivot": [
-            -5.2,
-            -1.4,
-            0
-          ]
-        },
-        {
-          "name": "cowl_l",
-          "part": "body",
-          "uv": [
-            40,
-            39
-          ],
-          "origin": [
-            5.2,
-            -1.4,
-            -2.5
-          ],
-          "size": [
-            3,
-            2,
-            5
-          ],
-          "inflate": 0.2,
-          "mirror": true,
-          "rotation": [
-            0,
-            0,
-            30
-          ],
-          "pivot": [
-            5.2,
-            -1.4,
-            0
-          ]
         }
       ]
     },
@@ -583,244 +443,3284 @@
       ],
       "boxes": [
         {
-          "name": "hood",
+          "name": "k000_rim",
           "part": "head",
           "uv": [
             0,
             0
           ],
           "origin": [
-            -4,
-            -9,
-            -4
-          ],
-          "size": [
-            8,
-            9,
-            8
-          ],
-          "inflate": 0.5,
-          "mirror": false
-        },
-        {
-          "name": "tier2",
-          "part": "head",
-          "uv": [
-            32,
-            0
-          ],
-          "origin": [
-            -3.5,
-            -11,
-            -3.5
-          ],
-          "size": [
-            7,
-            2,
-            7
-          ],
-          "inflate": 0.25,
-          "mirror": false
-        },
-        {
-          "name": "tier3",
-          "part": "head",
-          "uv": [
-            0,
-            17
-          ],
-          "origin": [
-            -2.5,
-            -12.5,
+            -1.0,
+            -10.5,
             -2.5
           ],
           "size": [
-            5,
-            2,
-            5
+            2.0,
+            1.0,
+            2.5
           ],
-          "inflate": 0.1,
+          "inflate": 0.0,
           "mirror": false
         },
         {
-          "name": "peak",
+          "name": "k001_light",
           "part": "head",
           "uv": [
-            20,
-            17
+            35,
+            0
           ],
           "origin": [
-            -1.5,
-            -14,
+            -1.0,
+            -10.5,
+            0.0
+          ],
+          "size": [
+            2.0,
+            1.0,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k002_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -0.5,
+            -10.5,
+            1.5
+          ],
+          "size": [
+            1.0,
+            1.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k003_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -1.0,
+            -10.0,
+            -3.0
+          ],
+          "size": [
+            2.0,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k004_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -2.0,
+            -10.0,
+            -2.0
+          ],
+          "size": [
+            1.0,
+            0.5,
+            5.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k005_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            1.0,
+            -10.0,
+            -2.0
+          ],
+          "size": [
+            1.0,
+            0.5,
+            5.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k006_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -2.5,
+            -10.0,
+            -1.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k007_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            2.0,
+            -10.0,
+            -1.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k008_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -1.0,
+            -10.0,
+            1.5
+          ],
+          "size": [
+            0.5,
+            1.0,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k009_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            0.5,
+            -10.0,
+            1.5
+          ],
+          "size": [
+            0.5,
+            1.0,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k010_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -0.5,
+            -10.0,
+            2.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k011_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -2.5,
+            -9.5,
+            -3.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            3.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k012_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            2.0,
+            -9.5,
+            -3.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            3.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k013_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -3.0,
+            -9.5,
+            -3.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k014_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            2.5,
+            -9.5,
+            -3.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k015_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -3.5,
+            -9.5,
             -0.5
           ],
           "size": [
-            3,
-            3,
-            3
+            0.5,
+            0.5,
+            2.0
           ],
           "inflate": 0.0,
-          "mirror": false,
-          "rotation": [
-            -28,
+          "mirror": false
+        },
+        {
+          "name": "k016_rim",
+          "part": "head",
+          "uv": [
             0,
             0
           ],
-          "pivot": [
-            0,
-            -11.5,
-            1
-          ]
+          "origin": [
+            -2.0,
+            -9.5,
+            -0.5
+          ],
+          "size": [
+            1.0,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
         },
         {
-          "name": "side_r",
+          "name": "k017_rim",
           "part": "head",
           "uv": [
-            32,
-            17
+            0,
+            0
           ],
           "origin": [
-            -5.1,
+            1.0,
+            -9.5,
+            -0.5
+          ],
+          "size": [
+            1.0,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k018_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            3.0,
+            -9.5,
+            -0.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            2.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k019_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -3.0,
+            -9.5,
+            0.0
+          ],
+          "size": [
+            2.0,
+            0.5,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k020_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            1.0,
+            -9.5,
+            0.0
+          ],
+          "size": [
+            2.0,
+            0.5,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k021_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -2.5,
+            -9.5,
+            3.0
+          ],
+          "size": [
+            5.0,
+            1.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k022_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -1.5,
+            -9.5,
+            3.5
+          ],
+          "size": [
+            3.0,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k023_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
             -3.5,
+            -9.0,
             -3.5
           ],
           "size": [
-            1,
-            6,
-            7
+            0.5,
+            0.5,
+            3.5
           ],
           "inflate": 0.0,
-          "mirror": false,
-          "rotation": [
-            0,
-            0,
-            14
-          ],
-          "pivot": [
-            -4.6,
-            -3.5,
-            0
-          ]
+          "mirror": false
         },
         {
-          "name": "side_l",
+          "name": "k024_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            3.0,
+            -9.0,
+            -3.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            3.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k025_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -4.0,
+            -9.0,
+            -3.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k026_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            3.5,
+            -9.0,
+            -3.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k027_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -3.0,
+            -9.0,
+            -0.5
+          ],
+          "size": [
+            1.0,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k028_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            2.0,
+            -9.0,
+            -0.5
+          ],
+          "size": [
+            1.0,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k029_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -4.0,
+            -9.0,
+            0.0
+          ],
+          "size": [
+            1.5,
+            0.5,
+            2.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k030_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -2.5,
+            -9.0,
+            0.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k031_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            2.0,
+            -9.0,
+            0.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k032_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            2.5,
+            -9.0,
+            0.0
+          ],
+          "size": [
+            1.5,
+            0.5,
+            2.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k033_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -3.5,
+            -9.0,
+            2.0
+          ],
+          "size": [
+            1.0,
+            0.5,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k034_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            2.5,
+            -9.0,
+            2.0
+          ],
+          "size": [
+            1.0,
+            0.5,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k035_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -2.0,
+            -9.0,
+            2.5
+          ],
+          "size": [
+            1.0,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k036_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            1.0,
+            -9.0,
+            2.5
+          ],
+          "size": [
+            1.0,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k037_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -3.0,
+            -9.0,
+            3.5
+          ],
+          "size": [
+            2.0,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k038_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -1.0,
+            -9.0,
+            3.5
+          ],
+          "size": [
+            2.0,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k039_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            1.0,
+            -9.0,
+            3.5
+          ],
+          "size": [
+            2.0,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k040_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -2.0,
+            -9.0,
+            4.0
+          ],
+          "size": [
+            1.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k041_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -0.5,
+            -9.0,
+            4.0
+          ],
+          "size": [
+            1.0,
+            0.5,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k042_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            0.5,
+            -9.0,
+            4.0
+          ],
+          "size": [
+            1.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k043_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -2.0,
+            -8.5,
+            4.5
+          ],
+          "size": [
+            1.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k044_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -0.5,
+            -8.5,
+            4.5
+          ],
+          "size": [
+            1.0,
+            0.5,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k045_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            0.5,
+            -8.5,
+            4.5
+          ],
+          "size": [
+            1.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k046_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -1.0,
+            -8.5,
+            5.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k047_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            0.5,
+            -8.5,
+            5.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k048_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -5.0,
+            -7.5,
+            -3.0
+          ],
+          "size": [
+            0.5,
+            7.0,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k049_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            4.5,
+            -7.5,
+            -3.0
+          ],
+          "size": [
+            0.5,
+            7.0,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k050_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -5.0,
+            -7.5,
+            0.0
+          ],
+          "size": [
+            0.5,
+            1.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k051_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            4.5,
+            -7.5,
+            0.0
+          ],
+          "size": [
+            0.5,
+            1.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k052_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -5.0,
+            -7.0,
+            -3.5
+          ],
+          "size": [
+            0.5,
+            6.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k053_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            4.5,
+            -7.0,
+            -3.5
+          ],
+          "size": [
+            0.5,
+            6.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k054_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -5.0,
+            -6.5,
+            -4.0
+          ],
+          "size": [
+            0.5,
+            6.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k055_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            4.5,
+            -6.5,
+            -4.0
+          ],
+          "size": [
+            0.5,
+            6.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k056_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -5.5,
+            -6.5,
+            -3.0
+          ],
+          "size": [
+            0.5,
+            6.0,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k057_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            5.0,
+            -6.5,
+            -3.0
+          ],
+          "size": [
+            0.5,
+            6.0,
+            3.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k058_inner",
+          "part": "head",
+          "uv": [
+            30,
+            0
+          ],
+          "origin": [
+            -5.0,
+            -6.0,
+            0.0
+          ],
+          "size": [
+            0.5,
+            6.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k059_inner",
+          "part": "head",
+          "uv": [
+            30,
+            0
+          ],
+          "origin": [
+            4.5,
+            -6.0,
+            0.0
+          ],
+          "size": [
+            0.5,
+            6.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k060_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -5.5,
+            -5.5,
+            -3.5
+          ],
+          "size": [
+            0.5,
+            5.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k061_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            5.0,
+            -5.5,
+            -3.5
+          ],
+          "size": [
+            0.5,
+            5.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k062_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -5.5,
+            -5.5,
+            0.0
+          ],
+          "size": [
+            0.5,
+            7.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k063_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            5.0,
+            -5.5,
+            0.0
+          ],
+          "size": [
+            0.5,
+            7.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k064_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -5.0,
+            -0.5,
+            -3.0
+          ],
+          "size": [
+            0.5,
+            2.0,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k065_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            4.5,
+            -0.5,
+            -3.0
+          ],
+          "size": [
+            0.5,
+            2.0,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k066_inner",
+          "part": "head",
+          "uv": [
+            30,
+            0
+          ],
+          "origin": [
+            -5.0,
+            -0.5,
+            -1.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k067_inner",
+          "part": "head",
+          "uv": [
+            30,
+            0
+          ],
+          "origin": [
+            4.5,
+            -0.5,
+            -1.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k068_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -5.5,
+            -0.5,
+            -1.0
+          ],
+          "size": [
+            0.5,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k069_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            5.0,
+            -0.5,
+            -1.0
+          ],
+          "size": [
+            0.5,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k070_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -3.0,
+            0.0,
+            -5.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k071_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            2.5,
+            0.0,
+            -5.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k072_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -3.5,
+            0.0,
+            -5.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k073_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            3.0,
+            0.0,
+            -5.0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k074_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -5.0,
+            0.0,
+            -1.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            2.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k075_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            4.5,
+            0.0,
+            -1.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            2.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k076_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -2.0,
+            0.5,
+            -5.5
+          ],
+          "size": [
+            1.0,
+            0.5,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k077_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            1.0,
+            0.5,
+            -5.5
+          ],
+          "size": [
+            1.0,
+            0.5,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k078_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -2.5,
+            0.5,
+            -5.0
+          ],
+          "size": [
+            0.5,
+            1.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k079_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            2.0,
+            0.5,
+            -5.0
+          ],
+          "size": [
+            0.5,
+            1.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k080_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -4.0,
+            0.5,
+            -4.5
+          ],
+          "size": [
+            1.5,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k081_inner",
+          "part": "head",
+          "uv": [
+            30,
+            0
+          ],
+          "origin": [
+            -2.5,
+            0.5,
+            -4.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k082_inner",
+          "part": "head",
+          "uv": [
+            30,
+            0
+          ],
+          "origin": [
+            2.0,
+            0.5,
+            -4.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k083_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            2.5,
+            0.5,
+            -4.5
+          ],
+          "size": [
+            1.5,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k084_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -4.5,
+            0.5,
+            -4.0
+          ],
+          "size": [
+            0.5,
+            1.0,
+            2.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k085_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            4.0,
+            0.5,
+            -4.0
+          ],
+          "size": [
+            0.5,
+            1.0,
+            2.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k086_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -4.0,
+            0.5,
+            -3.5
+          ],
+          "size": [
+            1.0,
+            1.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k087_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            3.0,
+            0.5,
+            -3.5
+          ],
+          "size": [
+            1.0,
+            1.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k088_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -4.0,
+            0.5,
+            -3.0
+          ],
+          "size": [
+            0.5,
+            1.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k089_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            3.5,
+            0.5,
+            -3.0
+          ],
+          "size": [
+            0.5,
+            1.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k090_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -5.0,
+            0.5,
+            -1.5
+          ],
+          "size": [
+            1.0,
+            1.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k091_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            4.0,
+            0.5,
+            -1.5
+          ],
+          "size": [
+            1.0,
+            1.0,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k092_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -5.0,
+            0.5,
+            -1.0
+          ],
+          "size": [
+            0.5,
+            1.0,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k093_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            4.5,
+            0.5,
+            -1.0
+          ],
+          "size": [
+            0.5,
+            1.0,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k094_rim",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -0.5,
+            1.0,
+            -5.5
+          ],
+          "size": [
+            1.0,
+            0.5,
+            1.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k095_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -2.0,
+            1.0,
+            -5.0
+          ],
+          "size": [
+            1.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k096_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            0.5,
+            1.0,
+            -5.0
+          ],
+          "size": [
+            1.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k097_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -2.5,
+            1.0,
+            -4.5
+          ],
+          "size": [
+            1.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k098_inner",
+          "part": "head",
+          "uv": [
+            30,
+            0
+          ],
+          "origin": [
+            -1.0,
+            1.0,
+            -4.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k099_inner",
+          "part": "head",
+          "uv": [
+            30,
+            0
+          ],
+          "origin": [
+            0.5,
+            1.0,
+            -4.5
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k100_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            1.0,
+            1.0,
+            -4.5
+          ],
+          "size": [
+            1.5,
+            0.5,
+            0.5
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k101_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -1.0,
+            -8.0,
+            5.0
+          ],
+          "size": [
+            2.0,
+            2.0,
+            2.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k102_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -3.0,
+            -7.0,
+            5.0
+          ],
+          "size": [
+            1.0,
+            7.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k103_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -2.0,
+            -7.0,
+            5.0
+          ],
+          "size": [
+            1.0,
+            3.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k104_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            1.0,
+            -7.0,
+            5.0
+          ],
+          "size": [
+            1.0,
+            3.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k105_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            2.0,
+            -7.0,
+            5.0
+          ],
+          "size": [
+            1.0,
+            7.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k106_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -1.0,
+            -6.0,
+            5.0
+          ],
+          "size": [
+            2.0,
+            7.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k107_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -2.0,
+            -4.0,
+            5.0
+          ],
+          "size": [
+            1.0,
+            5.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k108_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            1.0,
+            -4.0,
+            5.0
+          ],
+          "size": [
+            1.0,
+            5.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k109_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -3.0,
+            0.0,
+            5.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k110_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            2.0,
+            0.0,
+            5.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k111_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            -6.0,
+            -2.0,
+            -1.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            2.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k112_light",
+          "part": "head",
+          "uv": [
+            35,
+            0
+          ],
+          "origin": [
+            5.0,
+            -2.0,
+            -1.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            2.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k113_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -6.0,
+            -1.0,
+            -1.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            2.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k114_deep",
           "part": "head",
           "uv": [
             48,
-            17
-          ],
-          "origin": [
-            4.1,
-            -3.5,
-            -3.5
-          ],
-          "size": [
-            1,
-            6,
-            7
-          ],
-          "inflate": 0.0,
-          "mirror": true,
-          "rotation": [
-            0,
-            0,
-            -14
-          ],
-          "pivot": [
-            4.6,
-            -3.5,
             0
-          ]
-        },
-        {
-          "name": "rim_top",
-          "part": "head",
-          "uv": [
-            0,
-            30
           ],
           "origin": [
-            -2.5,
-            -7.3,
-            -5.0
+            5.0,
+            -1.0,
+            -1.0
           ],
           "size": [
-            5,
-            1,
-            1
+            1.0,
+            1.0,
+            1.0
           ],
           "inflate": 0.0,
           "mirror": false
         },
         {
-          "name": "rim_r",
+          "name": "k115_base",
           "part": "head",
           "uv": [
-            12,
-            30
-          ],
-          "origin": [
-            -4,
-            -6.3,
-            -5.0
-          ],
-          "size": [
-            1,
-            6,
-            1
-          ],
-          "inflate": 0.0,
-          "mirror": false
-        },
-        {
-          "name": "rim_l",
-          "part": "head",
-          "uv": [
-            16,
-            30
-          ],
-          "origin": [
-            3,
-            -6.3,
-            -5.0
-          ],
-          "size": [
-            1,
-            6,
-            1
-          ],
-          "inflate": 0.0,
-          "mirror": false
-        },
-        {
-          "name": "tail",
-          "part": "head",
-          "uv": [
-            20,
-            30
-          ],
-          "origin": [
-            -2.5,
-            -3,
-            2.9
-          ],
-          "size": [
-            5,
             10,
-            1
-          ],
-          "inflate": 0.1,
-          "mirror": false,
-          "rotation": [
-            5,
-            0,
             0
           ],
-          "pivot": [
+          "origin": [
+            5.0,
+            -1.0,
+            0.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k116_drape_sh",
+          "part": "head",
+          "uv": [
             0,
-            -3,
-            2.9
-          ]
+            11
+          ],
+          "origin": [
+            -1.0,
+            1.0,
+            -5.0
+          ],
+          "size": [
+            2.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k117_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -5.0,
+            1.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k118_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -4.0,
+            1.0,
+            -4.0
+          ],
+          "size": [
+            2.0,
+            3.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k119_drape",
+          "part": "head",
+          "uv": [
+            55,
+            0
+          ],
+          "origin": [
+            -2.0,
+            1.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k120_deep",
+          "part": "head",
+          "uv": [
+            48,
+            0
+          ],
+          "origin": [
+            -1.0,
+            1.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k121_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            0.0,
+            1.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k122_drape",
+          "part": "head",
+          "uv": [
+            55,
+            0
+          ],
+          "origin": [
+            1.0,
+            1.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k123_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            2.0,
+            1.0,
+            -4.0
+          ],
+          "size": [
+            3.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k124_drape",
+          "part": "head",
+          "uv": [
+            55,
+            0
+          ],
+          "origin": [
+            -3.0,
+            1.0,
+            -3.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k125_drape",
+          "part": "head",
+          "uv": [
+            55,
+            0
+          ],
+          "origin": [
+            2.0,
+            1.0,
+            -3.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k126_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -5.0,
+            1.0,
+            3.0
+          ],
+          "size": [
+            2.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k127_deep",
+          "part": "head",
+          "uv": [
+            48,
+            0
+          ],
+          "origin": [
+            -3.0,
+            1.0,
+            3.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k128_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -2.0,
+            1.0,
+            3.0
+          ],
+          "size": [
+            3.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k129_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            1.0,
+            1.0,
+            3.0
+          ],
+          "size": [
+            1.0,
+            3.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k130_deep",
+          "part": "head",
+          "uv": [
+            48,
+            0
+          ],
+          "origin": [
+            2.0,
+            1.0,
+            3.0
+          ],
+          "size": [
+            2.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k131_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            4.0,
+            1.0,
+            3.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k132_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -6.0,
+            2.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k133_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -5.0,
+            2.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            3.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k134_deep",
+          "part": "head",
+          "uv": [
+            48,
+            0
+          ],
+          "origin": [
+            5.0,
+            2.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            3.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k135_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -6.0,
+            2.0,
+            3.0
+          ],
+          "size": [
+            1.0,
+            3.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k136_deep",
+          "part": "head",
+          "uv": [
+            48,
+            0
+          ],
+          "origin": [
+            -2.0,
+            2.0,
+            3.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k137_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -1.0,
+            2.0,
+            3.0
+          ],
+          "size": [
+            2.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k138_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            2.0,
+            2.0,
+            3.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k139_deep",
+          "part": "head",
+          "uv": [
+            48,
+            0
+          ],
+          "origin": [
+            3.0,
+            2.0,
+            3.0
+          ],
+          "size": [
+            2.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k140_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            5.0,
+            2.0,
+            3.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k141_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -6.0,
+            3.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k142_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -2.0,
+            3.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k143_drape_sh",
+          "part": "head",
+          "uv": [
+            0,
+            11
+          ],
+          "origin": [
+            -1.0,
+            3.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k144_drape",
+          "part": "head",
+          "uv": [
+            55,
+            0
+          ],
+          "origin": [
+            0.0,
+            3.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k145_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            1.0,
+            3.0,
+            -4.0
+          ],
+          "size": [
+            3.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k146_deep",
+          "part": "head",
+          "uv": [
+            48,
+            0
+          ],
+          "origin": [
+            4.0,
+            3.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k147_drape",
+          "part": "head",
+          "uv": [
+            55,
+            0
+          ],
+          "origin": [
+            -2.0,
+            3.0,
+            -3.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k148_drape",
+          "part": "head",
+          "uv": [
+            55,
+            0
+          ],
+          "origin": [
+            1.0,
+            3.0,
+            -3.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k149_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -5.0,
+            3.0,
+            3.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k150_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -4.0,
+            3.0,
+            3.0
+          ],
+          "size": [
+            2.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k151_deep",
+          "part": "head",
+          "uv": [
+            48,
+            0
+          ],
+          "origin": [
+            5.0,
+            3.0,
+            3.0
+          ],
+          "size": [
+            1.0,
+            2.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k152_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -4.0,
+            4.0,
+            -5.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            2.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k153_deep",
+          "part": "head",
+          "uv": [
+            48,
+            0
+          ],
+          "origin": [
+            -3.0,
+            4.0,
+            -5.0
+          ],
+          "size": [
+            2.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k154_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -1.0,
+            4.0,
+            -5.0
+          ],
+          "size": [
+            2.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k155_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            1.0,
+            4.0,
+            -5.0
+          ],
+          "size": [
+            3.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k156_deep",
+          "part": "head",
+          "uv": [
+            48,
+            0
+          ],
+          "origin": [
+            3.0,
+            4.0,
+            -4.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k157_drape_hem",
+          "part": "head",
+          "uv": [
+            7,
+            11
+          ],
+          "origin": [
+            -2.0,
+            4.0,
+            -3.0
+          ],
+          "size": [
+            4.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k158_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -4.0,
+            4.0,
+            3.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k159_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            3.0,
+            4.0,
+            3.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            2.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k160_deep",
+          "part": "head",
+          "uv": [
+            48,
+            0
+          ],
+          "origin": [
+            4.0,
+            4.0,
+            3.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k161_base",
+          "part": "head",
+          "uv": [
+            10,
+            0
+          ],
+          "origin": [
+            -4.0,
+            4.0,
+            4.0
+          ],
+          "size": [
+            2.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k162_deep",
+          "part": "head",
+          "uv": [
+            48,
+            0
+          ],
+          "origin": [
+            -2.0,
+            4.0,
+            4.0
+          ],
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        },
+        {
+          "name": "k163_shade",
+          "part": "head",
+          "uv": [
+            19,
+            0
+          ],
+          "origin": [
+            -1.0,
+            4.0,
+            4.0
+          ],
+          "size": [
+            4.0,
+            1.0,
+            1.0
+          ],
+          "inflate": 0.0,
+          "mirror": false
         }
       ]
     },

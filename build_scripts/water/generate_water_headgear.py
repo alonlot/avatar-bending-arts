@@ -4,12 +4,16 @@
 
 Writes under src/main/resources/assets/avatarbending/:
   headgear/water_gear.json                                   boxes per style (read by client.gear.SculptedGear)
-  textures/models/armor/headgear/<style>_<material>.png      64x64 paint per style
+  textures/models/armor/headgear/<style>_<material>.png      64x64 paint per head style
+  textures/models/armor/garments/<style>_<material>.png      64x64 paint per chest garment
 
 Styles:
-  southern_face_paint  Southern warrior: war paint laid ON the face (a 0.25 px shell over the head cube, front face
-                       plus a 1 px wrap at the temples; top, back and sides stay clear so the hair shows; no spikes, no ears): a black band over the eyes that sweeps up the forehead, white
-                       framing the cheeks and chin, the eyes left clear.
+  southern_face_paint  Southern warrior head piece, sculpted rather than painted: a dark brown hair shell (top, back, top 3 px
+                       of the sides, hairline on the forehead), a tied wolf tail rising from the crown-back (knot, light-blue
+                       tie, two rotated tail segments) and the war paint as a zero-depth plane just in front of the face
+                       (black over the eyes and a V on the forehead, white cheeks and chin). Nothing wraps to the sides.
+  southern_parka       Southern warrior chest garment (textures/models/armor/garments/): blue parka with a brown belt,
+                       grey bracers, a thick white fur collar ring, fur hem and fur cuffs.
   leaf_brim_hat        Foggy Swamp: a wide, round, flat leaf laid on the head like a lily pad (a 1 px thick
                        disc built from seven strips, 18 px across, wider than the head) with a small low
                        crown and a wooden stem; leaf veins run continuously across the strips.
@@ -26,6 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "avatarbending")
 GEO_PATH = os.path.join(ASSETS, "headgear", "water_gear.json")
 TEX_DIR = os.path.join(ASSETS, "textures", "models", "armor", "headgear")
+GARMENT_DIR = os.path.join(ASSETS, "textures", "models", "armor", "garments")
 TS = 64
 
 CLEAR = (0, 0, 0, 0)
@@ -36,21 +41,6 @@ LEAF_DARK = (44, 92, 30)
 LEAF_LIGHT = (146, 200, 88)
 WOOD = (128, 88, 50)
 WOOD_DARK = (84, 56, 30)
-
-# 8x8 paint on the front of the head: W white, B black, . clear (skin shows)
-FRONT = [
-    "........",
-    "...BB...",
-    "........",
-    ".BB..BB.",
-    "BB.BB.BB",
-    ".B....B.",
-    "WBWWWWBW",
-    ".WWWWWW.",
-]
-# the side faces of the paint box stay clear (no lines at the edge of the head)
-SIDE = ["........"] * 8
-
 
 # brim strips (z0, depth, half-width): a round disc, 18 px across, 1 px thick
 BRIM_Y = -7.5
@@ -120,14 +110,170 @@ def grid(rows, mirror=False):
     return fn
 
 
+# --- Southern warrior: hair shell, wolf tail, front-plane war paint -------------------------------------------
+HAIR = (70, 44, 28)
+HAIR_LIGHT = (104, 70, 44)
+HAIR_DARK = (48, 30, 20)
+TIE = (150, 196, 222)      # light-blue tie band
+FUR = (238, 234, 222)
+FUR_GREY = (178, 176, 170)
+FUR_SHADE = (206, 202, 192)
+PARKA = (52, 100, 176)
+PARKA_DARK = (34, 70, 134)
+PARKA_LIGHT = (86, 134, 206)
+LEATHER = (122, 84, 52)
+LEATHER_DARK = (82, 54, 32)
+BONE = (230, 222, 196)
+GRAY = (128, 134, 142)
+GRAY_DARK = (88, 94, 104)
+
+# 8x8 paint on the plane just in front of the face (row 0 = top): B black, W white, . clear (skin shows).
+# Nothing wraps to the sides: the plane has no depth, so no band can show on the head's edges.
+FRONT = [
+    "........",
+    "..B..B..",
+    "...BB...",
+    ".BBBBBB.",
+    "B..BB..B",
+    "WW....WW",
+    "WWW..WWW",
+    ".WWWWWW.",
+]
+
+
+def hair_px(x, y, seed):
+    """Dark brown hair with lighter strands running down the face (columns drift a little)."""
+    n = noise(x, y, seed)
+    strand = (x * 5 + seed) % 3 == 0
+    col = HAIR_LIGHT if strand and n > 0.35 else HAIR
+    if n < 0.18:
+        col = HAIR_DARK
+    return tone(col, (noise(x, y, seed + 3) - 0.5) * 0.08)
+
+
+def fur_px(x, y, seed, base=FUR):
+    """Fluffy fur: cream with grey tufts in short diagonal flicks."""
+    n = noise(x, y, seed)
+    if (x + 2 * y + seed) % 5 == 0 and n > 0.25:
+        return tone(FUR_GREY, (n - 0.5) * 0.1)
+    if (x + y * 3 + seed) % 7 == 0:
+        return tone(FUR_SHADE, 0.0)
+    return tone(base, (n - 0.5) * 0.06)
+
+
+def cloth_px(x, y, seed, base=PARKA, weave=0.07):
+    n = noise(x, y, seed)
+    k = (n - 0.5) * weave + (0.025 if (x + y) % 2 else -0.025)
+    return tone(base, k)
+
+
+def leather_px(x, y, seed, base=GRAY):
+    return tone(base, (noise(x, y, seed) - 0.5) * 0.12)
+
+
+def paint_box(img, uv, size, fn, only=None, mirror=False):
+    """Fill the faces of box (uv, size) with fn(face, x, y) -> colour or None."""
+    fc = faces(uv, size)
+    for name, rect in fc.items():
+        if only and name not in only:
+            continue
+        fill(img, rect, lambda x, y, name=name: fn(name, x, y))
+
+
 def southern():
-    boxes = [("paint", (-4, -8, -4), (8, 8, 8), 0.25)]
-    layout = pack([(n, s) for n, _o, s, _i in boxes])
+    """Hair shell (top and back, hairline on the forehead), tied wolf tail, front-plane war paint."""
+    # name, origin, size, inflate, extra (rotation / pivot)
+    boxes = [
+        ("hair_cap", (-4, -8, -4), (8, 3, 8), 0.3, {}),                  # top, back, top 3 px of the sides
+        ("hair_nape", (-4, -5, 1), (8, 4, 3), 0.2, {}),                  # back of the head down to the nape
+        ("knot", (-1, -10, 0.5), (2, 2, 2), 0.3, {}),                    # tied knot at the crown-back
+        ("tie", (-1, -11, 0.5), (2, 1, 2), 0.4, {}),                     # light-blue tie band
+        ("tail_a", (-1, -13, 0.5), (2, 2, 2), 0.1, {"rotation": [-25, 0, 0], "pivot": [0, -11, 1.5]}),
+        ("tail_b", (-1, -14.813, 1.345), (2, 2, 2), 0.0, {"rotation": [-45, 0, 0], "pivot": [0, -12.813, 2.345]}),
+        ("paint", (-4, -8, -4.05), (8, 8, 0), 0.0, {}),                  # zero-depth war-paint plane
+    ]
+    layout = pack([(n, tuple(int(v) for v in s)) for n, _o, s, _i, _e in boxes])
     img = Image.new("RGBA", (TS, TS), CLEAR)
-    fc = faces(layout["paint"], (8, 8, 8))
-    fill(img, fc["front"], grid(FRONT))
-    fill(img, fc["right"], grid(SIDE))
-    fill(img, fc["left"], grid(SIDE, mirror=True))
+
+    def hair(seed, skip=()):
+        return lambda f, x, y: None if f in skip else hair_px(x, y, seed)
+
+    # cap: the front keeps only its top row (hairline); sides show hair only in their 3 rows; underside is inside the head
+    def cap(f, x, y):
+        if f in ("bottom",) or (f == "front" and y > 0):
+            return None
+        c = hair_px(x, y, 3)
+        if f == "front":                      # ragged hairline: darker row
+            return tone(HAIR_DARK, (noise(x, y, 4) - 0.5) * 0.1)
+        return c
+    paint_box(img, layout["hair_cap"], (8, 3, 8), cap)
+    # nape: only the back face (the sides and the underside stay clear, so no slab shows below the cropped sides)
+    paint_box(img, layout["hair_nape"], (8, 4, 3), lambda f, x, y: hair_px(x, y + 3, 9) if f == "back" else None)
+    paint_box(img, layout["knot"], (2, 2, 2), lambda f, x, y: hair_px(x, y, 12))
+    paint_box(img, layout["tie"], (2, 1, 2),
+              lambda f, x, y: tone(TIE, (noise(x, y, 14) - 0.5) * 0.1 + (0.08 if f == "top" else 0)))
+    paint_box(img, layout["tail_a"], (2, 2, 2), lambda f, x, y: hair_px(x + 1, y, 16))
+    paint_box(img, layout["tail_b"], (2, 2, 2),
+              lambda f, x, y: tone(HAIR_LIGHT, -0.12 + (noise(x, y, 18) - 0.5) * 0.1) if f == "top"
+              else hair_px(x, y + 1, 17))
+    # paint plane: only the front face is painted (the back face of a zero-depth box stays clear)
+    paint_box(img, layout["paint"], (8, 8, 0), lambda f, x, y: grid(FRONT)(x, y) if f == "front" else None)
+    return boxes, layout, img
+
+
+# --- Southern warrior parka (chest garment): body, sleeves with grey bracers, fur collar, hem and cuffs -----------
+def southern_parka():
+    boxes = [
+        ("torso", "body", (-4, 0, -2), (8, 12, 4), 0.6, {}),
+        ("hem", "body", (-4, 10, -2), (8, 2, 4), 0.85, {}),                 # white fur hem
+        ("collar_f", "body", (-5, -1, -3), (10, 2, 2), 0.4, {}),             # thick fur collar ring, 10 x 2 x 6
+        ("collar_b", "body", (-5, -1, 1), (10, 2, 2), 0.4, {}),
+        ("collar_r", "body", (-5, -1, -1), (2, 2, 2), 0.4, {}),
+        ("collar_l", "body", (3, -1, -1), (2, 2, 2), 0.4, {}),
+        ("sleeve_r", "right_arm", (-3, -2, -2), (4, 6, 4), 0.5, {}),
+        ("bracer_r", "right_arm", (-3, 4, -2), (4, 6, 4), 0.5, {}),
+        ("cuff_r", "right_arm", (-3, 3, -2), (4, 2, 4), 0.8, {}),            # fur at the top edge of the bracer
+        ("sleeve_l", "left_arm", (-1, -2, -2), (4, 6, 4), 0.5, {"mirror": True}),
+        ("bracer_l", "left_arm", (-1, 4, -2), (4, 6, 4), 0.5, {"mirror": True}),
+        ("cuff_l", "left_arm", (-1, 3, -2), (4, 2, 4), 0.8, {"mirror": True}),
+    ]
+    unique = [b for b in boxes if not b[0].endswith("_l") or b[0].startswith("collar")]
+    layout = pack([(n, tuple(int(v) for v in s)) for n, _p, _o, s, _i, _e in unique])
+    for n in ("sleeve", "bracer", "cuff"):
+        layout[n + "_l"] = layout[n + "_r"]
+    img = Image.new("RGBA", (TS, TS), CLEAR)
+    size = {n: tuple(int(v) for v in s) for n, _p, _o, s, _i, _e in boxes}
+
+    def torso(f, x, y):
+        if f in ("top", "bottom"):
+            return cloth_px(x, y, 2, PARKA_DARK)
+        c = cloth_px(x, y, 3 if f != "back" else 5)
+        if y in (8, 9):                                      # brown belt
+            c = leather_px(x, y, 7, LEATHER_DARK if y == 9 else LEATHER)
+            if f == "front" and y == 8 and x in (3, 4):
+                c = tone(BONE, -0.1 * (x - 3))
+        elif f == "front" and x in (3, 4) and y < 8:         # closure seam down the front
+            c = tone(PARKA_DARK, 0.0 if x == 3 else -0.08)
+        elif y == 7:
+            c = tone(PARKA_DARK, 0.02)
+        elif f in ("right", "left") and x == 1:
+            c = tone(PARKA_LIGHT, -0.15)
+        return c
+    paint_box(img, layout["torso"], size["torso"], torso)
+    for n in ("hem", "collar_f", "collar_b", "collar_r", "collar_l", "cuff_r"):
+        seed = 20 + len(n)
+        paint_box(img, layout[n], size[n], lambda f, x, y, seed=seed: fur_px(x, y, seed))
+    # collar outer faces fluff a touch lighter on top, grey tufts on the underside
+    paint_box(img, layout["collar_f"], size["collar_f"], lambda f, x, y: fur_px(x, y, 31, FUR_SHADE) if f == "bottom" else fur_px(x, y, 30), only=("top", "bottom"))
+    sleeve = lambda f, x, y: cloth_px(x, y, 41, PARKA_DARK if f in ("top", "bottom") else PARKA)
+    paint_box(img, layout["sleeve_r"], size["sleeve_r"], sleeve)
+
+    def bracer(f, x, y):
+        c = leather_px(x, y, 43, GRAY_DARK if f in ("top", "bottom") else GRAY)
+        if f not in ("top", "bottom") and y == 5:
+            c = tone(GRAY, -0.3)                             # lower stitch line
+        return c
+    paint_box(img, layout["bracer_r"], size["bracer_r"], bracer)
     return boxes, layout, img
 
 
@@ -164,7 +310,27 @@ def leaf_hat():
 STYLES = {
     "southern_face_paint": ("southern_warrior", southern),
     "leaf_brim_hat": ("foggy_swamp", leaf_hat),
+    "southern_parka": ("southern_warrior", southern_parka),
 }
+GARMENTS = {"southern_parka"}   # chest garments live under textures/models/armor/garments/
+
+
+def box_json(layout, b):
+    """One box record: leaf_hat gives (name, origin, size, inflate), the others add (part) and extras."""
+    if len(b) == 4:
+        n, o, s, i = b
+        part, extra = None, {}
+    elif len(b) == 5:
+        n, o, s, i, extra = b
+        part = None
+    else:
+        n, part, o, s, i, extra = b
+    out = {"name": n}
+    if part:
+        out["part"] = part
+    out.update({"uv": list(layout[n]), "origin": list(o), "size": list(s), "inflate": i})
+    out.update(extra)
+    return out
 
 
 def build():
@@ -173,14 +339,14 @@ def build():
     geo = {"texture_size": [TS, TS], "styles": {}}
     for style, (material, fn) in STYLES.items():
         boxes, layout, img = fn()
-        geo["styles"][style] = {"texture_size": [TS, TS], "boxes": [
-            {"name": n, "uv": list(layout[n]), "origin": list(o), "size": list(s), "inflate": i}
-            for n, o, s, i in boxes]}
-        img.save(os.path.join(TEX_DIR, "%s_%s.png" % (style, material)))
+        geo["styles"][style] = {"texture_size": [TS, TS], "boxes": [box_json(layout, b) for b in boxes]}
+        out_dir = GARMENT_DIR if style in GARMENTS else TEX_DIR
+        os.makedirs(out_dir, exist_ok=True)
+        img.save(os.path.join(out_dir, "%s_%s.png" % (style, material)))
     with open(GEO_PATH, "w") as f:
         json.dump(geo, f, indent=1)
         f.write("\n")
-    print("wrote water_gear.json and %d headgear textures" % len(STYLES))
+    print("wrote water_gear.json and %d sculpted textures" % len(STYLES))
 
 
 if __name__ == "__main__":

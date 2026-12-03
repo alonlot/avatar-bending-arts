@@ -65,49 +65,127 @@ class WaterHeadgearGeometryTest {
         }
     }
 
+    private static JsonObject box(JsonObject st, String name) {
+        for (JsonElement el : st.getAsJsonArray("boxes")) {
+            if (el.getAsJsonObject().get("name").getAsString().equals(name)) return el.getAsJsonObject();
+        }
+        throw new AssertionError("box " + name);
+    }
+
+    private static float f(JsonObject b, String key, int i) {
+        return b.getAsJsonArray(key).get(i).getAsFloat();
+    }
+
+    private static int alpha(BufferedImage img, JsonObject b, int dx, int dy) {
+        return img.getRGB(b.getAsJsonArray("uv").get(0).getAsInt() + dx, b.getAsJsonArray("uv").get(1).getAsInt() + dy) >>> 24;
+    }
+
+    private static boolean dark(BufferedImage img, JsonObject b, int x, int y) {
+        int rgb = img.getRGB(b.getAsJsonArray("uv").get(0).getAsInt() + x, b.getAsJsonArray("uv").get(1).getAsInt() + y);
+        return rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70;
+    }
+
     @Test
-    void facePaintLiesOnTheFaceWithNoSpikesOrEars() throws Exception {
+    void southernHeadIsSculptedHairWolfTailAndAFrontOnlyPaintPlane() throws Exception {
         JsonObject st = style("southern_face_paint");
-        JsonArray boxes = st.getAsJsonArray("boxes");
-        assertEquals(1, boxes.size(), "one shell over the face, nothing sticking out");
-        JsonObject b = boxes.get(0).getAsJsonObject();
-        assertTrue(b.get("inflate").getAsFloat() <= 0.3f, "paint hugs the face");
-        assertEquals(-8f, b.getAsJsonArray("origin").get(1).getAsFloat(), "nothing rises above the head");
         BufferedImage img = texture("southern_face_paint");
-        int u = b.getAsJsonArray("uv").get(0).getAsInt();
-        int v = b.getAsJsonArray("uv").get(1).getAsInt();
-        int fx = u + 8, fy = v + 8;   // the front face
-        for (int x : new int[] {2, 5})
-            assertEquals(0, img.getRGB(fx + x, fy + 4) >>> 24, "eye clear at " + x);
-        for (int x : new int[] {1, 2, 5, 6}) {
-            int rgb = img.getRGB(fx + x, fy + 3);
-            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "eye patch at " + x);
+
+        // hair shell: small inflate, top of the head only, forehead covered by its top row alone
+        JsonObject cap = box(st, "hair_cap");
+        assertTrue(cap.get("inflate").getAsFloat() <= 0.35f, "hair hugs the head");
+        assertEquals(3f, f(cap, "size", 1), "hair covers the top 3 px of the sides");
+        int cu = 8; // front face of an 8x3x8 box starts at u + depth, v + depth
+        for (int x = 0; x < 8; x++) {
+            assertTrue(alpha(img, cap, cu + x, 8) != 0, "hairline row at " + x);
+            assertEquals(0, alpha(img, cap, cu + x, 9), "forehead below the hairline is skin " + x);
+            assertEquals(0, alpha(img, cap, cu + x, 10), "forehead below the hairline is skin " + x);
         }
-        for (int x : new int[] {3, 4})
-            assertEquals(0, img.getRGB(fx + x, fy + 3) >>> 24, "two separate patches: clear between them above the bridge " + x);
+
+        // wolf tail: a knot, a tie and rotated tail segments, all above the crown and behind the head's centre
+        float top = 0;
+        int rotated = 0;
+        for (String n : new String[] {"knot", "tie", "tail_a", "tail_b"}) {
+            JsonObject b = box(st, n);
+            assertTrue(f(b, "origin", 2) >= 0f, n + " sits at the crown-back");
+            assertTrue(f(b, "size", 0) <= 2f, n + " is 2 px wide");
+            top = Math.min(top, f(b, "origin", 1));
+            if (b.has("rotation")) {
+                rotated++;
+                assertTrue(b.has("pivot"), n + " needs a pivot");
+            }
+        }
+        assertEquals(2, rotated, "two rotated tail segments");
+        assertTrue(top <= -13f, "the tail rises well above the head (-8): " + top);
+
+        // war paint: one zero-depth plane in front of the face, nothing on the sides
+        JsonObject paint = box(st, "paint");
+        assertEquals(0f, f(paint, "size", 2), "paint plane has no depth");
+        assertEquals(0f, paint.get("inflate").getAsFloat(), "paint plane is not inflated");
+        assertEquals(-4.05f, f(paint, "origin", 2), 1e-4f, "just in front of the face (z = -4)");
+        assertEquals(8f, f(paint, "size", 0));
+        assertEquals(8f, f(paint, "size", 1));
+        for (int x : new int[] {1, 6}) {
+            assertTrue(dark(img, paint, x, 3), "black over the eyes at " + x);
+        }
+        for (int x : new int[] {3, 4}) {
+            assertTrue(dark(img, paint, x, 3) && dark(img, paint, x, 4), "black joined across the nose at " + x);
+        }
+        assertTrue(dark(img, paint, 3, 2) && dark(img, paint, 4, 2), "black rises from the nose bridge");
+        for (int x : new int[] {2, 5}) {
+            assertEquals(0, alpha(img, paint, x, 4), "pupils stay clear at " + x);
+        }
+        for (int x : new int[] {0, 1, 2, 5, 6, 7}) {
+            int rgb = img.getRGB(paint.getAsJsonArray("uv").get(0).getAsInt() + x, paint.getAsJsonArray("uv").get(1).getAsInt() + 6);
+            assertTrue((rgb & 0xFF) > 200 && ((rgb >> 8) & 0xFF) > 200 && rgb >>> 24 != 0, "white cheek at " + x);
+        }
+        for (int x : new int[] {3, 4}) assertEquals(0, alpha(img, paint, x, 6), "mouth row stays skin at " + x);
+        // the paint plane's other faces (back, and the zero-width sides) carry no pixels beyond the 8x8 front
         for (int y = 0; y < 8; y++) {
-            assertEquals(0, img.getRGB(u + 0 + (y % 8), v + 8 + y) >>> 24, "side face clear (no edge lines)");
-            assertEquals(0, img.getRGB(u + 16 + (y % 8), v + 8 + y) >>> 24, "side face clear (no edge lines)");
+            for (int x = 8; x < 16; x++) assertEquals(0, alpha(img, paint, x, y), "back of the plane is clear");
         }
-        for (int x : new int[] {3, 4}) {
-            int rgb = img.getRGB(fx + x, fy + 4);
-            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "black nose bridge at " + x);
+    }
+
+    @Test
+    void southernParkaIsABodyWithSleevesBracersAndFurTrim() throws Exception {
+        JsonObject st = style("southern_parka");
+        java.util.Set<String> parts = new java.util.HashSet<>();
+        for (JsonElement el : st.getAsJsonArray("boxes")) {
+            JsonObject b = el.getAsJsonObject();
+            parts.add(b.get("part").getAsString());
+            assertTrue(b.get("inflate").getAsFloat() <= 1.0f, b.get("name").getAsString() + " inflate");
         }
-        for (int[] p : new int[][] {{1, 5}, {6, 5}, {1, 6}, {6, 6}}) {
-            int rgb = img.getRGB(fx + p[0], fy + p[1]);
-            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "black cheek stripe at " + p[0] + "," + p[1]);
+        assertEquals(java.util.Set.of("body", "right_arm", "left_arm"), parts, "chest garment parts");
+        // thick collar ring: front/back 10 wide, 6 deep overall, at the neck
+        JsonObject cf = box(st, "collar_f");
+        JsonObject cb = box(st, "collar_b");
+        assertEquals(10f, f(cf, "size", 0));
+        assertEquals(10f, f(cb, "size", 0));
+        assertEquals(6f, f(cb, "origin", 2) + f(cb, "size", 2) - f(cf, "origin", 2), "collar is 6 deep");
+        assertTrue(f(cf, "origin", 1) <= 0f, "collar at the top of the body");
+        // fur hem and cuffs at the bottom of the body and the top of each bracer
+        assertEquals(12f, f(box(st, "hem"), "origin", 1) + f(box(st, "hem"), "size", 1), "hem along the bottom edge");
+        for (String n : new String[] {"cuff_r", "cuff_l"}) {
+            assertEquals(f(box(st, "bracer_" + n.substring(5)), "origin", 1) - 1f, f(box(st, n), "origin", 1), n + " sits on the bracer's top edge");
         }
-        for (int x = 2; x < 6; x++) {
-            int rgb = img.getRGB(fx + x, fy + 6);
-            assertTrue((rgb & 0xFF) > 200 && ((rgb >> 8) & 0xFF) > 200, "white lower face at " + x);
+        // colours: white-ish fur, blue body, grey bracer, brown belt
+        BufferedImage img = ImageIO.read(WaterHeadgearGeometryTest.class.getResourceAsStream(
+                SculptedArmor.garmentTexture("southern_parka", "avatarbending:southern_warrior").replace("avatarbending:", "/assets/avatarbending/")));
+        assertEquals(64, img.getWidth());
+        JsonObject torso = box(st, "torso");
+        int tu = torso.getAsJsonArray("uv").get(0).getAsInt() + 4, tv = torso.getAsJsonArray("uv").get(1).getAsInt() + 4;
+        int blue = img.getRGB(tu + 1, tv + 2);
+        assertTrue((blue & 0xFF) > 130 && ((blue >> 16) & 0xFF) < 110, "blue parka");
+        int belt = img.getRGB(tu + 1, tv + 8);
+        assertTrue(((belt >> 16) & 0xFF) > (belt & 0xFF) + 20, "brown belt");
+        JsonObject hem = box(st, "hem");
+        int fur = 0;
+        for (int y = 0; y < 2; y++) {
+            for (int x = 0; x < 8; x++) {
+                int rgb = img.getRGB(hem.getAsJsonArray("uv").get(0).getAsInt() + 4 + x, hem.getAsJsonArray("uv").get(1).getAsInt() + 4 + y);
+                if ((rgb & 0xFF) > 150 && ((rgb >> 8) & 0xFF) > 150) fur++;
+            }
         }
-        for (int x = 0; x < 8; x++)
-            assertEquals(0, img.getRGB(fx + x, fy + 0) >>> 24, "skin shows at the top of the forehead at " + x);
-        for (int x : new int[] {3, 4}) {
-            int rgb = img.getRGB(fx + x, fy + 1);
-            assertTrue(rgb >>> 24 != 0 && ((rgb >> 8) & 0xFF) < 70, "small black V at the forehead centre " + x);
-            assertEquals(0, img.getRGB(fx + x, fy + 2) >>> 24, "forehead below the V is skin " + x);
-        }
+        assertTrue(fur >= 10, "fur hem is mostly white/cream: " + fur);
     }
 
     @Test
