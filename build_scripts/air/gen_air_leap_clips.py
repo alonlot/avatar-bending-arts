@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""The three pose clips of the Wind Run leap and the seated air scooter (playerAnimator JSON):
+"""The pose clips of the Wind Run leap and the seated air scooter (playerAnimator JSON):
 
     air_leap_tuck    the body tucked and pitched forward through the leap (looping, 1.0 s)
     air_leap_land    the landing: a wide crouch, arms spread, then up to neutral (one-shot, 1.0 s)
+    air_wall_kick    the wall-to-wall kick: legs thrust at the wall left behind, then tucked while crossing (looping, 0.8 s)
     air_scooter_sit  cross-legged on the ball: legs crossed forward, hands on the knees, upright back,
                      a slow breath (looping, 2.4 s)
 
@@ -81,7 +82,21 @@ SIT_B = pose(head=[5.0, 0.0, 0.0], torso=[-2.0, 0.0, 0.0],
              rl=[-84.0, -15.0, 0.0], ll=[-90.0, 15.0, 0.0],
              body=[-3.0, 0.0, 0.0], body_pos=[0.0, 0.4, 0.0])
 
+# ---- the wall kick: push off the wall behind the heels, tuck while crossing, feet first at the next wall ----
+# The runner faces the wall it just left and sails away backwards: legs thrust forward (toward the wall) in the
+# push-off, drawn up in the tuck, arms flung back and out, the body leaning back.
+KICK_PUSH = pose(head=[-6.0, 0.0, 0.0], torso=[-6.0, 0.0, 0.0],
+                 ra=[34.0, 0.0, 34.0], la=[34.0, 0.0, -34.0],
+                 rl=[-72.0, 0.0, 4.0], ll=[-84.0, 0.0, -4.0],
+                 body=[-26.0, 0.0, 0.0])
+KICK_TUCK = pose(head=[-14.0, 0.0, 0.0], torso=[-3.0, 0.0, 0.0],
+                 ra=[-18.0, 8.0, 46.0], la=[-18.0, -8.0, -46.0],
+                 rl=[-96.0, 0.0, 6.0], ll=[-80.0, 0.0, -6.0],
+                 body=[-12.0, 0.0, 0.0])
+
 CLIPS = {
+    "air_wall_kick": (0.8, True, [
+        (0.0, KICK_PUSH, "easeOutCubic"), (0.4, KICK_TUCK, "easeInOutSine"), (0.8, KICK_PUSH, None)]),
     "air_leap_tuck": (1.0, True, [
         (0.0, TUCK_A, "easeInOutSine"), (0.5, TUCK_B, "easeInOutSine"), (1.0, TUCK_A, None)]),
     "air_leap_land": (1.0, False, [

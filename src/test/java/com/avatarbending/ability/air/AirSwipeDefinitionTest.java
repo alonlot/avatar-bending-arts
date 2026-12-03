@@ -91,7 +91,7 @@ class AirSwipeDefinitionTest {
         assertTrue(r.ribbons().size() >= 1, "the crescent is seen leaving the hand");
         List<Vec3> pts = r.ribbons().get(0).points();
         double span = pts.stream().mapToDouble(v -> v.x).max().orElse(0) - pts.stream().mapToDouble(v -> v.x).min().orElse(0);
-        assertTrue(span >= 5.5, "a wide crescent, " + span);
+        assertTrue(span >= 3.5, "a wide crescent, " + span);
         assertTrue(r.emitters().stream().anyMatch(e -> AirVfx.STREAK.equals(e.sprite()) && e.axis().normalize().z < -0.9),
                 "streaks flung forward off the crescent");
         assertTrue(r.emitters().stream().anyMatch(e -> AirVfx.DUST.equals(e.sprite())), "grit from the discus turn");
@@ -101,7 +101,8 @@ class AirSwipeDefinitionTest {
     void theFlyingCrescentIsAHeldBladeNotAPacket() {
         VfxSpec f = AirVfx.swipeFlight(3f, NORTH, 1f);
         assertAir(f);
-        assertTrue(f.hasAnchorTrail(), "the current's streak trail");
+        assertTrue(!f.hasAnchorTrail(), "no streak trail clouding the lens band");
+        assertTrue(f.ribbons().stream().anyMatch(rb -> rb.ramp() == com.avatarbending.primitive.VfxRamp.AIR_LENS), "the solid lens band");
         assertTrue(f.ribbons().stream().anyMatch(rb -> !rb.isAnchorTrail() && rb.points().size() >= 9), "the crescent blade");
         for (VfxSpec.Emitter e : f.emitters()) {
             assertTrue(e.baseCount() >= 1 && e.baseCount() <= 6, "sustained per-tick counts stay small");

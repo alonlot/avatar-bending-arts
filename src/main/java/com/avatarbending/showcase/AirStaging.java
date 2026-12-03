@@ -144,7 +144,7 @@ final class AirStaging {
                             com.avatarbending.registry.EarthEntities.EARTH_BLOCK.get(), fake,
                             new Vec3(from[0], from[1] - 0.3, from[2]), net.minecraft.world.level.block.Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
                             "avatarbending:earth_fists", 80)
-                    .phantom().scaled(1.0f).damage(0f, 0.0).aim(new Vec3(v[0], v[1], v[2]))
+                    .phantom().quietFlight().scaled(1.0f).damage(0f, 0.0).aim(new Vec3(v[0], v[1], v[2]))
                     .fly(new Vec3(v[0], v[1], v[2]));
         });
     }

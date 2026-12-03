@@ -171,4 +171,39 @@ class AvatarRulesTest {
             assertTrue(h > 0.9 && h < 1.1 && h <= AvatarRules.HOVER_MAX);
         }
     }
+
+    @Test
+    void flightIsGrantedOnlyToAnAirAvatarInTheState() {
+        assertTrue(AvatarRules.shouldFly(true, true));
+        assertFalse(AvatarRules.shouldFly(true, false), "no air: no flight");
+        assertFalse(AvatarRules.shouldFly(false, true), "outside the state: no flight");
+        assertEquals(0.06f, AvatarRules.FLY_SPEED, 1e-6f);
+    }
+
+    @Test
+    void theTrailRibbonIsLongOnlyAboveThreeTenthsBlockPerTick() {
+        assertEquals(AvatarRules.TRAIL_SHORT_TICKS, AvatarRules.trailTicks(0.0));
+        assertEquals(AvatarRules.TRAIL_SHORT_TICKS, AvatarRules.trailTicks(0.3), "exactly 0.3 is still short");
+        assertEquals(AvatarRules.TRAIL_SHORT_TICKS, AvatarRules.trailTicks(Double.NaN));
+        assertEquals(AvatarRules.TRAIL_SHORT_TICKS, AvatarRules.trailTicks(0.9), "10 blocks at 0.9/tick is 12 ticks: never below the short length");
+        int slowFast = AvatarRules.trailTicks(0.32);
+        assertTrue(slowFast >= 30 && slowFast <= AvatarRules.TRAIL_MAX_TICKS, "just over 0.3: about 31 ticks, got " + slowFast);
+        int mid = AvatarRules.trailTicks(0.5);
+        assertEquals(20, mid, "10 blocks of history at 0.5 blocks/tick");
+        for (double v = 0.31; v < 3; v += 0.07) {
+            int t = AvatarRules.trailTicks(v);
+            assertTrue(t >= AvatarRules.TRAIL_SHORT_TICKS && t <= AvatarRules.TRAIL_MAX_TICKS);
+            if (v < 0.7) assertTrue(t * v >= AvatarRules.TRAIL_HISTORY_BLOCKS - 1e-9, "history covers 10 blocks at " + v);
+        }
+    }
+
+    @Test
+    void aHardStopOfAFastFlierIsAnImpactButBrakingAndSlowBumpsAreNot() {
+        assertTrue(AvatarRules.isImpact(0.7, 0.05));
+        assertTrue(AvatarRules.isImpact(0.5, 0.0));
+        assertFalse(AvatarRules.isImpact(0.3, 0.0), "too slow to matter");
+        assertFalse(AvatarRules.isImpact(0.7, 0.6), "still moving");
+        assertFalse(AvatarRules.isImpact(0.7, 0.3), "slowing but not stopped");
+        assertFalse(AvatarRules.isImpact(Double.NaN, 0.0));
+    }
 }
