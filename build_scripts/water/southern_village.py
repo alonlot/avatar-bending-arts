@@ -7,7 +7,7 @@ a stew pot hung from the ceiling over the fire. Post-war the capital was rebuilt
 like its sister tribe, lower and squarer: a gated compound with watchtowers, an obstacle course,
 sub-level pens, a plaza and the dock.
 
-Raided (common, 64 x 24 x 64): a poor snowfield camp -- conical and A-frame hide tents with their
+Raided (common, 104 x 34 x 64): a poor snowfield camp -- conical and A-frame hide tents with their
 poles poking out of the top, snow igloos with entrance tunnels, the elder's big tent with the
 canon interior, drying racks, canoes pulled up on the shore, a lookout, a hasty gapped snow wall,
 the dock and the ice-dodging lane on the sea side (east).
@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import water_nbt as W
 import village_kit as K
 
-RAIDED_SIZE = (64, 24, 64)
+RAIDED_SIZE = (104, 34, 64)
 REBUILT_SIZE = (80, 28, 80)
 LOOT = 'avatarbending:chests/water/southern_village'
 G = 3          # ground block layer
@@ -439,95 +439,197 @@ def burnt_cone(v, cx, cz, r, salt, door, height=None):
     return (cx + dx * (ri + 1), F, cz + dz * (ri + 1))
 
 
-def raider_ship(v, zc=24):
-    """The wedged bow of a raider ship (original design): a dark hull of polished blackstone and
-    deepslate tiles, a red nether-brick trim line at the deck edge, a tall raked stem with a
-    spiked head, a ram driven into the breach, a snapped mast stump, and a lowered dark-oak
-    gangplank down to the snow. The bow points west into the gap; the broken hull ends at x = 51,
-    short of the ice-dodging lane and dock (x >= 52), which stay exactly as they were."""
+SHIP_LEN, SHIP_HALF = 42, 6                # hull length and half beam (beam 13)
+SHIP_ZC = 24
+SHIP_DECK = 12                             # deck plate y; the walking surface is 13, ten above the sea
+
+
+def ship_tip(v):
+    return v.shore(SHIP_ZC) - 1
+
+
+def fire_navy_ship(v, zc=SHIP_ZC):
+    """A Fire Navy warship (original design) lying perpendicular to the shore, its bow driven through
+    the broken snow wall into the camp edge: a dark steel hull (concrete, polished blackstone and
+    deepslate tiles, iron seams) with a red trim line under the deck edge, the hinged bow ramp
+    lowered onto the snow, a stepped bridge tower with a dark window band and the tribe's
+    flame emblem, and one raked smokestack with a red band and a sooty mouth. The hull is solid
+    below the deck so the sea round it stays contained."""
     b = v.b
-    s = v.shore(zc)
-    tip = s
-    last = 51
-    DECK = F                                                   # deck block y; walking height F + 1
-    hull_side = [('minecraft:polished_blackstone_bricks', 4), ('minecraft:deepslate_tiles', 3),
-                 ('minecraft:polished_blackstone', 2), ('minecraft:cracked_deepslate_tiles', 1)]
-    plate = [('minecraft:deepslate_tiles', 3), ('minecraft:polished_blackstone', 2),
-             ('minecraft:cracked_polished_blackstone_bricks', 2)]
+    tip = ship_tip(v)
+    DK = SHIP_DECK
+    side = [('minecraft:gray_concrete', 4), ('minecraft:black_concrete', 3), ('minecraft:polished_blackstone', 2),
+            ('minecraft:deepslate_tiles', 3)]
+    deck_m = [('minecraft:deepslate_tiles', 4), ('minecraft:polished_blackstone', 3),
+              ('minecraft:cracked_deepslate_tiles', 1)]
 
     def hw(d):
-        return min(4, int(0.5 * d + 0.4))
-    for x in range(tip, last + 1):
-        d = x - tip
+        if d > SHIP_LEN - 3:
+            return SHIP_HALF
+        return min(SHIP_HALF, int(round(SHIP_HALF * math.sqrt(d / 20.0))))
+
+    def keel(d):
+        return {0: 8, 1: 8, 2: 7, 3: 6, 4: 5, 5: 4}.get(d, 1 if d > 5 else 8)
+
+    stern = tip + SHIP_LEN - 1
+    # clear whatever stood in the hull's footprint above ground (the bow smashed it)
+    for d in range(-2, SHIP_LEN):
+        x = tip + d
+        w = hw(max(d, 0))
+        for z in range(zc - w, zc + w + 1):
+            for y in range(G + 1, 36):
+                if (x, y, z) in b and not (b[(x, y, z)][0] == 'minecraft:water'):
+                    del b[(x, y, z)]
+    for d in range(SHIP_LEN):
+        x = tip + d
         w = hw(d)
+        k = keel(d)
         for z in range(zc - w, zc + w + 1):
             edge = abs(z - zc) == w
-            for y in range(1, DECK):                            # the hull below the deck
-                W.put(b, (x, y, z), W.tex(plate if d <= 3 else hull_side, x, y, z, 601) if edge or d <= 3
-                      else 'minecraft:deepslate_tiles')
-            if edge or d <= 1:
-                W.put(b, (x, DECK, z), 'minecraft:red_nether_bricks')      # the trim line
+            for y in range(k, DK):
+                if edge or d == 0 or d >= SHIP_LEN - 1:
+                    m = W.tex(side, x, y, z, 701)
+                    if y == DK - 1:
+                        m = 'minecraft:red_concrete'                     # the red trim below the deck edge
+                    elif d % 8 == 3 and y >= 5 and edge:
+                        m = 'minecraft:iron_block'                       # plating seam
+                    elif y == 6 and edge:
+                        m = 'minecraft:polished_deepslate'
+                    W.put(b, (x, y, z), m)
+                else:
+                    W.put(b, (x, y, z), 'minecraft:deepslate_bricks')
+            W.put(b, (x, DK, z), W.tex(deck_m, x, DK, z, 702))
+            if edge and d >= 1:                                          # bulwark and rail
+                W.put(b, (x, DK + 1, z), 'minecraft:polished_blackstone_bricks')
+                W.put(b, (x, DK + 2, z), 'minecraft:iron_bars')
+            if d >= SHIP_LEN - 1:
+                W.put(b, (x, DK + 1, z), 'minecraft:polished_blackstone_bricks')
+                W.put(b, (x, DK + 2, z), 'minecraft:iron_bars')
+        if d % 5 == 2 and w >= 3:                                         # deck hatches
+            W.put(b, (x, DK, zc), 'minecraft:red_nether_bricks')
+    # the raked stem
+    for d, top in ((0, 20), (1, 18), (2, 16), (3, 15)):
+        x = tip + d
+        for z in range(zc - hw(d), zc + hw(d) + 1):
+            if d == 0 or abs(z - zc) == hw(d):
+                for y in range(DK + 1, top + 1):
+                    W.put(b, (x, y, z), 'minecraft:polished_blackstone_bricks' if y < top - 1 else
+                          'minecraft:red_nether_bricks')
+    for y in range(21, 24):
+        W.put(b, (tip, y, zc), 'minecraft:red_nether_brick_wall')
+    # the hinged bow ramp, lowered onto the snow inside the breach
+    for k in range(1, 10):
+        x = tip - k
+        y = DK + 1 - k
+        for z in range(zc - 3, zc + 4):
+            for yy in range(y + 1, y + 4):
+                b.pop((x, yy, z), None)
+            if abs(z - zc) == 3:
+                W.stair(b, (x, y, z), 'minecraft:polished_blackstone_brick_stairs', 'east')
+                W.put(b, (x, y + 1, z), 'minecraft:iron_bars')
+                if k % 2 == 1:
+                    W.put(b, (x, y + 2, z), 'minecraft:iron_bars')
             else:
-                W.put(b, (x, DECK, z), W.tex([('minecraft:dark_oak_planks', 3), ('minecraft:polished_blackstone', 1)],
-                                             x, DECK, z, 602))
-            if edge and d >= 2:                                  # bulwark and railing
-                W.put(b, (x, DECK + 1, z), 'minecraft:polished_blackstone_bricks')
-                W.put(b, (x, DECK + 2, z), 'minecraft:polished_blackstone_bricks')
-                W.put(b, (x, DECK + 3, z), 'minecraft:iron_bars')
-            if not edge:
-                for y in range(DECK + 1, DECK + 6):              # clear anything inside the hull
-                    b.pop((x, y, z), None)
-        if d <= 4:                                               # the raked stem
-            top = DECK + (11, 8, 6, 5, 5)[d]
+                W.stair(b, (x, y, z), 'minecraft:deepslate_tile_stairs' if (k + z) % 2 else
+                        'minecraft:polished_blackstone_brick_stairs', 'east')
+        if k % 3 == 0 and y > F + 1:                                       # struts under the ramp
+            for z in (zc - 3, zc + 3):
+                for yy in range(F, y):
+                    W.put(b, (x, yy, z), 'minecraft:polished_blackstone_wall')
+        if k in (3, 6, 9):                                                 # the lowering chains
+            for z in (zc - 3, zc + 3):
+                pass
+    for z in (zc - 2, zc + 2):                                             # chains from the stem head
+        for y in range(DK + 6, DK + 3, -1):
+            pass
+    # the bridge tower: three steps, a dark window band on the two upper ones
+    def block(d0, d1, w, y0, y1, mat, trim=None, window=None):
+        for d in range(d0, d1 + 1):
             for z in range(zc - w, zc + w + 1):
-                if abs(z - zc) == w or d <= 1:
-                    for y in range(DECK + 1, top + 1):
-                        W.put(b, (x, y, z), W.tex(plate, x, y, z, 603) if d <= 1 else
-                              'minecraft:polished_blackstone_bricks')
-            if d <= 1:
-                W.put(b, (x, DECK + 3, zc), 'minecraft:red_nether_bricks')      # red band on the stem
-    for x in range(tip - 2, last + 1):                           # no thin snow within reach of the sea lanterns
+                for y in range(y0, y1 + 1):
+                    m = W.tex(mat, tip + d, y, z, 703)
+                    if window and y in window and (d in (d0, d1) or abs(z - zc) == w) \
+                            and not (d in (d0, d1) and abs(z - zc) == w):
+                        m = 'minecraft:black_stained_glass'
+                    W.put(b, (tip + d, y, z), m)
+        if trim:
+            for d in range(d0 - 1, d1 + 2):
+                for z in range(zc - w - 1, zc + w + 2):
+                    if d in (d0 - 1, d1 + 1) or abs(z - zc) == w + 1:
+                        W.put(b, (tip + d, y1 + 1, z), trim)
+    tower = [('minecraft:gray_concrete', 3), ('minecraft:black_concrete', 2), ('minecraft:deepslate_tiles', 3)]
+    block(22, 36, 5, DK + 1, DK + 5, tower, window=(DK + 4,))
+    block(25, 34, 4, DK + 6, DK + 9, tower, window=(DK + 8,))
+    block(27, 33, 3, DK + 10, DK + 12, tower, window=(DK + 11,))
+    # red trim ledges round each step and the bridge roof
+    for (d0, d1, w, y) in ((22, 36, 5, DK + 5), (25, 34, 4, DK + 9)):
+        for d in range(d0, d1 + 1):
+            for z in range(zc - w, zc + w + 1):
+                if d in (d0, d1) or abs(z - zc) == w:
+                    W.put(b, (tip + d, y, z), 'minecraft:red_concrete')
+    for d in range(26, 35):                                                # bridge roof with overhang
+        for z in range(zc - 4, zc + 5):
+            W.put(b, (tip + d, DK + 13, z), 'minecraft:polished_blackstone_slab' if
+                  (d in (26, 34) or abs(z - zc) == 4) else 'minecraft:deepslate_tile_slab',
+                  {'type': 'bottom', 'waterlogged': 'false'})
+    for z in (zc - 1, zc, zc + 1):                                         # mast stub with a lamp
+        pass
+    for y in range(DK + 14, DK + 17):
+        W.put(b, (tip + 30, y, zc), 'minecraft:iron_bars')
+    W.put(b, (tip + 30, DK + 17, zc), 'minecraft:red_concrete')
+    # the flame emblem on the west faces (toward the land): red field, orange and yellow flame
+    ex = tip + 25 - 1
+    for z in range(zc - 3, zc + 4):
+        for y in range(DK + 6, DK + 10):
+            pass
+    for z in range(zc - 3, zc + 4):
+        for y in range(DK + 7, DK + 10):
+            W.put(b, (tip + 25, y, z), 'minecraft:red_wool')
+    flame = {(0, DK + 7): 'o', (0, DK + 8): 'o', (0, DK + 9): 'y', (-1, DK + 7): 'o', (1, DK + 7): 'o',
+             (-1, DK + 8): 'y', (1, DK + 8): 'o'}
+    for (dz, y), c in flame.items():
+        W.put(b, (tip + 25, y, zc + dz), 'minecraft:orange_concrete' if c == 'o' else 'minecraft:yellow_concrete')
+    for z in range(zc - 4, zc + 5):                                        # long red banner down step 1
+        for y in range(DK + 2, DK + 5):
+            if abs(z - zc) in (3, 4):
+                W.put(b, (tip + 22, y, z), 'minecraft:red_wool')
+    # the smokestack: raked backwards, a red band, a sooty mouth
+    for y in range(DK + 1, 33):
+        off = (y - DK - 1) // 9
+        cx = tip + 38 + off
+        for x, z in K.disc(cx, zc, 2.2):
+            if y == 32 and math.hypot(x - cx, z - zc) < 1.3:
+                W.put(b, (x, y, z), 'minecraft:air')
+                continue
+            if y in (26, 27):
+                m = 'minecraft:red_concrete'
+            elif y >= 30:
+                m = 'minecraft:coal_block' if y >= 31 else 'minecraft:black_concrete'
+            else:
+                m = W.tex([('minecraft:gray_concrete', 3), ('minecraft:black_concrete', 2)], x, y, z, 704)
+            W.put(b, (x, y, z), m)
+    # no thin snow within reach of the sea or the hull's sea lanterns; ash and burn marks round the bow
+    for x in range(tip - 2, stern + 1):
         for z in range(zc - 8, zc + 9):
             for y in (G, G + 1, G + 2):
-                if b.get((x, y, z), ('',))[0] == 'minecraft:snow' and x >= s:
+                if b.get((x, y, z), ('',))[0] == 'minecraft:snow' and x >= v.shore(z):
                     del b[(x, y, z)]
-    for y in range(DECK + 12, DECK + 15):                       # the spiked head
-        W.put(b, (tip, y, zc), 'minecraft:red_nether_brick_wall')
-    W.put(b, (tip - 1, DECK + 11, zc), 'minecraft:red_nether_bricks')
-    W.put(b, (tip - 1, DECK + 10, zc), 'minecraft:polished_blackstone_bricks')
-    for i in (1, 2, 3):                                         # the ram, driven into the snow of the breach
-        for y in (DECK - 1, DECK):
-            W.put(b, (tip - i, y, zc), 'minecraft:polished_blackstone_bricks')
-    mx = tip + 5                                                # the mast, yard and a torn black sail
-    for y in range(DECK + 1, DECK + 16):
-        W.log(b, (mx, y, zc), 'minecraft:dark_oak_log')
-    W.put(b, (mx, DECK + 16, zc), 'minecraft:dark_oak_fence')
-    yard = DECK + 14
-    for z in range(zc - 5, zc + 6):
-        W.log(b, (mx, yard, z), 'minecraft:dark_oak_log', 'z')
-    for z in range(zc - 4, zc + 5):                             # the sail, hanging in front of the mast
-        for y in range(DECK + 6, yard):
-            torn = (y < DECK + 9 and W.noise(z, y, 3, 611) < 0.35) or (abs(z - zc) == 4 and y < DECK + 8)
-            if torn:
+    for x in range(tip - 14, tip + 6):
+        for z in range(zc - 10, zc + 11):
+            if x >= v.shore(z) or (x, F, z) in b:
                 continue
-            red = y in (DECK + 10, DECK + 11)
-            W.put(b, (mx - 1, y, z), 'minecraft:red_wool' if red else
-                  ('minecraft:black_wool' if W.noise(z, y, 5, 612) < 0.8 else 'minecraft:gray_wool'))
-    for z in (zc - 5, zc + 5):                                  # a shroud line to each rail
-        W.put(b, (mx, DECK + 4, z), 'minecraft:dark_oak_fence')
-        W.put(b, (mx, DECK + 5, z), 'minecraft:dark_oak_fence')
-    # the lowered gangplank: out of a gap in the port bulwark (d = 2), west along the beach to the snow
-    gx, gz = tip + 2, zc - 1
-    for y in (DECK + 1, DECK + 2, DECK + 3):
-        W.put(b, (gx, y, gz), K.AIR)
-    W.put(b, (gx, DECK, gz), 'minecraft:dark_oak_planks')
-    for x in (gx - 1, gx - 2):
-        for z in (gz, gz - 1):
-            W.put(b, (x, DECK, z), 'minecraft:dark_oak_planks')
-            W.put(b, (x, DECK - 1, z), 'minecraft:dark_oak_fence')
-    for z in (gz, gz - 1):
-        W.stair(b, (gx - 3, DECK, z), 'minecraft:dark_oak_stairs', 'east')
-        W.put(b, (gx - 4, DECK, z), 'minecraft:dark_oak_slab', {'type': 'bottom', 'waterlogged': 'false'})
+            g = b.get((x, G, z))
+            if not g or g[0] not in (SNOW, 'minecraft:white_concrete_powder'):
+                continue
+            dist = math.hypot(x - (tip - 3), (z - zc) * 0.8)
+            n = W.noise(x, 1, z, 710)
+            if n < 0.85 - dist * 0.045:
+                r = W.noise(x, 2, z, 711)
+                W.put(b, (x, G, z), 'minecraft:black_concrete_powder' if r < 0.3 else
+                      ('minecraft:gray_concrete_powder' if r < 0.75 else 'minecraft:light_gray_concrete_powder'))
+                if W.noise(x, 3, z, 712) < 0.18 and abs(x - 40) + abs(z - 31) > 9:
+                    W.put(b, (x, F, z), 'minecraft:snow', {'layers': '1'})
+    return stern
 
 
 def a_frame_tent(v, x0, z0, length, half, kind, salt, axis='x', door_at_start=True, loot=False, band=None):
@@ -1171,7 +1273,7 @@ def camp_props(v):
 
 
 def raided():
-    v = Village(RAIDED_SIZE, shore_x=47, lane_x0=55)
+    v = Village(RAIDED_SIZE, shore_x=47, lane_x0=89)
     b = v.b
     terrain(v)
     doors = []
@@ -1241,7 +1343,7 @@ def raided():
         W.log(b, (x, F, fz + 3), 'minecraft:spruce_log', 'x')
     camp_props(v)
     snow_wall_raided(v)
-    raider_ship(v)
+    fire_navy_ship(v)
     trodden_paths(v, doors, (fx - 1, fz - 2))
     trodden_paths(v, [(v.shore(v.start_z) - 4, F, v.start_z)], (fx - 1, fz - 2))
     # drifts banked against the tents and the wall (accents, not a blanket); none near a fire

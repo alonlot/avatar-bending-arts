@@ -104,8 +104,8 @@ public final class WaterScenes {
                 v(13.0, 14.0, -5.5), v(6.5, 5.5, 3.2), 56, 40, 150, 8, false));
         // Views, from the south (the way the structures face), a figure standing in front for scale.
         view("agna_qela", "water/agna_qela", -5, v(56.5, 6, 118.5), v(56.0, 50.0, 172.0), v(56.0, 27.0, 62.0), 62, false);
-        view("southern_village_raided", "water/southern_village_raided", -3, v(32.5, 4, 70.5), v(32.0, 24.0, 92.0),
-                v(32.0, 6.0, 32.0), 62, false);
+        view("southern_village_raided", "water/southern_village_raided", -3, v(32.5, 4, 70.5), v(34.0, 26.0, 94.0),
+                v(56.0, 12.0, 28.0), 66, false);
         view("southern_village_rebuilt", "water/southern_village_rebuilt", -3, v(40.5, 4, 86.5), v(40.0, 30.0, 116.0),
                 v(40.0, 7.0, 40.0), 62, false);
         view("foggy_swamp_village", "water/foggy_swamp_village", -1, v(36.5, 2, 78.5), v(36.0, 26.0, 104.0),

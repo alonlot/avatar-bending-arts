@@ -62,7 +62,7 @@ public class WaterWorldgenGameTests {
             new Expected("agna_qela", new int[][] {{112, 92, 112}}, 5, Heightmap.Types.WORLD_SURFACE_WG,
                     new ChunkPos(2000, 2000)),
             // y 0..2 below grade, y 3 the ground block replacing the natural top block, feet at y 4
-            new Expected("southern_village", new int[][] {{64, 24, 64}, {80, 28, 80}}, 3,
+            new Expected("southern_village", new int[][] {{104, 34, 64}, {80, 28, 80}}, 3,
                     Heightmap.Types.WORLD_SURFACE_WG, new ChunkPos(2100, 2000)),
             // y 0 is the swamp floor (ocean floor heightmap, the swamp's own water stands round the stilts)
             new Expected("foggy_swamp_village", new int[][] {{72, 30, 72}}, 0, Heightmap.Types.OCEAN_FLOOR_WG,

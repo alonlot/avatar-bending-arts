@@ -426,7 +426,7 @@ public class WaterStructureTemplateGameTests {
     public static void southernVillageTemplatesLoad(GameTestHelper helper) {
         for (String variant : List.of("southern_village_raided", "southern_village_rebuilt")) {
             boolean raided = variant.endsWith("raided");
-            StructureTemplate village = template(helper, "water/" + variant, raided ? 64 : 80, raided ? 24 : 28,
+            StructureTemplate village = template(helper, "water/" + variant, raided ? 104 : 80, raided ? 34 : 28,
                     raided ? 64 : 80);
             CompoundTag raw = raw(helper, "water/" + variant);
             // AM-12: Plan B's markers by id string (they read as air until Plan B registers them).
