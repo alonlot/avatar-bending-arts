@@ -2,6 +2,7 @@ package com.avatarbending.client.water;
 
 import com.avatarbending.core.water.HeldMassOrbit;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.core.water.WaterTorrentRules;
 import com.avatarbending.entity.water.IceGauntletConstruct;
 import com.avatarbending.entity.water.IceSledConstruct;
 import com.avatarbending.entity.water.SuspendedRainConstruct;
@@ -100,6 +101,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 || entity instanceof SuspendedRainConstruct || entity instanceof WaterCloakConstruct
                 || entity instanceof IceGauntletConstruct || entity instanceof IceSledConstruct
                 || entity instanceof com.avatarbending.entity.water.IceWhipConstruct
+                || (entity instanceof WaterProjectileConstruct shot && shot.syncedKind() == Kind.BLAST)
                 || super.shouldRender(entity, frustum, x, y, z);
     }
 
@@ -377,9 +379,31 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             return;
         }
         boolean blast = kind == Kind.BLAST;
+        if (blast) {
+            // The charged shot is a connected torrent from the hands (where it left) to its head.
+            Vec3 dm = shot.getDeltaMovement();
+            double speed = dm.length();
+            double[] last = TORRENT_FLIGHT.computeIfAbsent(shot, e -> new double[5]); // dir xyz, speed, flown
+            if (speed > 0.05) {
+                Vec3 d = dm.scale(1 / speed);
+                last[0] = d.x; last[1] = d.y; last[2] = d.z; last[3] = speed;
+                // The column starts where the shot left the hands: speed x ticks flown back along the heading.
+                last[4] = Math.min(WaterTorrentRules.MAX_LENGTH, speed * (shot.tickCount + partial));
+            } else if (last[3] == 0 && heading.lengthSqr() > 1e-6) {
+                Vec3 d = heading.normalize();
+                last[0] = d.x; last[1] = d.y; last[2] = d.z; last[3] = 0.01;
+            }
+            if (last[4] < 0.4) return;
+            WaterBodyRenderer.torrent(pose, buffers, light, new Vec3(-last[0] * last[4], -last[1] * last[4],
+                    -last[2] * last[4]), WaterTorrentRules.width(size), time, cam, seed);
+            return;
+        }
         WaterBodyRenderer.liquid(pose, buffers, light, c, (blast ? 0.36f : 0.42f) * size, heading,
                 blast ? BLAST : BULLET, time, cam, seed);
     }
+
+    /** Each charged blast's last flight direction, speed and flown length, so the landed column keeps its shape. */
+    private static final java.util.Map<Entity, double[]> TORRENT_FLIGHT = new java.util.WeakHashMap<>();
 
     /** Steel blue #7e93ab, lifted a little for the facet shading. */
     private static final float[] DAGGER_RGB = {0.55f, 0.66f, 0.80f};

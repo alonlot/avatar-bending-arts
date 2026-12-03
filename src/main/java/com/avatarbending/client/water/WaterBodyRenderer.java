@@ -535,6 +535,70 @@ final class WaterBodyRenderer {
     }
 
     /**
+     * The torrent: a twisting, fluted column of deep blue water from {@code tail} (render-origin
+     * relative, the hands) to the head at the origin, {@code width} blocks thick, with white foam
+     * strands wound round it. Widens quickly out of the hands, ends in a rounded head.
+     */
+    static void torrent(PoseStack pose, MultiBufferSource buffers, int light, Vec3 tail, float width, float time,
+                        Vec3 cam, long seed) {
+        double len = Math.min(tail.length(), com.avatarbending.core.water.WaterTorrentRules.MAX_LENGTH);
+        if (len < 0.4) return;
+        Vec3 axis = tail.scale(-1).normalize(); // tail -> head
+        Vec3 start = axis.scale(-len);
+        Vec3[] f = frame(axis);
+        float phase = (seed % 1000) * 0.37f;
+        int rows = Math.max(10, Math.min(60, (int) Math.round(len * 3.5) + 2));
+        int cols = 16;
+        double maxR = width * 0.5;
+        float[] pos = new float[rows * cols * 3];
+        for (int i = 0; i < rows; i++) {
+            double t = (double) i / (rows - 1);
+            double grow = Math.min(1.0, t * 5.0);
+            double r = maxR * (0.15 + 0.85 * Math.min(1.0, t * 4) * Math.min(1.0, t * 4) * (3 - 2 * Math.min(1.0, t * 4)));
+            if (t > 0.95) r *= Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.95) / 0.05, 2)));
+            r += 0.02;
+            for (int j = 0; j < cols; j++) {
+                double a = 2 * Math.PI * j / cols;
+                double rr = r * (1 + 0.2 * Math.cos(3 * a - t * len * 1.4 + time * 1.5 + phase)
+                        + 0.06 * Math.sin(t * len * 2.3 - time * 2.1));
+                double sd = Math.cos(a) * rr, up = Math.sin(a) * rr;
+                int o = (i * cols + j) * 3;
+                pos[o] = (float) (start.x + f[0].x * t * len + f[1].x * sd + f[2].x * up);
+                pos[o + 1] = (float) (start.y + f[0].y * t * len + f[1].y * sd + f[2].y * up);
+                pos[o + 2] = (float) (start.z + f[0].z * t * len + f[1].z * sd + f[2].z * up);
+            }
+        }
+        Vec3 mid = start.add(axis.scale(len * 0.5));
+        float[] prev = liquidTint;
+        try {
+            liquidTint = new float[] {0.12f, 0.34f, 0.72f}; // #173159..#244979 after the light
+            drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.8f, false);
+            liquidTint = new float[] {1.0f, 1.0f, 1.0f}; // foam
+            int strands = com.avatarbending.core.water.WaterTorrentRules.STRANDS;
+            for (int k = 0; k < strands; k++) {
+                int steps = Math.max(20, Math.min(90, (int) Math.round(len * 5)));
+                double[][] c = new double[steps][3];
+                double[] radii = new double[steps];
+                for (int i = 0; i < steps; i++) {
+                    double t = (double) i / (steps - 1);
+                    double r = maxR * (0.15 + 0.85 * Math.min(1.0, t * 4) * Math.min(1.0, t * 4) * (3 - 2 * Math.min(1.0, t * 4))) * 1.2;
+                    if (t > 0.95) r *= Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.95) / 0.05, 2)));
+                    double a = com.avatarbending.core.water.WaterTorrentRules.twist(t, len, time, k) + phase;
+                    double sd = Math.cos(a) * r, up = Math.sin(a) * r;
+                    c[i][0] = start.x + f[0].x * t * len + f[1].x * sd + f[2].x * up;
+                    c[i][1] = start.y + f[0].y * t * len + f[1].y * sd + f[2].y * up;
+                    c[i][2] = start.z + f[0].z * t * len + f[1].z * sd + f[2].z * up;
+                    radii[i] = (0.1 + 0.06 * width) * Math.min(1.0, Math.min(t * 10, (1 - t) * 14)) + 0.01;
+                }
+                drawLiquid(pose, buffers, light, tube(c, radii, 6), grid(steps, 6, false, false), mid, time, cam, 0.9f,
+                        false);
+            }
+        } finally {
+            liquidTint = prev;
+        }
+    }
+
+    /**
      * One ring of water round the body: a closed tube of radius {@code radius} about the vertical
      * axis (tilted a little by {@code tiltX} / {@code tiltZ}) at {@code centre}, thicker in a head
      * that orbits it ({@code head} radians) so the water visibly circulates, with a slow ripple
