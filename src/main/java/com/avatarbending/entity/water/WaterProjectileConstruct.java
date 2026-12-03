@@ -101,7 +101,8 @@ public class WaterProjectileConstruct extends WaterConstruct {
      */
     public enum Kind {
         BULLET(4f, 1.6, 0.4f, 0.35, 24, 0.03, true, 1),
-        BLAST(6f, 1.2, 1.2f, 0.9, 16, 0.02, true, 2),
+        /** About 16 blocks a second (0.8 a tick): the torrent stays a visible connected column for most of a second. */
+        BLAST(6f, 0.8, 1.2f, 0.9, 16, 0.02, true, 2),
         ICE_SLUG(7f, 1.8, 0.5f, 0.35, 28, 0.012, true, 1),
         SNOWBALL(1f, 1.5, 0.15f, 0.25, 20, 0.025, false, 1),
         /** About 12 blocks a second (0.6 a tick): slow enough to read as separate daggers (the show's swarm). */
@@ -157,6 +158,14 @@ public class WaterProjectileConstruct extends WaterConstruct {
     /** Blocks of range still to fly (saved). */
     private double remaining;
     @Nullable private VfxHandle flight;
+    /** Ticks the torrent column is held at its target after the hit (-1: not landed). */
+    private int linger = -1;
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_ORIGIN =
+            SynchedEntityData.defineId(WaterProjectileConstruct.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> DATA_LINGER =
+            SynchedEntityData.defineId(WaterProjectileConstruct.class, EntityDataSerializers.INT);
+    /** How long a landed torrent column stays drawn, connecting the hands to the splash. */
+    public static final int TORRENT_LINGER_TICKS = 10;
 
     public WaterProjectileConstruct(EntityType<? extends WaterProjectileConstruct> type, Level level) {
         super(type, level);
@@ -166,6 +175,8 @@ public class WaterProjectileConstruct extends WaterConstruct {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_KIND, -1);
+        this.entityData.define(DATA_LINGER, -1);
+        this.entityData.define(DATA_ORIGIN, new org.joml.Vector3f());
     }
 
     /** The kind on either side (the client reads the synced copy), or null before launch. */
@@ -175,6 +186,9 @@ public class WaterProjectileConstruct extends WaterConstruct {
         Kind[] all = Kind.values();
         return i < 0 || i >= all.length ? null : all[i];
     }
+
+    /** Ticks of the landed torrent column left (client too), or -1 while the shot is still flying. */
+    public int lingerLeft() { return entityData.get(DATA_LINGER); }
 
     private void syncKind() {
         this.entityData.set(DATA_KIND, kind == null ? -1 : kind.ordinal());
@@ -216,6 +230,14 @@ public class WaterProjectileConstruct extends WaterConstruct {
             if (!p.equals(position())) setPos(p);
         }
         aim(direction);
+        Vec3 o = position();
+        entityData.set(DATA_ORIGIN, new org.joml.Vector3f((float) o.x, (float) o.y, (float) o.z));
+    }
+
+    /** Where the shot left the hands (client too): the tail of a torrent column. */
+    public Vec3 launchOrigin() {
+        org.joml.Vector3f o = entityData.get(DATA_ORIGIN);
+        return new Vec3(o.x(), o.y(), o.z());
     }
 
     /**
@@ -381,6 +403,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
             flight = vfx().startAnchored(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowFlight(size())
                     : kind == Kind.ICE_DISC ? WaterProjectileVfx.discFlight()
                     : kind == Kind.ICE_DART ? WaterProjectileVfx.dartFlight()
+                    : kind == Kind.BLAST && phase() == WaterPhase.LIQUID ? WaterProjectileVfx.torrentFlight(size())
                     : WaterProjectileVfx.flight(phase(), size()));
             // the spear's whistling flight, once at launch (its flight is shorter than the 3 s clip)
             if (kind == Kind.ICE_SPEAR) WaterSoundCues.playFamily(level, position(), "ice_spear", "loop", 0.5f);
@@ -526,6 +549,15 @@ public class WaterProjectileConstruct extends WaterConstruct {
         if (kind == Kind.ICE_SHARD) { // a chip burst, no sound
             vfx().play(com.avatarbending.ability.water.IceClawsVfx.shardBurst(at, away));
             discard();
+            return;
+        }
+        if (kind == Kind.BLAST && phase() == WaterPhase.LIQUID) {
+            vfx().play(WaterProjectileVfx.torrentImpact(at, away, size()));
+            playImpact(level, at);
+            velocity = Vec3.ZERO;
+            setDeltaMovement(Vec3.ZERO);
+            linger = TORRENT_LINGER_TICKS; // the column stays up while the splash plays
+            entityData.set(DATA_LINGER, linger);
             return;
         }
         vfx().play(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowImpact(at, away)

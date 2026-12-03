@@ -51,4 +51,23 @@ class WaterChargeVisualTest {
             assertEquals(0.6, Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]), 1e-9);
         }
     }
+
+    @Test
+    void waterBulletOptsInWithItsOwnTwinLoopLook() {
+        assertTrue(WaterChargeVisual.optedIn("avatarbending:water_bullet"));
+        assertTrue(WaterChargeVisual.twinLoops("avatarbending:water_bullet"));
+        assertFalse(WaterChargeVisual.twinLoops("avatarbending:water_whip"));
+        assertFalse(WaterChargeVisual.twinLoops(null));
+    }
+
+    @Test
+    void twinLoopsGrowThenMergeIntoOneBlockWideRing() {
+        assertEquals(0.25, WaterChargeVisual.loopRadius(0f), 1e-9);
+        assertEquals(0.5, WaterChargeVisual.loopRadius(1f), 1e-9); // radius 0.5 = a ring 1 block across
+        assertEquals(0.0, WaterChargeVisual.mergeFraction(0.3f), 1e-9);
+        assertEquals(1.0, WaterChargeVisual.mergeFraction(1f), 1e-9);
+        assertEquals(WaterChargeVisual.HAND_SPREAD, WaterChargeVisual.loopSideOffset(0f), 1e-9);
+        assertEquals(0.0, WaterChargeVisual.loopSideOffset(1f), 1e-9);
+        assertTrue(WaterChargeVisual.loopSideOffset(0.8f) < WaterChargeVisual.loopSideOffset(0.7f));
+    }
 }

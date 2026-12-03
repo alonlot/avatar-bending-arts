@@ -19,6 +19,8 @@ import java.util.List;
 public final class WaterChargeVfx {
     private static final int LIFE = 3;
     private static final int RING_POINTS = 10;
+    private static final int LOOP_POINTS = 16;
+    private static final double TILT = 0.55;
 
     private WaterChargeVfx() {}
 
@@ -57,6 +59,60 @@ public final class WaterChargeVfx {
         if (held % 8 == 0) {
             b.emitter(WaterLook.glints(VfxSpec.Emitter.sphere(centre, (float) radius), 1.2f).count(3 + drops)
                     .speed(0.02f).lifetime(8));
+        }
+        return b.build();
+    }
+
+    /**
+     * Water Bullet's build-up: two small spinning water loops at the hands that, as the charge nears
+     * full, close in and merge into one spinning ring about a block across in front of the chest
+     * ({@link WaterChargeVisual#loopRadius}, {@link WaterChargeVisual#mergeFraction}). Each loop is a
+     * bright pale rim with a deeper blue band inside, facing along the aim.
+     *
+     * @param eye  the bender's eye position
+     * @param look the aim
+     * @param right the bender's flat right
+     */
+    public static VfxSpec twinLoops(Vec3 eye, Vec3 look, Vec3 right, float charge, int held) {
+        Vec3 axis = look.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : look.normalize();
+        Vec3 u = right.lengthSqr() < 1e-9 ? new Vec3(1, 0, 0) : right.normalize();
+        Vec3 v = u.cross(axis);
+        v = v.lengthSqr() < 1e-9 ? new Vec3(0, 1, 0) : v.normalize();
+        float merge = WaterChargeVisual.mergeFraction(charge);
+        double side = WaterChargeVisual.loopSideOffset(charge);
+        double radius = WaterChargeVisual.loopRadius(charge);
+        Vec3 chest = eye.add(axis.scale(0.8)).subtract(0, 0.5, 0);
+        VfxSpec.Builder b = VfxSpec.builder();
+        // The merged ring is one loop; before that two, one per hand.
+        int loops = merge >= 0.999f ? 1 : 2;
+        for (int k = 0; k < loops; k++) {
+            double sign = k == 0 ? 1 : -1;
+            Vec3 hand = loops == 1 ? chest
+                    : eye.add(u.scale(sign * side)).add(axis.scale(0.35 + 0.45 * merge + sign * 0.4 * (1 - merge))).subtract(0, 0.45 + 0.05 * merge, 0);
+            double spin = WaterChargeVisual.spin(held, charge) * sign;
+            // The ring's plane holds the vertical and an axis turned about 30 degrees from the aim, so it reads as a
+            // hollow ring both from the side and from in front.
+            Vec3 e1 = axis.scale(Math.cos(TILT)).add(u.scale(Math.sin(TILT)));
+            // A hollow ring, its plane tilted toward the viewer so it never collapses edge-on to the aim:
+            // a bright pale rim all the way round and a short deeper-blue arc chasing round it.
+            for (int band = 0; band < 2; band++) {
+                List<Vec3> pts = new ArrayList<>(LOOP_POINTS);
+                double turn = band == 0 ? 2 * Math.PI * 1.04 : 1.6;
+                double a0 = spin * (band == 0 ? 1 : 1.7) + band * 1.3;
+                for (int i = 0; i < LOOP_POINTS; i++) {
+                    double ang = a0 + i * turn / (LOOP_POINTS - 1);
+                    double rr = radius * (band == 0 ? 1.0 : 1.04);
+                    pts.add(hand.add(e1.scale(Math.cos(ang) * rr)).add(v.scale(Math.sin(ang) * rr)));
+                }
+                b.ribbon(band == 0 ? new VfxSpec.Ribbon(pts, 0.09f, LIFE + 1, VfxRamp.VAPOR, 1.7f)
+                        : WaterLook.ribbon(pts, 0.12f, LIFE + 1, WaterPhase.LIQUID, 1.4f));
+            }
+            b.emitter(WaterLook.spray(VfxSpec.Emitter.ring(hand, axis, (float) radius), VfxRamp.WATER,
+                    WaterLook.SPRAY_SCALE * 0.7f).count(1).speed(0.03f).lifetime(8));
+            if (held % 6 == 0) {
+                b.emitter(WaterLook.glints(VfxSpec.Emitter.ring(hand, axis, (float) radius), 1.2f).count(3)
+                        .speed(0.02f).lifetime(8));
+            }
         }
         return b.build();
     }

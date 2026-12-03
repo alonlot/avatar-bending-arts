@@ -2,6 +2,7 @@ package com.avatarbending.client.water;
 
 import com.avatarbending.core.water.HeldMassOrbit;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.core.water.WaterTorrentRules;
 import com.avatarbending.entity.water.IceGauntletConstruct;
 import com.avatarbending.entity.water.IceSledConstruct;
 import com.avatarbending.entity.water.SuspendedRainConstruct;
@@ -100,6 +101,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 || entity instanceof SuspendedRainConstruct || entity instanceof WaterCloakConstruct
                 || entity instanceof IceGauntletConstruct || entity instanceof IceSledConstruct
                 || entity instanceof com.avatarbending.entity.water.IceWhipConstruct
+                || (entity instanceof WaterProjectileConstruct shot && shot.syncedKind() == Kind.BLAST)
                 || super.shouldRender(entity, frustum, x, y, z);
     }
 
@@ -377,6 +379,17 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             return;
         }
         boolean blast = kind == Kind.BLAST;
+        if (blast) {
+            // The charged shot is a connected torrent from the hands (where it left) to its head.
+            // The column runs from where the shot left the hands to its head.
+            int landed = shot.lingerLeft();
+            Vec3 tail = shot.launchOrigin().subtract(shot.getPosition(partial));
+            if (tail.length() < 0.4) return;
+            // Draining: over the last 5 ticks the hand end pulls in toward the target.
+            float drain = landed < 0 ? 0f : Math.max(0f, Math.min(1f, (5f - (landed - partial)) / 5f));
+            WaterBodyRenderer.torrent(pose, buffers, light, tail, WaterTorrentRules.width(size), time, cam, seed, drain);
+            return;
+        }
         WaterBodyRenderer.liquid(pose, buffers, light, c, (blast ? 0.36f : 0.42f) * size, heading,
                 blast ? BLAST : BULLET, time, cam, seed);
     }

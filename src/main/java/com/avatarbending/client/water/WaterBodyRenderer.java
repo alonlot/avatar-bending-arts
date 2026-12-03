@@ -125,7 +125,7 @@ final class WaterBodyRenderer {
         if (glossy) {
             rimShell(buffers, m, nm, pos, normals, tri, centre, 1.025f, cam, 0.5f, 1.5f, 38f, false);
         } else {
-            rimShell(buffers, m, nm, pos, normals, tri, centre, 1.025f, cam, 0.45f, 0.75f, 10f, false);
+            rimShell(buffers, m, nm, pos, normals, tri, centre, 1.025f, cam, 0.45f * rimGain, 0.75f * rimGain, 10f, false);
         }
     }
 
@@ -136,6 +136,10 @@ final class WaterBodyRenderer {
      */
     /** Liquid colour (0..1 rgb) the next held mass is drawn in instead of plain water; set only around one draw call. */
     static float[] liquidTint;
+    /** Minimum alpha of a tinted body (0.93 for a held mass; lower for a translucent column). */
+    static float tintAlpha = 0.93f;
+    /** Scales the soft gloss rim of non-glossy bodies. */
+    static float rimGain = 1f;
 
     private static void liquidColor(float[] pos, float[] normals, int i, Vec3 cam, float baseAlpha,
                                     float[] out) {
@@ -151,7 +155,7 @@ final class WaterBodyRenderer {
         if (liquidTint != null) {
             float[] t = liquidTint;
             for (int c = 0; c < 3; c++) out[c] = Math.min(1f, (t[c] * shade) * (1 - 0.6f * skyMix));
-            out[3] = Math.max(out[3], 0.93f);
+            out[3] = Math.max(out[3], tintAlpha);
         }
     }
 
@@ -532,6 +536,107 @@ final class WaterBodyRenderer {
             }
             drawLiquid(pose, buffers, light, tube(c, radii, 6), grid(steps, 6, false, false), mid, time, cam, 0.85f, false);
         }
+    }
+
+    /**
+     * The torrent: a translucent, twisting column of mid-blue water from {@code tail} (render-origin
+     * relative, the hands) to the head at the origin, {@code width} blocks thick at its fullest. It
+     * starts about 0.5 block across at the hands, widens over the first three blocks and ends in a
+     * rounded head. Pale foam streaks (short broken segments, not ropes) run along its surface.
+     * {@code drain} 0..1 withdraws the hand end toward the head (the column draining away).
+     */
+    static void torrent(PoseStack pose, MultiBufferSource buffers, int light, Vec3 tail, float width, float time,
+                        Vec3 cam, long seed, float drain) {
+        double full = Math.min(tail.length(), com.avatarbending.core.water.WaterTorrentRules.MAX_LENGTH);
+        double startFrac = Math.max(0f, Math.min(0.97f, drain));
+        double len = full * (1 - startFrac);
+        if (len < 0.4) return;
+        Vec3 axis = tail.scale(-1).normalize(); // tail -> head
+        Vec3 start = axis.scale(-len);
+        Vec3[] f = frame(axis);
+        float phase = (seed % 1000) * 0.37f;
+        int rows = Math.max(10, Math.min(60, (int) Math.round(len * 3.5) + 2));
+        int cols = 16;
+        double maxR = width * 0.5;
+        float[] pos = new float[rows * cols * 3];
+        for (int i = 0; i < rows; i++) {
+            double s = len * i / (rows - 1);
+            double r = torrentRadius(s, len, maxR);
+            for (int j = 0; j < cols; j++) {
+                double a = 2 * Math.PI * j / cols;
+                double rr = r * torrentSurface(a, s, time, phase);
+                double sd = Math.cos(a) * rr, up = Math.sin(a) * rr + torrentDrop(s);
+                int o = (i * cols + j) * 3;
+                pos[o] = (float) (start.x + f[0].x * s + f[1].x * sd + f[2].x * up);
+                pos[o + 1] = (float) (start.y + f[0].y * s + f[1].y * sd + f[2].y * up);
+                pos[o + 2] = (float) (start.z + f[0].z * s + f[1].z * sd + f[2].z * up);
+            }
+        }
+        Vec3 mid = start.add(axis.scale(len * 0.5));
+        float[] prevTint = liquidTint;
+        float prevAlpha = tintAlpha;
+        float prevRim = rimGain;
+        try {
+            liquidTint = new float[] {0.14f, 0.38f, 0.78f};
+            tintAlpha = 0f; // keep the body translucent (alpha from the base + fresnel)
+            rimGain = 0.3f; // soft edge, no hard rim
+            drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.66f, false);
+            liquidTint = new float[] {1f, 1f, 1f};
+            tintAlpha = 0.8f;
+            // Foam streaks: short segments sliding along the surface, a little tube each (about 0.1 block).
+            int strands = com.avatarbending.core.water.WaterTorrentRules.STRANDS;
+            double period = 2.6, seg = 1.1;
+            for (int k = 0; k < strands; k++) {
+                double shift = ((time * 0.45 + k * 0.9) % period + period) % period;
+                for (double s0 = shift - period; s0 < len; s0 += period) {
+                    double a0 = Math.max(0, s0), a1 = Math.min(len, s0 + seg);
+                    if (a1 - a0 < 0.25) continue;
+                    int steps = 8;
+                    double[][] c = new double[steps][3];
+                    double[] radii = new double[steps];
+                    for (int i = 0; i < steps; i++) {
+                        double u = (double) i / (steps - 1);
+                        double s = a0 + (a1 - a0) * u;
+                        double r = torrentRadius(s, len, maxR);
+                        double ang = com.avatarbending.core.water.WaterTorrentRules.twist(s / Math.max(1, len), len, time, k)
+                                + phase;
+                        double rr = r * torrentSurface(ang, s, time, phase) + 0.02;
+                        double sd = Math.cos(ang) * rr, up = Math.sin(ang) * rr + torrentDrop(s);
+                        c[i][0] = start.x + f[0].x * s + f[1].x * sd + f[2].x * up;
+                        c[i][1] = start.y + f[0].y * s + f[1].y * sd + f[2].y * up;
+                        c[i][2] = start.z + f[0].z * s + f[1].z * sd + f[2].z * up;
+                        radii[i] = 0.07 * Math.sin(Math.PI * u) + 0.008;
+                    }
+                    drawLiquid(pose, buffers, light, tube(c, radii, 5), grid(steps, 5, false, false), mid, time, cam,
+                            0.85f, false);
+                }
+            }
+        } finally {
+            liquidTint = prevTint;
+            tintAlpha = prevAlpha;
+            rimGain = prevRim;
+        }
+    }
+
+    /** Column radius {@code s} blocks from the hand end: 0.25 at the hands, full by 3 blocks, a rounded head. */
+    static double torrentRadius(double s, double len, double maxR) {
+        double w = Math.min(1.0, s / 3.0);
+        double r = 0.25 + (maxR - 0.25) * w * w * (3 - 2 * w);
+        double cap = Math.max(0.3, maxR);
+        double toHead = len - s;
+        if (toHead < cap) r *= Math.sqrt(Math.max(0, 1 - Math.pow((cap - toHead) / cap, 2)));
+        return r + 0.01;
+    }
+
+    /** Surface wobble (about +-10 percent) of the column at angle {@code a}, {@code s} blocks out. */
+    static double torrentSurface(double a, double s, float time, float phase) {
+        return 1 + 0.1 * Math.cos(3 * a - s * 1.4 + time * 1.5 + phase) + 0.04 * Math.sin(s * 2.3 - time * 2.1);
+    }
+
+    /** The hand end sits at hand height, below the shot's line; it rises into the line over the first 4 blocks. */
+    static double torrentDrop(double s) {
+        double w = Math.min(1.0, s / 4.0);
+        return -0.35 * (1 - w * w * (3 - 2 * w));
     }
 
     /**

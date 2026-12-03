@@ -9,7 +9,7 @@ import java.util.Set;
  */
 public final class WaterChargeVisual {
     /** Ability ids (path only) that show a hand build-up while charging. */
-    public static final Set<String> OPT_IN = Set.of("water_whip");
+    public static final Set<String> OPT_IN = Set.of("water_whip", "water_bullet");
 
     /** Hold ticks before the build-up first shows (a tap never flashes it). */
     public static final int SHOW_AFTER = 2;
@@ -20,7 +20,36 @@ public final class WaterChargeVisual {
     public static final double MIN_RING = 0.25;
     public static final double MAX_RING = 0.75;
 
+    /** Water Bullet's own look: two loops at the hands that merge into one ring in front of the chest. */
+    public static final String TWIN_LOOPS = "water_bullet";
+    /** Each hand loop's radius at no charge and (once merged) the single ring's radius at full charge. */
+    public static final double LOOP_MIN_RADIUS = 0.25;
+    public static final double LOOP_MAX_RADIUS = 0.5;
+    /** The charge at which the loops start to close in, and the sideways distance of each hand from the chest line. */
+    public static final float MERGE_FROM = 0.65f;
+    public static final double HAND_SPREAD = 0.45;
+
     private WaterChargeVisual() {}
+
+    /** Whether the ability (full id or bare path) draws the twin hand loops instead of the orb-and-ribbons build-up. */
+    public static boolean twinLoops(String abilityId) {
+        if (abilityId == null) return false;
+        int colon = abilityId.indexOf(':');
+        return TWIN_LOOPS.equals(colon >= 0 ? abilityId.substring(colon + 1) : abilityId);
+    }
+
+    /** Radius of each twin loop for a charge 0..1 (0.25 block at the start, 0.5 = a ring 1 block across at full charge). */
+    public static double loopRadius(float charge) { return lerp(LOOP_MIN_RADIUS, LOOP_MAX_RADIUS, clamp01(charge)); }
+
+    /** 0 while the two loops sit at the hands, 1 once they are one ring in front of the chest (smooth from {@link #MERGE_FROM}). */
+    public static float mergeFraction(float charge) {
+        float t = (clamp01(charge) - MERGE_FROM) / (1f - MERGE_FROM);
+        t = Math.max(0f, Math.min(1f, t));
+        return t * t * (3f - 2f * t);
+    }
+
+    /** How far each loop sits to its side of the chest line: the hand spread, closing to zero as the loops merge. */
+    public static double loopSideOffset(float charge) { return HAND_SPREAD * (1.0 - mergeFraction(charge)); }
 
     /** Whether the ability (full id or bare path) shows the build-up. */
     public static boolean optedIn(String abilityId) {

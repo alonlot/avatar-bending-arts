@@ -227,6 +227,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Add `water_bullet` to `core/water/WaterChargeVisual.OPT_IN`, with two hand loops (about 0.25 block radius) during the hold, merging into one ring in front of the chest at full charge.
   - In `ability/water/WaterProjectileVfx.flight` for a charged liquid bullet: trail width `0.36 + 0.2*s` should scale with charge to about 1.2 blocks, with TRAIL_TICKS long enough to connect the hands to the bullet (a column, not a tail).
 - Priority: H (Hama's and Katara's big water attack, and ours looks like a tap).
+- FIXED 8ac9941e (with 664fb7e8): water_bullet opted into the charge visual with its own look: two hollow spinning hand loops (radius 0.25 to 0.5) that merge into one ring about 1 block across in front of the chest. A charged blast (Kind.BLAST) renders as one connected translucent blue tube from the hands to the head: radius 0.25 at the hands, full width 1.05 blocks from 3 blocks out, broken white foam streaks on the surface, a heavy splash with a geyser and mist at the target. The column stays 10 ticks after the hit and drains from the hand end. Gameplay: BLAST speed 1.2 -> 0.8 blocks/tick. Seen in evidence/water/final/water_bullet_primary_full_10fps.jpg (connected column, caster visible in every frame, measured ~0.5 block near the hands and ~1.0-1.1 at the far end) and water_bullet_primary_full_charge_10fps.jpg (rings at the hands merging into one ring). Limits: a smooth tube with little foam and only a slight twist; it reads as the blast, but the show torrent is wilder.
 
 ## 13 Ice daggers (swarm)
 
@@ -289,6 +290,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Our two-palm push pose matches (Grasp Sparrow's Tail, Push).
   - Our output is a single short blob, not a continuous jet.
 - Suggested fix: the same as 12. A charged bullet should render as a connected column from the hands to the head for its whole flight.
+- FIXED 8ac9941e: covered by fix 12 (connected column for the whole flight, ~8 blocks to the staged target, about 1 s on screen with the linger).
 - Priority: M (covered by fix 12).
 
 ---
