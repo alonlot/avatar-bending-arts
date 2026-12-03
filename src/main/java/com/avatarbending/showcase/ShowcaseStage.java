@@ -107,6 +107,7 @@ public final class ShowcaseStage {
         ServerLevel level = player.serverLevel();
         int y0 = floorY(level);
         ShowcaseMobilityStage.resetCaster(player); // air mobility: no ride or hover carried into the next take
+        NpcScenes.cleanup(level); // the air fight's darkened floor goes back before anything else is staged
         environment(level);
         lavaWorldRules(level, take);
         if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
@@ -172,6 +173,7 @@ public final class ShowcaseStage {
     public static void finish(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         int y0 = floorY(level);
+        NpcScenes.cleanup(level); // NPC lane: the air fight's darkened floor
         WaterScenes.cleanup(level); // water lane: restores the footprint of the last template
         clearEntities(level, y0);
         buildArena(level, y0, true);

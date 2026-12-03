@@ -264,7 +264,7 @@ public final class ShowcaseDirector {
         } else if (com.avatarbending.showcase.NpcScenes.fighterCamera(roster.get(index)) != null) {
             ShowcaseCamera.defaultFraming();
             double[] f = com.avatarbending.showcase.NpcScenes.fighterCamera(roster.get(index));
-            ShowcaseCamera.frameFighters(f[0], f[1], f[2], f[3], f[4] > 0.5, f[5]);
+            ShowcaseCamera.frameFighters(f[0], f[1], f[2], f[3], (int) Math.round(f[4]), f[5]);
         } else if (com.avatarbending.showcase.NpcScenes.camera(roster.get(index)) != null) {
             ShowcaseCamera.defaultFraming();
             ShowcaseCamera.frame(com.avatarbending.showcase.NpcScenes.camera(roster.get(index)));
@@ -336,8 +336,11 @@ public final class ShowcaseDirector {
                     // Returning wind is the SHIFT variant but the race is run upright: the sneak key (which would crouch and
                     // stop the sprint) goes down only for the last ticks of the hold, before the release picks the variant.
                     boolean lateShift = ShowcaseRoster.PROFILE_ARROWS_RACE.equals(take.profile()) && take.holdTicks() > ShowcaseRoster.TAP_TICKS;
+                    // The energybending take is the stance itself: a cast would replace its pose clip.
+                    boolean stanceOnly = take.profile().equals(com.avatarbending.showcase.NpcScenes.PREFIX + "energybend");
+                    if (stanceOnly) variantKey = null;
                     if (variantKey != null && !lateShift) variantKey.setDown(true);
-                    KeyBinds.BEND.setDown(true);
+                    if (!stanceOnly) KeyBinds.BEND.setDown(true);
                     windupTick = ticks;
                     holdLeft = take.holdTicks();
                     state = State.HOLD;

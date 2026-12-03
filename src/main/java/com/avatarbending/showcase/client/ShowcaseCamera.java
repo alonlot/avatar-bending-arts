@@ -160,6 +160,8 @@ public final class ShowcaseCamera {
     private static boolean fighters;
     /** Profile mode: the camera stands at 90 degrees to the subject-opponent line, on the subject's right. */
     private static boolean profile;
+    /** Side-of-line mode: the camera stands {@code gap} blocks out from the midpoint of the subject-opponent line, perpendicular to it. */
+    private static boolean sideOfLine;
     /** Where the camera aims, as a fraction of the way from the subject to the opponent (0.5 = the midpoint). */
     private static double aimFraction = 0.5;
     private static Vec3 orbitEye = Vec3.ZERO;
@@ -195,8 +197,18 @@ public final class ShowcaseCamera {
         aimFraction = aimAt;
         fightDist = gap; fightEye = eyeHeight; fightLook = lookHeight; fov = vfov;
         profile = profileView;
+        sideOfLine = false;
         fighters = true;
         orbitStamp = Double.NaN;
+    }
+
+    /** Framing modes of {@link #frameFighters(double, double, double, double, int, double)}. */
+    public static final int MODE_ORBIT = 0, MODE_PROFILE = 1, MODE_SIDE_OF_LINE = 2;
+
+    /** As above with a mode: 0 orbit, 1 profile, 2 side of the subject-opponent line (the camera at the midpoint, {@code gap} out, square to the line). */
+    public static void frameFighters(double gap, double eyeHeight, double lookHeight, double vfov, int mode, double aimAt) {
+        frameFighters(gap, eyeHeight, lookHeight, vfov, mode == MODE_PROFILE, aimAt);
+        sideOfLine = mode == MODE_SIDE_OF_LINE;
     }
 
     private static float headYaw(net.minecraft.world.entity.Entity e, float partial) {
@@ -231,7 +243,11 @@ public final class ShowcaseCamera {
         double horiz = Math.max(Math.sqrt(dx * dx + dz * dz), 1.0E-3);
         double y = Math.min(m.y, t.y) + fightEye;
         Vec3 eyeNow;
-        if (profile) {
+        if (sideOfLine) {
+            double c = Math.cos(orbitAngle), sn = Math.sin(orbitAngle);
+            double ux = bx * c - bz * sn, uz = bx * sn + bz * c; // from the target toward the subject
+            eyeNow = new Vec3((m.x + t.x) / 2 - uz * fightDist, y, (m.z + t.z) / 2 + ux * fightDist);
+        } else if (profile) {
             double fx = fwdX, fz = fwdZ; // the subject's facing: it always squares up to its opponent
             eyeNow = new Vec3(orbitAim.x - fz * fightDist, y, orbitAim.z + fx * fightDist);
         } else {

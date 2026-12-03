@@ -5,6 +5,18 @@ Plan: `docs/superpowers/plans/2026-11-30-npc-avatar.md`
 
 ## Resume point
 
+2026-12-03 (lane-npc-d): the two WEAK world rows re-judged, both now PASS (rows in final-review/world.md).
+- Energybending: root cause was the recorder, not the pose: every scene take is a fire_fists tap, so the BEND press
+  replaced energybend_pose and RECOVER faded it out. The energybend scene presses no key; EnergyPoseKeeper re-plays
+  the stance while the channel is on (also protects real play). Held pose seen t11-t56.
+- Air Nomad fight: the NPC already used the player's air_blast VFX (NpcCaster proxy, heavy charge). Fixed the framing:
+  ShowcaseCamera MODE_SIDE_OF_LINE + a polished-deepslate disc under the fight (restored by NpcScenes.cleanup).
+Open findings: energybending forehead hand hidden by the Avatar's head (try camera {-2.7,1.45,0.1,0,1.4,0.45,50} in
+NpcScenes.camera); SHOWCASE_CAMERA override is ignored for scene takes; air fight monk smaller than the target.
+WIP branches: none.
+
+## Previous resume point (2026-12-02 final polish)
+
 2026-12-02 (final polish round): all 8 world rows of this lane re-judged (max 2 record rounds each). Rows updated in
 docs/superpowers/sdd/final-review/world.md. Evidence in docs/superpowers/evidence/npc/.
 New scenes: scene:npc_clips, npc_dai_li, npc_heal, npc_civilians, avatar_awaken (NpcClipScenes, NpcRoleScenes,

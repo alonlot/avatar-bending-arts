@@ -72,14 +72,14 @@ public final class NpcScenes {
     }
 
     /**
-     * The fighter-framing cameras of two scenes: {gap, eye height, aim height, vfov, profile (1) or orbit (0), aim fraction}, or null.
-     * Air: the camera orbits with the circle-walking monk, 4.8 blocks behind it (seen from the pinned target), aimed
-     * at the monk-target midpoint. Water: a pure profile view, 90 degrees to the NPC-target line, on the NPC's
+     * The fighter-framing cameras of two scenes: {gap, eye height, aim height, vfov, mode, aim fraction}, or null.
+     * Mode 0 = orbit, 1 = profile, 2 = side of the line. Air: side of the line, 5.5 blocks out from the monk-target
+     * midpoint and square to it, so the blast crosses the frame over a dark floor. Water: a pure profile view, 90 degrees to the NPC-target line, on the NPC's
      * right, 4.8 blocks out from the midpoint (about 5 from the NPC), so the Tai Chi arm circle reads in profile
      * and the water strike crosses the frame. See ShowcaseCamera#frameFighters.
      */
     public static double[] fighterCamera(ShowcaseRoster.Take take) {
-        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{5.0, 2.7, 1.0, 60.0, 0, 0.5};
+        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{5.5, 3.4, 0.9, 60.0, 2, 0.5};
         if (take.profile().equals(PREFIX + "npc_fight_water")) return new double[]{3.1, 1.5, 1.0, 62.0, 1, 0.35};
         return null;
     }
@@ -128,6 +128,7 @@ public final class NpcScenes {
                     double yawRad = Math.toRadians(at.yaw());
                     double sx = Math.cos(yawRad), sz = Math.sin(yawRad);
                     npc.moveTo(target.getX() - sx * 3.0, at.y(), target.getZ() - sz * 3.0, at.yaw(), 0f);
+                    darkenFloor(level, at, (npc.getX() + target.getX()) / 2, (npc.getZ() + target.getZ()) / 2);
                 }
                 // The recording player steps aside, invisible, and cannot cast.
                 player.teleportTo(level, at.x() - 3, at.y(), at.z() - 3, at.yaw(), at.pitch());
@@ -280,5 +281,33 @@ public final class NpcScenes {
                     AvatarState.tryEnter(p.player(), false));
             return true;
         });
+    }
+
+    /** The floor blocks the air fight's dark backdrop replaced, by position, so the next take gets the plain floor back. */
+    private static final java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> SAVED_FLOOR = new java.util.LinkedHashMap<>();
+    private static final int DARK_RADIUS = 11;
+
+    /** Replaces the floor's top block in a disc round (cx, cz) with polished deepslate, remembering what was there. */
+    private static void darkenFloor(net.minecraft.server.level.ServerLevel level, ShowcaseStage.Placement at, double cx, double cz) {
+        cleanup(level);
+        int y = (int) Math.floor(at.y()) - 1;
+        var dark = net.minecraft.world.level.block.Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+        for (int dx = -DARK_RADIUS; dx <= DARK_RADIUS; dx++) {
+            for (int dz = -DARK_RADIUS; dz <= DARK_RADIUS; dz++) {
+                if (dx * dx + dz * dz > DARK_RADIUS * DARK_RADIUS) continue;
+                var pos = new net.minecraft.core.BlockPos((int) Math.floor(cx) + dx, y, (int) Math.floor(cz) + dz);
+                var old = level.getBlockState(pos);
+                if (old.isAir() || old.is(dark.getBlock())) continue;
+                SAVED_FLOOR.put(pos, old);
+                level.setBlock(pos, dark, 3);
+            }
+        }
+    }
+
+    /** Puts back the floor blocks the air fight darkened. Idempotent; called before each take is staged and when the run finishes. */
+    public static void cleanup(net.minecraft.server.level.ServerLevel level) {
+        if (SAVED_FLOOR.isEmpty()) return;
+        SAVED_FLOOR.forEach((pos, state) -> level.setBlock(pos, state, 3));
+        SAVED_FLOOR.clear();
     }
 }
