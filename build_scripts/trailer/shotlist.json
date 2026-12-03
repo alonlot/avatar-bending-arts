@@ -162,8 +162,8 @@
   },
   {
    "take": "blazing_ring/primary_tap",
-   "in": 0.05,
-   "out": 1.3,
+   "in": 0.35,
+   "out": 1.5,
    "crop": {
     "cx": 0.24,
     "cy": 0.6,
@@ -178,7 +178,7 @@
    "sounds": [
     {
      "file": "fire/blazing_ring_sweep",
-     "at": -0.1,
+     "at": 0.35,
      "gain_db": -2
     }
    ],
@@ -202,7 +202,7 @@
    "sounds": [
     {
      "file": "fire/fire_breathing_wall",
-     "at": 0,
+     "at": 0.15,
      "gain_db": -2
     }
    ],
@@ -241,7 +241,7 @@
    "sounds": [
     {
      "file": "fire/jet_propulsion_launch",
-     "at": 0,
+     "at": 0.05,
      "gain_db": -2
     },
     {
@@ -271,7 +271,7 @@
    "sounds": [
     {
      "file": "water/water_whip_windup",
-     "at": -0.4,
+     "at": -0.2,
      "gain_db": -6
     },
     {
@@ -329,7 +329,7 @@
    "sounds": [
     {
      "file": "water/ice_prison_release",
-     "at": 0,
+     "at": 0.2,
      "gain_db": -2
     },
     {
@@ -343,8 +343,8 @@
   },
   {
    "take": "water_spout/shift_tap",
-   "in": 0.35,
-   "out": 1.9,
+   "in": 0.75,
+   "out": 2.2,
    "crop": {
     "cx": 0.28,
     "cy": 0.6,
@@ -358,7 +358,7 @@
    "sounds": [
     {
      "file": "water/water_spout_release",
-     "at": 0,
+     "at": 0.75,
      "gain_db": -3
     }
    ],
@@ -371,13 +371,13 @@
    "out": 2.9,
    "crop": {
     "cx": 0.3,
-    "cy": 0.5,
-    "w": 0.75
+    "cy": 0.52,
+    "w": 0.8
    },
    "crop_end": {
-    "cx": 0.28,
-    "cy": 0.48,
-    "w": 0.6
+    "cx": 0.3,
+    "cy": 0.52,
+    "w": 0.7
    },
    "sounds": [
     {
@@ -391,8 +391,8 @@
   },
   {
    "take": "water_shield/modifier_tap",
-   "in": 0.4,
-   "out": 1.7,
+   "in": 0.75,
+   "out": 1.9,
    "crop": {
     "cx": 0.42,
     "cy": 0.55,
@@ -406,7 +406,7 @@
    "sounds": [
     {
      "file": "water/ice_freeze",
-     "at": 0.2,
+     "at": 0.75,
      "gain_db": -3
     }
    ],
@@ -436,7 +436,7 @@
    "sounds": [
     {
      "file": "earth/earth.earth_wall.release",
-     "at": 0,
+     "at": 0.1,
      "gain_db": -1
     }
    ],
@@ -445,17 +445,17 @@
   },
   {
    "take": "rock_column/primary_tap",
-   "in": 0.15,
-   "out": 1.2,
+   "in": 0.35,
+   "out": 1.4,
    "crop": {
-    "cx": 0.55,
-    "cy": 0.45,
-    "w": 0.65
+    "cx": 0.45,
+    "cy": 0.5,
+    "w": 0.85
    },
    "sounds": [
     {
      "file": "earth/earth.rock_column.release",
-     "at": 0,
+     "at": 0.35,
      "gain_db": -1
     },
     {
@@ -552,16 +552,16 @@
   {
    "take": "lavabending/primary_full",
    "in": 0.45,
-   "out": 2.8,
+   "out": 2.6,
    "crop": {
-    "cx": 0.6,
+    "cx": 0.45,
     "cy": 0.5,
-    "w": 0.75
+    "w": 0.95
    },
    "crop_end": {
-    "cx": 0.62,
-    "cy": 0.45,
-    "w": 0.6
+    "cx": 0.5,
+    "cy": 0.48,
+    "w": 0.85
    },
    "sounds": [
     {
@@ -706,8 +706,8 @@
   },
   {
    "take": "directed_funnel/primary_full",
-   "in": -0.1,
-   "out": 1.4,
+   "in": 0.45,
+   "out": 1.7,
    "crop": {
     "cx": 0.4,
     "cy": 0.55,
@@ -716,7 +716,7 @@
    "sounds": [
     {
      "file": "air/tornado_windup",
-     "at": -0.1,
+     "at": 0.45,
      "gain_db": -5
     }
    ],
@@ -744,8 +744,8 @@
   },
   {
    "take": "gear_air/primary_glider",
-   "in": -5.7,
-   "out": -4.1,
+   "in": -5.5,
+   "out": -3.9,
    "crop": {
     "cx": 0.58,
     "cy": 0.4,
@@ -759,12 +759,12 @@
    "sounds": [
     {
      "file": "air/glider_snap_open",
-     "at": -5.7,
+     "at": -5.5,
      "gain_db": -3
     },
     {
      "file": "air/glider_flight_loop",
-     "at": -5.6,
+     "at": -5.4,
      "gain_db": -9
     }
    ],

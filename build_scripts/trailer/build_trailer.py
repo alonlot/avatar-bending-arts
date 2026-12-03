@@ -224,6 +224,16 @@ def render_crops(paths, entry, out_dir):
         out.append(dst)
     return out
 
+def fade_in_f(n):
+    """Fade in over n frames that never shows a fully black frame (first frame at 1/(n+1))."""
+    return "setpts=PTS+1/(%d*TB),fade=t=in:st=0:d=%.5f,setpts=PTS-1/(%d*TB)" % (FPS, (n + 1) / FPS, FPS)
+
+
+def fade_out_f(total_frames, n):
+    """Fade out over the last n frames that never reaches fully black (last frame at 2/(n+1))."""
+    return "fade=t=out:st=%.5f:d=%.5f" % ((total_frames - n) / FPS, (n + 1) / FPS)
+
+
 def render_shot(take, entry, grade, out_path, fade_in, fade_out):
     """Encode one shot to a 30 fps 1080p intermediate. Returns (frames, first rel time, frame list)."""
     speed = float(entry.get("speed", 1.0))
@@ -250,9 +260,9 @@ def render_shot(take, entry, grade, out_path, fade_in, fade_out):
     if grade:
         vf.append(GRADE)
     if fade_in:
-        vf.append("fade=t=in:s=0:n=%d" % fade_in)
+        vf.append(fade_in_f(fade_in))
     if fade_out:
-        vf.append("fade=t=out:s=%d:n=%d" % (n_out - fade_out, fade_out))
+        vf.append(fade_out_f(n_out, fade_out))
     vf += ["tpad=stop_mode=clone:stop=%d" % FPS, "setsar=1", "format=yuv420p"]
     ffmpeg("-f", "concat", "-safe", "0", "-i", listing, "-vf", ",".join(vf), "-frames:v", str(n_out),
            "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-an", out_path)
@@ -264,9 +274,9 @@ def render_shot(take, entry, grade, out_path, fade_in, fade_out):
 def render_card_video(png, n, fade_in, fade_out, out_path):
     vf = []
     if fade_in:
-        vf.append("fade=t=in:s=0:n=%d" % fade_in)
+        vf.append(fade_in_f(fade_in))
     if fade_out:
-        vf.append("fade=t=out:s=%d:n=%d" % (n - fade_out, fade_out))
+        vf.append(fade_out_f(n, fade_out))
     vf += ["setsar=1", "format=yuv420p"]
     ffmpeg("-loop", "1", "-framerate", str(FPS), "-i", png, "-vf", ",".join(vf), "-frames:v", str(n),
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-an", out_path)
@@ -400,8 +410,8 @@ def build(shotlist_path, root, out_dir, grade_override):
             f.write("file '%s'\n" % os.path.abspath(seg))
     os.makedirs(out_dir, exist_ok=True)
     out = os.path.join(out_dir, "trailer.mp4")
-    vf = "fade=t=in:s=0:n=%d,fade=t=out:st=%.3f:d=%.2f,format=yuv420p" % (
-        round(MAIN_FADE * FPS), total - MAIN_FADE, MAIN_FADE)
+    vf = "%s,%s,format=yuv420p" % (fade_in_f(round(MAIN_FADE * FPS)),
+                                   fade_out_f(round(total * FPS), round(MAIN_FADE * FPS)))
     ffmpeg("-f", "concat", "-safe", "0", "-i", concat, "-i", wav, "-vf", vf, "-map", "0:v", "-map", "1:a",
            "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-maxrate", "5500k", "-bufsize", "11000k",
            "-r", str(FPS), "-c:a", "aac", "-b:a", "192k", "-t", "%.3f" % total, "-movflags", "+faststart", out)
