@@ -248,7 +248,7 @@ PASS. A row like "PASS (elevator); stairs take WEAK" counts as PASS (the second 
 
 | File | Rows | PASS | PASS weak | WEAK | FAIL | The file's own summary line |
 |---|---|---|---|---|---|---|
-| air.md | 43 | 40 | 0 | 3 | 0 | Stale. It says 29 PASS / 14 WEAK / 0 FAIL, then lists later fixes in prose. Table is newer. |
+| air.md | 43 | 43 | 0 | 0 | 0 | The Totals line at the top is the original review; later lines record the fixes. Table rows are newest (last WEAK rows fixed in dev 27323a34). |
 | earth.md | 37 | 33 | 0 | 4 | 0 | Matches: "33 PASS / 4 WEAK / 0 FAIL". |
 | fire.md | 30 | 30 | 0 | 0 | 0 | Matches: "30 PASS / 0 WEAK / 0 FAIL" after group 2. |
 | water.md | 47 | 32 | 15 | 0 | 0 | Matches the last line "47 PASS (15 of them weak) / 0 WEAK / 0 FAIL" (Group 3). The line headed "Totals" at the top says 20/18/9: that is the original review. |
@@ -276,13 +276,9 @@ Notes:
 
 ## 5. Known limits and open WEAK rows
 
-### 5.1 Open WEAK rows (from the tables, 2026-12-02)
+### 5.1 Open WEAK rows (from the tables, dev 3183f3d3)
 
-**air.md (3, all mobility and staging):**
-- `air_scooter_passenger`: the passenger covers the caster in frame; needs a follow camera or a seat beside
-  the caster.
-- `spiritual_projection`: the ghost is pale and small and overlaps the husk; needs open sky behind it.
-- `spiritual_projection_seek`: the ghost reads as a glow on a dark pillar; move the wolf to open floor or sky.
+**air.md:** none. The last three (`air_scooter_passenger`, `spiritual_projection`, `spiritual_projection_seek`) are PASS since dev 27323a34.
 
 **earth.md (4):**
 - `rock_column_ground_shift`: reads as a low wall rising, not ground sliding sideways.
@@ -318,13 +314,15 @@ Many gear rows are WEAK only because no in-game image exists.
 
 ### 5.2 Open items from the integration log (RESUME POINT 3 and later)
 
-- **Intermittent GameTest**: `StreamAndBulletGameTests.holdLIsAWaveLikeBlast...` failed once on the NPC
-  lane. The fix `whenPlotHeld` was not enough. It is assigned to the water lane and is being fixed in
-  this branch (`lane-final-prep`). The fix status is unverified.
+- **Fixed intermittent GameTest**: `StreamAndBulletGameTests.holdLIsAWaveLikeBlast...` (about 1 run in 5).
+  Measured cause: the struck zombie's own AI moved it 0.3 to 1.2 blocks sideways before the blast landed,
+  so the bystander 2 blocks away fell outside the 1.62 block splash reach. Fix (commit 4d57dfe0, test only,
+  assertions unchanged): the struck zombie's goals are removed; it is still shoved by the blast. After the
+  fix: 2 isolated runs of 101 copies passed, and 3 full GameTest runs passed 1569/1569.
 - **Known flake**: `FireBreathingGameTests.theWallLightsALineOfFire...` (report it, do not hide it; the
   fire lane keyed it to breath age).
 - Open from the log: about 50 ability rows and about 45 world rows were WEAK at RESUME POINT 3. The
-  tables above now show 7 ability rows and 44 world rows WEAK. Still listed as open: energybending scene,
+  tables above now show 4 ability rows (all earth) and 44 world rows WEAK. Still listed as open: energybending scene,
   koi take, Lion Turtle scale (since marked PASS in Batch 26), sound audit follow-ups, a final full run.
 - Not merged at RESUME POINT 3 and merged later: water, earth and fire WEAK groups (Batches 21 to 28).
   Check `git log origin/dev` before assuming a WIP branch is still unmerged.
