@@ -103,6 +103,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Arms: the razor clip has horizontal arm circles, which match the show.
 - Suggested fix: let the razor ring be thrown on a second tap as a horizontal blade (same visual as 03, flat orientation). Raise the ring radius for razor to about 2 blocks in `WaterWardVfx.forming(...)` for `WaterPhase.ICE` rings.
 - Priority: L (the ring itself already reads).
+- FIXED 8c113fd6 (radius part): razor ring radius 1.2 -> 2.0 (+0.1 per extra ring); the cut reach follows (radius + 0.8 = 2.8). Seen in evidence/water/final/water_rings_modifier_tap.jpg (wider ring past the pool). The throw is done with the new crescent move (step 3).
 
 ## 05 Vines seize a person
 
@@ -200,6 +201,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Our ring ribbon looks thinner and brighter cyan than the show's deep blue (night scene, so colour is not a strong gap).
 - Suggested fix: optional. When water_rings draws from plants or wet grass, emit 12-20 short vertical water ribbons from the ground ring for 0.4 s before the ring forms (`ability/water/WaterWardVfx.forming`).
 - Priority: L.
+- FIXED 9fb646ef (with 8c113fd6): when the caster stands on grass or plants, 16 thin water ropes (0.05 wide, 8-point ribbons) grow up to ~1.5 blocks in 0.2 s, starting 0.4 s before the strike beat, then lean in and merge into the waist ring; ring ribbon 0.13 -> 0.3 wide. Pool sources keep the splash draw. Seen in evidence/water/final/water_rings_primary_tap_10fps.jpg (trailer meadow arena). Limits: the ropes taper at both ends (slightly grass-blade-like); the ring colour is the shared light WATER ramp, not the show's night blue.
 
 ## 11 Water blob shot
 
