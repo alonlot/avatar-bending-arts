@@ -105,6 +105,8 @@ The owner asked for slower progress that uses fewer tokens. Until the coordinato
   frame-filling smoke cloud): for each take ask "would a viewer recognise this ability from the show in this
   frame?" The main effect must be clearly visible at recorder distance; a 2-tick tap windup on a signature
   move is a FAIL; effects must not hide the caster or target for more than a moment.
+- Reviewers must also check that the head and limbs stay attached to the body in every frame (sample at
+  10 fps around the release); a head or limb that floats off the torso is a FAIL.
 - Read files with grep / line ranges, not whole large files. Do not paste logs into messages.
 - Messages to the coordinator: only `READY TO MERGE <branch> <commit>: <what>` or `BLOCKED: <what>`,
   one or two lines. No status messages.
