@@ -18,14 +18,12 @@ public final class WaterRegistries {
         WaterEntities.ENTITIES.register(modBus);
         WaterSounds.SOUNDS.register(modBus);
         WaterParticles.PARTICLES.register(modBus);
-        WaterCreativeTab.TABS.register(modBus);
         AvatarBending.LOGGER.info("Water registries registered: blocks={}, block_entities={}, items={}, "
-                        + "entities={}, sounds={}, tabs={}",
+                        + "entities={}, sounds={}",
                 WaterBlocks.BLOCKS.getEntries().size(),
                 WaterBlockEntities.BLOCK_ENTITIES.getEntries().size(),
                 WaterItems.ITEMS.getEntries().size(),
                 WaterEntities.ENTITIES.getEntries().size(),
-                WaterSounds.SOUNDS.getEntries().size(),
-                WaterCreativeTab.TABS.getEntries().size());
+                WaterSounds.SOUNDS.getEntries().size());
     }
 }
