@@ -85,9 +85,12 @@ public final class WaterRings extends WaterAbility {
     /** The streaks rise out of the grass for {@link WaterWardVfx#GRASS_DRAW_TICKS} ticks just before the ring forms. */
     private static void drawFromGrass(AbilityContext ctx, ServerPlayer player, ServerLevel level, String id) {
         int lead = Math.max(0, WaterStrikes.strikeTicks(id) - WaterWardVfx.GRASS_DRAW_TICKS);
-        com.avatarbending.world.earth.EarthScheduler.schedule(level, lead, () -> {
-            if (!player.isRemoved()) ctx.vfx().play(WaterWardVfx.grassDraw(player.position()));
-        });
+        for (int stage = 0; stage < WaterWardVfx.GRASS_DRAW_TICKS; stage++) {
+            final int st = stage;
+            com.avatarbending.world.earth.EarthScheduler.schedule(level, lead + stage, () -> {
+                if (!player.isRemoved()) ctx.vfx().play(WaterWardVfx.grassDraw(player.position(), st));
+            });
+        }
     }
 
     /**

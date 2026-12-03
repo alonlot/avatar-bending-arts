@@ -158,22 +158,38 @@ public final class WaterWardVfx {
     /** Streaks drawn up out of the grass. */
     public static final int GRASS_STREAKS = 16;
 
+    /** Ticks the streaks take to grow up out of the grass (0.2 s); they then bend in for the rest of the draw. */
+    public static final int GRASS_GROW_TICKS = 4;
+
     /**
-     * Water drawn out of the grass: {@link #GRASS_STREAKS} thin vertical ribbons, about 1.5 blocks tall,
-     * standing up from a ground ring round the bender (the show's draw before the waist ring forms).
+     * Water drawn out of the grass, one frame of it: {@link #GRASS_STREAKS} thin ropes of water standing up from a
+     * ground ring round the bender. {@code stage} 0..{@link #GRASS_DRAW_TICKS}-1 is the tick of the draw: for the
+     * first {@link #GRASS_GROW_TICKS} the tips climb to about 1.5 blocks (a splash at the base on the first),
+     * then the ropes bend inward toward the waist ring as it forms. Each frame is a short-lived ribbon, so the
+     * caller plays one per tick.
      */
-    public static VfxSpec grassDraw(Vec3 feet) {
+    public static VfxSpec grassDraw(Vec3 feet, int stage) {
         VfxSpec.Builder b = VfxSpec.builder();
+        double grow = Math.min(1.0, (stage + 1) / (double) GRASS_GROW_TICKS);
+        double bend = Math.max(0.0, Math.min(1.0, (stage - GRASS_GROW_TICKS + 1) / (double) (GRASS_DRAW_TICKS - GRASS_GROW_TICKS)));
+        int pts = 8;
         for (int k = 0; k < GRASS_STREAKS; k++) {
             double a = 2 * Math.PI * k / GRASS_STREAKS + 0.37 * (k % 3);
             double rr = 1.2 + 0.35 * ((k * 5) % 4) / 3.0;
-            double h = 1.3 + 0.25 * ((k * 7) % 3) / 2.0;
-            Vec3 base = feet.add(Math.cos(a) * rr, 0.05, Math.sin(a) * rr);
-            b.ribbon(new VfxSpec.Ribbon(List.of(base, base.add(0, h * 0.5, 0), base.add(0, h, 0)),
-                    0.12f, GRASS_DRAW_TICKS, VfxRamp.WATER, 1.3f));
+            double h = (1.3 + 0.25 * ((k * 7) % 3) / 2.0) * grow;
+            java.util.List<Vec3> line = new java.util.ArrayList<>(pts);
+            for (int i = 0; i < pts; i++) {
+                double t = i / (double) (pts - 1);
+                double r = rr * (1.0 - 0.45 * bend * t * t);
+                double y = 0.05 + h * t - 0.35 * bend * t * t;
+                line.add(feet.add(Math.cos(a) * r, y, Math.sin(a) * r));
+            }
+            b.ribbon(new VfxSpec.Ribbon(line, 0.05f, 3, VfxRamp.WATER, 1.5f));
         }
-        b.emitter(drop(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), new Vec3(0, 1, 0), 1.4f), VfxRamp.WATER)
-                .count(n(14)).speed(0.12f).scale(px(0.5f)).lifetime(GRASS_DRAW_TICKS));
+        if (stage == 0) {
+            b.emitter(drop(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), new Vec3(0, 1, 0), 1.4f), VfxRamp.WATER)
+                    .count(n(14)).speed(0.1f).scale(px(0.4f)).lifetime(6));
+        }
         return b.build();
     }
 
