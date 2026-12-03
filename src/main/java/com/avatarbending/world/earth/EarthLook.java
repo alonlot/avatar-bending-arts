@@ -105,6 +105,46 @@ public final class EarthLook {
         play(level, low, b.build());
     }
 
+    // ------------------------------------------------------------------------- wall burst
+
+    /**
+     * The one-shot plume of a wall (or any slab) bursting out of the floor: a fan of big ground-coloured
+     * puffs along the whole foot, thrown up about 1.5 blocks and a little toward {@code out}, living about
+     * 0.5 s. {@code width} columns wide centred on {@code centre} (the floor level, middle of the foot).
+     */
+    public static void wallBurst(ServerLevel level, Vec3 centre, Vec3 along, Vec3 out, int width, BlockState state) {
+        if (state.isAir()) return;
+        VfxRamp ramp = rampFor(level, centre, state);
+        VfxSpec.Builder b = VfxSpec.builder();
+        int half = Math.min(width, 9) / 2;
+        for (int k = -half; k <= half; k++) {
+            Vec3 at = centre.add(along.scale(k)).add(out.scale(0.55));
+            b.emitter(VfxSpec.Emitter.cone(at, UP.add(out.scale(0.25)), 32f).sprite(VfxSprite.DUST.id())
+                    .count(14).speed(0.13f).scale(EarthLookMath.MAX_DUST_SCALE).lifetime(EarthLookMath.MAX_DUST_LIFE_TICKS)
+                    .ramp(ramp).emissive(0f));
+        }
+        b.emitter(VfxSpec.Emitter.sphere(centre.add(out.scale(0.9)).add(0, 0.2, 0), (float) (half + 0.8)).sprite(VfxSprite.DUST.id())
+                .count(18).speed(0.05f).scale(EarthLookMath.MAX_DUST_SCALE).lifetime(EarthLookMath.MAX_DUST_LIFE_TICKS)
+                .ramp(ramp).emissive(0f));
+        play(level, centre, b.build());
+    }
+
+    /** A low billow ring thrown out of the floor round {@code centre} (the dome's foot): puffs flung up and outward. */
+    public static void billowRing(ServerLevel level, Vec3 centre, double radius, BlockState state) {
+        if (state.isAir()) return;
+        VfxRamp ramp = rampFor(level, centre, state);
+        VfxSpec.Builder b = VfxSpec.builder();
+        int n = 12;
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * 2.0 * i / n;
+            Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
+            b.emitter(VfxSpec.Emitter.cone(centre.add(dir.scale(radius)), UP.scale(0.8).add(dir.scale(0.5)), 35f)
+                    .sprite(VfxSprite.DUST.id()).count(10).speed(0.11f).scale(EarthLookMath.MAX_DUST_SCALE)
+                    .lifetime(EarthLookMath.MAX_DUST_LIFE_TICKS).ramp(ramp).emissive(0f));
+        }
+        play(level, centre, b.build());
+    }
+
     // ------------------------------------------------------------------------- tear-out
 
     /**
