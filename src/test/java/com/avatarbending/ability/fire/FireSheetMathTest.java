@@ -21,7 +21,7 @@ class FireSheetMathTest {
     void theWaveIsAsWideAndAsHighAndAsFastAsTheShow() {
         assertEquals(3.0, FireSheetMath.WAVE_WIDTH);
         assertEquals(0.8, FireSheetMath.WAVE_HEIGHT);
-        assertEquals(1.2, FireSheetMath.WAVE_SPEED);
+        assertEquals(1.5, FireSheetMath.WAVE_SPEED, "12 blocks in 8 ticks (was 1.2, 10 ticks)");
         assertEquals(12.0, FireSheetMath.WAVE_RANGE);
         assertEquals(2.4, FireSheetMath.CRESCENT_WIDTH);
         assertEquals(2.6, FireSheetMath.CRESCENT_HEIGHT);
@@ -29,12 +29,12 @@ class FireSheetMathTest {
     }
 
     @Test
-    void theWaveTravelsTenTicksAndIsOnScreenAboutASecond() {
-        assertEquals(10, FireSheetMath.travelTicks(FireSheetMath.WAVE_RANGE, FireSheetMath.WAVE_SPEED));
-        assertEquals(11, FireSheetMath.lifeTicks(FireSheetMath.WAVE_RANGE, FireSheetMath.WAVE_SPEED));
+    void theWaveTravelsEightTicksAndIsOnScreenAboutASecond() {
+        assertEquals(8, FireSheetMath.travelTicks(FireSheetMath.WAVE_RANGE, FireSheetMath.WAVE_SPEED));
+        assertEquals(9, FireSheetMath.lifeTicks(FireSheetMath.WAVE_RANGE, FireSheetMath.WAVE_SPEED));
         int onScreen = FireSheetMath.onScreenTicks(FireSheetMath.WAVE_RANGE, FireSheetMath.WAVE_SPEED);
         assertTrue(onScreen >= 16 && onScreen <= 24, "about 1 s (20 ticks) with the tail, got " + onScreen);
-        assertEquals(7, FireSheetMath.travelTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED));
+        assertEquals(6, FireSheetMath.travelTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED));
     }
 
     @Test

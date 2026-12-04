@@ -335,7 +335,7 @@ public class FireBladeGameTests {
     }
 
     // ------------------------------------------------------------------
-    // The crescent flies level at waist height at 1.2 blocks per tick for 8 blocks, then expires.
+    // The crescent flies level at waist height at 1.5 blocks per tick for 8 blocks, then expires.
     // Red if speed/range stop coming from FireSheetMath, it rises or sinks, or it outlives its range.
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "fireblade")
