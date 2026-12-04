@@ -45,9 +45,9 @@ public final class EarthDebrisRules {
         return CHUNKS_MIN + Math.round((CHUNKS_MAX - CHUNKS_MIN) * (m / SLAB_MASS));
     }
 
-    /** Sprite scale of one piece: slabs are big plates, chunks about a fist. */
+    /** Sprite scale of one piece (EarthLook draws it 1.5x): slabs are big plates, chunks about a fist. */
     public static float pieceScale(float mass) {
-        return slabs(mass) ? 5.5f : 2.8f + 1.4f * Math.min(1f, Math.max(0f, finite(mass)) / SLAB_MASS);
+        return slabs(mass) ? 5.5f : 2.4f + 0.8f * Math.min(1f, Math.max(0f, finite(mass)) / SLAB_MASS);
     }
 
     /** Ticks a piece lives. */

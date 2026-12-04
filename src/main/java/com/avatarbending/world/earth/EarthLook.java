@@ -130,7 +130,7 @@ public final class EarthLook {
         if (n <= 0) return;
         VfxSpec.Builder b = VfxSpec.builder();
         b.emitter(VfxSpec.Emitter.cone(at, axis, coneDeg).sprite(VfxSprite.DEBRIS.id()).count(n).speed(speed)
-                .scale(scale).lifetime(life).ramp(rampFor(level, at, state)).emissive(0f));
+                .scale(Math.min(8f, scale * 1.5f)).lifetime(life).ramp(rampFor(level, at, state)).emissive(0f));
         play(level, at, b.build());
     }
 
