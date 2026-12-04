@@ -1,6 +1,7 @@
 package com.avatarbending.gametest.air;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.gametest.world.WorldgenGameTest;
 import com.avatarbending.core.air.AirEncounters;
 import com.avatarbending.core.air.HeadStyle;
 import com.avatarbending.core.air.HypersensitivityHandler;
@@ -94,6 +95,7 @@ public class AirSensesGameTests {
         helper.succeed();
     }
 
+    @WorldgenGameTest("needs natural rock above the plot: it reads sky light (dark / indoors / no sky), and a roof the test builds is not lit until a later tick")
     @GameTest(template = "empty")
     public static void aRoofHalvesTheSense(GameTestHelper helper) {
         AirTestSupport.buildFloor(helper, Blocks.STONE);
