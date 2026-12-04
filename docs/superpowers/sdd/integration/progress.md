@@ -596,3 +596,13 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (FireWorldGameTests 35, WaterWorldgenGameTests 3). gameTestAll runs both. GameTestWorldSplit stops the run on a bad marker.
 - Tests: unit 2935, 0 failures; flat 1575/1575; worldgen 38/38; 1575 + 38 = 1613 registered (same as before). Flat run ~4 min.
 - New rule for all lanes: "test + gameTestAll green"; a test that needs natural terrain carries @WorldgenGameTest("why").
+
+## Batch 61: lane-show-earth step 2 (2026-12-04 ~05:55Z)
+- Merged lane-show-earth d2cfd26a (merge commit, no conflicts). It had failed in batch 59 only on the terrain blade test.
+- Lane report: 21 fixed (round 1 01-11, 12a, 13, 14; round 2 01, 02, 03 partly (stepped brick dome), 05, 06, 08, 10); not fixed:
+  r2-01 wall topple (priority L), r2-09 mud surge look (mesa reads as a dark box). New: sand_spout_sail, flying island
+  (rock_column_ground_shift Jing-full), mud surge (mire_mudbending Jing-full). Kept ours: r2-04 shackles.
+- Coordinator checked rock_column_ground_shift_island (chunk with 3 targets lifts ~3 blocks, falls and crumbles) and
+  earth_fists_primary_tap (stomp, rock out of the ground, flight, hit at t30).
+- Flaky elevator test: setup now holds arena chunks entity-ticking before the cast; no assertion changed; cause inferred only.
+- Tests: unit 2991, 0 failures; flat 1600/1600; worldgen 38/38 (registered 1638).
