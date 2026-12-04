@@ -94,6 +94,14 @@ public final class ReactionTimeline {
         return true;
     }
 
+    /** Ends a running TRAPPED phase now: the body goes straight to the BREAKOUT burst. False in any other phase. */
+    public boolean endTrap() {
+        if (phase != ReactionPhase.TRAPPED) return false;
+        phase = ReactionPhase.BREAKOUT;
+        elapsed = 0;
+        return true;
+    }
+
     private ReactionPhase next(ReactionPhase p) {
         return switch (p) {
             case FLINCH, SKID, GETUP, BREAKOUT, NONE -> ReactionPhase.NONE;
