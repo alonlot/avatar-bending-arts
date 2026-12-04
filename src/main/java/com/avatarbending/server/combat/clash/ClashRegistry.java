@@ -249,6 +249,9 @@ public final class ClashRegistry {
         ClashOutcome o = ClashResolver.resolve(a.body, b.body);
         if (!o.interacts()) return;
         Vec3 meet = meetingPoint(a, b);
+        com.avatarbending.server.combat.CombatTrace.log("clash t={} {} {} {} vs {} {} {} -> {} winner={} at {}", now,
+                a.body.element(), a.body.shape(), a.body.strength(), b.body.element(), b.body.shape(),
+                b.body.strength(), o.kind(), o.winner(), meet);
         Vec3 shotDir = travel(a, b);
         ClashBody shot = o.winner() == Side.A ? b.body : o.winner() == Side.B ? a.body : a.body;
 

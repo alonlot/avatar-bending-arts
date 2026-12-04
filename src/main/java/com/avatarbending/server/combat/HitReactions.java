@@ -197,6 +197,8 @@ public final class HitReactions {
         State s = new State(target, ReactionTimeline.start(kind, CombatConfig.downTicks(), trapTicks));
         STATES.put(target.getId(), s);
         RECOVERED.remove(target.getId());
+        CombatTrace.log("reaction t={} {} {} (asked {}) phase={}", now, target.getName().getString(), kind, requested,
+                s.timeline.phase());
         enterPhase(s);
         return true;
     }
@@ -301,6 +303,7 @@ public final class HitReactions {
         if (mark != null && mark.expires() >= now) kind = mark.kind();
         else kind = ReactionClassifier.classify(damage, false, target.isBlocking(), element);
         boolean heavy = kind == HitReaction.KNOCKDOWN || ReactionClassifier.isHeavy(damage, false, element);
+        CombatTrace.log("hit t={} {} takes {} {} damage -> {}", now, target.getName().getString(), damage, element, kind);
 
         Entity attacker = source.getEntity();
         Vec3 from = source.getSourcePosition();

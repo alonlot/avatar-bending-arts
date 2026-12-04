@@ -818,6 +818,11 @@ public final class ShowcaseStage {
     /** Trailer Avatar-State scenes: the Air Nomad monk look (no head item, bald). */
     static void dressTrailerMonk(ServerPlayer player) {
         if (!trailer()) return;
+        dressMonk(player);
+    }
+
+    /** The Air Nomad monk look on the recording player whatever the arena mode (the Avatar duel). */
+    static void dressMonk(ServerPlayer player) {
         player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
         player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
         dress(player, null, "monk_robe", "monk_trousers", null);

@@ -81,17 +81,17 @@ final class StoryScenes {
 
     // ------------------------------------------------------------------ helpers
 
-    private static Vec3 at(BlockPos origin, double x, double y, double z) {
+    static Vec3 at(BlockPos origin, double x, double y, double z) {
         return new Vec3(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
     }
 
-    private static void sky(ServerLevel level, long dayTime) {
+    static void sky(ServerLevel level, long dayTime) {
         level.setDayTime(dayTime);
         level.setWeatherParameters(1_000_000, 0, false, false);
     }
 
     /** The player stands aside, unseen (the camera is the eye); no bending. */
-    private static void unseenPlayer(ServerPlayer player) {
+    static void unseenPlayer(ServerPlayer player) {
         BenderData.of(player).ifPresent(d -> {
             BenderState s = d.state();
             s.forceElement(Element.NONE);
@@ -105,7 +105,7 @@ final class StoryScenes {
         BenderCapability.sync(player);
     }
 
-    private static NpcBenderEntity spawn(ServerLevel level, BlockPos origin, EntityType<NpcBenderEntity> type, double x, double z,
+    static NpcBenderEntity spawn(ServerLevel level, BlockPos origin, EntityType<NpcBenderEntity> type, double x, double z,
                                          float yaw, NpcRank rank, NpcRole role, int skin, String... abilityIds) {
         NpcBenderEntity npc = type.create(level);
         if (npc == null) throw new IllegalStateException("npc type");
@@ -132,12 +132,12 @@ final class StoryScenes {
         return npc;
     }
 
-    private static EntityType<NpcBenderEntity> fire() { return NpcEntities.FIRE_NATION_BENDER.get(); }
-    private static EntityType<NpcBenderEntity> earth() { return NpcEntities.EARTH_KINGDOM_BENDER.get(); }
-    private static EntityType<NpcBenderEntity> water() { return NpcEntities.WATER_TRIBE_BENDER.get(); }
-    private static EntityType<NpcBenderEntity> air() { return NpcEntities.AIR_NOMAD_BENDER.get(); }
+    static EntityType<NpcBenderEntity> fire() { return NpcEntities.FIRE_NATION_BENDER.get(); }
+    static EntityType<NpcBenderEntity> earth() { return NpcEntities.EARTH_KINGDOM_BENDER.get(); }
+    static EntityType<NpcBenderEntity> water() { return NpcEntities.WATER_TRIBE_BENDER.get(); }
+    static EntityType<NpcBenderEntity> air() { return NpcEntities.AIR_NOMAD_BENDER.get(); }
 
-    private static void turn(NpcBenderEntity npc, float yaw) {
+    static void turn(NpcBenderEntity npc, float yaw) {
         npc.setYRot(yaw);
         npc.setYHeadRot(yaw);
         npc.setYBodyRot(yaw);
@@ -145,7 +145,7 @@ final class StoryScenes {
     }
 
     /** Points the NPC at a world point (yaw, pitch, head, body). */
-    private static void aim(NpcBenderEntity npc, Vec3 target) {
+    static void aim(NpcBenderEntity npc, Vec3 target) {
         Vec3 d = target.subtract(npc.getEyePosition());
         double horiz = Math.sqrt(d.x * d.x + d.z * d.z);
         float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
@@ -154,7 +154,7 @@ final class StoryScenes {
     }
 
     /** The nation's long anticipation clip; the cast follows ~12 ticks later. */
-    private static void windup(NpcBenderEntity npc) {
+    static void windup(NpcBenderEntity npc) {
         NpcAnimations.send(npc, NpcAnimations.windupClip(npc.nation()));
     }
 
@@ -167,7 +167,7 @@ final class StoryScenes {
     }
 
     /** Runs {@code script(k)} every capture tick from the take's start (k = 0) for {@code length} ticks. */
-    private static void script(int length, IntConsumer script) {
+    static void script(int length, IntConsumer script) {
         WaterScenes.schedule(START, now -> {
             int k = (int) (WaterScenes.captureElapsed() - START);
             if (k < 0) return false;
