@@ -17,10 +17,10 @@ Facts checked at start:
 | E | 14 lava material | FIXED fa7e6291, 5d33248d, 169ed4ad |
 | F | 02 stomp line + tilted plate | FIXED d2f3e786 (GameTests 1576 green per agent) |
 | G | 09 rut chips FIXED d2f3e786; 01 knee lift, 11 dust wall, 13 kick launch FIXED 943ec4cd (GameTests 1581 green per agent); r2-05 palisade FIXED 290b8d53, 769c8949; 07/r2-06 arms-up pose and gravel crest FIXED 96daf25a, 4870e14b (GameTests 1584 per agent) | done |
-| H | 12b sand sailing (new variant) | todo |
+| H | 12b sand sailing (new variant sand_spout_sail) | FIXED de25fc8a..913fe2c1 (unit 2843, GameTests 1590 per agent) |
 
 ## Resume point
-Steps 1 and 2 and the round-2 GAP/CLOSE items are done (last code c6d34cc4). Step 3 MISSING next: sand sailing (12b), then flying island (r2-07), mud surge (r2-09). Queued after the lane steps: fight-feel SPEC section 2.3 (dev 41fe07fe).
+Steps 1 and 2 and the round-2 GAP/CLOSE items are done (last code c6d34cc4). Step 3: sand sailing done (913fe2c1). Next flying island (r2-07), then mud surge (r2-09). Queued after the lane steps: fight-feel SPEC section 2.3 (dev 41fe07fe).
 
 ## Rulings
 - Owner rule (coordinator 17:43): KEEP our version where it is clearly cooler and still recognisable; mark "KEPT OURS: <why>" in the gap list.

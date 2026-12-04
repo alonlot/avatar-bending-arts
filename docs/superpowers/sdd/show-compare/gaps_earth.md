@@ -274,6 +274,7 @@ What the parts contain (scan at 0.5 fps, then 3 to 10 fps around each hit):
   `docs/superpowers/evidence/earth-gear/`) that pushes the rider forward at about 8 blocks/s with a trailing sand
   plume while on sand.
 - Priority: L (one scene, not a combat move).
+- FIXED de25fc8a, 95422c9b, 913fe2c1 (new variant): avatarbending:sand_spout_sail, SHIFT slot of sand_spout (ADEPT, 12 chi). On sand or red sand it drives the bender along the look at 8 blocks/s (10-tick ramp, steering at most 9 degrees per tick), coasts 8 ticks off sand, ends on sneak or a second cast (the mod's line-skating pattern, not hold-to-sail, since earth casts fire on release); thick plume behind, low wide stance with both arms back (new clips sand_spout_sail and _loop). Reuses the sand_spout sounds and sand_hiss, no new cue; no new VfxRamp (AIR_DUST). SandSailRulesTest and 6 GameTests. sand_spout_sail_shift_tap.jpg @19-25 plume erupts, @31-86 low crouch driving left to right with sand streaming behind, @92-123 coast and stop. Left: the plume is tan, not ochre; no sailer craft item (optional).
 
 ## 13 Round boulders (invasion benders; Aang on the drill)  ->  earth_fists, primary tap
 - Show: p10 7:31.5 to 7:37.5: two earthbenders kick round boulders about 0.6 m across along the ground; the
