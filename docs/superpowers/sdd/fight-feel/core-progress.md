@@ -13,6 +13,12 @@ Brief: `core-brief.md`. Branch `lane-combat-core`.
   gameTestAll 1711 + 38 passed. One earlier run failed the lightning redirect stance test (0 bolts sent back); it
   passed on the rerun with the same code. A lion roll failure was gravel from an earth test (pre flat world).
 
+- 2026-12-04 short round (agni kai only): clash destroys a fireball without fizzle smoke (215b9e27); first windup k 9;
+  close camera that tracks both fighters and pulls back on a knockdown; white flash counted in client ticks (seen: Rhe white
+  k 227-228 on duel_agni_kai_knockdown_20fps_1.jpg); screen flash decided from the camera and drawn when the GUI is hidden
+  (seen: k 227-229); hit-stop 2 for duel recordings (pose not clearly held on camera: not proved). Unit 3357/0, gameTestAll
+  1718 + 38. Sheets duel_agni_kai_1..7.jpg (crop 0,0.2,1,0.8) replace the old wide ones; the other 3 duels are still wide.
+
 ## Tasks
 | Task | State | Commit | Notes |
 |---|---|---|---|
