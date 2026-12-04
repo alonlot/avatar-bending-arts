@@ -105,9 +105,9 @@ public class FlameCharge implements ServerAbility {
         registry.register(root);
         registry.register(recoil);
         animations.register(root.id(),
-                new AnimationClipSet(WINDUP_CLIP, null, RELEASE_CLIP, RECOIL_RELEASE_CLIP), FireTimings.FLAME_CHARGE_STRIKE_SECONDS);
+                new AnimationClipSet(WINDUP_CLIP, null, RELEASE_CLIP, RECOIL_RELEASE_CLIP), 0f);
         animations.register(recoil.id(),
-                new AnimationClipSet(WINDUP_CLIP, null, RECOIL_RELEASE_CLIP, null), FireTimings.FLAME_CHARGE_RECOIL_STRIKE_SECONDS);
+                new AnimationClipSet(WINDUP_CLIP, null, RECOIL_RELEASE_CLIP, null), 0f);
     }
 
     @Override

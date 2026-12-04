@@ -144,11 +144,11 @@ public class JetPropulsion implements ServerAbility {
         registry.register(airWalk);
         registry.register(wallRun);
         animations.register(root.id(),
-                new AnimationClipSet(WINDUP_CLIP, CHARGE_LOOP_CLIP, RELEASE_CLIP, AIR_WALK_RELEASE_CLIP), FireTimings.JET_PROPULSION_STRIKE_SECONDS);
+                new AnimationClipSet(WINDUP_CLIP, CHARGE_LOOP_CLIP, RELEASE_CLIP, AIR_WALK_RELEASE_CLIP), 0f);
         animations.register(airWalk.id(),
-                new AnimationClipSet(WINDUP_CLIP, CHARGE_LOOP_CLIP, AIR_WALK_RELEASE_CLIP, null), FireTimings.JET_PROPULSION_AIR_WALK_STRIKE_SECONDS);
+                new AnimationClipSet(WINDUP_CLIP, CHARGE_LOOP_CLIP, AIR_WALK_RELEASE_CLIP, null), 0f);
         animations.register(wallRun.id(),
-                new AnimationClipSet(WINDUP_CLIP, CHARGE_LOOP_CLIP, WALL_RUN_RELEASE_CLIP, null), FireTimings.JET_PROPULSION_WALL_RUN_STRIKE_SECONDS);
+                new AnimationClipSet(WINDUP_CLIP, CHARGE_LOOP_CLIP, WALL_RUN_RELEASE_CLIP, null), 0f);
         animations.registerAirborneHold(new AirborneHold(RELEASE_CLIP, FLIGHT_HOLD_HANDOFF_TICKS,
                 FLIGHT_HOLD_CLIP, FLIGHT_LAND_CLIP, FLIGHT_HOLD_MAX_TICKS));
         animations.registerAirborneHold(new AirborneHold(AIR_WALK_RELEASE_CLIP, AIR_WALK_HOLD_HANDOFF_TICKS,
