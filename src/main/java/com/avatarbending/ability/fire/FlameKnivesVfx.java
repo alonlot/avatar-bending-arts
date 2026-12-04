@@ -49,7 +49,7 @@ public final class FlameKnivesVfx {
             List<Vec3> arc = enlarge(hitArc, SLASH_VISUAL_SCALE);
             boolean blue = ramp == VfxRamp.BLUE_FIRE;
             int n = arc.size();
-            b.ribbon(new VfxSpec.Ribbon(arc, 0.62f * (float) SLASH_VISUAL_SCALE, SLASH_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_OUTER, 1.0f));
+            b.ribbon(new VfxSpec.Ribbon(arc, 0.42f * (float) SLASH_VISUAL_SCALE, SLASH_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_OUTER, 1.0f));
             b.ribbon(new VfxSpec.Ribbon(arc.subList(n > 3 ? 1 : 0, n), 0.36f * (float) SLASH_VISUAL_SCALE, SLASH_LIFE_TICKS,
                     blue ? ramp : VfxRamp.WHIP_BODY, 0.9f));
             b.ribbon(new VfxSpec.Ribbon(arc.subList(Math.max(0, Math.min(n - 2, n / 2)), n), 0.1f, SLASH_LIFE_TICKS,
