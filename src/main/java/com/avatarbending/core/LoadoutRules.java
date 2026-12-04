@@ -105,10 +105,17 @@ public final class LoadoutRules {
             return AssignResult.CHARGING;
         }
         boolean wasSlotted = !eq.isEmpty() && lo.indexOf(element, eq) >= 0;
-        if (set) lo.set(element, slot, familyId); else lo.clear(element, slot);
+        int from = set ? lo.indexOf(element, familyId) : -1;
+        boolean swapped = from >= 0 && from != slot;
+        if (swapped) lo.swap(element, from, slot); // the occupant of the target slot takes the old place
+        else if (set) lo.set(element, slot, familyId);
+        else lo.clear(element, slot);
         lo.markCustom(element);
         if (onBar) {
-            if (wasSlotted && lo.indexOf(element, eq) < 0) {
+            if (swapped) {
+                if (slot == lo.activeSlot() || from == lo.activeSlot()) equipFromActive(state);
+                else followActive(state);
+            } else if (wasSlotted && lo.indexOf(element, eq) < 0) {
                 // The equipped ability left the bar: equipped now follows the active slot, possibly empty.
                 equipFromActive(state);
             } else {

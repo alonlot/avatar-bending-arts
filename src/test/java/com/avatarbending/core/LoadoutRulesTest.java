@@ -277,4 +277,39 @@ class LoadoutRulesTest {
         assertEquals(AssignResult.OK,
                 LoadoutRules.assign(s, Element.FIRE, 2, "f3", true, Element.FIRE, true));
     }
+
+    @Test
+    void assigningASlottedFamilySwapsAndEquippedFollowsTheActiveSlot() {
+        BenderState s = arranged(); // f1 f2 f3, active 0, equipped f1
+        assertEquals(AssignResult.OK, LoadoutRules.assign(s, Element.FIRE, 0, "f2", true, Element.FIRE));
+        assertEquals("f2", s.loadout().get(Element.FIRE, 0));
+        assertEquals("f1", s.loadout().get(Element.FIRE, 1));
+        assertEquals("f3", s.loadout().get(Element.FIRE, 2));
+        assertEquals("f2", s.getEquipped());
+        // Move into an empty slot: the old slot becomes empty; the active slot (f2) is untouched.
+        assertEquals(AssignResult.OK, LoadoutRules.assign(s, Element.FIRE, 4, "f1", true, Element.FIRE));
+        assertEquals("", s.loadout().get(Element.FIRE, 1));
+        assertEquals("f1", s.loadout().get(Element.FIRE, 4));
+        assertEquals("f2", s.getEquipped());
+    }
+
+    @Test
+    void swapWithTheActiveSlotAsSourceMovesEquippedToTheNewContent() {
+        BenderState s = arranged(); // active 0 = f1
+        assertEquals(AssignResult.OK, LoadoutRules.assign(s, Element.FIRE, 3, "f1", true, Element.FIRE));
+        assertEquals("", s.loadout().get(Element.FIRE, 0));
+        assertEquals("", s.getEquipped());
+        assertEquals("f1", s.loadout().get(Element.FIRE, 3));
+    }
+
+    @Test
+    void swapInvolvingTheActiveSlotIsRefusedWhileCharging() {
+        BenderState s = arranged();
+        assertEquals(AssignResult.CHARGING, LoadoutRules.assign(s, Element.FIRE, 1, "f1", true, Element.FIRE, true));
+        assertEquals(AssignResult.CHARGING, LoadoutRules.assign(s, Element.FIRE, 0, "f2", true, Element.FIRE, true));
+        assertEquals("f1", s.loadout().get(Element.FIRE, 0));
+        assertEquals(AssignResult.OK, LoadoutRules.assign(s, Element.FIRE, 2, "f2", true, Element.FIRE, true));
+        assertEquals("f3", s.loadout().get(Element.FIRE, 1));
+        assertEquals("f1", s.getEquipped());
+    }
 }

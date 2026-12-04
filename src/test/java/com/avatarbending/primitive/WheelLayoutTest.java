@@ -88,4 +88,31 @@ class WheelLayoutTest {
             }
         }
     }
+
+    @Test
+    void iconsAreEvenlySpacedWithinEachRing() {
+        for (int n : new int[] {11, 13, 16, 17}) {
+            WheelLayout l = new WheelLayout(n, 1);
+            assertEvenRing(l, 0, l.innerCount(), 0.0);
+            assertEvenRing(l, l.innerCount(), l.outerCount(), 0.5);
+        }
+    }
+
+    private static void assertEvenRing(WheelLayout l, int base, int count, double firstStepFraction) {
+        if (count < 2) return;
+        double step = 2 * Math.PI / count;
+        double[] angles = new double[count];
+        for (int j = 0; j < count; j++) {
+            double[] c = l.centre(base + j);
+            angles[j] = Math.atan2(c[1], c[0]) + Math.PI / 2; // 0 at 12 o'clock, clockwise
+            double want = (j + firstStepFraction) * step;
+            double d = Math.abs(((angles[j] - want) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
+            assertEquals(0.0, d, 1e-6, "icon " + (base + j) + " sits at its even angle");
+            assertEquals(base + j, l.hit(c[0], c[1]), "hit agrees with centre");
+        }
+        for (int j = 0; j < count; j++) {
+            double gap = ((angles[(j + 1) % count] - angles[j]) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+            assertEquals(step, gap, 1e-6, "gap after icon " + (base + j));
+        }
+    }
 }
