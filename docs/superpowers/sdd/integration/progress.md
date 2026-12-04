@@ -642,3 +642,14 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   droplets on the floor for ~0.6 s: WEAK vs SPEC 1.7), source-draw/water_shield_water (draw clear; the shield body reads as a
   thin line, not a wall: WEAK). Findings sent to the lane. Step-3 MISSING moves are not in this merge.
 - Tests: unit 3156, 0 failures; flat 1677/1677; worldgen 38/38 (registered 1715).
+
+## Batch 65: lane-show-fire fight-feel 2.1 (2026-12-04 ~07:36Z)
+- Merged lane-show-fire 0fbc1caf (the lane had merged dev 9abf8f6c; merge tree equals the lane tree). VfxRamp: no duplicates.
+- 2.1: fist tap strike 3 t, clip 0.5 s (charged 4 t, 1.0 s); lightning and stream strike 4 t (was 8) with the gather glow
+  held to the strike tick; light clips end within 0.95 s; leg forms cooldown 14 t with a 0.7 block step; tap projectiles
+  1.5 blocks/t. All numbers in FireTimings, pinned by FireLightTimingTest, ready for the combat-core table.
+- Coordinator checked: fire_fists_primary_tap_strip10fps and lightning_primary_tap_strip10fps PASS (tell, element on the
+  strike tick, fast travel); leg_forms_primary_tap_strip10fps WEAK (leg out t17-t19 with a small glow, sheet at t21).
+- Flaky (lane report, not reproduced here): LightningGameTests.aRedirectedBoltIsNotRedirectedAgainSoTwoBendersCannotPingPong
+  failed once, passed on rerun. Probable cause: the +Z return bolt is discarded by a neighbour test before the check. Open.
+- Tests: unit 3161, 0 failures; flat 1677/1677; worldgen 38/38.
