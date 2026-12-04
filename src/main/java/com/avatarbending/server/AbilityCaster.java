@@ -26,10 +26,11 @@ public final class AbilityCaster {
      * Whether {@code player} is in a condition to bend at all: alive and not dying, and not a
      * spectator. A dead player's connection can still deliver a queued cast/charge packet for a
      * tick or two (the death screen), and a spectator is not part of the world; neither may cast
-     * or start charging.
+     * or start charging. A body that is knocked down or trapped ({@code HitReactions}) cannot act either.
      */
     public static boolean canAct(ServerPlayer player) {
-        return player.isAlive() && !player.isDeadOrDying() && !player.isSpectator();
+        return player.isAlive() && !player.isDeadOrDying() && !player.isSpectator()
+                && !com.avatarbending.server.combat.HitReactions.isIncapacitated(player);
     }
 
     /**
