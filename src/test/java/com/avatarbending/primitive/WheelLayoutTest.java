@@ -34,9 +34,10 @@ class WheelLayoutTest {
     void ringSplit() {
         assertEquals(10, new WheelLayout(10, 1).innerCount());
         assertEquals(0, new WheelLayout(10, 1).outerCount());
-        assertEquals(5, new WheelLayout(11, 1).innerCount());
-        assertEquals(6, new WheelLayout(11, 1).outerCount());
-        assertEquals(8, new WheelLayout(17, 1).innerCount());
+        assertEquals(6, new WheelLayout(11, 1).innerCount());
+        assertEquals(5, new WheelLayout(11, 1).outerCount());
+        assertEquals(9, new WheelLayout(17, 1).innerCount());
+        assertEquals(8, new WheelLayout(17, 1).outerCount());
     }
 
     @Test
@@ -77,7 +78,7 @@ class WheelLayoutTest {
         int[][] guis = {{640, 360}, {427, 240}};
         for (int[] g : guis) {
             for (int n : SIZES) {
-                WheelLayout l = new WheelLayout(n, WheelLayout.fit(n, g[1] / 2.0 - 42));
+                WheelLayout l = WheelLayout.fitted(n, g[1] / 2.0 - 42);
                 for (int i = 0; i < n; i++) {
                     double[] c = l.centre(i);
                     double r = l.iconRadius() * 1.25; // hover-enlarged
@@ -98,9 +99,44 @@ class WheelLayoutTest {
         }
     }
 
+    @Test
+    void oneRingWhenItFits() {
+        for (int n : new int[] {13, 16, 17}) {
+            WheelLayout l = WheelLayout.fitted(n, 360 / 2.0 - 42);
+            assertEquals(0, l.outerCount(), "n=" + n);
+            assertEquals(n, l.innerCount());
+            assertNoHoverOverlap(l, n);
+            assertEvenRing(l, 0, n, 0.0);
+            for (int i = 0; i < n; i++) {
+                double[] c = l.centre(i);
+                assertTrue(Math.hypot(c[0], c[1]) - l.iconRadius() >= l.deadZone() - 1e-9, "dead n=" + n);
+            }
+        }
+    }
+
+    @Test
+    void twoBalancedRingsWhenSmall() {
+        WheelLayout l = WheelLayout.fitted(17, 240 / 2.0 - 42);
+        assertEquals(9, l.innerCount());
+        assertEquals(8, l.outerCount());
+        assertNoHoverOverlap(l, 17);
+        for (int i = 0; i < 17; i++) assertEquals(i, l.hit(l.centre(i)[0], l.centre(i)[1]));
+    }
+
+    private static void assertNoHoverOverlap(WheelLayout l, int n) {
+        double min = 2 * l.iconRadius() * 1.25;
+        for (int i = 0; i < n; i++) {
+            for (int j = i + 1; j < n; j++) {
+                double[] a = l.centre(i);
+                double[] b = l.centre(j);
+                assertTrue(Math.hypot(a[0] - b[0], a[1] - b[1]) >= min, "n=" + n + " " + i + "," + j);
+            }
+        }
+    }
+
     private static void assertEvenRing(WheelLayout l, int base, int count, double firstStepFraction) {
         if (count < 2) return;
-        double step = 2 * Math.PI / count;
+        double step = 2 * Math.PI / (firstStepFraction > 0 ? l.innerCount() : count);
         double[] angles = new double[count];
         for (int j = 0; j < count; j++) {
             double[] c = l.centre(base + j);
@@ -110,7 +146,7 @@ class WheelLayoutTest {
             assertEquals(0.0, d, 1e-6, "icon " + (base + j) + " sits at its even angle");
             assertEquals(base + j, l.hit(c[0], c[1]), "hit agrees with centre");
         }
-        for (int j = 0; j < count; j++) {
+        for (int j = 0; j < (firstStepFraction > 0 ? count - 1 : count); j++) {
             double gap = ((angles[(j + 1) % count] - angles[j]) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
             assertEquals(step, gap, 1e-6, "gap after icon " + (base + j));
         }

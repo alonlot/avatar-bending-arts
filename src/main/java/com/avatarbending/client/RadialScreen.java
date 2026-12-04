@@ -112,7 +112,7 @@ public class RadialScreen extends Screen {
             java.util.Arrays.fill(scalePrev, 1f);
             java.util.Arrays.fill(scaleCur, 1f);
         });
-        layout = new WheelLayout(options.size(), WheelLayout.fit(options.size(), height / 2.0 - 42));
+        layout = WheelLayout.fitted(options.size(), Math.min(height / 2.0 - 42, width / 2.0 - 29));
     }
 
     @Override public boolean isPauseScreen() { return false; }
