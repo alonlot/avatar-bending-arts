@@ -115,7 +115,7 @@ public class LegForms implements ServerAbility {
     public static final double RISING_SPEED = 0.1;
 
     /** Seconds into {@code leg_forms_release} at which the kicking leg is fully up (4 ticks). */
-    public static final float STRIKE_SECONDS = 0.2f;
+    public static final float STRIKE_SECONDS = FireTimings.LEG_FORMS_STRIKE_SECONDS;
     /** Same for {@code leg_forms_spiral_release}: the leg is out level (4 ticks). */
     public static final float SPIRAL_STRIKE_SECONDS = 0.2f;
 

@@ -2,6 +2,7 @@ package com.avatarbending.core.combat.timing;
 
 import com.avatarbending.ability.air.AirClips;
 import com.avatarbending.ability.air.AirTuning;
+import com.avatarbending.ability.fire.FireTimings;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -48,6 +49,17 @@ public final class AttackTimingTable {
     }
 
     /**
+     * An earth entry with explicit beats (fight-feel SPEC 2.3): {@code windup} is the knee raise and stomp (the
+     * tell), {@code strike} the rock coming out of the ground (1-2 t, 5 at most), {@code hold} the hover; the rock
+     * leaves on tick windup + strike + hold. Cancel point per class as everywhere.
+     */
+    private static void earth(Map<String, AttackTiming> m, String path, AttackClass cls, int windup, int strike,
+                              int hold, int recovery, boolean gated) {
+        int cancel = cls == AttackClass.LIGHT ? AttackTiming.LIGHT_CANCEL : windup + strike + hold;
+        m.put(NAMESPACE + path, new AttackTiming(windup, strike, hold, recovery, cancel, cls, gated, false));
+    }
+
+    /**
      * An air row: the windup is the strike tick of the ability's release clip ({@link AirClips#strikeTicks}) and the
      * recovery is its cooldown ({@link AirTuning}), so the clips and the tuning stay the one source of the numbers.
      */
@@ -56,40 +68,51 @@ public final class AttackTimingTable {
         add(m, path, cls, AirClips.strikeTicks(id), AirTuning.of(id).cooldown(), gated);
     }
 
+    /**
+     * A fire row: the windup is the strike tick of the ability's release clip ({@link FireTimings#strikeTicks}) and
+     * the recovery is its cooldown ({@link FireTimings#cooldown}), so the clips, the abilities and the table share
+     * one source. A row whose effect starts in the cast tick has no strike delay (0 in FireTimings): its windup is
+     * the class default and the entry is marked estimated.
+     */
+    private static void fire(Map<String, AttackTiming> m, String path, AttackClass cls, boolean gated) {
+        String id = NAMESPACE + path;
+        add(m, path, cls, FireTimings.strikeTicks(id), FireTimings.cooldown(id), gated);
+    }
+
     private static Map<String, AttackTiming> build() {
         Map<String, AttackTiming> m = new LinkedHashMap<>();
         // add(map, id, class, current windup (0 = unknown), cooldown, gated)
-        add(m, "fire_fists", AttackClass.LIGHT, 2, 8, true);
-        add(m, "fire_stream", AttackClass.LIGHT, 8, 15, true);
-        add(m, "fire_stream_track", AttackClass.HEAVY, 0, 30, true);
-        add(m, "fire_stream_pillar", AttackClass.HEAVY, 5, 45, true);
-        add(m, "flame_knives", AttackClass.LIGHT, 2, 6, true);
-        add(m, "flame_knives_blowtorch", AttackClass.LIGHT, 0, 20, true);
-        add(m, "flame_knives_heat_touch", AttackClass.LIGHT, 0, 10, true);
-        add(m, "fire_blade", AttackClass.LIGHT, 3, 15, true);
-        add(m, "fire_blade_disc", AttackClass.HEAVY, 7, 35, true);
-        add(m, "blazing_ring", AttackClass.HEAVY, 9, 30, true);
-        add(m, "blazing_ring_sun_warrior", AttackClass.HEAVY, 6, 60, true);
-        add(m, "fireball_barrage", AttackClass.LIGHT, 0, 25, true);
-        add(m, "fireball_barrage_scatter", AttackClass.HEAVY, 6, 35, true);
-        add(m, "fire_whip", AttackClass.LIGHT, 8, 20, true);
-        add(m, "fire_whip_barrage", AttackClass.HEAVY, 6, 45, true);
-        add(m, "flame_shield", AttackClass.HEAVY, 0, 40, false);
-        add(m, "flame_shield_wall", AttackClass.HEAVY, 6, 60, false);
-        add(m, "flame_shield_sphere", AttackClass.HEAVY, 0, 100, false);
-        add(m, "leg_forms", AttackClass.LIGHT, 4, 25, true);
-        add(m, "leg_forms_dropkick", AttackClass.LIGHT, 3, 20, true);
-        add(m, "leg_forms_fire_bomb", AttackClass.HEAVY, 10, 45, true);
-        add(m, "flame_charge", AttackClass.HEAVY, 0, 40, true);
-        add(m, "flame_charge_recoil", AttackClass.LIGHT, 0, 30, true);
-        add(m, "jet_propulsion", AttackClass.LIGHT, 0, 30, false);
-        add(m, "jet_propulsion_air_walk", AttackClass.HEAVY, 0, 60, false);
-        add(m, "jet_propulsion_wall_run", AttackClass.HEAVY, 0, 40, false);
-        add(m, "fire_breathing", AttackClass.LIGHT, 0, 30, true);
-        add(m, "fire_breathing_wall", AttackClass.HEAVY, 0, 50, true);
-        add(m, "fire_breathing_smoke", AttackClass.HEAVY, 0, 70, false);
-        add(m, "lightning", AttackClass.ULTIMATE, 8, 200, true);
-        add(m, "lightning_redirect", AttackClass.HEAVY, 0, 120, true);
+        fire(m, "fire_fists", AttackClass.LIGHT, true);
+        fire(m, "fire_stream", AttackClass.LIGHT, true);
+        fire(m, "fire_stream_track", AttackClass.HEAVY, true);
+        fire(m, "fire_stream_pillar", AttackClass.HEAVY, true);
+        fire(m, "flame_knives", AttackClass.LIGHT, true);
+        fire(m, "flame_knives_blowtorch", AttackClass.LIGHT, true);
+        fire(m, "flame_knives_heat_touch", AttackClass.LIGHT, true);
+        fire(m, "fire_blade", AttackClass.LIGHT, true);
+        fire(m, "fire_blade_disc", AttackClass.HEAVY, true);
+        fire(m, "blazing_ring", AttackClass.HEAVY, true);
+        fire(m, "blazing_ring_sun_warrior", AttackClass.HEAVY, true);
+        fire(m, "fireball_barrage", AttackClass.LIGHT, true);
+        fire(m, "fireball_barrage_scatter", AttackClass.HEAVY, true);
+        fire(m, "fire_whip", AttackClass.LIGHT, true);
+        fire(m, "fire_whip_barrage", AttackClass.HEAVY, true);
+        fire(m, "flame_shield", AttackClass.HEAVY, false);
+        fire(m, "flame_shield_wall", AttackClass.HEAVY, false);
+        fire(m, "flame_shield_sphere", AttackClass.HEAVY, false);
+        fire(m, "leg_forms", AttackClass.LIGHT, true);
+        fire(m, "leg_forms_dropkick", AttackClass.LIGHT, true);
+        fire(m, "leg_forms_fire_bomb", AttackClass.HEAVY, true);
+        fire(m, "flame_charge", AttackClass.HEAVY, true);
+        fire(m, "flame_charge_recoil", AttackClass.LIGHT, true);
+        fire(m, "jet_propulsion", AttackClass.LIGHT, false);
+        fire(m, "jet_propulsion_air_walk", AttackClass.HEAVY, false);
+        fire(m, "jet_propulsion_wall_run", AttackClass.HEAVY, false);
+        fire(m, "fire_breathing", AttackClass.LIGHT, true);
+        fire(m, "fire_breathing_wall", AttackClass.HEAVY, true);
+        fire(m, "fire_breathing_smoke", AttackClass.HEAVY, false);
+        fire(m, "lightning", AttackClass.ULTIMATE, true);
+        fire(m, "lightning_redirect", AttackClass.HEAVY, true);
         add(m, "stream_the_water", AttackClass.LIGHT, 13, 10, true);
         add(m, "stream_the_water_freeze", AttackClass.LIGHT, 11, 10, true);
         add(m, "stream_the_water_return", AttackClass.LIGHT, 15, 10, false);
@@ -137,7 +160,7 @@ public final class AttackTimingTable {
         add(m, "plantbending_liquids", AttackClass.LIGHT, 12, 20, false);
         add(m, "bloodbending", AttackClass.ULTIMATE, 4, 180, false);
         add(m, "bloodbending_marionette", AttackClass.ULTIMATE, 3, 190, false);
-        add(m, "earth_fists", AttackClass.LIGHT, 8, 10, true);
+        earth(m, "earth_fists", AttackClass.LIGHT, 6, 2, 4, 10, true);
         add(m, "earth_fists_earth_smash", AttackClass.HEAVY, 7, 20, true);
         add(m, "mire", AttackClass.HEAVY, 5, 60, false);
         add(m, "mire_thick_mud", AttackClass.HEAVY, 9, 60, false);
@@ -146,7 +169,7 @@ public final class AttackTimingTable {
         add(m, "sand_spout_compaction", AttackClass.HEAVY, 11, 40, false);
         add(m, "sand_spout_sail", AttackClass.HEAVY, 6, 40, false);
         add(m, "earth_wall", AttackClass.HEAVY, 8, 40, false);
-        add(m, "earth_wall_rock_shield", AttackClass.LIGHT, 9, 10, false);
+        earth(m, "earth_wall_rock_shield", AttackClass.LIGHT, 7, 2, 4, 10, false);
         add(m, "earth_wall_earth_shelter", AttackClass.HEAVY, 8, 100, false);
         add(m, "rock_gloves", AttackClass.HEAVY, 9, 40, true);
         add(m, "rock_gloves_rock_shoes", AttackClass.HEAVY, 0, 180, false);
@@ -157,15 +180,15 @@ public final class AttackTimingTable {
         add(m, "dust_cloud", AttackClass.HEAVY, 5, 60, false);
         add(m, "dust_cloud_summon_the_storm", AttackClass.HEAVY, 0, 200, false);
         add(m, "dust_cloud_dust_stepping", AttackClass.HEAVY, 0, 200, false);
-        add(m, "rock_column", AttackClass.LIGHT, 9, 20, true);
+        earth(m, "rock_column", AttackClass.LIGHT, 6, 2, 4, 20, true);
         add(m, "rock_column_ground_shift", AttackClass.HEAVY, 8, 40, true);
         add(m, "earth_wave", AttackClass.HEAVY, 6, 80, true);
-        add(m, "earth_wave_outward_surge", AttackClass.HEAVY, 8, 80, true);
+        earth(m, "earth_wave_outward_surge", AttackClass.HEAVY, 14, 3, 5, 80, true);
         add(m, "earth_wave_earth_elevator", AttackClass.HEAVY, 8, 60, false);
         add(m, "slab_shackles", AttackClass.HEAVY, 7, 60, true);
         add(m, "slab_shackles_slab_shackles", AttackClass.HEAVY, 11, 80, true);
         add(m, "earthquake_stomp", AttackClass.HEAVY, 10, 40, true);
-        add(m, "earthquake_stomp_earth_bomb", AttackClass.HEAVY, 14, 60, true);
+        earth(m, "earthquake_stomp_earth_bomb", AttackClass.HEAVY, 10, 2, 12, 60, true);
         add(m, "earth_gauntlet", AttackClass.LIGHT, 5, 16, true);
         add(m, "earth_gauntlet_earth_etching", AttackClass.LIGHT, 0, 20, false);
         add(m, "earth_gauntlet_earth_writing", AttackClass.HEAVY, 0, 40, false);
@@ -210,8 +233,8 @@ public final class AttackTimingTable {
         air(m, "air_bomb", AttackClass.HEAVY, true);
         air(m, "air_bomb_shockwave", AttackClass.HEAVY, true);
         air(m, "air_bomb_explosion", AttackClass.ULTIMATE, true);
-        add(m, "combustion", AttackClass.ULTIMATE, 3, 160, true);
-        add(m, "combustion_spark", AttackClass.LIGHT, 3, 30, true);
+        fire(m, "combustion", AttackClass.ULTIMATE, true);
+        fire(m, "combustion_spark", AttackClass.LIGHT, true);
         air(m, "breath_of_wind", AttackClass.LIGHT, false);
         air(m, "breath_of_wind_amplify", AttackClass.HEAVY, false);
         air(m, "breath_of_wind_twisting", AttackClass.HEAVY, false);

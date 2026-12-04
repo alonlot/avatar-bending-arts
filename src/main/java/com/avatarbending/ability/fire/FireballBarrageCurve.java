@@ -88,7 +88,7 @@ public final class FireballBarrageCurve {
      * cock-back and the server throws on its strike beat (the Fire Whip pattern). The primary
      * throws at once.
      */
-    public static final int SCATTER_STRIKE_TICKS = 6;
+    public static final int SCATTER_STRIKE_TICKS = FireTimings.FIREBALL_SCATTER_STRIKE_TICKS;
     /** Lifetime of the ground flame a scatter dart leaves where it lands (ticks), then it goes out. */
     public static final int FLAME_LIFE_TICKS = 40;
     /** A ground flame hurts for this fraction of the dart's (scaled) damage per pulse. */

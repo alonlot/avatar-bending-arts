@@ -79,7 +79,7 @@ public class MireMudbending extends EarthAbility {
             Vec3 from = Vec3.atBottomCenterOf(src.pos());
             EarthBlockConstruct bolus = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
                             from, Mire.quicksandFor(was), id(), LIFE)
-                    .damage(DAMAGE * EarthCastContext.release(player), 0.2)
+                    .damage(DAMAGE * EarthCastContext.release(player), 0).reaction(com.avatarbending.core.combat.HitReaction.FLINCH)
                     .mud().phantom()
                     .hold(from, 0.5f);
             List<LivingEntity> seen = Targeting.cone(player, EarthCastContext.range(player, Mire.RANGE), Mire.CONE_DEGREES);

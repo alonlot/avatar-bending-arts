@@ -69,7 +69,7 @@ public class FireWhip implements ServerAbility {
      * back (the anticipation), then the arm sweeps through and the lash is spawned. Must match the
      * clip's keyframe (fire_whip.py, COCK -> LOW).
      */
-    public static final float STRIKE_SECONDS = 0.4f;
+    public static final float STRIKE_SECONDS = FireTimings.FIRE_WHIP_STRIKE_SECONDS;
     /** {@link #STRIKE_SECONDS} in server ticks (as {@code AnimationBinding.strikeTicks} rounds it). */
     public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
 
@@ -77,7 +77,7 @@ public class FireWhip implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 9f; }
-    @Override public int cooldownTicks() { return 20; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
     /** The reach/size/damage grow with the held charge, so chi is billed for it too. */
     @Override public boolean usesCharge() { return true; }
 

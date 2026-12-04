@@ -2,6 +2,7 @@ package com.avatarbending.world.earth;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.earth.EarthDebrisRules;
 import com.avatarbending.core.earth.EarthFistsRules;
 import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.network.Net;
@@ -69,6 +70,103 @@ public final class EarthLook {
                 at.x, at.y, at.z, AUDIENCE, level.dimension())), new SPlayVfxPacket(-1, ID, spec, false));
     }
 
+    // ------------------------------------------------------------------------- clean debris and dust (SPEC 1.7)
+
+    private static final EarthDebrisRules.Budget BUDGET = new EarthDebrisRules.Budget();
+
+    /** How many of {@code want} pieces of {@code kind} the burst at {@code at} may still send (see {@link EarthDebrisRules.Budget}). */
+    static int allow(ServerLevel level, Vec3 at, EarthDebrisRules.Kind kind, int want) {
+        return BUDGET.take(level.dimension().location().hashCode(), at.x, at.y, at.z, level.getGameTime(), kind, want);
+    }
+
+    /** The two ramps of a flat dust puff: light body, darker rim. */
+    private static void puffPair(VfxSpec.Builder b, Vec3 at, float size, int life, float speed) {
+        int l = EarthDebrisRules.capLife(life);
+        b.emitter(VfxSpec.Emitter.point(at).radius(0.08f).sprite(VfxSprite.DUST.id()).ramp(VfxRamp.DUST_DARK)
+                .count(1).lifetime(l).scale(size * 1.2f).speed(speed).turbulence(0f).emissive(0f));
+        b.emitter(VfxSpec.Emitter.point(at.add(0, 0.1, 0)).radius(0.08f).sprite(VfxSprite.DUST.id()).ramp(VfxRamp.DUST_LIGHT)
+                .count(1).lifetime(l).scale(size).speed(speed).turbulence(0f).emissive(0f));
+    }
+
+    /**
+     * Flat two-tone dust puffs: up to {@code pairs} (a pair is one puff, a light body over a darker rim) of sprite
+     * {@code size}, spread over a disc of {@code spread} blocks round {@code centre}, each living {@code life} ticks
+     * (kept inside 10-55). Beige and brown, never grey; the burst budget keeps a whole break to 8 puffs.
+     */
+    public static void puffs(ServerLevel level, Vec3 centre, int pairs, double spread, float size, int life) {
+        int n = allow(level, centre, EarthDebrisRules.Kind.PUFF, pairs);
+        if (n <= 0) return;
+        VfxSpec.Builder b = VfxSpec.builder();
+        java.util.Random rnd = new java.util.Random(level.getGameTime() * 31L + Double.hashCode(centre.x) + Double.hashCode(centre.z));
+        for (int i = 0; i < n; i++) {
+            double a = rnd.nextDouble() * Math.PI * 2.0;
+            double d = Math.sqrt((i + 0.5) / n) * spread;
+            Vec3 at = centre.add(Math.cos(a) * d, rnd.nextDouble() * 0.15, Math.sin(a) * d);
+            puffPair(b, at, size * (0.85f + 0.3f * rnd.nextFloat()), life, 0.02f);
+        }
+        play(level, centre, b.build());
+    }
+
+    /** Up to {@code pairs} flat two-tone puffs evenly spaced on a circle of {@code radius} round {@code centre}. */
+    public static void puffRing(ServerLevel level, Vec3 centre, double radius, int pairs, float size, int life) {
+        int n = allow(level, centre, EarthDebrisRules.Kind.PUFF, pairs);
+        if (n <= 0) return;
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * 2.0 * i / n;
+            puffPair(b, centre.add(Math.cos(a) * radius, 0, Math.sin(a) * radius), size, life, 0.03f);
+        }
+        play(level, centre, b.build());
+    }
+
+    /**
+     * Bold rock debris: {@code count} chunks (or slabs, at a bigger {@code scale}) of the ACTUAL block's colour thrown out of
+     * {@code at} in a cone about {@code axis}, gone in {@code life} ticks. The burst budget keeps a break to 10.
+     */
+    public static void chunks(ServerLevel level, Vec3 at, BlockState state, int count, float speed, float scale, int life, Vec3 axis,
+                              float coneDeg) {
+        if (state.isAir()) return;
+        int n = allow(level, at, EarthDebrisRules.Kind.CHUNK, count);
+        if (n <= 0) return;
+        VfxSpec.Builder b = VfxSpec.builder();
+        b.emitter(VfxSpec.Emitter.cone(at, axis, coneDeg).sprite(VfxSprite.DEBRIS.id()).count(n).speed(speed)
+                .scale(Math.min(8f, scale * 1.5f)).lifetime(life).ramp(rampFor(level, at, state)).emissive(0f));
+        play(level, at, b.build());
+    }
+
+    /** {@link #chunks(ServerLevel, Vec3, BlockState, int, float, float, int, Vec3, float)} thrown up in a wide fan. */
+    public static void chunks(ServerLevel level, Vec3 at, BlockState state, int count, float speed, float scale, int life) {
+        chunks(level, at, state, count, speed, scale, life, UP, 65f);
+    }
+
+    /**
+     * A rock of {@code mass} breaking at {@code at}: 6-10 chunks (a head-size rock) or 3-4 slabs (a boulder or bigger) and the
+     * puffs of {@link EarthDebrisRules#puffs}: the one break every earth impact, landing and shatter shares.
+     */
+    public static void rockBreak(ServerLevel level, Vec3 at, BlockState state, float mass) {
+        if (state.isAir()) return;
+        chunks(level, at, state, EarthDebrisRules.pieces(mass), 0.24f, EarthDebrisRules.pieceScale(mass),
+                EarthDebrisRules.pieceLife(mass));
+        puffs(level, at.add(0, 0.1, 0), EarthDebrisRules.puffs(mass), 0.5 + 0.5 * Math.min(2f, mass),
+                EarthDebrisRules.puffScale(mass), EarthDebrisRules.puffLife(mass));
+    }
+
+    /**
+     * Flat dust at the floor under {@code at}: {@code count} is what the call used to send (a few puffs are made of it, pulled down
+     * to the floor so none is born on a caster's body), each living {@code lifeTicks} (10-41).
+     */
+    public static void groundDust(ServerLevel level, Vec3 at, BlockState state, int count, double spread) {
+        groundDust(level, at, state, count, spread, EarthDebrisRules.puffLife(0.3f));
+    }
+
+    /** {@link #groundDust(ServerLevel, Vec3, BlockState, int, double)} whose puffs live {@code lifeTicks} (kept inside 10-41). */
+    public static void groundDust(ServerLevel level, Vec3 at, BlockState state, int count, double spread, int lifeTicks) {
+        if (state.isAir()) return;
+        double floor = floorY(level, at);
+        Vec3 low = new Vec3(at.x, EarthLookMath.dustHeight(at.y, floor), at.z);
+        puffs(level, low, EarthDebrisRules.puffsFromLegacy(count), Math.max(0.2, spread), 2.2f, lifeTicks);
+    }
+
     // ------------------------------------------------------------------------- ground dust
 
     /** Y of the top of the floor under {@code at} (looks down at most 4 blocks), else {@code at.y}. */
@@ -83,64 +181,34 @@ public final class EarthLook {
         return at.y;
     }
 
-    /**
-     * The one dust primitive of the earth abilities: about half the old puffs, each living about 0.55 s,
-     * spread {@code spread} blocks around {@code at} and pulled down to the floor (never above the knee), so
-     * dust is never born on a caster's body. {@code count} is the OLD count; it is halved here.
-     */
-    public static void groundDust(ServerLevel level, Vec3 at, BlockState state, int count, double spread) {
-        groundDust(level, at, state, count, spread, EarthLookMath.DUST_LIFE_TICKS);
-    }
-
-    /** {@link #groundDust(ServerLevel, Vec3, BlockState, int, double)} with puffs that live {@code lifeTicks} (capped). */
-    public static void groundDust(ServerLevel level, Vec3 at, BlockState state, int count, double spread, int lifeTicks) {
-        if (state.isAir()) return;
-        double floor = floorY(level, at);
-        Vec3 low = new Vec3(at.x, EarthLookMath.dustHeight(at.y, floor), at.z);
-        VfxRamp ramp = rampFor(level, low, state);
-        VfxSpec.Builder b = VfxSpec.builder();
-        b.emitter(VfxSpec.Emitter.sphere(low, (float) Math.max(0.1, spread)).sprite(VfxSprite.DUST.id())
-                .count(EarthLookMath.dustCount(count)).speed(0.03f).scale(EarthLookMath.dustScale(1.3f))
-                .lifetime(Math.min(EarthLookMath.dustLife(lifeTicks), EarthLookMath.DUST_LIFE_TICKS)).ramp(ramp).emissive(0f));
-        play(level, low, b.build());
-    }
-
     // ------------------------------------------------------------------------- wall burst
 
     /**
-     * The one-shot plume of a wall (or any slab) bursting out of the floor: a fan of big ground-coloured
-     * puffs along the whole foot, thrown up about 1.5 blocks and a little toward {@code out}, living about
-     * 0.5 s. {@code width} columns wide centred on {@code centre} (the floor level, middle of the foot).
+     * The one-shot burst of a wall (or any slab) coming out of the floor: 3-8 big flat puffs along the foot (one per two
+     * columns), no chips. {@code width} columns wide centred on {@code centre} (the floor level, middle of the foot).
      */
     public static void wallBurst(ServerLevel level, Vec3 centre, Vec3 along, Vec3 out, int width, BlockState state) {
         if (state.isAir()) return;
-        VfxRamp ramp = rampFor(level, centre, state);
+        int n = Math.max(EarthDebrisRules.PUFFS_MIN, Math.min(EarthDebrisRules.PUFFS_MAX, Math.min(width, 9) / 2 + 2));
+        n = allow(level, centre, EarthDebrisRules.Kind.PUFF, n);
+        if (n <= 0) return;
         VfxSpec.Builder b = VfxSpec.builder();
-        int half = Math.min(width, 9) / 2;
-        for (int k = -half; k <= half; k++) {
-            Vec3 at = centre.add(along.scale(k)).add(out.scale(0.55));
-            b.emitter(VfxSpec.Emitter.cone(at, UP.add(out.scale(0.25)), 32f).sprite(VfxSprite.DUST.id())
-                    .count(14).speed(0.13f).scale(EarthLookMath.MAX_DUST_SCALE).lifetime(EarthLookMath.MAX_DUST_LIFE_TICKS)
-                    .ramp(ramp).emissive(0f));
+        for (int i = 0; i < n; i++) {
+            double k = n == 1 ? 0 : (i - (n - 1) / 2.0) * (Math.min(width, 9) / (double) Math.max(1, n - 1));
+            puffPair(b, centre.add(along.scale(k)).add(out.scale(0.55)).add(0, 0.25 + 0.15 * (i % 2), 0), 2.6f, 30, 0.03f);
         }
-        b.emitter(VfxSpec.Emitter.sphere(centre.add(out.scale(0.9)).add(0, 0.2, 0), (float) (half + 0.8)).sprite(VfxSprite.DUST.id())
-                .count(18).speed(0.05f).scale(EarthLookMath.MAX_DUST_SCALE).lifetime(EarthLookMath.MAX_DUST_LIFE_TICKS)
-                .ramp(ramp).emissive(0f));
         play(level, centre, b.build());
     }
 
-    /** A low billow ring thrown out of the floor round {@code centre} (the dome's foot): puffs flung up and outward. */
+    /** A low ring of 5 big flat puffs thrown round {@code centre} (the dome's foot). */
     public static void billowRing(ServerLevel level, Vec3 centre, double radius, BlockState state) {
         if (state.isAir()) return;
-        VfxRamp ramp = rampFor(level, centre, state);
+        int n = allow(level, centre, EarthDebrisRules.Kind.PUFF, 5);
+        if (n <= 0) return;
         VfxSpec.Builder b = VfxSpec.builder();
-        int n = 12;
         for (int i = 0; i < n; i++) {
             double a = Math.PI * 2.0 * i / n;
-            Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
-            b.emitter(VfxSpec.Emitter.cone(centre.add(dir.scale(radius)), UP.scale(0.8).add(dir.scale(0.5)), 35f)
-                    .sprite(VfxSprite.DUST.id()).count(10).speed(0.11f).scale(EarthLookMath.MAX_DUST_SCALE)
-                    .lifetime(EarthLookMath.MAX_DUST_LIFE_TICKS).ramp(ramp).emissive(0f));
+            puffPair(b, centre.add(Math.cos(a) * radius, 0.3, Math.sin(a) * radius), 2.6f, 32, 0.03f);
         }
         play(level, centre, b.build());
     }
@@ -148,110 +216,86 @@ public final class EarthLook {
     // ------------------------------------------------------------------------- tear-out
 
     /**
-     * Rock torn out of the ground (or a wall): an outward dust ring along the floor, a debris
-     * fountain thrown up, a dust plume and, when it came out of a floor, a crack in it.
-     * {@code mouth} is the middle of the hole's open face; {@code faceUp} says it is a floor.
+     * Rock torn out of the ground (or a wall): 6-8 chunks thrown up, three flat puffs at the mouth and, out of a floor, a
+     * crack in it. {@code mouth} is the middle of the hole's open face; {@code faceUp} says it is a floor.
      */
     public static void tearOut(ServerLevel level, Vec3 mouth, BlockState state, boolean faceUp, float power) {
         if (state.isAir()) return;
         float p = EarthLookMath.clamp01(power);
-        VfxRamp ramp = rampFor(level, mouth, state);
         VfxSpec.Builder b = VfxSpec.builder();
-        b.emitter(VfxSpec.Emitter.ring(mouth.add(0, 0.1, 0), UP, 0.35f + 0.25f * p).sprite(VfxSprite.DUST.id())
-                .count(EarthLookMath.dustCount(EarthLookMath.grains(10, p))).speed(0.1f + 0.06f * p)
-                .scale(EarthLookMath.dustScale(2.4f + 1.4f * p)).lifetime(EarthLookMath.dustLife(26))
-                .ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.cone(mouth, faceUp ? UP : UP.scale(0.5), 55f).sprite(VfxSprite.DEBRIS.id())
-                .count(EarthLookMath.grains(8, p)).speed(0.28f + 0.12f * p).scale(1.6f).lifetime(30)
-                .ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.sphere(mouth.add(0, 0.3, 0), 0.3f).sprite(VfxSprite.SMOKE.id())
-                .count(EarthLookMath.dustCount(EarthLookMath.grains(2, p))).speed(0.03f)
-                .scale(EarthLookMath.dustScale(0.9f + 0.7f * p)).lifetime(EarthLookMath.dustLife(30))
-                .ramp(ramp).emissive(0f));
+        chunks(level, mouth, state, EarthDebrisRules.tearOutChunks(p), 0.26f + 0.1f * p, 3.0f, EarthDebrisRules.CHUNK_LIFE,
+                faceUp ? UP : UP.scale(0.5), 55f);
+        puffs(level, mouth.add(0, 0.1, 0), EarthDebrisRules.PUFFS_MIN + Math.round(p * 2f), 0.5 + 0.3 * p, 2.4f + 0.8f * p, 26);
         if (faceUp) {
             b.decal(mouth.add(0, 0.01, 0), UP, 0.55f + 0.5f * p, DecalKind.CRACK, CRACK_TICKS);
+            play(level, mouth, b.build());
         }
-        play(level, mouth, b.build());
     }
 
     // ------------------------------------------------------------------------- flight
 
-    /** A flying rock's wake, once a tick or two: dust streaming behind {@code centre}, an odd chip. */
+    /** A flying rock's wake: one small flat puff every fourth tick (calls on other ticks do nothing). */
     public static void trail(ServerLevel level, Vec3 centre, Vec3 motion, BlockState state, float power) {
-        if (state.isAir()) return;
+        if (state.isAir() || (level.getGameTime() & 3L) != 0L) return;
         float p = EarthLookMath.clamp01(power);
-        VfxRamp ramp = rampFor(level, centre, state);
-        Vec3 back = motion.lengthSqr() < 1e-6 ? Vec3.ZERO : motion.normalize().scale(-0.05);
         VfxSpec.Builder b = VfxSpec.builder();
-        b.emitter(VfxSpec.Emitter.sphere(centre, 0.25f + 0.2f * p).sprite(VfxSprite.DUST.id())
-                .count(EarthLookMath.dustCount(EarthLookMath.grains(2, p))).speed(0.01f)
-                .scale(EarthLookMath.dustScale(1.3f + 1.0f * p)).lifetime(EarthLookMath.dustLife(18))
-                .ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.cone(centre, back.lengthSqr() == 0 ? UP : back, 50f).sprite(VfxSprite.DEBRIS.id())
-                .count(2).speed(0.05f).scale(1.2f).lifetime(24).ramp(ramp).emissive(0f));
+        puffPair(b, centre, 1.2f + 0.8f * p, 12, 0.01f);
         play(level, centre, b.build());
     }
 
     // ------------------------------------------------------------------------- impact
 
     /**
-     * A heavy impact at {@code point}: the camera thumps (strength and reach from {@code mass}), a
-     * debris burst flies out, a dust plume rises with a smoke core, a dust ring races along the
-     * ground and, with a {@code normal}, a crack is left on the struck face. {@code normal} null: a
-     * hit on a creature (no mark).
+     * A heavy impact at {@code point}: the camera thumps (strength and reach from {@code mass}), the rock breaks ({@link #rockBreak}:
+     * 6-10 chunks or 3-4 slabs, 3-8 flat puffs) and, with a {@code normal}, a crack is left on the struck face. {@code normal} null:
+     * a hit on a creature (no mark, half the puffs).
      */
     public static void impact(ServerLevel level, Vec3 point, Vec3 normal, BlockState state, float mass) {
         if (state.isAir()) return;
         float m = Math.max(0f, mass);
-        float p = EarthLookMath.clamp01(m);
-        VfxRamp ramp = rampFor(level, point, state);
         Vec3 n = normal == null || normal.lengthSqr() < 1e-9 ? UP : normal.normalize();
-        // a hit on a creature (no normal) leaves half the cloud of a hit on the ground
-        float cloud = normal == null ? EarthLookMath.TARGET_CLOUD_FACTOR : 1f;
+        // the show's boulder breaks into slabs; a thrown rock of a block or less into chunks
+        int pieces = EarthDebrisRules.pieces(m);
+        chunks(level, point, state, pieces, 0.24f, EarthDebrisRules.pieceScale(m), EarthDebrisRules.pieceLife(m), n, 70f);
+        int puffs = normal == null ? Math.max(EarthDebrisRules.PUFFS_MIN, EarthDebrisRules.puffs(m) / 2) : EarthDebrisRules.puffs(m);
+        puffs(level, point.add(n.scale(0.2)), puffs, 0.5 + 0.5 * Math.min(2f, m), EarthDebrisRules.puffScale(m),
+                EarthDebrisRules.puffLife(m));
         VfxSpec.Builder b = VfxSpec.builder();
-        b.emitter(VfxSpec.Emitter.sphere(point, 0.12f).sprite(VfxSprite.DEBRIS.id())
-                .count(EarthLookMath.grains(12, p)).speed(0.3f + 0.12f * p).scale(1.7f).lifetime(34)
-                .ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.sphere(point, 0.3f).sprite(VfxSprite.DUST.id())
-                .count(EarthLookMath.dustCount(Math.round(EarthLookMath.grains(12, p) * cloud))).speed(0.07f + 0.05f * p)
-                .scale(EarthLookMath.dustScale((2.2f + 1.1f * p) * cloud)).lifetime(EarthLookMath.dustLife(28))
-                .ramp(ramp).emissive(0f));
-        // no smoke core for a hit on a creature or in the air: it would hang at chest height
-        if (normal != null) b.emitter(VfxSpec.Emitter.sphere(point.add(n.scale(0.2)), 0.3f).sprite(VfxSprite.SMOKE.id())
-                .count(EarthLookMath.dustCount(EarthLookMath.grains(2, p))).speed(0.035f)
-                .scale(EarthLookMath.dustScale((1.2f + 0.9f * p) * cloud)).lifetime(EarthLookMath.dustLife(32))
-                .ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.ring(point.add(n.scale(0.1)), n, 0.2f).sprite(VfxSprite.DUST.id())
-                .count(EarthLookMath.dustCount(Math.round(EarthLookMath.grains(10, p) * cloud))).speed(0.16f + 0.08f * p)
-                .scale(EarthLookMath.dustScale(2.6f * cloud)).lifetime(EarthLookMath.dustLife(24))
-                .ramp(ramp).emissive(0f));
         if (m >= MIN_SHAKE_MASS) b.shake(point, EarthLookMath.shakeStrength(m), EarthLookMath.shakeRadius(m));
         if (normal != null) {
-            b.decal(point.add(n.scale(0.01)), n, 0.4f + 0.5f * p, DecalKind.CRACK, CRACK_TICKS);
+            b.decal(point.add(n.scale(0.01)), n, 0.4f + 0.5f * Math.min(1f, m), DecalKind.CRACK, CRACK_TICKS);
         }
         play(level, point, b.build());
     }
 
+    /** Only the camera thump of a rock of {@code mass} breaking at {@code point} (no debris). */
+    public static void thump(ServerLevel level, Vec3 point, float mass) {
+        if (mass < MIN_SHAKE_MASS) return;
+        play(level, point, VfxSpec.builder().shake(point, EarthLookMath.shakeStrength(mass), EarthLookMath.shakeRadius(mass)).build());
+    }
+
     // ------------------------------------------------------------------------- stomp
 
-    /** A stamp or slam at the feet: a thump, a flat dust ring racing out, a crack. {@code power} 0..1. */
+    /** A stamp or slam at the feet: a thump, a ring of 3-6 big flat puffs, a few chunks, a crack. {@code power} 0..1. */
     public static void stomp(ServerLevel level, Vec3 feet, BlockState ground, float power) {
         stomp(level, feet, ground, power, 26);
     }
 
-    /** {@link #stomp(ServerLevel, Vec3, BlockState, float)} whose dust and debris live {@code lifeTicks} (capped). */
+    /** {@link #stomp(ServerLevel, Vec3, BlockState, float)} whose puffs live {@code lifeTicks} (kept inside 10-41). */
     public static void stomp(ServerLevel level, Vec3 feet, BlockState ground, float power, int lifeTicks) {
         if (ground.isAir()) return;
         float p = EarthLookMath.clamp01(power);
+        int n = allow(level, feet, EarthDebrisRules.Kind.PUFF, EarthDebrisRules.PUFFS_MIN + Math.round(3f * p));
         VfxRamp ramp = rampFor(level, feet, ground);
         VfxSpec.Builder b = VfxSpec.builder();
-        b.emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), UP, 0.3f).sprite(VfxSprite.DUST.id())
-                .count(EarthLookMath.dustCount(EarthLookMath.grains(12, p))).speed(0.12f + 0.08f * p)
-                .scale(EarthLookMath.dustScale(2.6f + 1.2f * p)).lifetime(EarthLookMath.dustLife(lifeTicks))
-                .ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.cone(feet.add(0, 0.1, 0), UP, 70f).sprite(VfxSprite.DEBRIS.id())
-                .count(EarthLookMath.grains(6, p)).speed(0.2f + 0.1f * p).scale(1.5f).lifetime(Math.min(26, lifeTicks))
-                .ramp(ramp).emissive(0f));
+        double r = 0.7 + 0.5 * p;
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * 2.0 * i / Math.max(1, n) + 0.5;
+            puffPair(b, feet.add(Math.cos(a) * r, 0.25, Math.sin(a) * r), 2.4f + 0.8f * p, lifeTicks, 0.03f);
+        }
+        int c = allow(level, feet, EarthDebrisRules.Kind.CHUNK, EarthDebrisRules.CHUNKS_MIN);
+        if (c > 0) b.emitter(VfxSpec.Emitter.cone(feet.add(0, 0.1, 0), UP, 70f).sprite(VfxSprite.DEBRIS.id()).count(c)
+                .speed(0.2f + 0.1f * p).scale(3.0f).lifetime(EarthDebrisRules.CHUNK_LIFE).ramp(ramp).emissive(0f));
         b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet.add(0, 0.06, 0)).axis(UP).radius(1.3f + 1.2f * p)
                 .length(0.4f).lifetime(8).ramp(ramp).intensity(0.7f));
         b.shake(feet, EarthLookMath.stompShake(p), 6f + 8f * p, VfxSpec.ShakeKind.LANDING);
@@ -259,185 +303,133 @@ public final class EarthLook {
         play(level, feet, b.build());
     }
 
-    /**
-     * The meteor landing: a flat shockwave ring, rock chunks flying out and up, and a dust skirt at
-     * foot height that is gone within about 8 ticks; a hard camera shake. Nothing stands above the knees.
-     */
+    /** The meteor landing: a flat shockwave ring, 8 chunks and 5 big flat puffs at foot height; a hard camera shake. */
     public static void meteorLand(ServerLevel level, Vec3 feet, BlockState ground, float power) {
         if (ground.isAir()) return;
         float p = EarthLookMath.clamp01(power);
         VfxRamp ramp = rampFor(level, feet, ground);
         VfxSpec.Builder b = VfxSpec.builder();
-        b.emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), UP, 0.4f).sprite(VfxSprite.DUST.id())
-                .count(10).speed(0.22f + 0.08f * p).scale(1.3f).lifetime(7).ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.cone(feet.add(0, 0.2, 0), UP, 55f).sprite(VfxSprite.DEBRIS.id())
-                .count(14).speed(0.3f + 0.1f * p).scale(1.8f).lifetime(22).ramp(ramp).emissive(0f));
         b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet.add(0, 0.06, 0)).axis(UP).radius(2.6f + 1.4f * p)
                 .length(0.3f).lifetime(8).ramp(ramp).intensity(0.9f));
         b.shake(feet, 0.55f + 0.3f * p, 14f, VfxSpec.ShakeKind.LANDING);
         play(level, feet, b.build());
+        chunks(level, feet.add(0, 0.2, 0), ground, 8, 0.3f + 0.1f * p, 3.2f, EarthDebrisRules.CHUNK_LIFE);
+        puffs(level, feet.add(0, 0.1, 0), 5, 1.4, 2.8f, 24);
     }
 
     // ------------------------------------------------------------------------- dust cloud
 
     /**
-     * A soft billowing dust puff: {@code count} smoke-sprite puffs spread through a sphere of
-     * {@code radius} at {@code centre} (they swell as they thin out), with dust motes between.
+     * A soft billowing dust puff: {@code count} big flat two-tone puffs (beige and brown, up to 8) spread through a sphere of
+     * {@code radius} at {@code centre}, each living 40 ticks. Used by the deliberate clouds, so it may be bigger than a break's.
      */
     public static void cloud(ServerLevel level, Vec3 centre, BlockState state, float radius, int count) {
         if (state.isAir()) return;
-        VfxRamp ramp = rampFor(level, centre, state);
+        java.util.Random rnd = new java.util.Random(level.getGameTime() * 17L + Double.hashCode(centre.y));
         VfxSpec.Builder b = VfxSpec.builder();
-        b.emitter(VfxSpec.Emitter.sphere(centre, radius).sprite(VfxSprite.SMOKE.id()).count(Math.max(1, count))
-                .speed(0.02f).scale(1.5f).lifetime(40).ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.sphere(centre, radius).sprite(VfxSprite.DUST.id()).count(Math.max(1, count))
-                .speed(0.03f).scale(2.2f).lifetime(36).ramp(ramp).emissive(0f));
+        int n = Math.max(EarthDebrisRules.PUFFS_MIN, Math.min(EarthDebrisRules.PUFFS_MAX, count));
+        for (int i = 0; i < n; i++) {
+            Vec3 at = centre.add((rnd.nextDouble() - 0.5) * 2 * radius, (rnd.nextDouble() - 0.5) * radius,
+                    (rnd.nextDouble() - 0.5) * 2 * radius);
+            puffPair(b, at, 2.6f, 36, 0.02f);
+        }
         play(level, centre, b.build());
     }
 
     /**
-     * The standing cloud for ONE tick: {@code points} soft smoke puffs and dust motes dropped at random
-     * places through a cylinder of {@code radius} and {@code height} standing on {@code foot} (denser
-     * low down). Call it every second tick while the cloud stands: each puff lives about 2 s and swells
-     * to several blocks, so the overlap is a billowing mass rather than a spray of points.
+     * The standing cloud for ONE tick: up to {@code points} big flat two-tone puffs dropped at random places through a cylinder of
+     * {@code radius} and {@code height} standing on {@code foot} (denser low down). Call it every few ticks while the cloud stands.
      */
     public static void cloudBody(ServerLevel level, Vec3 foot, BlockState state, double radius, double height,
                                  int points, java.util.Random rnd) {
         if (state.isAir()) return;
-        VfxRamp ramp = rampFor(level, foot, state);
         VfxSpec.Builder b = VfxSpec.builder();
-        int n = Math.max(1, Math.min(points, 14));
+        int n = Math.max(1, Math.min(points, 5));
         for (int i = 0; i < n; i++) {
             double a = rnd.nextDouble() * Math.PI * 2.0;
             double d = Math.sqrt(rnd.nextDouble()) * radius;
             double y = Math.pow(rnd.nextDouble(), 1.3) * height;
-            Vec3 at = foot.add(Math.cos(a) * d, 0.4 + y, Math.sin(a) * d);
-            b.emitter(VfxSpec.Emitter.point(at).radius(0.4f).sprite(VfxSprite.SMOKE.id()).count(1)
-                    .speed(0.012f).scale(2.2f).lifetime(40).ramp(ramp).emissive(0f));
-            if ((i & 1) == 0) {
-                b.emitter(VfxSpec.Emitter.point(at).radius(0.6f).sprite(VfxSprite.DUST.id()).count(1)
-                        .speed(0.02f).scale(2.2f).lifetime(30).ramp(ramp).emissive(0f));
-            }
+            puffPair(b, foot.add(Math.cos(a) * d, 0.4 + y, Math.sin(a) * d), 3.0f, 30, 0.012f);
         }
         play(level, foot, b.build());
     }
 
-    /**
-     * A cloud billowing up out of shaken ground: dust racing out along the floor in two rings and a
-     * heap of smoke puffs rising from the middle. {@code radius} is the cloud's reach.
-     */
+    /** A cloud billowing up out of shaken ground: 6 big flat two-tone puffs round {@code foot}, a few chunks. */
     public static void billow(ServerLevel level, Vec3 foot, BlockState state, float radius) {
         if (state.isAir()) return;
-        VfxRamp ramp = rampFor(level, foot, state);
         VfxSpec.Builder b = VfxSpec.builder();
-        b.emitter(VfxSpec.Emitter.ring(foot.add(0, 0.2, 0), UP, 0.5f).sprite(VfxSprite.SMOKE.id()).count(14)
-                .speed(0.06f + 0.02f * radius).scale(2.0f).lifetime(34).ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.ring(foot.add(0, 0.15, 0), UP, radius * 0.3f).sprite(VfxSprite.DUST.id()).count(14)
-                .speed(0.1f + 0.03f * radius).scale(3.2f).lifetime(34).ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.sphere(foot.add(0, 1.0, 0), radius * 0.35f).sprite(VfxSprite.SMOKE.id()).count(6)
-                .speed(0.04f).scale(2.2f).lifetime(38).ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.cone(foot.add(0, 0.2, 0), UP, 60f).sprite(VfxSprite.DEBRIS.id()).count(8)
-                .speed(0.25f).scale(1.4f).lifetime(28).ramp(ramp).emissive(0f));
+        for (int i = 0; i < 6; i++) {
+            double a = Math.PI * 2.0 * i / 6;
+            double r = i % 2 == 0 ? radius * 0.55 : radius * 0.2;
+            puffPair(b, foot.add(Math.cos(a) * r, 0.35 + 0.35 * (i % 2), Math.sin(a) * r), 3.0f, 38, 0.03f);
+        }
         b.shake(foot, 0.14f, 8f);
         play(level, foot, b.build());
+        chunks(level, foot.add(0, 0.2, 0), state, 6, 0.25f, 3.0f, EarthDebrisRules.CHUNK_LIFE, UP, 60f);
     }
 
     /**
-     * One tick of a low rolling dust wall (show: a waist-high wall of dust rolls over the target): puffs
-     * scattered across a band {@link EarthFistsRules#WALL_WIDTH} wide and {@link EarthFistsRules#WALL_HEIGHT}
-     * high standing on {@code foot} and facing along the horizontal unit direction {@code (dx, dz)}, denser
-     * low down, with a few dust jets at its leading edge. Call it every tick while the wall rolls.
+     * One tick of a low rolling dust wall (show: a waist-high wall of dust rolls over the target): on every other tick up to
+     * 3 big flat two-tone puffs across a band {@link EarthFistsRules#WALL_WIDTH} wide and {@link EarthFistsRules#WALL_HEIGHT}
+     * high standing on {@code foot} and facing along the horizontal unit direction {@code (dx, dz)}. Call it every tick while the wall rolls.
      */
     public static void dustWall(ServerLevel level, Vec3 foot, double dx, double dz, BlockState state,
                                 java.util.Random rnd) {
-        if (state.isAir()) return;
-        VfxRamp ramp = rampFor(level, foot, state);
+        if (state.isAir() || (level.getGameTime() & 1L) != 0L) return;
         VfxSpec.Builder b = VfxSpec.builder();
         double sx = -dz, sz = dx;
-        for (int i = 0; i < 8; i++) {
-            double side = (rnd.nextDouble() - 0.5) * EarthFistsRules.WALL_WIDTH;
-            double up = 0.15 + Math.pow(rnd.nextDouble(), 1.4) * (EarthFistsRules.WALL_HEIGHT - 0.3);
+        for (int i = 0; i < 3; i++) {
+            double side = (i - 1) * (EarthFistsRules.WALL_WIDTH / 3.0) + (rnd.nextDouble() - 0.5) * 0.6;
+            double up = 0.3 + rnd.nextDouble() * (EarthFistsRules.WALL_HEIGHT - 0.6);
             double back = (rnd.nextDouble() - 0.4) * EarthFistsRules.WALL_DEPTH;
-            Vec3 at = foot.add(sx * side + dx * back, up, sz * side + dz * back);
-            b.emitter(VfxSpec.Emitter.point(at).radius(0.35f).sprite(VfxSprite.SMOKE.id()).count(1)
-                    .speed(0.01f).scale(2.4f).lifetime(14).ramp(ramp).emissive(0f));
-            if ((i & 1) == 0) {
-                b.emitter(VfxSpec.Emitter.point(at).radius(0.5f).sprite(VfxSprite.DUST.id()).count(1)
-                        .speed(0.02f).scale(2.0f).lifetime(12).ramp(ramp).emissive(0f));
-            }
-        }
-        Vec3 lead = foot.add(dx * EarthFistsRules.WALL_DEPTH * 0.5, 0.1, dz * EarthFistsRules.WALL_DEPTH * 0.5);
-        for (int k = -1; k <= 1; k++) {
-            Vec3 at = lead.add(sx * k * 1.0, 0, sz * k * 1.0);
-            b.emitter(VfxSpec.Emitter.cone(at, UP.add(dx * 0.5, 0, dz * 0.5), 18f).sprite(VfxSprite.DUST.id())
-                    .count(2).speed(0.22f).scale(1.6f).lifetime(10).ramp(ramp).emissive(0f));
+            puffPair(b, foot.add(sx * side + dx * back, up, sz * side + dz * back), 3.0f, 16, 0.01f);
         }
         play(level, foot, b.build());
     }
 
-    /**
-     * Dust jets shot straight up around the foot of a rising rock (show: jets at its base as it leaves the
-     * floor): four narrow cones of dust at the corners of the base, thrown upward fast.
-     */
+    /** Dust at the foot of a rising rock: three big flat puffs at its base (calls on odd ticks do nothing). */
     public static void dustJets(ServerLevel level, Vec3 base, BlockState state, float half) {
         if (state.isAir()) return;
-        VfxRamp ramp = rampFor(level, base, state);
-        VfxSpec.Builder b = VfxSpec.builder();
-        for (int i = 0; i < 4; i++) {
-            double a = Math.PI * 0.5 * i + Math.PI * 0.25;
-            Vec3 at = base.add(Math.cos(a) * half, 0.1, Math.sin(a) * half);
-            b.emitter(VfxSpec.Emitter.cone(at, UP.add(Math.cos(a) * 0.25, 0, Math.sin(a) * 0.25), 14f)
-                    .sprite(VfxSprite.DUST.id()).count(2).speed(0.3f).scale(1.6f).lifetime(12).ramp(ramp).emissive(0f));
-        }
-        play(level, base, b.build());
+        puffs(level, base.add(0, 0.2, 0), 2, half + 0.3, 2.2f, 20);
     }
 
     /**
-     * A tall pale plume billowing up out of a landing (the show's boulder drop: about 3 blocks tall, keeps
-     * rising): {@code radius} wide at the foot, {@code height} tall, in the pale sand-grey ramp, not the
-     * floor's own brown.
+     * A tall pale plume billowing up out of a landing (the show's boulder drop): 4-8 big flat two-tone puffs stacked from the foot up to
+     * {@code height}, {@code radius} wide, {@code amount} times as many (a smaller burst: under 1).
      */
     public static void plume(ServerLevel level, Vec3 foot, float radius, float height) {
         plume(level, foot, radius, height, 1f);
     }
 
-    /** {@link #plume(ServerLevel, Vec3, float, float)} with {@code amount} times the puffs (a smaller burst: under 1). */
+    /** {@link #plume(ServerLevel, Vec3, float, float)} with {@code amount} times the puffs. */
     public static void plume(ServerLevel level, Vec3 foot, float radius, float height, float amount) {
-        VfxRamp ramp = VfxRamp.EARTH_SAND;
-        int n1 = Math.max(2, Math.round(14 * amount)), n2 = Math.max(2, Math.round(16 * amount));
-        int n3 = Math.max(1, Math.round(8 * amount)), n4 = Math.max(2, Math.round(14 * amount));
+        int n = allow(level, foot, EarthDebrisRules.Kind.PUFF,
+                Math.max(EarthDebrisRules.PUFFS_MIN, Math.min(EarthDebrisRules.PUFFS_MAX, Math.round(8 * amount))));
+        if (n <= 0) return;
         VfxSpec.Builder b = VfxSpec.builder();
-        b.emitter(VfxSpec.Emitter.ring(foot.add(0, 0.2, 0), UP, 0.5f).sprite(VfxSprite.SMOKE.id()).count(n1)
-                .speed(0.06f + 0.02f * radius).scale(2.4f).lifetime(40).ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.cone(foot.add(0, 0.3, 0), UP, 22f).radius(radius * 0.5f).sprite(VfxSprite.SMOKE.id())
-                .count(n2).speed(0.045f * height).scale(2.8f).lifetime(46).ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.sphere(foot.add(0, height * 0.55, 0), radius * 0.5f).sprite(VfxSprite.SMOKE.id()).count(n3)
-                .speed(0.03f).scale(3.0f).lifetime(48).ramp(ramp).emissive(0f));
-        b.emitter(VfxSpec.Emitter.ring(foot.add(0, 0.15, 0), UP, radius * 0.4f).sprite(VfxSprite.DUST.id()).count(n4)
-                .speed(0.12f + 0.03f * radius).scale(3.2f).lifetime(34).ramp(ramp).emissive(0f));
+        for (int i = 0; i < n; i++) {
+            double t = n == 1 ? 0 : i / (double) (n - 1);
+            double a = i * 2.4;
+            double r = radius * (0.9 - 0.6 * t);
+            puffPair(b, foot.add(Math.cos(a) * r, 0.3 + t * height, Math.sin(a) * r), 2.4f + 1.2f * (float) (1 - t), 38, 0.025f);
+        }
         play(level, foot, b.build());
     }
 
     // ------------------------------------------------------------------------- swirl
 
     /**
-     * Dust circling {@code centre} at {@code radius} (a storm, a whirl): a ring of dust sprites
-     * flung along the tangent for {@code phase} radians (turn it a little every tick), and a
-     * dust-coloured RING mesh round it. {@code height} is how tall the band stands.
+     * Dust circling {@code centre} at {@code radius} (a storm, a whirl): 4 big flat two-tone puffs at {@code phase} radians round the ring
+     * (turn it a little every call) and a dust-coloured RING mesh. {@code height} is how tall the band stands.
      */
     public static void swirl(ServerLevel level, Vec3 centre, BlockState state, float radius, float height,
                              double phase, boolean withMesh) {
         if (state.isAir()) return;
         VfxRamp ramp = rampFor(level, centre, state);
         VfxSpec.Builder b = VfxSpec.builder();
-        int arms = 8;
-        for (int i = 0; i < arms; i++) {
-            double a = phase + i * (Math.PI * 2.0 / arms);
-            double c = Math.cos(a), s = Math.sin(a);
-            Vec3 at = centre.add(c * radius, height * ((i * 0.37) % 1.0), s * radius);
-            Vec3 tangent = new Vec3(-s, 0.04, c);
-            b.emitter(VfxSpec.Emitter.cone(at, tangent, 12f).radius(0.15f).sprite(VfxSprite.SMOKE.id()).count(2)
-                    .speed(0.16f).scale(1.7f).lifetime(14).ramp(ramp).emissive(0f));
+        for (int i = 0; i < 4; i++) {
+            double a = phase + i * (Math.PI * 2.0 / 4);
+            puffPair(b, centre.add(Math.cos(a) * radius, height * ((i * 0.37) % 1.0), Math.sin(a) * radius), 2.6f, 16, 0.02f);
         }
         if (withMesh) {
             b.mesh(VfxSpec.Mesh.of(MeshKind.RING, centre).axis(UP).radius(radius).length(height).spin(0.6f)

@@ -51,10 +51,8 @@ public final class RockGlovesVfx {
     /** Sliding on rock shoes: a grinding wake behind the heels every tick. */
     public static void slideWake(ServerLevel level, Vec3 feet, Vec3 dir, BlockState ground, int tick) {
         Vec3 heel = feet.subtract(dir.scale(0.35)).add(0, 0.05, 0);
-        EarthParticles.dust(level, heel, ground, 4, 0.18);
-        EarthParticles.chips(level, heel, ground, 3, 0.12);
-        if (tick % 3 == 0) EarthParticles.ring(level, heel, ground, 0.4, 6);
-        if (tick % 2 == 0) EarthLook.trail(level, heel.add(0, 0.2, 0), dir, ground, 0.2f);
+        // one small flat puff behind the heels every fourth tick: nothing that lingers
+        if (tick % 4 == 0) EarthLook.puffs(level, heel.add(0, 0.1, 0), 1, 0.15, 1.4f, 12);
     }
 
     /** Running up into a wall: the shoes bite in with a spray of the wall's grit. */
@@ -72,8 +70,7 @@ public final class RockGlovesVfx {
 
     /** Held on a wall or ceiling: grit trickles from the contact every few ticks. */
     public static void holding(ServerLevel level, Vec3 contact, BlockState surface, int tick) {
-        if (tick % 4 == 0) EarthParticles.crumble(level, contact, surface, 2);
-        if (tick % 6 == 0) EarthParticles.dust(level, contact, surface, 2, 0.15);
+        if (tick % 8 == 0) EarthParticles.crumble(level, contact, surface, 2);
     }
 
     /** Magnetization takes hold: a pulse of grit around the feet and palms. */

@@ -50,14 +50,14 @@ public final class CombustionRules {
     // ---- cost and cooldown (ticks) ----
     public static final float CHI_COST = 22f;
     public static final float SPARK_CHI_COST = 6f;
-    public static final int COOLDOWN_TICKS = 160;
-    public static final int SPARK_COOLDOWN_TICKS = 30;
+    public static final int COOLDOWN_TICKS = com.avatarbending.ability.fire.FireTimings.cooldown(FAMILY);
+    public static final int SPARK_COOLDOWN_TICKS = com.avatarbending.ability.fire.FireTimings.cooldown(SPARK);
     /** A misfire uses the full cooldown. */
     public static final int MISFIRE_COOLDOWN_TICKS = COOLDOWN_TICKS;
 
     // ---- animation ----
     /** Seconds into the release clip at which the streak leaves (the head snap); equals the clip's strike keyframe. */
-    public static final float STRIKE_SECONDS = 0.15f;
+    public static final float STRIKE_SECONDS = com.avatarbending.ability.fire.FireTimings.COMBUSTION_STRIKE_SECONDS;
     public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * 20f);
 
     // ---- blocks ----

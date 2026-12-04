@@ -6,7 +6,9 @@ import com.avatarbending.network.ServerVfxEmitter;
 import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.world.earth.EarthScheduler;
+import com.avatarbending.core.earth.EarthDebrisRules;
 import com.avatarbending.core.earth.EarthLookMath;
+import com.avatarbending.world.earth.EarthLook;
 import com.avatarbending.world.earth.EarthParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -103,14 +105,9 @@ final class RockColumnVfx {
      * torn along the line back to the previous step.
      */
     static void rut(ServerLevel level, Vec3 mouth, BlockState state, @Nullable Vec3 previous, boolean raised) {
-        EarthParticles.crumble(level, mouth.add(0, raised ? 0.6 : 0.1, 0), state, raised ? 10 : 5);
-        EarthParticles.dust(level, mouth.add(0, 0.2, 0), state, 6, 0.45);
-        if (previous != null) {
-            for (int i = 1; i <= 3; i++) {
-                Vec3 p = previous.lerp(mouth, i / 4.0);
-                EarthParticles.chips(level, p.add(0, 0.05, 0), state, 3, 0.12);
-            }
-        }
+        // fight feel 1.7: a few bold chunks and one flat puff per step, no furrow of grit
+        EarthLook.chunks(level, mouth.add(0, raised ? 0.6 : 0.1, 0), state, raised ? 6 : 4, 0.2f, 2.8f, EarthDebrisRules.CHUNK_LIFE);
+        EarthLook.puffs(level, mouth.add(0, 0.2, 0), 1, 0.3, 2.2f, 22);
     }
 
     /** Height the rut stream's raised rocks stand above the floor (blocks). */
@@ -125,15 +122,8 @@ final class RockColumnVfx {
      */
     static void rutHead(ServerLevel level, ServerPlayer owner, String abilityId, Vec3 mouth, Vec3 heading,
                         @Nullable Vec3 previous, BlockState state, boolean raised, boolean bendable) {
-        EarthParticles.chips(level, mouth.add(0, 0.35, 0), state, raised ? 14 : 9, 0.3);
-        EarthParticles.crumble(level, mouth.add(0, 0.5, 0), state, raised ? 10 : 5);
-        EarthParticles.dust(level, mouth.add(0, 0.2, 0), state, 4, 0.4);
-        if (previous != null) {
-            for (int i = 1; i <= 3; i++) {
-                Vec3 p = previous.lerp(mouth, i / 4.0);
-                EarthParticles.chips(level, p.add(0, 0.15, 0), state, 3, 0.15);
-            }
-        }
+        EarthLook.chunks(level, mouth.add(0, 0.4, 0), state, raised ? 8 : 6, 0.26f, 3.0f, EarthDebrisRules.CHUNK_LIFE);
+        EarthLook.puffs(level, mouth.add(0, 0.2, 0), 3, 0.5, 2.4f, 24);
         VfxSpec.Builder b = VfxSpec.builder()
                 .decal(mouth.add(0, 0.02, 0), new Vec3(0, 1, 0), 1.5f, DecalKind.CRACK, 400)
                 .decal(mouth.add(heading.scale(0.5)).add(0, 0.02, 0), new Vec3(0, 1, 0), 1.2f, DecalKind.CRACK, 400);
@@ -175,25 +165,9 @@ final class RockColumnVfx {
 
     /** Hold feedback: dust trembling at the feet, a crack line creeping out toward the aim. */
     static void charging(ServerLevel level, Vec3 feet, Vec3 dir, double reach, BlockState ground, int ticks) {
-        if ((ticks & 1) == 0) {
-            double a = ticks * 2.4;
-            Vec3 jitter = new Vec3(Mth.cos((float) a) * 0.6, 0.05, Mth.sin((float) a) * 0.6);
-            EarthParticles.dust(level, feet.add(jitter), ground, 3, 0.3);
-        }
-        if (ticks % 3 == 0) {
-            // the crack line: grit jumping out of the ground all along it, a spray at its creeping tip
-            for (double d = 1.5; d <= reach; d += 1.0) {
-                Vec3 p = feet.add(dir.scale(d)).add(0, 0.08, 0);
-                EarthParticles.chips(level, p, ground, 2, 0.08);
-                EarthParticles.dust(level, p, ground, 1, 0.15);
-            }
-            Vec3 tip = feet.add(dir.scale(reach)).add(0, 0.15, 0);
-            EarthParticles.crumble(level, tip, ground, 6);
-            EarthParticles.dust(level, tip, ground, 3, 0.25);
-        }
-        if (ticks % 8 == 0) {
-            EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 1.0, 10);
-        }
+        // one flat puff at the feet and one at the creeping crack tip, every eighth tick: the crack is a decal, not a spray of grit
+        if (ticks % 8 == 0) EarthLook.puffs(level, feet.add(0, 0.05, 0), 1, 0.6, 1.8f, 18);
+        if (ticks % 8 == 4) EarthLook.puffs(level, feet.add(dir.scale(reach)).add(0, 0.15, 0), 1, 0.25, 1.8f, 18);
     }
 
     /** Ground shift's palm sweep: grit kicked out from the feet toward the side. */
@@ -275,14 +249,8 @@ final class RockColumnVfx {
      */
     private static void thrown(ServerLevel level, Vec3 at, Vec3 dir, BlockState state, int count, double speed) {
         if (state.isAir()) return;
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
-        int n = Math.max(1, Math.min(count, EarthParticles.MAX_PER_CALL));
-        for (int i = 0; i < n; i++) {
-            double jx = (level.random.nextDouble() - 0.5) * 0.5;
-            double jz = (level.random.nextDouble() - 0.5) * 0.5;
-            double up = 0.2 + level.random.nextDouble() * 0.3;
-            level.sendParticles(crumb, at.x + jx, at.y, at.z + jz, 0,
-                    dir.x + jz * 0.4, up, dir.z + jx * 0.4, speed * (0.7 + level.random.nextDouble() * 0.6));
-        }
+        Vec3 axis = dir.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : dir.normalize().add(0, 0.6, 0);
+        EarthLook.chunks(level, at, state, EarthDebrisRules.chunksFromLegacy(count), (float) Math.min(0.35, speed), 2.8f,
+                EarthDebrisRules.CHUNK_LIFE, axis, 40f);
     }
 }

@@ -713,3 +713,29 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Timing table hookup not done: the coordinator told the lane to follow the air pattern (row helper in AttackTimingTable
   reading FireTimings windup and cooldown, pinned by a test).
 - Tests: unit 3334, 0 failures; flat 1714/1714; worldgen 38/38.
+
+## Batch 71: lane-show-fire timing rows (2026-12-04 ~09:38Z)
+- Merged lane-show-fire 4ec67ca4 (merge tree equals the lane tree). Same pattern as air: FireTimings holds strike tick and
+  cooldown for 33 fire ids; AttackTimingTable reads them through a fire(...) helper; FireTimingRowsTest pins table =
+  FireTimings = the abilities' cooldownTicks and strike constants. Moved values: fire_fists windup 2->3, fire_stream 8->4,
+  fire_stream_track 0 (estimated) -> 4, lightning 8->4, leg_forms cooldown 25->14, fire_blade windup 3->7 (kept: inside the
+  SPEC 1.1 fire light range 6-10 t). 14 rows stay estimated (effect on the cast tick).
+- Code-only batch; no evidence needed beyond tests.
+- Owner decision (~09:31Z): combat-core gets a SHORT round (clash smoke, target flash, screen flash and hit-stop on camera,
+  agni kai start, re-record agni kai only). Combat-core had been blocked on an AskUserQuestion since 07:55Z; told not to use it.
+- Tests: unit 3338, 0 failures; flat 1714/1714; worldgen 38/38.
+
+## Batch 72: lane-show-earth fight-feel 2.3 (2026-12-04 ~09:53Z)
+- Merged lane-show-earth 04dca178 on top of batch 71 (no conflicts). VfxRamp: 47 ramps, no duplicates.
+- Earth rows in AttackTimingTable (tap stomp 6 t, rock out 2 t, hover 4 t, launch; bomb 10/2/12; shield slab 7/2/4; feet
+  planted). PUNCH_KNOCKBACK and LAUNCH_BASE replaced by HitReactions (EarthReactionRules: tapped rocks skid; charged rocks,
+  column, bomb, stomp plate, outward surge knock down; ruts and mud flinch). EarthDebrisRules per SPEC 1.7 (6-10 chunks,
+  3-4 slabs, 3-8 flat DUST_LIGHT/DUST_DARK puffs under 55 t); the shared landing break (air lane chips finding) goes through
+  EarthLook.impact; a rock that strikes a creature breaks and leaves nothing.
+- Coordinator checked earth_fists_tap_strip10fps and earthquake_stomp_earth_bomb_tap_strip10fps: PASS. Findings: caster half
+  cut at the left frame edge; dust puffs hide the target ~1.5 s. Decision: earth may add a minimal core untrap API so
+  shackles/sinking never outlast the binding (lane to name the core file).
+- Flaky in lane agent runs (passed on rerun): earthquakeStompTipsAPlateUnderTheTargetAfterTheLineRuns,
+  airmonkhurtsapigbutneverkillsit, aredirectedboltisnotredirectedagainsotwobenderscannotpingpong,
+  annpcbenderdodgesthroughthesamecall. Not seen in coordinator runs.
+- Tests: unit 3350, 0 failures; flat 1718/1718; worldgen 38/38 (registered 1756).

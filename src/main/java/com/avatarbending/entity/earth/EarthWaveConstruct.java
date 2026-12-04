@@ -2,6 +2,8 @@ package com.avatarbending.entity.earth;
 
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
+import com.avatarbending.core.combat.HitReaction;
+import com.avatarbending.server.combat.HitReactions;
 import com.avatarbending.core.earth.EarthWavePalisade;
 import com.avatarbending.core.earth.EarthWaveRules;
 import com.avatarbending.entity.BendingConstruct;
@@ -80,7 +82,6 @@ public class EarthWaveConstruct extends BendingConstruct {
     static final float BUMP_DAMAGE = 2f;
     static final double SURGE_SPEED = 0.7;
     static final int SURGE_BERM = 2;
-    static final double SURGE_KNOCKBACK = 1.0;
     static final int LOOP_EVERY = 12;
     /** Ticks between two camera rumbles while riding or climbing. */
     static final int RUMBLE_EVERY = 6;
@@ -275,8 +276,8 @@ public class EarthWaveConstruct extends BendingConstruct {
         AABB ahead = getBoundingBox().inflate(0.3, 1.0, 0.3).move(heading.x * 0.9, 0, heading.z * 0.9);
         for (LivingEntity hit : hitOnce(ahead, BUMP_DAMAGE, EarthDamage.source(level, this, rider))) {
             double s = hit.position().subtract(position()).dot(side) >= 0 ? 1 : -1;
-            hit.setDeltaMovement(hit.getDeltaMovement().add(side.scale(0.7 * s)).add(heading.scale(0.3)).add(0, 0.35, 0));
-            hit.hurtMarked = true;
+            // the crest bumps them aside: a skid (no raw push)
+            HitReactions.overrideQueued(hit, HitReaction.SKID);
             EarthWaveVfx.bump(level, hit.position().add(0, 0.6, 0), carried());
         }
     }
@@ -313,8 +314,8 @@ public class EarthWaveConstruct extends BendingConstruct {
     }
 
     private void strike(ServerLevel level, LivingEntity hit) {
-        hit.setDeltaMovement(hit.getDeltaMovement().add(heading.scale(SURGE_KNOCKBACK)).add(0, palisade() ? 0.4 : 0.25, 0));
-        hit.hurtMarked = true;
+        // the surge is a heavy hit: knockdown along its travel (the reaction replaces the raw knockback)
+        HitReactions.overrideQueued(hit, HitReaction.KNOCKDOWN);
         EarthWaveVfx.impact(level, hit.position().add(0, 0.8, 0), carried());
         EarthWaveVfx.slam(vfx(), hit.position(), 0.4f, null);
         EarthSoundCues.play(level, hit.position(), "earth_wave", "impact", 1.0f, 1.0f);

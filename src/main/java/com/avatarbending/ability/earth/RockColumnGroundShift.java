@@ -2,7 +2,10 @@ package com.avatarbending.ability.earth;
 
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.combat.HitReaction;
+import com.avatarbending.server.combat.HitReactions;
 import com.avatarbending.core.earth.FlyingIsland;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.registry.EarthEntities;
@@ -92,7 +95,6 @@ public class RockColumnGroundShift extends EarthAbility {
         Vec3 side = new Vec3(right.getStepX(), 0, right.getStepZ());
         Vec3 ahead = EarthTargets.horizontalLook(player);
         Vec3 start = player.position();
-        Vec3 push = side.scale(0.5 * release).add(0, 0.1, 0);
         BlockState feet = EarthFists.groundState(player);
         RockColumnVfx.sweep(level, start, side, feet);
         EarthSoundCues.play(level, start, familyPath(), "windup", 0.9f, 0.8f);
@@ -124,8 +126,8 @@ public class RockColumnGroundShift extends EarthAbility {
                         carry(level, t, side, under.getY() + 1.0 + PLATE_LIFT);
                     }
                     EarthScheduler.schedule(level, under != null ? OUT_TICKS + 1 : 0, () -> {
-                        t.setDeltaMovement(t.getDeltaMovement().add(push));
-                        t.hurtMarked = true;
+                        // the plate slides them sideways: a skid along the slide (no raw push)
+                        HitReactions.apply(t, HitReaction.SKID, t.position().subtract(side), Element.EARTH);
                     });
                     t.addEffect(new MobEffectInstance(MobEffects.CONFUSION, CONFUSION_TICKS, 0));
                     t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 1));
