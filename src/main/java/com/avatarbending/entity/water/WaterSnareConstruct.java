@@ -128,7 +128,7 @@ public class WaterSnareConstruct extends WaterConstruct {
     }
 
     /** Moves the held creature back inside the ring (a player through its connection, so the client agrees). */
-    private static void pull(LivingEntity target, double x, double z) {
+    static void pull(LivingEntity target, double x, double z) {
         Vec3 v = target.getDeltaMovement();
         if (target instanceof ServerPlayer player && player.connection != null) {
             player.connection.teleport(x, player.getY(), z, player.getYRot(), player.getXRot());

@@ -81,6 +81,7 @@ public final class WaterMasterStaging {
             crescentStage(level, player, y0);
         }
         if (crashWave() && take.abilityId().equals("avatarbending:water_shield_sphere")) crashWave(level, player, y0);
+        if (tendril() && take.abilityId().equals("avatarbending:water_shield_sphere")) tendril(level, player, y0);
         switch (family) {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
@@ -249,6 +250,39 @@ public final class WaterMasterStaging {
                 com.avatarbending.server.AbilityCaster.tryCast(player, d.state(), "avatarbending:water_shield_sphere", 0f));
     }
 
+    /** Whether the recorder stages the Ocean Spirit tendril event (env {@code AVATARBENDING_SHOWCASE_TENDRIL=1}). */
+    public static boolean tendril() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_TENDRIL")); }
+
+    /**
+     * Round-2 item 16: a canal two deep, 5 to 9 blocks ahead of the caster, with a spirit koi swimming over it. After a
+     * beat (the sphere cast of the take has faded) the caster strikes the koi (the real {@code SpiritKoi.hurt} path), so the eclipse falls and the tendril
+     * rises from the canal to wrap and drag the caster in. The recorder drops the Darkness effect at once (it blanks the
+     * frame); everything else is the rite as it runs in the world.
+     */
+    private static void tendril(ServerLevel level, ServerPlayer player, int y0) {
+        clearDummies(level, y0);
+        for (int x = -4; x <= 4; x++) {
+            for (int z = 5; z <= 9; z++) {
+                set(level, rel(x, y0 - 3, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0 - 2, z), Blocks.WATER.defaultBlockState());
+                set(level, rel(x, y0 - 1, z), Blocks.WATER.defaultBlockState());
+                set(level, rel(x, y0, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        com.avatarbending.entity.water.SpiritKoi koi = com.avatarbending.registry.WaterWorldEntities.SPIRIT_KOI.get().create(level);
+        if (koi == null) return;
+        BlockPos at = rel(0, y0, 7);
+        koi.moveTo(at.getX() + 0.5, at.getY() - 0.3, at.getZ() + 0.5, 0f, 0f);
+        koi.setCircle(1.6f, 0f);
+        level.addFreshEntity(koi);
+        com.avatarbending.ability.water.StrikeTimer.schedule(level, 60, () -> {
+            if (!player.isAlive() || koi.isRemoved()) return;
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // the tendril never grabs a creative player
+            koi.hurt(level.damageSources().playerAttack(player), 4f);
+            player.removeEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
+        });
+    }
+
     /** Whether the recorder stages the large-source takes of Water Bullet and Water Shield (env {@code AVATARBENDING_SHOWCASE_BIGWATER=1}). */
     public static boolean bigWater() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_BIGWATER")); }
 
@@ -285,6 +319,7 @@ public final class WaterMasterStaging {
     /** True when this take lays its own water, so the stage's standard pool must not be built (it would be boiled first). */
     public static boolean ownsPool(ShowcaseRoster.Take take) {
         return "avatarbending:ice_breath_steam".equals(take.abilityId())
+                || (tendril() && "avatarbending:water_shield_sphere".equals(take.abilityId()))
                 || WaterSourceDrawStaging.active(); // source-draw evidence: the water is staged ahead, not beside the caster
     }
 

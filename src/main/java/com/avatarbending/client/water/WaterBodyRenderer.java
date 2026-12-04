@@ -1,5 +1,6 @@
 package com.avatarbending.client.water;
 
+import com.avatarbending.core.water.SpiritTendrilRules;
 import com.avatarbending.core.water.SpoutColumnLook;
 import com.avatarbending.core.water.WaterSnareRules;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -1231,6 +1232,112 @@ final class WaterBodyRenderer {
                         .normal(last.normal(), nx, ny, nz).endVertex();
             }
         }
+    }
+
+    /**
+     * The Ocean Spirit's tendril (round-2 item 16): an opaque, glossy tube of dark water ({@link SpiritTendrilRules#BODY_RGB}
+     * lit down to the shade {@link SpiritTendrilRules#SHADE_RGB}) that rises from the render origin (the water), arches
+     * over to the offender whose feet are at {@code toTarget} and winds down their body in coils, covered in glowing
+     * {@link SpiritTendrilRules#SPOT_RGB} blotches like koi markings. {@code age} (ticks, with the partial tick) sets how far it
+     * has reached; {@code seed} picks the spots.
+     */
+    static void spiritTendril(PoseStack pose, MultiBufferSource buffers, int light, Vec3 toTarget, float age, float time,
+                              Vec3 cam, long seed) {
+        double reach = SpiritTendrilRules.reach(age);
+        if (reach < 0.03) return;
+        int n = 48, sides = 14;
+        double[][] c = SpiritTendrilRules.spine(toTarget.x, toTarget.y, toTarget.z, reach, n, time * 0.04);
+        double[] radii = new double[n];
+        for (int i = 0; i < n; i++) {
+            double s = reach * i / (n - 1.0);
+            double tip = 0.45 + 0.55 * Math.min(1.0, (n - 1 - i) / 4.0); // a rounded tip, never a blunt cut
+            radii[i] = SpiritTendrilRules.radiusAt(s) * tip * (1 + 0.04 * Math.sin(s * 30 - time * 0.3));
+        }
+        float[] pos = tube(c, radii, sides);
+        float[] nrm = new float[pos.length];
+        for (int i = 0; i < n; i++) {
+            for (int k = 0; k < sides; k++) {
+                int o = (i * sides + k) * 3;
+                double ox = pos[o] - c[i][0], oy = pos[o + 1] - c[i][1], oz = pos[o + 2] - c[i][2];
+                double l = Math.max(1e-6, Math.sqrt(ox * ox + oy * oy + oz * oz));
+                nrm[o] = (float) (ox / l); nrm[o + 1] = (float) (oy / l); nrm[o + 2] = (float) (oz / l);
+            }
+        }
+        int[] tri = grid(n, sides, false, false, true);
+        PoseStack.Pose last = pose.last();
+        TextureAtlasSprite white = sprite(WHITE);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
+        Vec3 sun = new Vec3(0.45, 0.8, 0.35).normalize();
+        float uu = white.getU(8), vv = white.getV(8);
+        int lit = Math.max(light, 0xB000B0);
+        for (int t = 0; t < tri.length; t += 3) {
+            for (int q = 0; q < 4; q++) {
+                int i = tri[t + Math.min(q, 2)];
+                float nx = nrm[i * 3], ny = nrm[i * 3 + 1], nz = nrm[i * 3 + 2];
+                double diffuse = 0.5 + 0.5 * (nx * sun.x + ny * sun.y + nz * sun.z);
+                double vx = cam.x - pos[i * 3], vy = cam.y - pos[i * 3 + 1], vz = cam.z - pos[i * 3 + 2];
+                double vl = Math.max(1e-6, Math.sqrt(vx * vx + vy * vy + vz * vz));
+                double hx = sun.x + vx / vl, hy = sun.y + vy / vl, hz = sun.z + vz / vl;
+                double hl = Math.max(1e-6, Math.sqrt(hx * hx + hy * hy + hz * hz));
+                double spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hl), 22);
+                double l = Math.min(1.0, 0.1 + 0.78 * diffuse + 0.3 * spec);
+                int rgb = SpiritTendrilRules.colourAt(l);
+                vc.vertex(last.pose(), pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
+                        .color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, 1f)
+                        .uv(uu, vv).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(lit)
+                        .normal(last.normal(), nx, ny, nz).endVertex();
+            }
+        }
+        // The glowing blotches: round patches wrapped onto the tube's surface, bright cyan at the middle fading to the rim.
+        VertexConsumer glow = buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS));
+        Matrix4f m = last.pose();
+        Matrix3f nm = last.normal();
+        int count = SpiritTendrilRules.spotCount(seed);
+        float cr = (SpiritTendrilRules.SPOT_RGB >> 16 & 255) / 255f, cg = (SpiritTendrilRules.SPOT_RGB >> 8 & 255) / 255f,
+                cb = (SpiritTendrilRules.SPOT_RGB & 255) / 255f;
+        for (int s = 0; s < count; s++) {
+            double[] spot = SpiritTendrilRules.spot(seed, s);
+            if (spot[0] > reach) continue;
+            int i = (int) Math.round(spot[0] / reach * (n - 1));
+            i = Math.max(1, Math.min(n - 2, i));
+            Vec3 tangent = new Vec3(c[i + 1][0] - c[i - 1][0], c[i + 1][1] - c[i - 1][1], c[i + 1][2] - c[i - 1][2]);
+            if (tangent.lengthSqr() < 1e-9) continue;
+            tangent = tangent.normalize();
+            Vec3 ref = Math.abs(tangent.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+            Vec3 side = tangent.cross(ref).normalize();
+            Vec3 up = side.cross(tangent).normalize();
+            Vec3 centre = new Vec3(c[i][0], c[i][1], c[i][2]);
+            double r = radii[i] + 0.02;
+            double half = spot[2] * 0.5;
+            float pulse = (float) (0.8 + 0.2 * Math.sin(time * 0.12 + s * 1.7));
+            int rim = 10;
+            for (int k = 0; k < rim; k++) {
+                double a0 = 2 * Math.PI * k / rim, a1 = 2 * Math.PI * (k + 1) / rim;
+                Vec3 p0 = patch(centre, tangent, side, up, r, spot[1], half * Math.cos(a0), half * Math.sin(a0));
+                Vec3 p1 = patch(centre, tangent, side, up, r, spot[1], half * Math.cos(a1), half * Math.sin(a1));
+                Vec3 pc = patch(centre, tangent, side, up, r + 0.01, spot[1], 0, 0);
+                float e = 0.3f * pulse;
+                Vec3 nrmv = pc.subtract(centre).normalize();
+                float[][] verts = {{(float) pc.x, (float) pc.y, (float) pc.z, pulse}, {(float) pc.x, (float) pc.y, (float) pc.z, pulse},
+                        {(float) p1.x, (float) p1.y, (float) p1.z, e}, {(float) p0.x, (float) p0.y, (float) p0.z, e}};
+                for (int pass = 0; pass < 2; pass++) { // both windings: the glow type culls back faces
+                    for (int vi = 0; vi < 4; vi++) {
+                        float[] v = verts[pass == 0 ? vi : (vi == 2 ? 3 : vi == 3 ? 2 : vi)];
+                        glow.vertex(m, v[0], v[1], v[2]).color(cr * v[3], cg * v[3], cb * v[3], 1f).uv(uu, vv)
+                                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0)
+                                .normal(nm, (float) nrmv.x, (float) nrmv.y, (float) nrmv.z).endVertex();
+                    }
+                }
+            }
+        }
+    }
+
+    /** A point on the tendril's surface: the spine point {@code centre}, moved {@code along} its tangent and {@code arc} round it from angle {@code phi}. */
+    private static Vec3 patch(Vec3 centre, Vec3 tangent, Vec3 side, Vec3 up, double radius, double phi, double along,
+                              double arc) {
+        double ang = phi + arc / Math.max(0.2, radius);
+        Vec3 out = side.scale(Math.cos(ang)).add(up.scale(Math.sin(ang)));
+        return centre.add(tangent.scale(along)).add(out.scale(radius));
     }
 
     /**

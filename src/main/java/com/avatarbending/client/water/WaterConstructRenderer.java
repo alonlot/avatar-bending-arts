@@ -103,6 +103,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         return entity instanceof WaterMassConstruct || entity instanceof WaterSpoutConstruct
                 || entity instanceof SuspendedRainConstruct || entity instanceof WaterCloakConstruct
                 || entity instanceof IceGauntletConstruct || entity instanceof IceSledConstruct || entity instanceof WaterSnareConstruct
+                || entity instanceof com.avatarbending.entity.water.SpiritTendrilConstruct
                 || entity instanceof com.avatarbending.entity.water.IceWhipConstruct
                 || (entity instanceof WaterProjectileConstruct shot && (shot.syncedKind() == Kind.BLAST || shot.syncedKind() == Kind.GROUND_WAVE || shot.syncedKind() == Kind.CRESCENT))
                 || (entity instanceof WaterWardConstruct curtain && (curtain.kind() == WaterWardConstruct.Kind.CURTAIN || curtain.kind() == WaterWardConstruct.Kind.CRASH
@@ -125,6 +126,9 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 double[] n = com.avatarbending.core.water.WaterSnareRules.normalAt(snare.tickCount + partialTicks);
                 WaterBodyRenderer.snareRing(pose, buffers, light, (float) snare.radiusNow(partialTicks),
                         new Vec3(n[0], n[1], n[2]), time, cam);
+            } else if (entity instanceof com.avatarbending.entity.water.SpiritTendrilConstruct tendril) {
+                WaterBodyRenderer.spiritTendril(pose, buffers, light, tendril.toTarget(), tendril.tickCount + partialTicks,
+                        time, cam, tendril.getId());
             } else if (entity instanceof WaterSpoutConstruct spout) {
                 switch (spout.kind()) {
                     case SPOUT -> WaterBodyRenderer.column(pose, buffers, light, spout.columnHeight(), time, cam, spout.getId());
