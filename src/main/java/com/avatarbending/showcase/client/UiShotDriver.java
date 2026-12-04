@@ -264,6 +264,37 @@ public final class UiShotDriver {
         then(30, () -> { LoadoutClient.selectBarElement(Element.AIR); });
         then(40, () -> freshFrame());
         shot("bar_air");
+
+        // h) Alt+scroll in the Avatar State through the real handler (BendingInput.onScroll): the bar element must move on, client and server
+        then(2, () -> {
+            var mc = Minecraft.getInstance();
+            var server = mc.getSingleplayerServer();
+            if (server == null || mc.player == null) { NOTES.add("alt_scroll: no integrated server"); return; }
+            var id = mc.player.getUUID();
+            server.execute(() -> {
+                var sp = server.getPlayerList().getPlayer(id);
+                if (sp == null) return;
+                BenderData.of(sp).ifPresent(d -> d.state().avatar().setStateReadyAt(0)); // an earlier run left the day cooldown
+                AvatarBending.LOGGER.info("[showcase] ui alt_scroll: Avatar State -> {}", com.avatarbending.avatar.AvatarState.tryEnter(sp, false));
+            });
+        });
+        then(20, () -> {});
+        then(2, () -> {
+            BenderState st = state();
+            Element before = st == null ? null : st.effectiveBarElement();
+            boolean inState = st != null && st.avatar().inAvatarState();
+            com.avatarbending.client.KeyBinds.MODIFIER.setDown(true);
+            var ev = new net.minecraftforge.client.event.InputEvent.MouseScrollingEvent(-1.0, false, false, false, 0, 0);
+            BendingInput.onScroll(ev);
+            com.avatarbending.client.KeyBinds.MODIFIER.setDown(false);
+            Element after = st == null ? null : st.effectiveBarElement();
+            NOTES.add("alt_scroll: inAvatarState=" + inState + " canceled=" + ev.isCanceled() + " bar " + before + " -> " + after
+                    + (before != null && before != after ? " OK" : " NOT SWITCHED"));
+        });
+        then(10, () -> {
+            BenderState st = state();
+            NOTES.add("alt_scroll: bar element 10 ticks later (client state after the server sync) " + (st == null ? null : st.effectiveBarElement()));
+        });
         then(5, () -> finish());
     }
 

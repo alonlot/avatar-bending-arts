@@ -43,6 +43,11 @@ public final class AvatarStateVfx {
     public static final float AIR_RIBBON_WIDTH = 0.3f;
     public static final int AIR_TRAIL_TICKS = AvatarRules.TRAIL_SHORT_TICKS;
     private static final Map<UUID, Integer> TRAIL = new HashMap<>();
+    /** Avatars that run a big move: their aura is thinned and moved outward so the body and arm pose read. */
+    private static final java.util.Set<UUID> BIG_MOVE = new java.util.HashSet<>();
+    /** Width of the aura ribbons during a big move, and the radius they run at (low, round the feet). */
+    public static final float MOVE_RIBBON_WIDTH = 0.1f;
+    public static final double MOVE_RIBBON_RADIUS = SHELL_RADIUS + 0.9;
 
     /** Radius of the impact dome (blocks). */
     public static final float IMPACT_RADIUS = 3.4f;
@@ -52,6 +57,7 @@ public final class AvatarStateVfx {
     static void awaken(ServerPlayer player) {
         if (player.connection == null) return;
         TRAIL.remove(player.getUUID());
+        BIG_MOVE.remove(player.getUUID());
         // The player emitter reaches trackers AND the Avatar (forEntity with anchor == owner skips the
         // owner, who never counts as "not tracking" itself).
         var emitter = new ServerVfxEmitter(player, ID);
@@ -70,13 +76,14 @@ public final class AvatarStateVfx {
     static VfxSpec aura(ServerPlayer player, int trailTicks) {
         // A spinning ring of wind at the feet and the thin wind sphere below; the glowing eyes and arrow tattoos
         // stay the brightest elements.
+        boolean move = BIG_MOVE.contains(player.getUUID());
         VfxSpec.Builder aura = VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 0.08, 0)).axis(UP).radius(1.4f).spin(-0.6f)
-                        .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.AIR).intensity(0.7f));
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 0.08, 0)).axis(UP).radius(move ? 2.3f : 1.4f).spin(-0.6f)
+                        .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.AIR).intensity(move ? 0.4f : 0.7f));
         // The wind sphere of the show: a thin rim-lit bubble (very low fill) about 3x body height, slowly spinning,
         // centred on the chest so the body stays clearly visible inside; the body is levitated by AvatarState.
         aura.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, new Vec3(0, 1.1, 0)).axis(UP).radius(SHELL_RADIUS).arc(180f).spin(0.08f)
-                .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.AIR).intensity(0.45f));
+                .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.AIR).intensity(move ? 0.25f : 0.45f));
         // Sandy motes orbit low (round the feet): a mote drifting between the camera and the face would hide the eye glow (depth). Just outside the shell, and a few short ribbons of dust-wind round it.
         aura.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.25, 0), UP, SHELL_RADIUS + 0.4f)
                 .sprite(com.avatarbending.ability.air.AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
@@ -86,27 +93,42 @@ public final class AvatarStateVfx {
             java.util.List<Vec3> pts = new java.util.ArrayList<>();
             for (int i = 0; i <= 12; i++) {
                 double a = a0 + i * 0.22;
-                double r = SHELL_RADIUS + 0.35;
-                pts.add(new Vec3(Math.cos(a) * r, 1.1 + Math.sin(i * 0.5 + k) * 0.9, Math.sin(a) * r));
+                double r = move ? MOVE_RIBBON_RADIUS : SHELL_RADIUS + 0.35;
+                // During a big move the ribbons run low and far out: none crosses the body or the raised arms.
+                double y = move ? 0.15 + 0.2 * (1 + Math.sin(i * 0.5 + k)) : 1.1 + Math.sin(i * 0.5 + k) * 0.9;
+                pts.add(new Vec3(Math.cos(a) * r, y, Math.sin(a) * r));
             }
-            aura.ribbon(new VfxSpec.Ribbon(pts, AIR_RIBBON_WIDTH, 14, VfxRamp.AIR_DUST, 0.7f));
+            aura.ribbon(new VfxSpec.Ribbon(pts, move ? MOVE_RIBBON_WIDTH : AIR_RIBBON_WIDTH, 14, VfxRamp.AIR_DUST, move ? 0.5f : 0.7f));
         }
         // One long cream ribbon trailing behind the Avatar's real path (the show's air streamer).
-        aura.ribbon(new VfxSpec.Ribbon(java.util.List.of(), AIR_RIBBON_WIDTH, 14, VfxRamp.AIR, 0.9f, trailTicks));
+        aura.ribbon(new VfxSpec.Ribbon(java.util.List.of(), move ? MOVE_RIBBON_WIDTH : AIR_RIBBON_WIDTH, 14, VfxRamp.AIR, move ? 0.5f : 0.9f, trailTicks));
         BenderData.of(player).ifPresent(d -> {
             BenderState st = d.state();
             if (st.bends(Element.FIRE)) {
-                aura.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, FIRE_RING_Y, 0)).axis(new Vec3(0.22, 1, 0.1).normalize())
-                        .radius(FIRE_RING_RADIUS).length(FIRE_RING_THICKNESS).spin(1.5f)
-                        .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.FIRE_GLOW).intensity(0.9f));
+                aura.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, move ? 0.3 : FIRE_RING_Y, 0)).axis(new Vec3(0.22, 1, 0.1).normalize())
+                        .radius(move ? FIRE_RING_RADIUS + 0.9f : FIRE_RING_RADIUS).length(move ? 0.1f : FIRE_RING_THICKNESS).spin(1.5f)
+                        .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.FIRE_GLOW).intensity(move ? 0.3f : 0.9f));
             }
             if (st.bends(Element.WATER)) {
-                aura.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 2.15, 0)).axis(new Vec3(-0.3, 1, 0.12).normalize())
+                aura.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, move ? 2.7 : 2.15, 0)).axis(new Vec3(-0.3, 1, 0.12).normalize())
                         .radius(1.45f).length(0.14f).spin(-1.1f)
-                        .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.WATER).intensity(0.9f));
+                        .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.WATER).intensity(move ? 0.5f : 0.9f));
             }
         });
         return aura.build();
+    }
+
+    /**
+     * A big move starts or ends for this Avatar: re-sends the held aura thinned and moved outward (low ribbons, a wider
+     * and fainter ring at the feet, a fainter shell) while it runs, so the caster's body and arm pose read.
+     */
+    static void bigMove(ServerPlayer player, boolean on) {
+        boolean was = on ? BIG_MOVE.add(player.getUUID()) : BIG_MOVE.remove(player.getUUID());
+        if (!was) return;
+        VfxHandle h = AURAS.get(player.getUUID());
+        if (h == null || player.connection == null) return;
+        Integer trail = TRAIL.get(player.getUUID());
+        h.update(aura(player, trail != null ? trail : AIR_TRAIL_TICKS));
     }
 
     /** Position of an orbiting part at angle {@code a} on the tilted orbit round the chest. */
@@ -174,6 +196,7 @@ public final class AvatarStateVfx {
 
     static void stop(ServerPlayer player) {
         TRAIL.remove(player.getUUID());
+        BIG_MOVE.remove(player.getUUID());
         VfxHandle h = AURAS.remove(player.getUUID());
         if (h != null) h.stop();
     }
