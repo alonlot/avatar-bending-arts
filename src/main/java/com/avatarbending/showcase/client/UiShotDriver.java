@@ -93,6 +93,13 @@ public final class UiShotDriver {
         }
     }
 
+    private static void assignLocalAndSend(BenderState st, int slot, String id) {
+        var r = com.avatarbending.core.LoadoutRules.assign(st, Element.FIRE, slot, id, true, Element.FIRE);
+        if (r == com.avatarbending.core.LoadoutRules.AssignResult.OK) {
+            Net.sendToServer(new com.avatarbending.network.CAssignSlotPacket("fire", slot, id));
+        } else NOTES.add("assign slot " + slot + " " + id + " refused: " + r);
+    }
+
     private static void freshFrame() {
         Minecraft mc = Minecraft.getInstance();
         mc.gui.getChat().clearMessages(true);
@@ -177,7 +184,8 @@ public final class UiShotDriver {
         closeWheel();
 
         then(2, () -> {});
-        learn(Element.FIRE, roots(Element.FIRE).size());
+        // One fire family stays unlearned so loadout.jpg shows a locked card.
+        learn(Element.FIRE, roots(Element.FIRE).size() - 1);
         then(30, () -> {});
         // a) real cast of the longest-cooldown learned fire ability, assigned to slot 0 when the bar has none >= 3 s
         then(2, () -> {
@@ -189,10 +197,10 @@ public final class UiShotDriver {
             }
             if (best == null) { NOTES.add("bar_cooldown: no learned fire ability"); return; }
             if (!st.loadout().get(Element.FIRE, 0).equals(best.id())) {
-                var r = com.avatarbending.core.LoadoutRules.assign(st, Element.FIRE, 0, best.id(), true, Element.FIRE);
-                if (r == com.avatarbending.core.LoadoutRules.AssignResult.OK) {
-                    Net.sendToServer(new com.avatarbending.network.CAssignSlotPacket("fire", 0, best.id()));
-                }
+                // Make sure it sits on the bar first (into the last slot), then SWAP it into slot 1
+                // so no slot is left empty.
+                if (st.loadout().indexOf(Element.FIRE, best.id()) < 0) assignLocalAndSend(st, 4, best.id());
+                assignLocalAndSend(st, 0, best.id());
             }
             NOTES.add("bar_cooldown: ability " + best.id() + " cooldown " + best.cooldownTicks() + " ticks in slot 1");
             LoadoutClient.selectSlot(0);
