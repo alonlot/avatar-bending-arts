@@ -80,6 +80,7 @@ Catalogue corrections found while extracting:
   the ground's own block about 0.1 high at the neck; `SlabShacklesVfx.sinkChurn` as 2 to 3 concentric ground
   rings (radius 0.6/1.0/1.4) during the sink. Keep the mire full version as the "swallowed" quicksand.
 - Priority: M.
+- FIXED c6d34cc4, 8a589077: the target sinks to its height minus 0.45 (1.5 blocks for a zombie) and is held there, head out, until the binding ends (SlabShacklesRules.sinkAmount; GameTest: eye above the surface, cannot jump or walk out); the grey chunk collar is replaced by a flat ground ring about 0.1 high; 3 ripple rings during the sink; hip to chin about 0.7 s. slab_shackles_primary_full.jpg @59.67-80 sinking in dust, @101-164 only the head out on a flat ring, no rubble pile. Left: the ring is lighter than the mixed floor; the ripples read as dust, not separate rings.
 
 ## 03 Earth tent / rock dome over the bender (Aang, crystal catacombs)  ->  earth_wall_earth_shelter, shift tap
 - Show: part9_2 2:56.0 to 2:58.7. 2:56.0 to 2:57.0: Aang crouched, curved rock plates fold in round him from the
