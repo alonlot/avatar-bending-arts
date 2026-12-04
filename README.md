@@ -7,7 +7,7 @@ Put only ONE of these jars in `mods`:
 
 | File | What it is |
 |---|---|
-| `avatarbending-0.1.0-DEV-9abf8f6c.jar` | **Newest (2026-12-04).** The `dev` branch: merged and fully tested. Has the new ability selection, combustion bending, the water source-draw, and the water, earth, air and fire show fixes (see below). |
+| `avatarbending-0.1.0-DEV-40bd1013.jar` | **Newest (2026-12-04).** The `dev` branch: merged and fully tested. Has the new fight feel (hit reactions, clashes, dodges), faster fire, the new ability selection, combustion bending, the water source-draw, and the water, earth, air and fire show fixes (see below). |
 | `avatarbending-0.1.0-PLAYTEST-4851980b.jar` | Older. Unfinished fire/water/earth show fixes from 2026-12-03. Does NOT have the new ability selection, and has the V key clash (each bend also tries the Avatar State). Not recommended. |
 
 ## New ability selection
@@ -27,6 +27,22 @@ Settings: `config/avatarbending-ui-client.toml`.
 
 Not tested yet with a real keyboard and mouse: please report any key that does not work.
 
+## New fight feel (DEV-40bd1013)
+
+- **Hit reactions:** a light hit makes the target flinch, a medium hit makes it skid, a heavy hit knocks it down
+  (it flies, falls, stays down a short time and gets up). Players who are down cannot bend for that time.
+- **Clashes:** two attacks that meet break each other or the bigger one wins; fire on water gives steam; a shield
+  splits a shot around you.
+- **Dodges:** double-tap left or right to sidestep, double-tap back to step back. Airbenders back-flip, and
+  double-tap jump for an air leap.
+- **Timing:** attacks have a short tell before the hit; you can press the next attack a little early and it comes out
+  as soon as the current one allows (input buffer).
+- **Faster fire:** fire fists, lightning and the fire stream strike faster, with no empty pause.
+- Client settings: `config/avatarbending-combat-client.toml` (`flashStrength` 0-1 for the hit flash, 0 turns it off;
+  `hitStopTicks` 0-3, a short freeze of the poses on heavy hits, default 0).
+- Known limits: the element passes on top of the new core are not done yet (earth, air, more water and fire); the screen
+  flash and the sidestep were not checked on camera.
+
 ## What is new in DEV-9abf8f6c
 
 - **Key fix:** the Avatar State key was V, the same key as Bend. Each bend press also tried to enter the Avatar State
@@ -40,7 +56,6 @@ Not tested yet with a real keyboard and mouse: please report any key that does n
   water flows from there to you. The whip tip travels (a sidestep can beat it) and the water flies back to you after a
   whip or a bullet. Ice traps freeze fast. New: big-water curtain, ground wave, whip flip of a heavy target, Avatar State
   water tornado. Known weak: the ground wave looks like grey lumps; the water shield looks thin.
-- Not in this build yet: the new fight timing (hit reactions, clashes, dodges) and the faster fire timing.
 
 ## Combustion bending
 
@@ -51,11 +66,11 @@ mobGriefing game rule is on.
 
 ## Verification
 
-DEV-9abf8f6c: 3156 unit tests and 1715 in-game tests pass; it started on a real Forge 1.20.1-47.4.28 dedicated server
+DEV-40bd1013: 3322 unit tests and 1749 in-game tests pass; it started on a real Forge 1.20.1-47.4.28 dedicated server
 with GeckoLib 4.8.4 without errors. PLAYTEST-4851980b: 1591 in-game tests pass; it also started on that server. The
 client side of both was not tested in a real launcher.
 
 The first builds (DEV-909a3766, PLAYTEST-ca85dfb2) crashed a real client (not reobfuscated). They are removed.
-DEV-b07a7e90 (V key clash) and DEV-8e578367 are replaced by DEV-9abf8f6c.
+DEV-b07a7e90 (V key clash), DEV-8e578367 and DEV-9abf8f6c are replaced by DEV-40bd1013.
 
 To download: click the jar name, then click the download button (arrow) at the top right of the file view.
