@@ -71,3 +71,4 @@ Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.
 - 2026-12-04 CF8 merged (c4fcbfc3); merging dev, tests, READY.
 - 2026-12-04 READY sent 12:38 UTC for c3af93d2 (CF8; test 3413/0/0/0; gameTestAll 1754 + 38). Resume point: wait for coordinator; open: floor blobs during hold, spout/shield-end droplets, crescent and boat jet looks.
 - 2026-12-04 CF9 answered (a), staging only, merged 254fffe8.
+- 2026-12-04 READY sent 13:03 UTC for 0f0ee0b2 (CF9 answered (a); test 3413/0/0/0; gameTestAll 1754 + 38). Resume point: wait for coordinator.
