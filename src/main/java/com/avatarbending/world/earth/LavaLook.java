@@ -87,10 +87,10 @@ public final class LavaLook {
         return gather(b, feet, palm, tick, total, null);
     }
 
-    /** Degrees the palm disc is tipped toward {@code tiltToward} so a camera beside the caster sees its face, not its edge. */
+    /** Kept for the callers that tip the palm lump toward a camera; the lump is round now, so the tilt is not drawn. */
     public static final double PALM_DISC_TILT = 40.0;
 
-    /** {@link #gather(VfxSpec.Builder, Vec3, Vec3, int, int)} with the palm disc tipped toward {@code tiltToward} (null: flat). */
+    /** {@link #gather(VfxSpec.Builder, Vec3, Vec3, int, int)} (the tilt is no longer used: the palm lump is round). */
     public static VfxSpec.Builder gather(VfxSpec.Builder b, Vec3 feet, Vec3 palm, int tick, int total, Vec3 tiltToward) {
         int last = Math.max(1, total - 1);
         int meltFrom = CHIP_TICKS + MERGE_TICKS;
@@ -123,29 +123,19 @@ public final class LavaLook {
                     .scale(1.4f).lifetime(14).ramp(VfxRamp.EARTH_STONE).emissive(0f));
         }
         if (tick >= CHIP_TICKS) {
-            // The disc grows out of the merging chips, then keeps spinning up to the flick. Whole circle (arc 359):
-            // the client draws that as a filled, opaque, orange-red disc.
             float g = clamp((tick - meltFrom) / (float) Math.max(1, last - meltFrom));
             float grow = tick < meltFrom ? clamp((tick - CHIP_TICKS + 1) / (float) MERGE_TICKS) : 1f;
             float radius = tick < meltFrom ? 0.14f + (PALM_DISC_MIN - 0.14f) * grow
                     : PALM_DISC_MIN + (PALM_DISC_MAX - PALM_DISC_MIN) * g;
-            Vec3 disc = palm.add(0, 0.04, 0);
-            Vec3 axis = UP;
-            if (tiltToward != null && tiltToward.lengthSqr() > 1e-9) {
-                double t = Math.toRadians(PALM_DISC_TILT);
-                axis = UP.scale(Math.cos(t)).add(tiltToward.normalize().scale(Math.sin(t)));
-            }
-            b.mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, disc).axis(axis).side(new Vec3(1, 0, 0))
-                    .radius(radius).length(radius).arc(359f).spin(1.5f + 4.5f * g).lifetime(2).ramp(VfxRamp.LAVA)
-                    .intensity(1.0f));
+            // The glob grows out of the merging chips: an opaque lump of lava with glowing cracks (SHELL, lava ramp).
+            b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, palm.add(0, 0.04, 0)).radius(radius).arc(180f).spin(0.4f + 1.2f * g)
+                    .lifetime(2).ramp(VfxRamp.LAVA).intensity(1.0f));
         }
         if (tick >= 3) {
             for (int k = 0; k < 2; k++) {
                 Vec3 hand = swirlAt(palm, tick, k * Math.PI);
                 b.emitter(VfxSpec.Emitter.point(hand).radius(0.05f).sprite(VfxSprite.EMBER.id()).count(3).speed(0.012f)
                         .scale(1.2f).lifetime(12).ramp(VfxRamp.LAVA));
-                b.emitter(VfxSpec.Emitter.point(hand).radius(0.04f).sprite(VfxSprite.SPARK.id()).count(1).speed(0.05f)
-                        .scale(1f).lifetime(8).ramp(VfxRamp.LAVA));
             }
         }
         b.emitter(VfxSpec.Emitter.sphere(palm, 0.4f).sprite(VfxSprite.EMBER.id()).count(2).speed(-0.02f)
@@ -157,42 +147,39 @@ public final class LavaLook {
     public static VfxSpec.Builder release(VfxSpec.Builder b, Vec3 palm, Vec3 dir, Vec3 side) {
         Vec3 d = dir.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : dir.normalize();
         Vec3 s = side.lengthSqr() < 1e-9 ? new Vec3(1, 0, 0) : side.normalize();
-        return b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, palm).radius(1.0f).lifetime(4).ramp(VfxRamp.LAVA))
-                .emitter(VfxSpec.Emitter.cone(palm, d, 35f).sprite(VfxSprite.SPARK.id()).count(12).speed(0.4f)
-                        .scale(1f).lifetime(10).ramp(VfxRamp.LAVA))
-                .emitter(VfxSpec.Emitter.line(palm.subtract(s.scale(0.8)), palm.add(s.scale(0.8)))
-                        .radius(0.1f).sprite(VfxSprite.SPARK.id()).count(8).speed(0.18f).scale(1f).lifetime(8)
+        return b.emitter(VfxSpec.Emitter.cone(palm, d, 30f).sprite(VfxSprite.DEBRIS.id()).count(6).speed(0.16f)
+                        .scale(1.6f).lifetime(14).ramp(VfxRamp.EARTH_DARK).emissive(0f))
+                .emitter(VfxSpec.Emitter.line(palm.subtract(s.scale(0.5)), palm.add(s.scale(0.5)))
+                        .radius(0.1f).sprite(VfxSprite.EMBER.id()).count(4).speed(0.06f).scale(1.3f).lifetime(16)
                         .ramp(VfxRamp.LAVA))
-                .emitter(VfxSpec.Emitter.cone(palm, d, 40f).sprite(VfxSprite.EMBER.id()).count(6).speed(0.12f)
-                        .scale(1f).lifetime(16).ramp(VfxRamp.LAVA))
-                .heat(palm, 0.5f);
+                .emitter(VfxSpec.Emitter.cone(palm, d, 40f).sprite(VfxSprite.EMBER.id()).count(5).speed(0.12f)
+                        .scale(1.4f).lifetime(18).ramp(VfxRamp.LAVA))
+                .heat(palm, 0.35f);
     }
 
     /**
-     * A splash of molten rock at {@code point}: flash, a swelling blob, sparks and embers thrown out,
-     * sizzling smoke wisps rising after and, on a block face ({@code normal} not null), a scorch mark with
-     * a heated spot and a shockwave lying in the face's plane.
+     * A splash of molten rock at {@code point}: crust chips and a few glowing drops thrown out (no flash, no
+     * ring), sizzling smoke wisps rising after and, on a block face ({@code normal} not null), a scorch mark
+     * with a heated spot.
      */
     public static VfxSpec.Builder splatter(VfxSpec.Builder b, Vec3 point, @Nullable Vec3 normal, float power) {
         float p = clamp(power);
         Vec3 n = normal == null || normal.lengthSqr() < 1e-9 ? UP : normal.normalize();
-        b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, point).radius(0.9f + 0.7f * p).lifetime(5).ramp(VfxRamp.LAVA))
-                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, point).radius(0.4f + 0.3f * p).lifetime(8).ramp(VfxRamp.LAVA)
-                        .intensity(1.1f))
-                .emitter(VfxSpec.Emitter.sphere(point, 0.15f).sprite(VfxSprite.SPARK.id()).count(14 + Math.round(8 * p))
-                        .speed(0.34f).scale(1f).lifetime(12).ramp(VfxRamp.LAVA))
-                .emitter(VfxSpec.Emitter.cone(point, n, 45f).sprite(VfxSprite.SPARK.id()).count(8).speed(0.28f)
-                        .scale(1.1f).lifetime(14).ramp(VfxRamp.LAVA))
-                .emitter(VfxSpec.Emitter.sphere(point, 0.3f).sprite(VfxSprite.EMBER.id()).count(10).speed(0.09f)
+        // Heavy, not explosive: crust chips tumble out and fall, a few glowing drops are thrown, smoke sizzles.
+        b.emitter(VfxSpec.Emitter.cone(point, n, 60f).sprite(VfxSprite.DEBRIS.id()).count(10 + Math.round(6 * p))
+                        .speed(0.2f).scale(2.2f).lifetime(26).ramp(VfxRamp.EARTH_DARK).emissive(0f))
+                .emitter(VfxSpec.Emitter.cone(point, n, 50f).sprite(VfxSprite.DEBRIS.id()).count(5).speed(0.13f)
+                        .scale(1.6f).lifetime(22).ramp(VfxRamp.LAVA_CRUST).emissive(0f))
+                .emitter(VfxSpec.Emitter.cone(point, n, 55f).sprite(VfxSprite.EMBER.id()).count(5).speed(0.15f)
+                        .scale(2.4f).lifetime(26).ramp(VfxRamp.LAVA))
+                .emitter(VfxSpec.Emitter.sphere(point, 0.3f).sprite(VfxSprite.EMBER.id()).count(6).speed(0.06f)
                         .scale(1f).lifetime(28).ramp(VfxRamp.LAVA))
                 .emitter(VfxSpec.Emitter.sphere(point, 0.25f).sprite(VfxSprite.SMOKE.id()).count(3).speed(0.03f)
                         .scale(0.9f).lifetime(34).ramp(VfxRamp.SMOKE).emissive(0f))
-                .heat(point, 0.5f + 0.4f * p);
+                .heat(point, 0.4f + 0.3f * p);
         if (normal != null) {
             b.decal(point.add(n.scale(0.012)), n, 0.5f + 0.25f * p, DecalKind.SCORCH, SCORCH_TICKS)
-                    .decal(point.add(n.scale(0.02)), n, 0.55f, DecalKind.HEAT, 50)
-                    .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, point.add(n.scale(0.05))).axis(n).radius(1.2f + 0.5f * p)
-                            .length(0.4f).lifetime(7).ramp(VfxRamp.LAVA));
+                    .decal(point.add(n.scale(0.02)), n, 0.55f, DecalKind.HEAT, 50);
         }
         return b;
     }
@@ -211,9 +198,7 @@ public final class LavaLook {
      */
     public static VfxSpec.Builder burnHole(VfxSpec.Builder b, Vec3 centre, Vec3 travel, List<Direction> solidFaces) {
         Vec3 t = travel.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : travel.normalize();
-        b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, centre).radius(1.3f).lifetime(6).ramp(VfxRamp.LAVA).intensity(1.2f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, centre).radius(0.55f).lifetime(8).ramp(VfxRamp.LAVA))
-                .emitter(VfxSpec.Emitter.ring(centre, t, 0.5f).sprite(VfxSprite.EMBER.id()).count(10).speed(0.012f)
+        b.emitter(VfxSpec.Emitter.ring(centre, t, 0.5f).sprite(VfxSprite.EMBER.id()).count(10).speed(0.012f)
                         .scale(1.1f).lifetime(34).ramp(VfxRamp.LAVA))
                 .emitter(VfxSpec.Emitter.sphere(centre, 0.4f).sprite(VfxSprite.EMBER.id()).count(10).speed(0.08f)
                         .scale(1f).lifetime(24).ramp(VfxRamp.LAVA))

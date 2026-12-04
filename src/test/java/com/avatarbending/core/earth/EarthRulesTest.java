@@ -33,7 +33,7 @@ class EarthRulesTest {
     @Test
     void wallsAreOddWidthAndGrowWithHold() {
         assertEquals(3, EarthRules.wallWidth(0f, 1f));
-        assertEquals(2, EarthRules.wallHeight(0f, 1f));
+        assertEquals(3, EarthRules.wallHeight(0f, 1f), "tapped wall stands 3 high: the show's cover wall is well over the bender (was 2)");
         assertEquals(5, EarthRules.wallWidth(1f, 1f));
         assertEquals(4, EarthRules.wallHeight(1f, 1f));
         assertEquals(7, EarthRules.wallWidth(1f, 3f));

@@ -32,8 +32,16 @@ class SandSpoutDefinitionTest {
         assertEquals(10f, compaction.chiCost());
         assertEquals(40, compaction.cooldownTicks());
         assertFalse(compaction.usesCharge());
-        assertEquals("avatarbending:sand_spout",
-                Abilities.REGISTRY.resolve("avatarbending:sand_spout", AbilityVariant.SHIFT), "no shift variant");
+        Ability sail = Abilities.REGISTRY.get("avatarbending:sand_spout_sail").orElseThrow();
+        assertEquals(AbilityVariant.SHIFT, sail.variant());
+        assertEquals("avatarbending:sand_spout", sail.family());
+        assertEquals(MasteryTier.ADEPT, sail.requiredTier());
+        assertEquals(12f, sail.chiCost());
+        assertFalse(sail.usesCharge());
+        assertEquals("avatarbending:sand_spout_sail",
+                Abilities.REGISTRY.resolve("avatarbending:sand_spout", AbilityVariant.SHIFT), "shift = sand sailing");
+        assertEquals(SandSpoutSail.CLIP,
+                Abilities.ANIMATIONS.get("avatarbending:sand_spout_sail").orElseThrow().release());
     }
 
     @Test

@@ -25,6 +25,9 @@ import net.minecraft.world.phys.Vec3;
  * target, then clap together over the arms with a burst of chips.
  */
 public final class SlabShacklesVfx {
+    /** Concentric ripple rings of the sinking ground (blocks from the neck). */
+    static final double[] RIPPLE_RADII = {0.6, 1.0, 1.4};
+
     private SlabShacklesVfx() {}
 
     // ------------------------------------------------------------------ the hold (charge feedback)
@@ -87,8 +90,11 @@ public final class SlabShacklesVfx {
 
     /** While the body is forced down: the earth churns round it at the surface. */
     static void sinkChurn(ServerLevel level, Vec3 surfaceCentre, BlockState rock, double width) {
-        EarthParticles.ring(level, surfaceCentre, rock, width / 2.0 + 0.45, 8);
-        EarthParticles.dust(level, surfaceCentre.add(0, 0.2, 0), rock, 6, 0.45);
+        // sand-like ripples spreading out of the neck in the ground's own colour (show: 6:50.4, ring about 1.2 m)
+        for (int i = 0; i < RIPPLE_RADII.length; i++) {
+            EarthParticles.ring(level, surfaceCentre.add(0, 0.03 * i, 0), rock, RIPPLE_RADII[i], 12 + 5 * i);
+        }
+        EarthParticles.dust(level, surfaceCentre.add(0, 0.1, 0), rock, 4, 0.5);
     }
 
     /** The earth closes round the sunken body: a heavy dust burst and debris thrown out. */

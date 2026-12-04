@@ -60,7 +60,8 @@ final class MeshPainter {
             case WALL -> wall(m, x, y, z, time, fade * k, seed, view, pal, q);
             case RING -> {
                 double grow = oneShot ? 0.15 + 0.85 * (1 - Math.pow(1 - Math.min(1f, life), 3)) : 1.0;
-                if (isMolten(m.ramp())) moltenColumn(m, x, y, z, time, fade * k, seed, pal, q, grow);
+                if (m.ramp() == VfxRamp.LAVA) LavaPainter.spout(m, x, y, z, time, fade * k, q, grow);
+                else if (isMolten(m.ramp())) moltenColumn(m, x, y, z, time, fade * k, seed, pal, q, grow);
                 else ring(m, x, y, z, time, fade * k, seed, view, pal, q, grow);
             }
             case CRESCENT -> {
@@ -170,6 +171,10 @@ final class MeshPainter {
                               VfxTextures.Palette pal, VfxQuality q) {
         if (m.ramp() == VfxRamp.LAVA_CRUST) {
             rockChip(m, x, y, z, time, a, view, q);
+            return;
+        }
+        if (m.ramp() == VfxRamp.LAVA) {
+            LavaPainter.glob(m, x, y, z, time, a, q);
             return;
         }
         double cap = Math.toRadians(Math.max(1f, Math.min(180f, m.arcDegrees())));
@@ -496,10 +501,8 @@ final class MeshPainter {
     // ---------------------------------------------------------------- RING in lava: a molten column
 
     /**
-     * A thick upright column of molten rock (the lava column; RING with a lava ramp): viscous, not a
-     * fire pillar. A dark red wobbling skin, the heavy body in a deep orange-red that covers what is behind it
-     * (LIQUID: no white-hot band, no bloom), a thin hot core glowing through, and dark crust blotches
-     * crawling slowly up the surface while it is molten. A crust draws only the covering body.
+     * The cooled part of a lava column (RING with the lava crust ramp): an opaque dark body that covers what is
+     * behind it (LIQUID: no bloom). The molten part is {@link LavaPainter#spout}.
      */
     private static void moltenColumn(VfxSpec.Mesh m, double x, double y, double z, double time, float a, long seed,
                                      VfxTextures.Palette pal, VfxQuality q, double grow) {
@@ -520,37 +523,6 @@ final class MeshPainter {
         CurtainMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), mid, h, n, true,
                 b.wx, b.wy, b.wz, 0f, uPer, (float) (time * 0.3), 1f, 1f, 0,
                 deep[0], deep[1], deep[2], 0.97f * a);
-        if (crust) return;
-        // A thin hot core showing through the skin: veins, not a glowing shell.
-        double[] inner = wobbleCircle(x, y, z, b, r * 0.94, n, time + 7, seed + 2, 0.04);
-        double[] h2 = new double[n];
-        for (int i = 0; i < n; i++) h2[i] = h[i] * 0.97;
-        CurtainMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.GLOW), inner, h2, n, true,
-                b.wx, b.wy, b.wz, 0.5f, uPer * 1.4f, (float) (time * 0.45 + 0.4), 0.5f, 1f, 0,
-                hot[0], hot[1], hot[2], 0.22f * a);
-        // Dark crust blotches creeping up the surface (charcoal, covering, never glowing).
-        if (m.length() >= 1.2) {
-            float[] ch = VfxTextures.palette(VfxRamp.LAVA_CRUST).body();
-            int blots = 4;
-            double bh = Math.min(1.4, m.length() * 0.45);
-            for (int k = 0; k < blots; k++) {
-                double f = (time * 0.16 + k / (double) blots + 0.13 * (k % 2)) % 1.0;
-                double by = f * Math.max(0.1, m.length() - bh);
-                float fadeB = (float) Math.sin(Math.PI * f);
-                double centreAng = k * 2.399 + 0.6; // golden-angle spread so they never line up
-                double[] ring = CurtainMesh.circle(x, y + by, z, b, r * 1.035, n, 0);
-                double[] hb = new double[n];
-                for (int i = 0; i < n; i++) {
-                    double ang = 2 * Math.PI * i / n;
-                    double d = Math.abs(Math.atan2(Math.sin(ang - centreAng), Math.cos(ang - centreAng)));
-                    double w = 0.95 + 0.3 * Math.sin(k * 1.7);
-                    hb[i] = d < w ? bh * Math.sqrt(1 - (d / w) * (d / w)) : 0;
-                }
-                CurtainMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), ring, hb, n, true,
-                        b.wx, b.wy, b.wz, 0.1f * k, uPer * 1.6f, (float) (time * 0.1 + k), 1f, 1f, 0,
-                        ch[0], ch[1], ch[2], 0.95f * fadeB * a);
-            }
-        }
     }
 
     private static double[] wobbleCircle(double x, double y, double z, Basis b, double r, int n, double time, long seed,

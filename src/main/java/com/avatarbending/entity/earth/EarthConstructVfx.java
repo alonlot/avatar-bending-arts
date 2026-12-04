@@ -94,6 +94,8 @@ public final class EarthConstructVfx {
         }
         EarthParticles.chips(level, at, state, 20, 0.3);
         EarthLook.groundDust(level, at, state, EarthLookMath.slabDust(16), 0.4, EarthLookMath.SLAB_DUST_LIFE_TICKS);
+        // the show's smash is a pale burst, not the floor's own brown
+        EarthLook.plume(level, at.subtract(0, 0.6, 0), 0.7f, 1.6f, 0.35f);
     }
 
     /** One chunk of a broken slab landing or expiring: a few chips, no cloud. */

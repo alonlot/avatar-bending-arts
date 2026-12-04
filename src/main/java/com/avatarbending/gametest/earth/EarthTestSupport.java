@@ -65,6 +65,42 @@ public final class EarthTestSupport {
         }
     }
 
+    /** Ticks {@link #whenArenaHeld} waits for the held chunks' tickets to promote before it runs its body. */
+    public static final int ARENA_HELD_SETTLE_TICKS = 5;
+
+    /** Short-lived ticket: the chunks it names are held entity-ticking for a few ticks, then released by themselves. */
+    private static final net.minecraft.server.level.TicketType<BlockPos> ARENA_HELD =
+            net.minecraft.server.level.TicketType.create("avatarbending_test_earth_arena_held",
+                    java.util.Comparator.comparingLong(BlockPos::asLong), 40);
+
+    /**
+     * Holds every chunk the arena touches entity-ticking (a plot can straddle chunk borders wherever it lands, and
+     * nothing but the structure placement keeps them alive: an entity added to a chunk that is not yet entity-ticking
+     * is not ticked, so a ridden construct would not have carried its rider yet), waits
+     * {@link #ARENA_HELD_SETTLE_TICKS} ticks for the tickets to promote, then runs {@code body}. Runs from a test
+     * sequence (never from a timed callback), so the body may register timed callbacks; times in the body are
+     * relative to {@code h.getTick()} at that moment.
+     */
+    public static void whenArenaHeld(GameTestHelper h, Runnable body) {
+        BlockPos a = h.absolutePos(BlockPos.ZERO);
+        BlockPos b = h.absolutePos(new BlockPos(SIZE_X, SIZE_Y, SIZE_Z));
+        for (int cx = Math.min(a.getX(), b.getX()) >> 4; cx <= Math.max(a.getX(), b.getX()) >> 4; cx++) {
+            for (int cz = Math.min(a.getZ(), b.getZ()) >> 4; cz <= Math.max(a.getZ(), b.getZ()) >> 4; cz++) {
+                h.getLevel().getChunkSource().addRegionTicket(ARENA_HELD, new net.minecraft.world.level.ChunkPos(cx, cz), 3, a);
+            }
+        }
+        h.startSequence().thenExecuteAfter(ARENA_HELD_SETTLE_TICKS, () -> {
+            try {
+                body.run();
+            } catch (net.minecraft.gametest.framework.GameTestAssertException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                e.printStackTrace();
+                h.fail("test body threw " + e);
+            }
+        });
+    }
+
     /** A networked (channel-less) ServerPlayer standing at a relative position (use x.5/z.5 for a block centre). */
     public static ServerPlayer caster(GameTestHelper h, double x, double y, double z, float yaw, float pitch) {
         Abilities.bootstrap();

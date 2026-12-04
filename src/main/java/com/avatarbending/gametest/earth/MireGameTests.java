@@ -288,4 +288,118 @@ public class MireGameTests {
         com.avatarbending.ability.earth.EarthChargeTicker.tick(caster); // the shared ticker reaches Mire's hook without error
         h.succeed();
     }
+
+    // ------------------------------------------------------------------ mud surge (mudbending, Jing-full release)
+
+    private static ServerPlayer fullJing(ServerPlayer caster) {
+        for (int i = 0; i < com.avatarbending.core.earth.JingMeter.TICKS_TO_FULL; i++) {
+            com.avatarbending.world.earth.EarthPlayerTracker.jing(caster).tick(true, false);
+        }
+        return caster;
+    }
+
+    private static List<EarthBlockConstruct> cubes(GameTestHelper h) {
+        return EarthTestSupport.entities(h, EarthBlockConstruct.class);
+    }
+
+    /** The mud surge shoves a creature in its path along with it: the husk ends at least 4 blocks further on. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 140)
+    public static void mireMudSurgeCarriesACreatureAtLeastFourBlocks(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
+        ServerPlayer caster = fullJing(mireBender(h, 8.5, 5, 1.5, 0f, 0f));
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 5));
+        double z0 = husk.getZ();
+        h.assertTrue(EarthTestSupport.cast(caster, "mire_mudbending", 0f), "the cast must be accepted");
+        h.runAtTickTime(30, () -> {
+            h.assertTrue(cubes(h).size() == 6, "the wall is six lumps of mud, got " + cubes(h).size());
+            h.assertTrue(cubes(h).stream().allMatch(c -> !c.resolves()), "phantom lumps: the wall never lands as blocks");
+        });
+        h.runAtTickTime(110, () -> {
+            double moved = husk.getZ() - z0;
+            h.assertTrue(moved >= 4.0, "the mud carries the husk at least 4 blocks, moved " + moved);
+            h.assertTrue(husk.isAlive(), "a shove is not a killing blow");
+            h.assertTrue(cubes(h).isEmpty(), "the wall has slumped away");
+            h.succeed();
+        });
+    }
+
+    /** The surge stops at a wall (it never passes through) and leaves a patch of thick mud. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 150)
+    public static void mireMudSurgeStopsAtAWall(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
+        for (int x = 5; x <= 11; x++) for (int y = 5; y <= 8; y++) h.setBlock(x, y, 8, Blocks.STONE);
+        ServerPlayer caster = fullJing(mireBender(h, 8.5, 5, 1.5, 0f, 0f));
+        double wallZ = h.absolutePos(new BlockPos(8, 5, 8)).getZ();
+        double[] furthest = {-1e9};
+        h.assertTrue(EarthTestSupport.cast(caster, "mire_mudbending", 0f), "the cast must be accepted");
+        for (int t = 14; t < 100; t++) {
+            h.runAtTickTime(t, () -> {
+                for (EarthBlockConstruct c : cubes(h)) furthest[0] = Math.max(furthest[0], c.getZ() + 0.6);
+            });
+        }
+        h.runAtTickTime(108, () -> {
+            h.assertTrue(furthest[0] > -1e8, "the wall moved");
+            h.assertTrue(furthest[0] <= wallZ + 0.05, "the mud never passes the stone: reached " + furthest[0] + ", wall at " + wallZ);
+            h.assertTrue(cubes(h).isEmpty(), "the wall has slumped away at the stone");
+            h.assertTrue(countIn(h, EarthBlocks.THICK_MUD.get(), 3, 5) > 0, "a short-lived patch of thick mud is left");
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 8).is(Blocks.STONE), "the stone is untouched");
+            h.succeed();
+        });
+    }
+
+    /** Standing in the pool, the mud heaves up under the bender as a flat-topped two-block mesa, then slumps back. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 180)
+    public static void mireMudSurgeRaisesAMesaUnderACasterInThePool(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 3);
+        isolate(h);
+        for (int x = 4; x <= 12; x++) for (int z = 0; z <= 6; z++) h.setBlock(x, 4, z, EarthBlocks.QUICKSAND.get());
+        ServerPlayer caster = fullJing(mireBender(h, 8.5, 4, 3.5, 0f, 0f));
+        double y0 = h.relativeVec(caster.position()).y;
+        h.assertTrue(EarthTestSupport.cast(caster, "mire_mudbending", 0f), "the cast must be accepted");
+        h.runAtTickTime(com.avatarbending.core.earth.MudSurge.PUSH_TICKS + com.avatarbending.core.earth.MudSurge.MESA_RISE_TICKS + 8, () -> {
+            double y = h.relativeVec(caster.position()).y;
+            h.assertTrue(countIn(h, Blocks.MUD, 5, 6) == 18, "a flat 3x3 mesa two blocks high, got " + countIn(h, Blocks.MUD, 5, 6)
+                    + " (cubes " + cubes(h).size() + ", caster y " + y + ")");
+            h.assertTrue(y - 5.0 >= 1.8 && y - 5.0 <= 2.3, "the caster stands about 2 blocks above the pool surface, y " + y + " (was " + y0 + ")");
+            h.assertTrue(countIn(h, Blocks.MUD, 5, 6) == 18, "a flat 3x3 mesa two blocks high, got " + countIn(h, Blocks.MUD, 5, 6));
+            h.assertTrue(EarthTestSupport.at(h, 8, 7, 3).isAir(), "flat-topped at 2 blocks, nothing above");
+        });
+        h.runAtTickTime(com.avatarbending.core.earth.MudSurge.PUSH_TICKS + com.avatarbending.core.earth.MudSurge.MESA_RISE_TICKS
+                + com.avatarbending.core.earth.MudSurge.MESA_HOLD_TICKS + 10, () -> {
+            h.assertTrue(countIn(h, Blocks.MUD, 5, 6) == 0, "the mesa has slumped back");
+            h.succeed();
+        });
+    }
+
+    /** No pool underfoot (dry soil): the surge still runs but nothing rises under the caster. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 60)
+    public static void mireMudSurgeOnDrySoilRaisesNoMesa(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
+        ServerPlayer caster = fullJing(mireBender(h, 8.5, 5, 3.5, 0f, 0f));
+        double y0 = h.relativeVec(caster.position()).y;
+        h.assertTrue(EarthTestSupport.cast(caster, "mire_mudbending", 0f), "the cast must be accepted");
+        h.runAtTickTime(30, () -> {
+            h.assertTrue(Math.abs(h.relativeVec(caster.position()).y - y0) < 0.2, "the caster is not lifted");
+            h.assertTrue(countIn(h, Blocks.MUD, 5, 6) == 0, "no mesa blocks on dry soil");
+            h.succeed();
+        });
+    }
+
+    /** The tap is unchanged: no Jing, no surge: one thrown bolus, nothing rises, and stone gives no surge either. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 60)
+    public static void mireMudbendingTapStaysTheThrownBolusEvenInThePool(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
+        for (int x = 7; x <= 9; x++) for (int z = 0; z <= 1; z++) h.setBlock(x, 4, z, EarthBlocks.QUICKSAND.get());
+        ServerPlayer caster = mireBender(h, 8.5, 5, 1.5, 0f, 0f);
+        EarthTestSupport.cast(caster, "mire_mudbending", 0f);
+        h.runAtTickTime(4, () -> {
+            h.assertTrue(cubes(h).size() == 1, "the tap is one bolus, got " + cubes(h).size());
+            h.assertTrue(countIn(h, Blocks.MUD, 5, 6) == 0, "the tap raises no mesa");
+            h.succeed();
+        });
+    }
 }

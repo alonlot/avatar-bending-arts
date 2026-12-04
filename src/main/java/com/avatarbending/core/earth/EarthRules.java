@@ -36,9 +36,9 @@ public final class EarthRules {
         return (w % 2 == 0) ? Math.min(7, w + 1) : w;
     }
 
-    /** Earth Wall height: 2 tapped, 4 held, up to 5. */
+    /** Earth Wall height: 3 tapped (the show's cover wall stands well over the bender), 4 held, up to 5. */
     public static int wallHeight(float charge, float release) {
-        return clamp(Math.round((2f + 2f * clamp01(charge)) * clampRelease(release)), 2, 5);
+        return clamp(Math.round((2f + 2f * clamp01(charge)) * clampRelease(release)), 3, 5);
     }
 
     /** Earthquake Stomp's precise fissure length. */

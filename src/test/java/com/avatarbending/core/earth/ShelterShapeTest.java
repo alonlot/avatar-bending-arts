@@ -77,4 +77,31 @@ class ShelterShapeTest {
             }
         }
     }
+
+    @Test
+    void stairsFaceTheBenderAndCapAndGroundRingStayFull() {
+        for (int r = 2; r <= 3; r++) {
+            for (int[] c : ShelterShape.shell(r)) {
+                int[] f = ShelterShape.stairFacing(c[0], c[1], c[2]);
+                if (c[1] == 0 || (c[0] == 0 && c[2] == 0)) {
+                    assertNull(f, "ground ring and cap are full blocks");
+                    continue;
+                }
+                assertNotNull(f);
+                assertEquals(1, Math.abs(f[0]) + Math.abs(f[1]), "a horizontal facing");
+                assertTrue(f[0] * c[0] + f[1] * c[2] < 0, "high side toward the axis at " + c[0] + "," + c[1] + "," + c[2]);
+            }
+        }
+        long stairs = ShelterShape.shell(2).stream().filter(c -> ShelterShape.stairFacing(c[0], c[1], c[2]) != null).count();
+        assertEquals(16 + 8, stairs, "the dy=1 ring and the 8 roof edge cells are stairs");
+    }
+
+    @Test
+    void stairMaterialReadsAsRubbleOfTheGround() {
+        assertEquals("mud_brick_stairs", ShelterShape.stairPath("dirt"));
+        assertEquals("mud_brick_stairs", ShelterShape.stairPath("grass_block"));
+        assertEquals("cobblestone_stairs", ShelterShape.stairPath("stone"));
+        assertEquals("sandstone_stairs", ShelterShape.stairPath("sand"));
+        assertEquals("andesite_stairs", ShelterShape.stairPath("andesite"));
+    }
 }

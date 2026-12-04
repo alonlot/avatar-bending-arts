@@ -48,6 +48,8 @@ public final class ShowcaseRoster {
      * along the line of travel, and the dummies stand off to the caster's left so nobody is crowded.
      */
     public static final String PROFILE_OPEN_LANE = "open_lane";
+    /** A long strip of sand ahead of the caster, dummies off to the side (earth #11 sand sailing). */
+    public static final String PROFILE_SAND_RUN = "sand_run";
     /**
      * Earth Wall's rock shield (lane-earth-a): the staging lifts the caster's shield out of the
      * ground just as the take starts recording, so the take's press shows the second input - the
@@ -95,6 +97,13 @@ public final class ShowcaseRoster {
     public static final String PROFILE_WAR_HAMMER = "war_hammer";
     /** Target name of the hammer takes (family earthquake_stomp, recorded under its own folder). */
     public static final String TARGET_STOMP_HAMMER = "earthquake_stomp_hammer";
+
+    /** Earth Fists' low kick-launch: the tap with the caster looking down at the floor ahead (earth gap 13). */
+    public static final String PROFILE_FISTS_KICK = "fists_kick";
+    /** Target name of the kick take (family earth_fists, recorded under its own folder). */
+    public static final String TARGET_FISTS_KICK = "earth_fists_kick";
+    /** Degrees below the horizon the kick take looks (a kick is anything past EarthFistsRules.KICK_PITCH_DEG). */
+    public static final float FISTS_KICK_PITCH = 30f;
 
     /**
      * The caster stands on a ledge {@code ShowcaseStage.LEDGE_HEIGHT} blocks up and walks off it after
@@ -225,6 +234,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW),
             Map.entry("avatarbending:dust_cloud", PROFILE_NEAR_DUMMY),
             Map.entry("avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY),
+            Map.entry("avatarbending:sand_spout_sail", PROFILE_SAND_RUN),
             Map.entry("avatarbending:earth_wave_earth_elevator", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:wind_run_wall", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:flame_knives_heat_touch", PROFILE_WALL_TOUCH), // fire: a block within the touch's reach
@@ -268,21 +278,49 @@ public final class ShowcaseRoster {
      */
     public static final String PROFILE_STAIRCASE_AHEAD = "staircase_ahead";
 
+    /**
+     * The neutral-jing meter staged full (the caster has stood still for five seconds): the release gets the
+     * Jing-full bonus. Earth Wave's outward surge draws the Dai Li palisade on it (its modifier has no held charge).
+     */
+    public static final String PROFILE_JING_FULL = "jing_full";
+
+    /**
+     * Rock Column's flying island: the neutral-jing meter staged full (as {@link #PROFILE_JING_FULL}) and five guards
+     * standing close together ahead on the ground; the camera stands off to the side and back to see the plate rise and travel.
+     */
+    public static final String PROFILE_ISLAND = "island";
+
+    /**
+     * Mire's mud surge (mudbending on a Jing-full release): the neutral-jing meter staged full and the caster standing
+     * knee-deep in a pool of slurry on the soil patch, the dummies ahead on the dirt.
+     */
+    public static final String PROFILE_MUD_SURGE = "mud_surge";
+
+    /** A gravel floor round the caster and ahead (a loose source: Earth Wave's crest is a sheet of block particles). */
+    public static final String PROFILE_GRAVEL_FLOOR = "gravel_floor";
+
 
     /**
      * Variants with a second staging (one extra tap take each): {@code ability id -> {hold kind label,
      * profile}}. Metalbending's L is a grapple and its shift is line skating only with a cable spool held.
      */
-    private static final Map<String, String[]> EXTRA_TAKES = Map.of(
-            "avatarbending:earth_gauntlet_earth_writing", new String[]{"tap_topdown", PROFILE_WRITING_TOPDOWN},
-            "avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD},
-            "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
-            "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE},
-            "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH},
-            "avatarbending:combustion", new String[]{"misfire", PROFILE_COMBUSTION_MISFIRE, "full"},
+    private static final Map<String, String[]> EXTRA_TAKES = Map.ofEntries(
+            Map.entry("avatarbending:earth_gauntlet_earth_writing", new String[]{"tap_topdown", PROFILE_WRITING_TOPDOWN}),
+            Map.entry("avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD}),
+            Map.entry("avatarbending:earth_wave_outward_surge", new String[]{"tap_jing", PROFILE_JING_FULL}),
+            Map.entry("avatarbending:rock_column_ground_shift", new String[]{"tap_island", PROFILE_ISLAND}),
+            Map.entry("avatarbending:mire_mudbending", new String[]{"tap_surge", PROFILE_MUD_SURGE}),
+            Map.entry("avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE}),
+            Map.entry("avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE}),
+            Map.entry("avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH}),
+            Map.entry("avatarbending:combustion", new String[]{"misfire", PROFILE_COMBUSTION_MISFIRE, "full"}),
             // air lane: a third entry makes the extra take a full-length hold
-            "avatarbending:air_spout", new String[]{"full_avatar_sand", PROFILE_SPOUT_AVATAR_SAND, "full"},
-            "avatarbending:air_swipe", new String[]{"full_lava", PROFILE_LAVA_AHEAD, "full"});
+            Map.entry("avatarbending:air_spout", new String[]{"full_avatar_sand", PROFILE_SPOUT_AVATAR_SAND, "full"}),
+            Map.entry("avatarbending:air_swipe", new String[]{"full_lava", PROFILE_LAVA_AHEAD, "full"}));
+
+    /** A third staging for some variants (one more tap take each). */
+    private static final Map<String, String[]> EXTRA_TAKES_2 = Map.of(
+            "avatarbending:earth_wave_outward_surge", new String[]{"tap_gravel", PROFILE_GRAVEL_FLOOR});
 
     /** Abilities whose held ("full") take is staged differently from their tap: {@code ability id -> profile}. */
     private static final Map<String, String> FULL_PROFILES = Map.of(
@@ -305,6 +343,7 @@ public final class ShowcaseRoster {
         /** {@code run/showcase/<familyDir>/<variantDir>/}. */
         public String familyDir() {
             if (PROFILE_WAR_HAMMER.equals(profile)) return TARGET_STOMP_HAMMER; // the hammer takes get their own folder
+            if (PROFILE_FISTS_KICK.equals(profile)) return TARGET_FISTS_KICK; // so does the kick
             // NPC/Avatar lane scenes (NpcScenes) record under run/showcase/scene_<name>/.
             if (ShowcaseMotion.PROFILE_FLIGHT.equals(profile)) return "air_flight"; // air mobility: not an ability
             if (ShowcaseMotion.LEAP_TAKE.equals(abilityId)) return "wind_run_leap"; // a Wind Run take of its own: the leap
@@ -357,6 +396,15 @@ public final class ShowcaseRoster {
                         PROFILE_WAR_HAMMER, root.get().element()));
                 out.add(new Take(root.get().id(), root.get().id(), AbilityVariant.PRIMARY, "full", FULL_TICKS,
                         PROFILE_WAR_HAMMER, root.get().element()));
+            }
+            return out;
+        }
+        // Earth Fists' low kick (earth lane): the root's tap with the look pitched down at the floor.
+        if (bare.equals(TARGET_FISTS_KICK)) {
+            Optional<Ability> root = registry.get("avatarbending:earth_fists");
+            if (root.isPresent()) {
+                out.add(new Take(root.get().id(), root.get().id(), AbilityVariant.PRIMARY, "tap", TAP_TICKS,
+                        PROFILE_FISTS_KICK, root.get().element()));
             }
             return out;
         }
@@ -450,6 +498,10 @@ public final class ShowcaseRoster {
         if (extra != null) {
             out.add(new Take(root.id(), ability.id(), ability.variant(), extra[0], extra.length > 2 ? FULL_TICKS : TAP_TICKS,
                     extra[1], root.element()));
+        }
+        String[] third = EXTRA_TAKES_2.get(ability.id());
+        if (third != null) {
+            out.add(new Take(root.id(), ability.id(), ability.variant(), third[0], TAP_TICKS, third[1], root.element()));
         }
     }
 }

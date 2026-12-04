@@ -1,6 +1,8 @@
 package com.avatarbending.client.earth;
 
+import com.avatarbending.core.earth.EarthWavePalisade;
 import com.avatarbending.entity.earth.EarthWaveConstruct;
+import com.avatarbending.world.earth.EarthWaveVfx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -46,10 +48,16 @@ public class EarthWaveRenderer extends EntityRenderer<EarthWaveConstruct> {
             switch (entity.mode()) {
                 case WAVE -> wave(pose, buffers, light, crest, trail, entity.crestScale(), entity.speed(), t, 0f);
                 case SURGE -> {
+                    if (entity.palisade()) {
+                        palisade(pose, buffers, light, crest, t);
+                        break;
+                    }
+                    // a loose source is a sheet of block particles: only a low mound is drawn
+                    float k = EarthWaveVfx.loose(crest) ? 0.5f : entity.crestScale();
                     for (int w = -1; w <= 1; w++) {
                         pose.pushPose();
                         pose.translate(w * 1.0, 0, Math.abs(w) * -0.25);
-                        wave(pose, buffers, light, crest, trail, entity.crestScale(), entity.speed(), t, w * 47f);
+                        wave(pose, buffers, light, crest, trail, k, entity.speed(), t, w * 47f);
                         pose.popPose();
                     }
                 }
@@ -61,6 +69,28 @@ public class EarthWaveRenderer extends EntityRenderer<EarthWaveConstruct> {
             pose.popPose();
         }
         super.render(entity, yaw, partialTick, pose, buffers, light);
+    }
+
+    /**
+     * The Dai Li palisade: {@link EarthWavePalisade#PLANKS} thin planks side by side across the path, each leaning
+     * {@link EarthWavePalisade#LEAN_DEG} degrees forward from its foot, a pointed jagged top, standing up out of the
+     * ground over the first ticks.
+     */
+    private void palisade(PoseStack pose, MultiBufferSource buffers, int light, BlockState state, float t) {
+        float grow = EarthWavePalisade.rise(t);
+        for (int i = 0; i < EarthWavePalisade.PLANKS; i++) {
+            float h = EarthWavePalisade.height(i) * grow;
+            float w = EarthWavePalisade.WIDTH, d = EarthWavePalisade.DEPTH;
+            float tip = EarthWavePalisade.tipShift(i);
+            float cap = 0.34f * h; // the pointed top: two narrowing steps off a straight body
+            pose.pushPose();
+            pose.translate(EarthWavePalisade.offset(i), -0.1f, 0);
+            pose.mulPose(Axis.XP.rotationDegrees(EarthWavePalisade.LEAN_DEG));
+            cube(pose, buffers, light, state, 0, 0, 0, w, h - cap + 0.1f, d, 0, 0);
+            cube(pose, buffers, light, state, tip * 0.4f, h - cap + 0.1f, 0, w * 0.64f, cap * 0.55f, d, 0, 0);
+            cube(pose, buffers, light, state, tip, h - cap * 0.45f + 0.1f, 0, w * 0.28f, cap * 0.45f, d, 0, 0);
+            pose.popPose();
+        }
     }
 
     /** One crest: mound, curling lip, shoulders, and the trail churning behind. */

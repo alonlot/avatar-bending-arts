@@ -219,6 +219,10 @@ public final class ShowcaseDirector {
             // surface camera looks down the line of the swim, so the ground ripple above the caster and the exit burst show.
             ShowcaseCamera.defaultFraming();
             ShowcaseCamera.frameFixed(new double[]{5.5, 2.4, 3.0, -0.5, 0.0, 4.2, 62.0});
+        } else if ("avatarbending:sand_spout_sail".equals(roster.get(index).abilityId())) {
+            // The sail covers 20 blocks in 3 s: a chase camera behind and to the side, high enough to see the plume.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frameChase(new double[]{3.0, 1.7, -4.6, 0.0, 0.9, 1.2, 60.0});
         } else if ("avatarbending:sand_spout_compaction".equals(roster.get(index).abilityId())) {
             // The squeezed ball is half a block: close, from the front right, with the lifting hands in frame.
             ShowcaseCamera.defaultFraming();

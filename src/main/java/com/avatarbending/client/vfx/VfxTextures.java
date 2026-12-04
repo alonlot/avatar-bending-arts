@@ -36,6 +36,10 @@ public final class VfxTextures {
     public static final ResourceLocation DECAL_WET = tex("decal_wet");
     public static final ResourceLocation STRIP_WATER = tex("strip_water");
     public static final ResourceLocation STRIP_FOAM = tex("strip_foam");
+    // Lava (LavaPainter; build_scripts/vfx/gen_lava_textures.py): opaque crust plates and the glowing cracks between them.
+    public static final ResourceLocation LAVA_CRUST = tex("lava_crust");
+    public static final ResourceLocation LAVA_CRACK = tex("lava_crack");
+    public static final ResourceLocation LAVA_CRACK_CORE = tex("lava_crack_core");
     // Wind (AirLook; build_scripts/vfx/gen_wind_textures.py): streaky white cores in darker feathers.
     public static final ResourceLocation WIND_BAND = tex("wind_band");
     public static final ResourceLocation WIND_FLOW = tex("wind_flow");
