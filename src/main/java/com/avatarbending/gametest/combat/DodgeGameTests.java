@@ -10,6 +10,8 @@ import com.avatarbending.core.combat.dodge.DodgeRules;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.gametest.air.AirTestSupport;
 import com.avatarbending.network.combat.CDodgePacket;
+import com.mojang.logging.LogUtils;
+import org.slf4j.Logger;
 import com.avatarbending.npc.NpcBenderEntity;
 import com.avatarbending.registry.NpcEntities;
 import com.avatarbending.npc.NpcRank;
@@ -19,7 +21,9 @@ import com.avatarbending.server.combat.HitReactions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -31,6 +35,8 @@ import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 import static com.avatarbending.gametest.AbilityGameTestSupport.FIRE_FISTS_ID;
@@ -50,6 +56,9 @@ import static com.avatarbending.gametest.ProjectileGameTestSupport.projectilesOf
 @PrefixGameTestTemplate(false)
 public class DodgeGameTests {
     private static final String BATCH = "DodgeGameTests";
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final String REPEAT_PROPERTY = "avatarbending.gametest.repeatDodge";
+    private static final int REPEAT_COUNT = 30;
 
     private DodgeGameTests() {}
 
@@ -199,6 +208,11 @@ public class DodgeGameTests {
 
     @GameTest(template = "empty", batch = BATCH)
     public static void anNpcBenderDodgesThroughTheSameCall(GameTestHelper helper) {
+        npcBenderDodgeScenario(helper, null);
+    }
+
+    /** The scenario of {@link #anNpcBenderDodgesThroughTheSameCall}; a non-null {@code logTag} also logs the distance. */
+    private static void npcBenderDodgeScenario(GameTestHelper helper, String logTag) {
         buildFloor(helper, Blocks.STONE);
         NpcBenderEntity npc = NpcEntities.AIR_NOMAD_BENDER.get().create(helper.getLevel());
         npc.moveTo(helper.absoluteVec(new Vec3(8.5, 1, 6.5)));
@@ -211,10 +225,27 @@ public class DodgeGameTests {
             helper.assertFalse(Dodges.perform(npc, DodgeKind.SIDESTEP_RIGHT), "and has its cooldown");
             helper.runAfterDelay(9, () -> {
                 double d = flat(start, npc.position());
+                if (logTag != null) LOGGER.info("[dodgerepeat] {} moved {}", logTag, d);
                 helper.assertTrue(d >= 0.7 && d <= 1.1, "the NPC moved " + d + " blocks");
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * Dev only: {@value #REPEAT_COUNT} copies of the NPC dodge scenario, registered when the system property
+     * {@value #REPEAT_PROPERTY} is set (gradle {@code -PgameTestRepeatDodge=1}); an ordinary run has none.
+     */
+    @GameTestGenerator
+    public static Collection<TestFunction> npcDodgeRepeats() {
+        List<TestFunction> copies = new ArrayList<>();
+        if (System.getProperty(REPEAT_PROPERTY) == null) return copies;
+        for (int i = 0; i < REPEAT_COUNT; i++) {
+            String n = String.format("%02d", i);
+            copies.add(new TestFunction(BATCH, "npcdodgerepeat_" + n, AvatarBending.MODID + ":empty", 100, 0L, true,
+                    helper -> npcBenderDodgeScenario(helper, n)));
+        }
+        return copies;
     }
 
     // ------------------------------------------------------------------------------------------
