@@ -266,6 +266,11 @@ public class WaterWardConstruct extends WaterConstruct {
         setPos(c.x, c.y, c.z);
         Vec3 look = owner.getLookAngle();
         if (Double.isFinite(look.lengthSqr()) && look.lengthSqr() > 1e-9) normal = look.normalize();
+        if (kind() == Kind.DISC) {
+            // The synced rotation carries the facing to the client, which draws the sheet (getViewVector).
+            setYRot((float) (Math.atan2(-normal.x, normal.z) * (180.0 / Math.PI)));
+            setXRot((float) -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, normal.y)))));
+        }
     }
 
     @Override

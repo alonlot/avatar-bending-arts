@@ -229,20 +229,23 @@ public final class WaterProjectileVfx {
         Vec3 d = unit(direction);
         WaterPhase p = phase == WaterPhase.ICE ? WaterPhase.ICE : WaterPhase.LIQUID;
         VfxRamp ramp = WaterVfx.ramp(p);
-        VfxSpec.Builder b = VfxSpec.builder()
-                // Water pulled in tight between the palms (negative speed: inward).
-                .emitter(p == WaterPhase.ICE
-                        ? WaterLook.glints(VfxSpec.Emitter.sphere(hands, 0.4f + 0.15f * s), 1.5f)
-                                .count(n(12 + 6 * s)).speed(-0.05f).lifetime(10)
-                        : WaterLook.spray(VfxSpec.Emitter.sphere(hands, 0.4f + 0.15f * s))
-                                .count(n(16 + 8 * s)).speed(-0.05f).lifetime(10))
-                // Driven out along the push.
-                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(hands, d, 16f), ramp, WaterLook.SPRAY_SCALE)
-                        .count(n(14 + 6 * s)).speed(0.45f).lifetime(12))
-                .emitter(WaterLook.mist(VfxSpec.Emitter.cone(hands, d, 25f), WaterLook.MIST_SCALE)
-                        .count(2).speed(0.14f).lifetime(10))
-                .ribbon(WaterLook.ribbon(VfxSpec.Ribbon.arc(hands, hands.add(d.scale(1.8)), 0.08, 5),
-                        0.3f + 0.15f * s, 6, p, 1.1f));
+        VfxSpec.Builder b = VfxSpec.builder();
+        if (p == WaterPhase.ICE) {
+            b.emitter(WaterLook.glints(VfxSpec.Emitter.sphere(hands, 0.4f + 0.15f * s), 1.5f)
+                            .count(n(12 + 6 * s)).speed(-0.05f).lifetime(10))
+                    .emitter(WaterLook.spray(VfxSpec.Emitter.cone(hands, d, 16f), ramp, WaterLook.SPRAY_SCALE)
+                            .count(n(14 + 6 * s)).speed(0.45f).lifetime(12))
+                    .emitter(WaterLook.mist(VfxSpec.Emitter.cone(hands, d, 25f), WaterLook.MIST_SCALE)
+                            .count(2).speed(0.14f).lifetime(10));
+        } else {
+            // Liquid (CF1): a few big blobs drawn in, a few driven out along the push, all gone in the air, nothing left to land.
+            b.emitter(WaterLook.blob(VfxSpec.Emitter.sphere(hands, 0.4f + 0.15f * s), 2.8f)
+                            .count(3).speed(-0.05f).lifetime(8))
+                    .emitter(WaterLook.blob(VfxSpec.Emitter.cone(hands, d, 16f), 3.2f)
+                            .count(n(4 + s)).speed(0.4f).lifetime(8));
+        }
+        b.ribbon(WaterLook.ribbon(VfxSpec.Ribbon.arc(hands, hands.add(d.scale(1.8)), 0.08, 5),
+                0.3f + 0.15f * s, 6, p, 1.1f));
         return b.build();
     }
 

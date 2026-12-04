@@ -105,7 +105,8 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 || entity instanceof IceGauntletConstruct || entity instanceof IceSledConstruct || entity instanceof WaterSnareConstruct
                 || entity instanceof com.avatarbending.entity.water.IceWhipConstruct
                 || (entity instanceof WaterProjectileConstruct shot && (shot.syncedKind() == Kind.BLAST || shot.syncedKind() == Kind.GROUND_WAVE || shot.syncedKind() == Kind.CRESCENT))
-                || (entity instanceof WaterWardConstruct curtain && (curtain.kind() == WaterWardConstruct.Kind.CURTAIN || curtain.kind() == WaterWardConstruct.Kind.CRASH))
+                || (entity instanceof WaterWardConstruct curtain && (curtain.kind() == WaterWardConstruct.Kind.CURTAIN || curtain.kind() == WaterWardConstruct.Kind.CRASH
+                        || (curtain.kind() == WaterWardConstruct.Kind.DISC && curtain.phase() == WaterPhase.LIQUID)))
                 || super.shouldRender(entity, frustum, x, y, z);
     }
 
@@ -141,6 +142,9 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 if (ward.kind() == WaterWardConstruct.Kind.RINGS) renderRings(ward, time, cam, pose, buffers, light);
                 else if (ward.kind() == WaterWardConstruct.Kind.CURTAIN) renderCurtain(ward, partialTicks, time, cam, pose, buffers, light);
                 else if (ward.kind() == WaterWardConstruct.Kind.CRASH) renderCrash(ward, partialTicks, time, cam, pose, buffers);
+                else if (ward.kind() == WaterWardConstruct.Kind.DISC && phase == WaterPhase.LIQUID) {
+                    WaterBodyRenderer.shieldDisc(pose, buffers, light, ward.getViewVector(partialTicks), (float) ward.radius(), time, cam, ward.getId());
+                }
             } else if (entity instanceof com.avatarbending.entity.water.IceWhipConstruct whip) {
                 renderIceWhip(whip, partialTicks, cam, pose, buffers, light);
             } else if (entity instanceof SuspendedRainConstruct) {

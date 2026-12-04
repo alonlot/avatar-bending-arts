@@ -130,11 +130,33 @@ class WaterLookTest {
     }
 
     @Test
-    void theHeldMassSheddingUsesSprayAndIceGlints() {
-        VfxSpec liquid = StreamTheWaterVfx.heldMass(AT, 1f, WaterPhase.LIQUID, 7);
-        assertTrue(has(liquid, VfxSprite.SPRAY));
+    void theHeldMassShedsAFewBoldBlobsAndIceGlints() {
+        // Fight-feel 1.7 (CF3): a few bold blobs, never a spray; one blob every fourth tick, each short-lived.
+        VfxSpec liquid = StreamTheWaterVfx.heldMass(AT, 1f, WaterPhase.LIQUID, 8);
+        assertTrue(has(liquid, VfxSprite.BLOB) && !has(liquid, VfxSprite.SPRAY));
+        assertTrue(liquid.emitters().stream().mapToInt(VfxSpec.Emitter::baseCount).sum() <= 1);
+        assertTrue(StreamTheWaterVfx.heldMass(AT, 1f, WaterPhase.LIQUID, 6).emitters().isEmpty(), "none on the off beats");
+        for (VfxSpec.Emitter e : liquid.emitters()) assertTrue(e.lifetimeTicks() <= WaterLook.HELD_BLOB_LIFE_TICKS);
         VfxSpec ice = StreamTheWaterVfx.heldMass(AT, 1f, WaterPhase.ICE, 7);
         assertTrue(has(ice, VfxSprite.SPARK) && !has(ice, VfxSprite.SPRAY));
+    }
+
+    @Test
+    void aLiquidBulletsFlightAndMuzzleLeaveNothingOnTheFloor() {
+        // CF1: a few big blobs that fade in the air inside 14 ticks; no spray, no mist, no decals.
+        VfxSpec[] specs = {WaterProjectileVfx.bulletFlight(WaterPhase.LIQUID, 1f),
+                WaterProjectileVfx.muzzle(AT, UP, WaterPhase.LIQUID, 1f)};
+        for (VfxSpec spec : specs) {
+            assertFalse(has(spec, VfxSprite.SPRAY) || has(spec, VfxSprite.MIST));
+            assertTrue(spec.decals().isEmpty());
+            int total = 0;
+            for (VfxSpec.Emitter e : spec.emitters()) {
+                assertEquals(VfxSprite.BLOB.id(), e.sprite());
+                assertTrue(e.lifetimeTicks() <= WaterSplashRules.MAX_LIFE_TICKS);
+                total += e.baseCount();
+            }
+            assertTrue(total <= 10, "few drops: " + total);
+        }
     }
 
     @Test

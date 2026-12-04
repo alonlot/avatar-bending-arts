@@ -1030,6 +1030,67 @@ final class WaterBodyRenderer {
     }
 
     /**
+     * The liquid shield (CF2): a wall of water, a thick translucent lens of radius {@code radius} standing at the render origin
+     * with its face toward {@code facing}: body colour (a deeper blue than the sky), depth (both faces, so the far side shows
+     * through the near one), a slow ripple and a bright foam rim tube round its edge. Seen edge-on it is still a slab, not a line.
+     */
+    static void shieldDisc(PoseStack pose, MultiBufferSource buffers, int light, Vec3 facing, float radius, float time,
+                           Vec3 cam, long seed) {
+        if (radius < 0.1f) return;
+        Vec3[] f = frame(facing.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : facing.normalize()); // {n, side, up}
+        Vec3 n = f[0], u = f[1], v = f[2];
+        float phase = (seed % 1000) * 0.37f;
+        double half = Math.max(0.22, radius * 0.16); // half thickness at the middle
+        int rows = 13, cols = 30;
+        float[] pos = new float[rows * cols * 3];
+        for (int r = 0; r < rows; r++) {
+            double phi = Math.PI * r / (rows - 1.0);
+            // A flattened lens: the rim is rounded off (the 0.9 power keeps the edge blunt), the middle is thick.
+            double rho = Math.signum(Math.sin(phi)) * Math.pow(Math.abs(Math.sin(phi)), 0.55) * radius;
+            double h = Math.cos(phi) * half;
+            for (int k = 0; k < cols; k++) {
+                double a = 2 * Math.PI * k / cols;
+                double x = Math.cos(a) * rho, y = Math.sin(a) * rho;
+                double ripple = 0.03 * Math.sin(x * 3.1 + y * 2.3 - time * 0.8 + phase) * Math.sin(phi);
+                int o = (r * cols + k) * 3;
+                double hh = h + ripple;
+                pos[o] = (float) (u.x * x + v.x * y + n.x * hh);
+                pos[o + 1] = (float) (u.y * x + v.y * y + n.y * hh);
+                pos[o + 2] = (float) (u.z * x + v.z * y + n.z * hh);
+            }
+        }
+        float[] prevTint = liquidTint;
+        float prevAlpha = tintAlpha;
+        float prevRim = rimGain;
+        try {
+            liquidTint = new float[] {0.30f, 0.56f, 0.86f};
+            tintAlpha = 0.8f;
+            rimGain = 1.1f;
+            drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), Vec3.ZERO, time, cam, 0.78f, false);
+            // The bright rim: a foam tube round the edge.
+            liquidTint = FOAM_RGB;
+            tintAlpha = 0.95f;
+            int m = 30;
+            double[][] c = new double[m + 1][3];
+            double[] radii = new double[m + 1];
+            for (int i = 0; i <= m; i++) {
+                double a = 2 * Math.PI * (i % m) / m;
+                double bump = 0.1 * Math.sin(i * 1.7 - time * 0.6 + phase);
+                double x = Math.cos(a) * radius, y = Math.sin(a) * radius;
+                c[i][0] = u.x * x + v.x * y;
+                c[i][1] = u.y * x + v.y * y;
+                c[i][2] = u.z * x + v.z * y;
+                radii[i] = 0.09 * (1 + bump);
+            }
+            drawLiquid(pose, buffers, light, tube(c, radii, 6), grid(m + 1, 6, false, false), Vec3.ZERO, time, cam, 0.9f, false);
+        } finally {
+            liquidTint = prevTint;
+            tintAlpha = prevAlpha;
+            rimGain = prevRim;
+        }
+    }
+
+    /**
      * One ring of water round the body: a closed tube of radius {@code radius} about the vertical
      * axis (tilted a little by {@code tiltX} / {@code tiltZ}) at {@code centre}, thicker in a head
      * that orbits it ({@code head} radians) so the water visibly circulates, with a slow ripple
