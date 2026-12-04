@@ -149,7 +149,9 @@ public class WingedLemurGameTests {
     @GameTest(template = "empty", batch = BATCH, timeoutTicks = 200)
     public static void aFallingLemurGlidesDownUnhurt(GameTestHelper helper) {
         AirTestSupport.buildFloor(helper, Blocks.GRASS_BLOCK);
-        WingedLemurEntity lemur = lemur(helper, 3, 7, 3, false);
+        // Starts at the far corner: the glide runs about 9 blocks toward -x/-z and must land inside this plot's
+        // cleared floor (16 x 12). From (3, 7, 3) it left the plot and landed on a neighbouring test's blocks.
+        WingedLemurEntity lemur = lemur(helper, 15, 7, 11, false);
         lemur.setNoAi(false);
         lemur.goalSelector.removeAllGoals(g -> true);
         lemur.setYRot(-45f); // glides diagonally across the plot
@@ -163,9 +165,12 @@ public class WingedLemurGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(lemur.onGround(), "it lands");
+            BlockPos landed = helper.relativePos(lemur.blockPosition());
+            helper.assertTrue(landed.getX() >= 0 && landed.getX() < 16 && landed.getZ() >= 0 && landed.getZ() < 12,
+                    "it lands inside its own plot (at " + landed + ")");
             helper.assertTrue(glided[0], "it glided on the way down");
             helper.assertTrue(fastest[0] > -GlideModel.GLIDE_SINK - 0.1, "it sank slowly (fastest " + fastest[0] + ")");
-            helper.assertTrue(lemur.getHealth() >= health, "no fall damage (DIAG src=" + lemur.getLastDamageSource() + " pos=" + helper.relativePos(lemur.blockPosition()) + " hp=" + lemur.getHealth() + "/" + health + ")");
+            helper.assertTrue(lemur.getHealth() >= health, "no fall damage (landed at " + helper.relativePos(lemur.blockPosition()) + ")");
         });
     }
 
