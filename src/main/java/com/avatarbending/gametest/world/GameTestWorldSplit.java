@@ -2,7 +2,9 @@ package com.avatarbending.gametest.world;
 
 import com.avatarbending.AvatarBending;
 import com.mojang.logging.LogUtils;
+import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestBatch;
+import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
@@ -10,6 +12,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.forgespi.language.ModFileScanData;
+import net.minecraftforge.gametest.ForgeGameTestHooks;
 import net.minecraftforge.gametest.GameTestHolder;
 import org.objectweb.asm.Type;
 import org.slf4j.Logger;
@@ -34,8 +37,8 @@ import java.util.Set;
  * </ul>
  * Each test runs in exactly one of the two runs. Both runs log the registered total, the count they
  * run and the count they skip ("GameTest world split: ..."), so the union can be checked from the logs.
- * The filter runs at {@link ServerAboutToStartEvent}, after Forge registered every test and before the
- * GameTest server starts its batches (it starts them on its first tick).
+ * The filter runs at {@link ServerAboutToStartEvent}: after Forge registered every test and built the
+ * batches, before the GameTest server starts them (on its first tick).
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class GameTestWorldSplit {
@@ -60,15 +63,15 @@ public final class GameTestWorldSplit {
         Set<String> marked = markedTestNames();
         List<GameTestBatch> batches = batchesOf(server);
         List<GameTestBatch> kept = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
         int total = 0;
         int running = 0;
-        Set<String> matched = new HashSet<>();
         for (GameTestBatch batch : batches) {
             List<TestFunction> functions = new ArrayList<>();
             for (TestFunction function : batch.getTestFunctions()) {
                 total++;
-                boolean isWorldgen = isMarked(function.getTestName(), marked, matched);
-                if (isWorldgen == worldgen) {
+                seen.add(function.getTestName());
+                if (marked.contains(function.getTestName()) == worldgen) {
                     functions.add(function);
                 }
             }
@@ -79,22 +82,25 @@ public final class GameTestWorldSplit {
             }
         }
         Set<String> unmatched = new HashSet<>(marked);
-        unmatched.removeAll(matched);
+        unmatched.removeAll(seen);
         if (!unmatched.isEmpty()) {
-            throw new IllegalStateException("@WorldgenGameTest marks no registered test: " + unmatched);
+            throw new IllegalStateException("@WorldgenGameTest marks tests that are not registered: " + unmatched);
         }
         batches.clear();
         batches.addAll(kept);
-        LOGGER.info("GameTest world split: world={}, registered={}, running={}, skipped={} (run in the other world)",
+        LOGGER.info("GameTest world split: world={}, registered={}, running={}, skipped={} (they run in the other world)",
                 worldgen ? "worldgen" : "flat", total, running, total - running);
     }
 
     /**
-     * Names of marked tests ("simpleclassname.method", as vanilla names a GameTest), and marked classes
-     * as a prefix "simpleclassname." that covers every test of the class.
+     * Test names of the marked tests, built the way Forge names a GameTest: the method name in lower
+     * case, after "simpleclassname." unless the class or method has {@code @PrefixGameTestTemplate(false)}.
+     * Without the class prefix two classes can give a test the same name. A marked and an unmarked
+     * test with one name stop the run, because the filter could not tell them apart.
      */
     private static Set<String> markedTestNames() {
-        Set<String> names = new HashSet<>();
+        Set<String> marked = new HashSet<>();
+        Set<String> unmarked = new HashSet<>();
         for (ModFileScanData data : ModList.get().getAllScanData()) {
             for (ModFileScanData.AnnotationData annotation : data.getAnnotations()) {
                 if (!GAME_TEST_HOLDER.equals(annotation.annotationType())) {
@@ -106,35 +112,29 @@ public final class GameTestWorldSplit {
                 } catch (ClassNotFoundException e) {
                     throw new IllegalStateException("GameTest holder class not loadable: " + annotation.clazz(), e);
                 }
-                String prefix = holder.getSimpleName().toLowerCase(Locale.ROOT) + ".";
-                if (holder.isAnnotationPresent(WorldgenGameTest.class)) {
-                    names.add(prefix);
-                }
+                boolean classMarked = holder.isAnnotationPresent(WorldgenGameTest.class);
                 for (Method method : holder.getDeclaredMethods()) {
-                    if (method.isAnnotationPresent(WorldgenGameTest.class)) {
-                        names.add(prefix + method.getName());
+                    boolean methodMarked = classMarked || method.isAnnotationPresent(WorldgenGameTest.class);
+                    if (methodMarked && method.isAnnotationPresent(GameTestGenerator.class)) {
+                        throw new IllegalStateException("@WorldgenGameTest cannot mark a @GameTestGenerator: " + method);
                     }
+                    if (!method.isAnnotationPresent(GameTest.class)) {
+                        continue;
+                    }
+                    String name = method.getName().toLowerCase(Locale.ROOT);
+                    if (ForgeGameTestHooks.prefixGameTestTemplate(method)) {
+                        name = holder.getSimpleName().toLowerCase(Locale.ROOT) + "." + name;
+                    }
+                    (methodMarked ? marked : unmarked).add(name);
                 }
             }
         }
-        return names;
-    }
-
-    private static boolean isMarked(String testName, Set<String> marked, Set<String> matched) {
-        boolean result = false;
-        if (marked.contains(testName)) {
-            matched.add(testName);
-            result = true;
+        Set<String> clash = new HashSet<>(marked);
+        clash.retainAll(unmarked);
+        if (!clash.isEmpty()) {
+            throw new IllegalStateException("A @WorldgenGameTest test shares its name with an unmarked test: " + clash);
         }
-        int dot = testName.indexOf('.');
-        if (dot >= 0) {
-            String prefix = testName.substring(0, dot + 1);
-            if (marked.contains(prefix)) {
-                matched.add(prefix);
-                result = true;
-            }
-        }
-        return result;
+        return marked;
     }
 
     @SuppressWarnings("unchecked")
