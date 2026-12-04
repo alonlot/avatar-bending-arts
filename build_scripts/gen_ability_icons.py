@@ -187,11 +187,13 @@ def fire_stream(c, t):
 
 def fire_blade(c, t):
     f, f2, dk = t["fg"], t["fg2"], t["dk"]
-    c.poly([(100, 22), (84, 30), (34, 80), (48, 94), (98, 44)], f)
-    c.line([(88, 36), (46, 82)], 6, dk, False)
-    c.line([(26, 66), (60, 100)], 10, f2)
-    c.line([(34, 102), (20, 116)], 10, f2)
-    c.drop(92, 36, 8, -60, f2, 2.2)
+    taper_arc(c, 106, 106, 58, 182, 272, 44, f, 6)
+    taper_arc(c, 106, 106, 58, 190, 262, 20, f2, 2)
+    for a in (200, 225, 250):
+        x, y = pol(106, 106, 76, a)
+        c.drop(x, y, 9, a, f, 2.2)
+    c.line([(48, 106), (48, 122)], 11, dk)
+    c.line([(30, 104), (66, 104)], 10, dk)
 
 
 def fireball_barrage(c, t):
@@ -263,9 +265,12 @@ def jet_propulsion(c, t):
 
 def leg_forms(c, t):
     f, f2 = t["fg"], t["fg2"]
-    c.line([(24, 102), (72, 54)], 20, f)
-    c.poly([(66, 42), (94, 28), (112, 44), (104, 62), (80, 64)], f)
-    c.arc(24, 102, 40, -88, -8, 9, f2)
+    c.line([(46, 46), (30, 76), (46, 104)], 15, f)
+    c.rect(40, 98, 66, 110, f, 5)
+    c.line([(46, 46), (92, 24)], 15, f)
+    c.poly([(86, 12), (106, 14), (112, 30), (98, 38), (88, 30)], f)
+    taper_arc(c, 46, 46, 64, -12, 32, 14, f2, 2)
+
 
 def lightning(c, t):
     f = t["fg"]
@@ -327,11 +332,23 @@ def ice_claws(c, t):
     for xt, col in ((34, f2), (64, f), (94, f2)):
         c.poly([(xt - 11, 20), (xt + 11, 20), (xt - 22, 108)], col)
 
+def shard(c, x, y, L, W, ang, col):
+    t = math.radians(ang)
+    ux, uy = math.cos(t), math.sin(t)
+    nx, ny = -uy, ux
+    c.poly([(x + ux * L / 2, y + uy * L / 2), (x + nx * W / 2, y + ny * W / 2),
+            (x - ux * L / 2, y - uy * L / 2), (x - nx * W / 2, y - ny * W / 2)], col)
+
+
 def ice_breath(c, t):
-    f, f2 = t["fg"], t["fg2"]
-    snowflake(c, 72, 54, 30, 9, f)
-    snowflake(c, 36, 92, 18, 8, f2, tips=False)
-    c.circ(92, 96, 7, f2)
+    f, f2, dk = t["fg"], t["fg2"], t["dk"]
+    c.circ(90, 58, 22, f)
+    c.rect(68, 68, 94, 94, f, 6)
+    c.poly([(74, 54), (62, 61), (74, 68)], t["disc"])
+    c.circ(92, 52, 4, dk)
+    for a, d in ((180, 30), (150, 34), (210, 34)):
+        x, y = pol(60, 62, d, a)
+        shard(c, x, y, 42, 20, a, f2)
 
 
 def water_cloak(c, t):
@@ -528,10 +545,11 @@ def metalbending(c, t):
 
 def earth_armor(c, t):
     f, f2, dk = t["fg"], t["fg2"], t["dk"]
-    c.poly([(16, 44), (44, 26), (84, 26), (112, 44), (102, 64), (90, 106), (38, 106), (26, 64)], f)
-    c.circ(64, 24, 11, t["disc"])
-    for y in (58, 74, 90):
-        c.line([(32, y), (96, y)], 6, dk, False)
+    c.poly([(10, 46), (40, 22), (88, 22), (118, 46), (108, 62), (94, 108), (34, 108), (20, 62)], dk)
+    c.poly([(14, 46), (40, 27), (54, 35), (46, 58), (22, 60)], f)
+    c.poly([(114, 46), (88, 27), (74, 35), (82, 58), (106, 60)], f)
+    c.poly([(60, 40), (68, 40), (82, 66), (46, 66)], f2)
+    c.poly([(42, 72), (86, 72), (80, 103), (48, 103)], f)
 
 
 def lavabending(c, t):
@@ -562,8 +580,7 @@ def air_shield(c, t):
     f, f2 = t["fg"], t["fg2"]
     c.arc(64, 92, 46, 180, 360, 11, f)
     c.line([(12, 94), (116, 94)], 9, f)
-    c.arc(64, 92, 26, 205, 335, 7, f)
-    c.arc(64, 92, 12, 200, 340, 7, f)
+    c.line(spiral(64, 76, 3, 17, 1.4, 0, 40), 9, f)
 
 
 def air_swipe(c, t):
