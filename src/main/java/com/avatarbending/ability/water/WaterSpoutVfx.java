@@ -1,6 +1,7 @@
 package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.water.SpoutColumnLook;
 import com.avatarbending.core.water.SpoutMath;
 import com.avatarbending.core.water.WaterPhase;
 import com.avatarbending.primitive.VfxRamp;
@@ -28,7 +29,10 @@ public final class WaterSpoutVfx {
         Vec3 top = base.add(0, h, 0);
         VfxSpec.Builder b = VfxSpec.builder();
         // The foot: spray thrown outward along the surface and a ring of churn.
-        b.emitter(drop(VfxSpec.Emitter.ring(base.add(0, 0.15, 0), up, 1.0f), ramp)
+        // The splash ring: a flat ring of churn at the show's 1.2-block radius, drops skating outward along the surface.
+        b.emitter(drop(VfxSpec.Emitter.ring(base.add(0, 0.1, 0), up, (float) SpoutColumnLook.SPLASH_RING_RADIUS), VfxRamp.VAPOR)
+                .count(n(8)).speed(0.03f).scale(px(0.6f)).lifetime(10).turbulence(0.02f));
+        b.emitter(drop(VfxSpec.Emitter.ring(base.add(0, 0.15, 0), up, (float) SpoutColumnLook.SPLASH_RING_RADIUS), ramp)
                 .count(n(7)).speed(0.07f).scale(px(0.5f)).lifetime(10).turbulence(0.05f));
         b.emitter(drop(VfxSpec.Emitter.cone(base.add(0, 0.1, 0), up, 75f), ramp)
                 .count(n(6)).speed(0.16f).scale(px(0.4f)).lifetime(14));
