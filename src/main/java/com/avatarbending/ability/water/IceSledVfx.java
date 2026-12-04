@@ -1,6 +1,7 @@
 package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.water.IceSledRules;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.world.phys.Vec3;
 
@@ -38,15 +39,40 @@ public final class IceSledVfx {
     public static VfxSpec spray(Vec3 at, Vec3 heading, double speed) {
         Vec3 d = unit(heading);
         Vec3 back = d.reverse().add(0, 0.9, 0);
-        float s = (float) Math.max(0.3, Math.min(1.2, speed));
+        float s = (float) IceSledRules.sprayStrength(speed);
         return VfxSpec.builder()
                 .emitter(drop(VfxSpec.Emitter.cone(at.subtract(d.scale(0.5)).add(0, 0.1, 0), back, 25f), VfxRamp.WATER)
-                        .count(Math.round(10 + 14 * s)).speed(0.18f * s + 0.05f).scale(0.7f).lifetime(16))
+                        .count(IceSledRules.waterSprayCount(speed, 1)).speed(0.18f * s + 0.05f).scale(0.7f).lifetime(16))
                 .emitter(drop(VfxSpec.Emitter.cone(at.subtract(d.scale(0.5)).add(0, 0.1, 0), back, 35f), VfxRamp.ICE)
-                        .count(Math.round(5 + 8 * s)).speed(0.15f * s + 0.04f).scale(0.45f).lifetime(14).emissive(0.3f))
+                        .count(IceSledRules.chipSprayCount(speed, 1)).speed(0.15f * s + 0.04f).scale(0.45f).lifetime(14).emissive(0.3f))
                 .emitter(drop(VfxSpec.Emitter.sphere(at.subtract(d.scale(0.8)), 0.4f), VfxRamp.VAPOR)
                         .count(2).speed(0.02f).scale(3.3f).lifetime(20))
                 .build();
+    }
+
+    /**
+     * The wake jet of a pushed boat (show: white foam on the dark sea behind a surging hull): the sled's spray at
+     * {@link IceSledRules#BOAT_SPRAY_FACTOR} times the count, white ({@link VfxRamp#WATER_WHITE}, #ffffff at its
+     * heart) instead of water blue and ice, thrown up and back from the stern in a tight cone; no vapour cloud.
+     */
+    public static VfxSpec boatJet(Vec3 boat, Vec3 heading, double speed) {
+        Vec3 d = unit(heading);
+        Vec3 back = d.reverse().add(0, 0.55, 0);
+        Vec3 stern = boat.subtract(d.scale(IceSledRules.BOAT_STERN)).add(0, 0.15, 0);
+        float s = (float) IceSledRules.sprayStrength(speed);
+        return VfxSpec.builder()
+                .emitter(drop(VfxSpec.Emitter.cone(stern, back, 18f), VfxRamp.WATER_WHITE)
+                        .count(IceSledRules.waterSprayCount(speed, IceSledRules.BOAT_SPRAY_FACTOR))
+                        .speed(0.2f * s + 0.08f).scale(0.9f).lifetime(14))
+                .emitter(drop(VfxSpec.Emitter.cone(stern, back, 28f), VfxRamp.WATER_WHITE)
+                        .count(IceSledRules.chipSprayCount(speed, IceSledRules.BOAT_SPRAY_FACTOR))
+                        .speed(0.16f * s + 0.05f).scale(0.6f).lifetime(12))
+                .build();
+    }
+
+    /** The jet kicking in at the stern, and the clean splash again where the boat meets a wall. */
+    public static VfxSpec boatBurst(Vec3 at, Vec3 normal, float power) {
+        return WaterLook.cleanSplash(VfxSpec.builder(), at, normal, power, false).build();
     }
 
     public static VfxSpec crash(Vec3 at) {

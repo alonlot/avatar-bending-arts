@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,7 +39,9 @@ import java.util.List;
  *       creature is aimed at.</li>
  *   <li>R: <b>ice prison</b> - full encasement: ice on every side of the target's body, over its
  *       head and under its feet, and its <b>arms bound</b> (spec 2.1, {@link ArmBinding}: a bound
- *       bender loses arm bending - Katara pinning Azula). High chi. The freeze is audible.</li>
+ *       bender loses arm bending - Katara pinning Azula). High chi. The freeze is audible. When the caster
+ *       stands in water and the target is within {@value IcePrisonRules#JOINT_REACH} blocks, the caster is
+ *       frozen too (<b>joint flash-freeze</b>) and breaks out after 1.5 s with a steam puff; the target stays bound.</li>
  *   <li>shift: <b>ice line</b> - a row of twisting ice columns rising one after another along the
  *       ground, striking and throwing whoever stands where one rises (Unalaq).</li>
  * </ul>
@@ -154,12 +157,41 @@ public final class IcePrison extends WaterAbility {
         freezeUp(ctx, player, feet, IcePrisonRules.encase(height), power, IcePrisonRules.ENCASE_BLOCK_START_TICKS,
                 IcePrisonRules.ENCASE_LAYER_TICKS, c,
                 (float) Math.max(0.9, target.getBbHeight() * 0.6), true);
+        if (IcePrisonRules.isJoint(standsInWater(player), player.distanceTo(target))) freezeCasterWith(ctx, player, target);
         ArmBinding.bind(target, IcePrisonRules.ENCASE_BIND_TICKS);
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, IcePrisonRules.ENCASE_BIND_TICKS, 6));
         target.addEffect(new MobEffectInstance(MobEffects.JUMP, IcePrisonRules.ENCASE_BIND_TICKS, 128, false, false));
         target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze()));
         target.setDeltaMovement(Vec3.ZERO);
         target.hurtMarked = true;
+    }
+
+    /** Whether the caster stands in water or on a water source (the joint flash-freeze's condition). */
+    static boolean standsInWater(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        BlockPos feet = player.blockPosition();
+        if (player.isInWater() || level.getFluidState(feet).is(FluidTags.WATER)) return true;
+        BlockPos below = feet.below();
+        return level.getBlockState(below).is(Blocks.WATER) && level.getFluidState(below).isSource();
+    }
+
+    /**
+     * Joint flash-freeze (show: Katara and Azula frozen in one block of ice, Katara breaking out while Azula stays bound):
+     * the caster is encased as well, her own shell standing {@link IcePrisonRules#JOINT_CASTER_FREE_TICKS} ticks. When it
+     * ends the shell breaks, her arm binding and slow lift and a steam puff rises; the target keeps the full binding.
+     */
+    private static void freezeCasterWith(AbilityContext ctx, ServerPlayer caster, LivingEntity target) {
+        int free = IcePrisonRules.JOINT_CASTER_FREE_TICKS;
+        IceShellConstruct shell = spawnShell(caster, ctx, caster.blockPosition(), IceShellConstruct.Kind.ENCASE,
+                caster.getBbWidth() * 0.5f + 0.34f, caster.getBbHeight() + 0.2f, 0, IcePrisonRules.ENCASE_RISE_TICKS,
+                caster.position(), free + IceShellConstruct.FADE_TICKS + 2);
+        shell.holdTarget(caster);
+        shell.breakOutAt(free);
+        ctx.vfx().play(IcePrisonVfx.encaseFlash(caster.position(), caster.getBbHeight()));
+        ArmBinding.bind(caster, free + 2);
+        caster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, free, 6, false, false));
+        caster.addEffect(new MobEffectInstance(MobEffects.JUMP, free, 128, false, false));
+        // FIGHTFEEL-CORE TODO: a hit reaction for the target (shove or flinch as the caster's ice bursts) belongs to the combat core.
     }
 
     /** The rendered shell: a dome stands as long as its real blocks do (D2 melt timer); an encasement for the whole binding. */

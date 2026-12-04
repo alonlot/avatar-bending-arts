@@ -15,6 +15,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -29,7 +30,8 @@ import java.util.List;
  * whole family survives arm binding ({@code WaterPassives.allowedWhileArmsBound}).
  * <ul>
  *   <li>L: form a sled / surfboard of ice and ride it at speed where you look; it freezes the water
- *       ahead into a lane and slips faster over ice ({@link IceSledConstruct}).</li>
+ *       ahead into a lane and slips faster over ice ({@link IceSledConstruct}). Cast while riding a vanilla
+ *       boat it pushes the boat at sled speed with a white wake jet behind it instead.</li>
  *   <li>R: an <b>ice ramp</b> (stepped ice columns, a ladder) up the wall aimed at, as high as the wall
  *       or {@value IceSledRules#MAX_STEPS} steps; where the wall is sheer above that, <b>ice hooks</b>
  *       every second block up the face. The freeze is audible (spec 7).</li>
@@ -75,6 +77,10 @@ public final class IceSled extends WaterAbility {
     private static void sled(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
+        if (player.getVehicle() instanceof Boat boat) {
+            boatJet(ctx, boat);
+            return;
+        }
         for (IceSledConstruct old : WaterConstructs.ownedBy(player, IceSledConstruct.class)) {
             if (old.kind() == IceSledConstruct.Kind.SLED) {
                 old.ejectPassengers();
@@ -91,6 +97,27 @@ public final class IceSled extends WaterAbility {
         ctx.vfx().play(IceSledVfx.form(feet, Vec3.directionFromRotation(0, player.getYRot())));
         WaterSoundCues.play(level, feet, WaterSoundCues.Cue.SLED, 0.9f);
         WaterSoundCues.playFamily(level, feet, FAMILY, "release", 0.9f);
+    }
+
+    /**
+     * Water-jet propulsion (show: submarines surging on long white wakes): cast while riding a vanilla boat, the sled does
+     * not form a board; the boat is pushed along the caster's heading at sled speed
+     * ({@link IceSledConstruct.Kind#BOAT_JET}) with a white wake jet behind it.
+     */
+    private static void boatJet(AbilityContext ctx, Boat boat) {
+        ServerPlayer player = ctx.player();
+        ServerLevel level = player.serverLevel();
+        for (IceSledConstruct old : WaterConstructs.ownedBy(player, IceSledConstruct.class)) {
+            if (old.kind() == IceSledConstruct.Kind.BOAT_JET) old.discard();
+        }
+        IceSledConstruct jet = WaterConstruct.spawnFor(level, WaterEntities.ICE_SLED.get(), player, ctx.abilityId(),
+                boat.position(), IceSledRules.BOAT_JET_TICKS, WaterPhase.LIQUID, 0.8f);
+        jet.setup(IceSledConstruct.Kind.BOAT_JET);
+        Vec3 heading = Vec3.directionFromRotation(0, player.getYRot());
+        ctx.vfx().play(IceSledVfx.boatBurst(boat.position().subtract(heading.scale(IceSledRules.BOAT_STERN)).add(0, 0.2, 0),
+                heading.reverse().add(0, 0.6, 0), 0.6f));
+        WaterSoundCues.play(level, boat.position(), WaterSoundCues.Cue.SLED, 0.9f);
+        WaterSoundCues.playFamily(level, boat.position(), FAMILY, "release", 0.9f);
     }
 
     /**
