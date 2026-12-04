@@ -381,11 +381,11 @@ public final class EarthLook {
         if (state.isAir() || (level.getGameTime() & 1L) != 0L) return;
         VfxSpec.Builder b = VfxSpec.builder();
         double sx = -dz, sz = dx;
-        for (int i = 0; i < 3; i++) {
-            double side = (i - 1) * (EarthFistsRules.WALL_WIDTH / 3.0) + (rnd.nextDouble() - 0.5) * 0.6;
+        for (int i = 0; i < 2; i++) {
+            double side = (i - 0.5) * (EarthFistsRules.WALL_WIDTH / 2.0) + (rnd.nextDouble() - 0.5) * 0.6;
             double up = 0.3 + rnd.nextDouble() * (EarthFistsRules.WALL_HEIGHT - 0.6);
             double back = (rnd.nextDouble() - 0.4) * EarthFistsRules.WALL_DEPTH;
-            puffPair(b, foot.add(sx * side + dx * back, up, sz * side + dz * back), 3.0f, 16, 0.01f);
+            puffPair(b, foot.add(sx * side + dx * back, up, sz * side + dz * back), 2.2f, 13, 0.01f);
         }
         play(level, foot, b.build());
     }
