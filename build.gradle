@@ -113,6 +113,14 @@ minecraft {
             property 'forge.enabledGameTestNamespaces', mod_id
             // Superflat world; runs every test NOT marked @WorldgenGameTest (GameTestWorldSplit).
             property 'avatarbending.gametest.world', 'flat'
+            // Dev only: -PgameTestOnly=a,b runs the tests whose name contains a or b (GameTestWorldSplit).
+            if (project.hasProperty('gameTestOnly')) {
+                property 'avatarbending.gametest.only', project.property('gameTestOnly')
+            }
+            // Dev only: -PgameTestRepeatDodge=1 adds 30 copies of the NPC dodge test (DodgeGameTests).
+            if (project.hasProperty('gameTestRepeatDodge')) {
+                property 'avatarbending.gametest.repeatDodge', project.property('gameTestRepeatDodge')
+            }
             // Own directory: a fresh world every run (see the runGameTestServer* doFirst below).
             workingDirectory project.file('run-gametest')
         }

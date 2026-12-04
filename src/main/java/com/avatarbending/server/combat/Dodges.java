@@ -17,10 +17,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -67,6 +70,15 @@ public final class Dodges {
     }
 
     private static final Map<UUID, Active> ACTIVE = new HashMap<>();
+    /** A mob with AI that is held still after a dodge: its entity and the game time its AI may walk again. */
+    private record Held(Mob mob, long until) {}
+
+    private static final Map<UUID, Held> HELD = new HashMap<>();
+    /**
+     * Ticks from the start of a ground dodge in which a mob's own AI may not walk it (see
+     * {@link #onLivingTick}): the burst, and the settling after it, about as long as the sidestep cooldown.
+     */
+    public static final int RECOVERY_TICKS = 12;
     private static final Map<UUID, Long> READY_AT = new HashMap<>();
     private static final Map<UUID, Long> AUTO_READY_AT = new HashMap<>();
     private static final Map<UUID, Long> LAST_GROUND = new HashMap<>();
@@ -119,6 +131,8 @@ public final class Dodges {
     /** Test and shutdown hook. */
     public static void clearAll() {
         ACTIVE.clear();
+        for (Held h : HELD.values()) release(h.mob());
+        HELD.clear();
         READY_AT.clear();
         AUTO_READY_AT.clear();
         LAST_GROUND.clear();
@@ -150,6 +164,10 @@ public final class Dodges {
         interruptCharge(entity);
         Active a = new Active(entity, kind, dir, !entity.isAddedToWorld(), now);
         ACTIVE.put(id, a);
+        if (entity instanceof Mob mob && entity.isAddedToWorld() && DodgeMotion.burstTicks(kind) > 0) {
+            HELD.put(id, new Held(mob, now + RECOVERY_TICKS));
+            quiet(mob);
+        }
         step(a);
         CombatTrace.log("dodge t={} {} {}", now, entity.getName().getString(), kind);
         send(entity, new SDodgePacket(entity.getId(), kind, (float) dir.x, (float) dir.z));
@@ -286,9 +304,48 @@ public final class Dodges {
                 if (a.tick >= lastTickOf(a)) ACTIVE.remove(a.entity.getUUID());
             }
         }
+        if (!HELD.isEmpty()) {
+            for (Iterator<Held> it = HELD.values().iterator(); it.hasNext(); ) {
+                Held h = it.next();
+                if (now >= h.until() || !h.mob().isAlive() || h.mob().isRemoved()) {
+                    release(h.mob());
+                    it.remove();
+                }
+            }
+        }
         READY_AT.values().removeIf(t -> t < now - 200);
         AUTO_READY_AT.values().removeIf(t -> t < now - 200);
         LAST_GROUND.values().removeIf(t -> t < now - 200);
+    }
+
+    /**
+     * A mob with AI adds its own walk input in the ticks after the burst (its stroll, flee or chase
+     * goals), so the distance a dodge covers would depend on what the AI happened to do. For
+     * {@link #RECOVERY_TICKS} ticks after a ground dodge starts, before the mob's AI step, its goals that
+     * need movement or jumping are switched off and its navigation and walk input are cleared: the
+     * burst alone moves it. Players are not mobs; their input is the player's own.
+     */
+    @SubscribeEvent
+    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
+        if (HELD.isEmpty() || !(event.getEntity() instanceof Mob mob) || mob.level().isClientSide) return;
+        Held h = HELD.get(mob.getUUID());
+        if (h != null && h.mob() == mob) quiet(mob);
+    }
+
+    private static void quiet(Mob mob) {
+        mob.goalSelector.disableControlFlag(Goal.Flag.MOVE);
+        mob.goalSelector.disableControlFlag(Goal.Flag.JUMP);
+        mob.getNavigation().stop();
+        mob.setSpeed(0f);   // also clears the forward input
+        mob.setXxa(0f);
+        mob.setYya(0f);
+        mob.setJumping(false);
+    }
+
+    /** Gives a mob its movement goals back. */
+    private static void release(Mob mob) {
+        mob.goalSelector.enableControlFlag(Goal.Flag.MOVE);
+        mob.goalSelector.enableControlFlag(Goal.Flag.JUMP);
     }
 
     @SubscribeEvent
@@ -306,6 +363,7 @@ public final class Dodges {
         if (entity.level().isClientSide) return;
         UUID id = entity.getUUID();
         ACTIVE.remove(id);
+        HELD.remove(id);
         READY_AT.remove(id);
         AUTO_READY_AT.remove(id);
         LAST_GROUND.remove(id);
