@@ -1,6 +1,7 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.combat.CleanVfx;
 import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
@@ -43,8 +44,8 @@ public final class FireLook {
     }
 
     /**
-     * An impact burst at {@code point}: a flash, a bloom of fire and 3-8 bold sparks, with smoke
-     * rising after. {@code heavy} adds a camera jolt for viewers nearby.
+     * An impact burst at {@code point}: a flash, a bloom of fire and 3-8 bold sparks, with a flat dust puff
+     * after. {@code heavy} adds a camera jolt for viewers nearby.
      */
     public static VfxSpec.Builder impact(VfxSpec.Builder b, Vec3 point, VfxRamp ramp, float power, boolean heavy) {
         float p = clamp(power);
@@ -56,10 +57,14 @@ public final class FireLook {
                 .emitter(VfxSpec.Emitter.sphere(point, 0.1f).sprite(VfxSprite.SPARK.id()).count(sparkCount(p))
                         .speed(0.3f + 0.1f * p).scale(1.8f + 0.6f * p).lifetime(10).ramp(ramp))
                 .heat(point, 0.4f + 0.6f * p);
-        // Grey smoke only from heavy hits (fight feel 1.7); a light hit leaves no puff.
+        // Heavy hits leave a flat two-tone puff (fight feel 1.7: beige body, brown rim, 10-55 t), not grey smoke.
         if (heavy) {
-            b.emitter(VfxSpec.Emitter.sphere(point, 0.25f).sprite(VfxSprite.SMOKE.id()).count(2 + Math.round(4 * p))
-                        .speed(0.03f).scale(1f + 0.6f * p).lifetime(34).ramp(VfxRamp.SMOKE).emissive(0f));
+            CleanVfx.PuffSpec body = CleanVfx.dustPuff(1.1f + 0.7f * p, 30);
+            CleanVfx.PuffSpec rim = CleanVfx.dustPuff(0.8f + 0.5f * p, 22);
+            b.emitter(VfxSpec.Emitter.sphere(point, 0.25f).sprite(VfxSprite.DUST.id()).count(1 + Math.round(p))
+                            .speed(0.03f).scale(body.size()).lifetime(body.lifetime()).ramp(VfxRamp.DUST_LIGHT).emissive(0f))
+                    .emitter(VfxSpec.Emitter.sphere(point, 0.3f).sprite(VfxSprite.DUST.id()).count(1 + Math.round(p))
+                            .speed(0.04f).scale(rim.size()).lifetime(rim.lifetime()).ramp(VfxRamp.DUST_DARK).emissive(0f));
         }
         if (heavy) b.shake(point, 0.18f + 0.3f * p, 10f + 10f * p);
         return b;

@@ -41,11 +41,11 @@ public final class FirePillarVfx {
                         .lifetime(LIFE_TICKS).ramp(core(ramp)).intensity(1.0f))
                 // Flame and embers streaming up the whole height.
                 .emitter(VfxSpec.Emitter.line(base, base.add(0, h, 0)).radius((float) (r * 0.8))
-                        .count(Math.max(4, (int) Math.round(h * 2.0))).speed(0.18f).scale(1.5f)
+                        .count(Math.max(3, (int) Math.round(h * 1.2))).speed(0.18f).scale(2.2f)
                         .lifetime(10).ramp(outer(ramp)))
                 .emitter(VfxSpec.Emitter.line(base, base.add(0, h, 0)).radius((float) r)
-                        .sprite(VfxSprite.EMBER.id()).count(Math.max(2, (int) Math.round(h)))
-                        .speed(0.12f).scale(0.7f).lifetime(18).ramp(body(ramp)))
+                        .sprite(VfxSprite.EMBER.id()).count(Math.max(2, (int) Math.round(h * 0.5)))
+                        .speed(0.12f).scale(1.1f).lifetime(18).ramp(body(ramp)))
                 // The ground flare at the foot.
                 .emitter(VfxSpec.Emitter.ring(base.add(0, 0.15, 0), UP, (float) r).count(6).speed(0.04f)
                         .scale(1.2f).lifetime(8).ramp(outer(ramp)))

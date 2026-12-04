@@ -41,20 +41,24 @@ class FireLookTest {
     }
 
     @Test
-    void greySmokeComesOnlyFromHeavyHits() {
+    void aFlatTwoToneDustPuffComesOnlyFromHeavyHits() {
         for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
             VfxSpec light = FireLook.impact(VfxSpec.builder(), AT, ramp, 0.5f, false).build();
             VfxSpec heavy = FireLook.impact(VfxSpec.builder(), AT, ramp, 1f, true).build();
-            assertTrue(light.emitters().stream().noneMatch(e -> e.sprite().equals(VfxSprite.SMOKE.id())), "no puff on a light hit");
-            assertTrue(heavy.emitters().stream().anyMatch(e -> e.sprite().equals(VfxSprite.SMOKE.id())), "heavy hits keep smoke");
+            assertTrue(light.emitters().stream().noneMatch(e -> e.sprite().equals(VfxSprite.DUST.id())), "no puff on a light hit");
+            assertTrue(heavy.emitters().stream().noneMatch(e -> e.sprite().equals(VfxSprite.SMOKE.id())), "never grey smoke");
+            assertTrue(heavy.emitters().stream().anyMatch(e -> e.sprite().equals(VfxSprite.DUST.id()) && e.ramp() == VfxRamp.DUST_LIGHT), "beige body");
+            assertTrue(heavy.emitters().stream().anyMatch(e -> e.sprite().equals(VfxSprite.DUST.id()) && e.ramp() == VfxRamp.DUST_DARK), "brown rim");
+            heavy.emitters().stream().filter(e -> e.sprite().equals(VfxSprite.DUST.id())).forEach(e ->
+                    assertTrue(e.lifetimeTicks() >= 10 && e.lifetimeTicks() <= 55, "puff life 10-55 t, got " + e.lifetimeTicks()));
         }
     }
 
     @Test
-    void anImpactIsFlashBloomSparksAndSmokeNotACloudOfParticles() {
+    void anImpactIsFlashBloomSparksAndAFewPuffsNotACloudOfParticles() {
         VfxSpec spec = FireLook.impact(VfxSpec.builder(), AT, VfxRamp.FIRE, 1f, true).build();
         int particles = spec.emitters().stream().mapToInt(e -> e.baseCount()).sum();
-        assertTrue(particles <= 8 + 6, "sparks plus a little smoke, got " + particles);
+        assertTrue(particles <= 8 + 4, "sparks plus a few puffs, got " + particles);
     }
 
     private static int sparks(VfxSpec spec) {

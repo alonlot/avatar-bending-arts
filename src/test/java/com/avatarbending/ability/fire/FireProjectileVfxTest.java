@@ -50,11 +50,13 @@ class FireProjectileVfxTest {
         assertBlue(FireProjectileVfx.scorch(AT, new Vec3(0, 1, 0), VfxRamp.BLUE_FIRE, 1f));
     }
 
-    /** Every flame-coloured part follows the ramp; only smoke keeps its own grey. */
+    /** Every flame-coloured part follows the ramp; only the dust puff keeps its own beige and brown. */
     static void assertBlue(VfxSpec spec) {
         for (VfxSpec.Emitter e : spec.emitters()) {
             if (e.sprite().equals(VfxSprite.SMOKE.id())) {
                 assertEquals(VfxRamp.SMOKE, e.ramp());
+            } else if (e.sprite().equals(VfxSprite.DUST.id())) {
+                assertTrue(e.ramp() == VfxRamp.DUST_LIGHT || e.ramp() == VfxRamp.DUST_DARK, "dust puffs are flat beige or brown");
             } else {
                 assertEquals(VfxRamp.BLUE_FIRE, e.ramp(), "emitter " + e.sprite());
             }
