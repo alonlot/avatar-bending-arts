@@ -18,6 +18,8 @@ public final class Abilities {
 
     public static synchronized void bootstrap() {
         if (bootstrapped) return;
+        com.avatarbending.core.BenderState.setElementResolver(id ->
+                REGISTRY.get(id).map(Ability::element).orElse(null));
         REGISTRY.register(FIRE_FISTS);
         ANIMATIONS.register(FIRE_FISTS.id(), new AnimationClipSet(
                 "avatarbending:fire_fists_windup",

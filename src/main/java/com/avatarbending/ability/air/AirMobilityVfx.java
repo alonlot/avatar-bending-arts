@@ -95,6 +95,18 @@ public final class AirMobilityVfx {
         return b.build();
     }
 
+    /** A small streak puff where the runner pushes off a wall: a few streaks thrown back toward the wall left behind (no big effect). */
+    public static VfxSpec wallKick(Vec3 feet, Vec3 kickDir) {
+        Vec3 back = flat(kickDir).scale(-1);
+        Vec3 at = feet.add(0, 0.9, 0).add(back.scale(0.35));
+        VfxSpec.Builder b = VfxSpec.builder();
+        b.emitter(VfxSpec.Emitter.cone(at, back.add(0, 0.2, 0), 55f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                .radius(0.25f).count(9).speed(0.35f).scale(1.2f).lifetime(8));
+        b.emitter(VfxSpec.Emitter.cone(at, back, 70f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                .radius(0.2f).count(3).speed(0.12f).scale(1.0f).lifetime(10));
+        return b.build();
+    }
+
     /** CONSTANT: how far behind the foot the step wisp trails (blocks) and how high it curls. */
     static final float WISP_TRAIL = 1.6f;
     static final float WISP_CURL = 0.8f;

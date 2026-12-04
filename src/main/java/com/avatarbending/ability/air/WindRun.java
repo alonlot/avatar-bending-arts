@@ -6,6 +6,9 @@ import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.core.air.bending.AirDamage;
 import com.avatarbending.core.air.bending.AirLinks;
 import com.avatarbending.core.air.bending.ChannelRules;
+import com.avatarbending.core.air.bending.WallKickRules;
+import com.avatarbending.network.AnimationSync;
+import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.primitive.AnimationBinding;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,7 +26,8 @@ import org.jetbrains.annotations.Nullable;
  *   <li>PRIMARY - sprint far past normal speed with a smooth stride (+step height): 3 s tapped,
  *       up to 8 s held.</li>
  *   <li>MODIFIER {@link #WALL} - run up vertical surfaces: while the runner presses into a wall
- *       they climb it.</li>
+ *       they climb it; with a second wall facing it within 3 blocks behind, they kick off to it after
+ *       each body height and zig-zag up the gap ({@link WallKickRules}).</li>
  *   <li>SHIFT {@link #WATER} (Master; canon: a master can cross water briefly) - run across water:
  *       the feet never sink while the surface is under them.</li>
  *   <li>Recast while running - the cannonball: the runner balls up and is thrown along the look
@@ -64,6 +68,8 @@ public final class WindRun {
     public static final float CANNONBALL_DAMAGE = 4f;
     /** CONSTANT: re-aim the trail every this many ticks. */
     static final int REAIM_TICKS = 4;
+    /** CONSTANT: how far the held second wall is felt (blocks): the runner is pressed into it but faces away. */
+    static final double CLING_REACH = 0.6;
 
     private WindRun() {}
 
@@ -71,6 +77,7 @@ public final class WindRun {
         AirAbilities.add(registry, animations, ID, WindRun::run);
         AirAbilities.add(registry, animations, WALL, c -> start(c, Mode.WALL));
         AirAbilities.add(registry, animations, WATER, c -> start(c, Mode.WATER));
+        animations.register(AirClips.WALL_KICK_POSE, AirClips.of(AirClips.WALL_KICK_POSE), 0f); // pose hook only
     }
 
     enum Mode { RUN, WALL, WATER }
@@ -153,12 +160,18 @@ public final class WindRun {
 
     // ------------------------------------------------------------------ channels
 
-    static final class RunChannel implements AirChannel {
+    public static final class RunChannel implements AirChannel {
         /** Where the runner stood at the end of the last tick (NaN before the first): the water run echoes its own step. */
         private double lastX = Double.NaN, lastZ = Double.NaN;
         private final Mode mode;
         private final VfxEmitter emitter;
         @Nullable private VfxHandle trail;
+        /** Wall kicks: the horizontal direction of the wall held (null: none), where the hold began, the flight left, the flight direction. */
+        @Nullable private Vec3 wallDir;
+        private double attachY;
+        private int kickLeft;
+        private Vec3 kickDir = Vec3.ZERO;
+        private int kicks;
 
         RunChannel(AirCast c, Mode mode) {
             this.mode = mode;
@@ -182,11 +195,7 @@ public final class WindRun {
             Vec3 v = p.getDeltaMovement();
             boolean climbing = false;
             boolean onWater = false;
-            if (mode == Mode.WALL && (p.horizontalCollision || AirMotion.wallAhead(p, p.getLookAngle(), WALL_REACH))) {
-                AirMotion.velocity(p, new Vec3(v.x, WALL_CLIMB, v.z));
-                p.resetFallDistance();
-                climbing = true;
-            }
+            if (mode == Mode.WALL) climbing = wallStep(p, v);
             if (mode == Mode.WATER && !p.isUnderWater()) {
                 double surface = waterSurface(p);
                 if (!Double.isNaN(surface)) {
@@ -205,6 +214,62 @@ public final class WindRun {
             lastZ = p.getZ();
             if (trail != null && age % REAIM_TICKS == 0) {
                 trail.update(look(p, onWater, climbing, age / REAIM_TICKS)); // also renews the lease
+            }
+            return true;
+        }
+
+        /** Wall kicks so far (GameTests). */
+        public int kicks() { return kicks; }
+
+        /**
+         * The wall run's tick. Clinging to a wall: climb. After one body height of climb, with a second wall
+         * facing it within {@link WallKickRules#MAX_GAP} blocks behind, kick off to that wall and cling there
+         * (zig-zagging up a narrow gap); the kick flies a few ticks, then the climb goes on up the new wall.
+         * With no second wall this is the plain single-wall climb. @return whether the runner is on or between walls.
+         */
+        private boolean wallStep(ServerPlayer p, Vec3 v) {
+            if (kickLeft > 0) {
+                kickLeft--;
+                boolean touch = AirMotion.wallAhead(p, kickDir, WALL_REACH);
+                if (!touch && kickLeft > 0) {
+                    AirMotion.velocity(p, new Vec3(kickDir.x * WallKickRules.KICK_SPEED, WallKickRules.KICK_LIFT,
+                            kickDir.z * WallKickRules.KICK_SPEED));
+                    p.resetFallDistance();
+                    return true;
+                }
+                kickLeft = 0;
+                if (!touch) { // never reached the other wall: let go
+                    wallDir = null;
+                    AnimationSync.broadcastPhase(p, WALL, AnimationPhase.RELEASE);
+                    return false;
+                }
+                wallDir = kickDir; // took hold of the facing wall
+                attachY = p.getY();
+                AnimationSync.broadcastPhase(p, WALL, AnimationPhase.RELEASE);
+            }
+            boolean facing = p.horizontalCollision || AirMotion.wallAhead(p, p.getLookAngle(), WALL_REACH);
+            boolean held = wallDir != null && kicks > 0 && AirMotion.wallAhead(p, wallDir, CLING_REACH);
+            if (!facing && !held) {
+                wallDir = null;
+                return false;
+            }
+            if (wallDir == null) {
+                wallDir = AirMotion.flatDir(p.getLookAngle());
+                attachY = p.getY();
+            }
+            Vec3 h = kicks > 0 ? wallDir.scale(WallKickRules.CLING_PRESS) : new Vec3(v.x, 0, v.z);
+            AirMotion.velocity(p, new Vec3(h.x, WALL_CLIMB, h.z));
+            p.resetFallDistance();
+            double gap = AirMotion.wallDistance(p, wallDir.scale(-1), WallKickRules.MAX_GAP);
+            if (WallKickRules.shouldKick(true, p.getY() - attachY, gap)) {
+                kickDir = wallDir.scale(-1);
+                kickLeft = WallKickRules.flightTicks(gap);
+                kicks++;
+                AirMotion.velocity(p, new Vec3(kickDir.x * WallKickRules.KICK_SPEED, WallKickRules.KICK_LIFT,
+                        kickDir.z * WallKickRules.KICK_SPEED));
+                emitter.play(AirMobilityVfx.wallKick(p.position(), kickDir));
+                AirLinks.playCue(p.level(), p.position(), WALL, "wind_run", AirLinks.Phase.RELEASE);
+                AnimationSync.broadcastPhase(p, AirClips.WALL_KICK_POSE, AnimationPhase.LOOP);
             }
             return true;
         }

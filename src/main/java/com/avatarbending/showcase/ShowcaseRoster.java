@@ -35,6 +35,8 @@ public final class ShowcaseRoster {
     public static final String PROFILE_DEFAULT = "default";
     /** A tall wall right in front of the caster (Jet Propulsion's wall run needs a wall to climb). */
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
+    /** Two tall walls facing each other 3 blocks apart, the caster against one (the wall run's wall-to-wall kicks). */
+    public static final String PROFILE_WALL_SHAFT = "wall_shaft";
     /** A wall ahead (as wall_ahead) filmed from behind the caster's right, so the touched face is in view. */
     public static final String PROFILE_WALL_TOUCH = "wall_touch";
     /** A plate of iron blocks three blocks ahead of the caster, for this take only (fire: the blowtorch heats it). */
@@ -306,6 +308,7 @@ public final class ShowcaseRoster {
             // NPC/Avatar lane scenes (NpcScenes) record under run/showcase/scene_<name>/.
             if (ShowcaseMotion.PROFILE_FLIGHT.equals(profile)) return "air_flight"; // air mobility: not an ability
             if (ShowcaseMotion.LEAP_TAKE.equals(abilityId)) return "wind_run_leap"; // a Wind Run take of its own: the leap
+            if (ShowcaseMotion.WALL_KICKS_TAKE.equals(abilityId)) return "wind_run_wall_kicks"; // the wall run up a two-wall gap
             return profile.startsWith(NpcScenes.PREFIX) ? "scene_" + profile.substring(NpcScenes.PREFIX.length())
                     : AbilityRegistry.shortId(family);
         }
@@ -339,7 +342,8 @@ public final class ShowcaseRoster {
                     || WaterScenes.NAMES.contains(scene)) // water lane
 
                     && registry.get("avatarbending:fire_fists").isPresent()) {
-                out.add(new Take("avatarbending:fire_fists", "avatarbending:fire_fists", AbilityVariant.PRIMARY,
+                out.add(new Take("avatarbending:fire_fists", scene.equals("avatar_state_fly") ? ShowcaseMotion.AVATAR_FLY_TAKE
+                        : "avatarbending:fire_fists", AbilityVariant.PRIMARY,
                         "tap", TAP_TICKS, NpcScenes.PREFIX + scene, Element.FIRE));
             }
             return out;
@@ -364,6 +368,13 @@ public final class ShowcaseRoster {
             if (registry.get("avatarbending:air_spout").isPresent()) {
                 out.add(new Take("avatarbending:air_spout", ShowcaseMotion.FLIGHT_TAKE, AbilityVariant.PRIMARY, "tap",
                         TAP_TICKS, ShowcaseMotion.PROFILE_FLIGHT, Element.AIR));
+            }
+            return out;
+        }
+        if (t.equals("wind_run_wall_kicks") || t.equals(ShowcaseMotion.WALL_KICKS_TAKE)) { // air mobility: the wall run's wall-to-wall kicks
+            if (registry.get("avatarbending:wind_run_wall").isPresent()) {
+                out.add(new Take("avatarbending:wind_run", ShowcaseMotion.WALL_KICKS_TAKE, AbilityVariant.MODIFIER, "full",
+                        FULL_TICKS, PROFILE_WALL_SHAFT, Element.AIR));
             }
             return out;
         }

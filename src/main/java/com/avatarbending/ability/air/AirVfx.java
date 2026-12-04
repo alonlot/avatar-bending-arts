@@ -744,6 +744,20 @@ public final class AirVfx {
      * {@code heading} ({@code halfWidth} each side), its middle bowed forward (the crescent's belly leads,
      * the horns trail) and tilted low-outside to high-across - the arm's arc, left in the air.
      */
+    /** A flat, horizontal chord across the heading {@code d}: {@code 2 * halfWidth} long, bowed slightly forward, no tilt. */
+    static List<Vec3> flatChord(Vec3 heading, float halfWidth, int points) {
+        Vec3 d = safe(heading);
+        Vec3 side = side(d);
+        float w = Math.max(0.3f, Math.min(4f, halfWidth));
+        int n = Math.max(3, points);
+        List<Vec3> out = new java.util.ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            double t = -1.0 + 2.0 * i / (n - 1);
+            out.add(side.scale(t * w).add(d.scale(w * 0.12 * (1.0 - t * t))));
+        }
+        return out;
+    }
+
     static List<Vec3> crescentEdge(Vec3 centre, Vec3 heading, float halfWidth, int points) {
         Vec3 d = safe(heading);
         Vec3 side = side(d);
@@ -767,11 +781,11 @@ public final class AirVfx {
         float p = clamp(power);
         Vec3 d = safe(dir);
         Vec3 centre = hand.add(d.scale(0.8));
-        List<Vec3> edge = crescentEdge(centre, d, halfWidth, 12);
+        List<Vec3> edge = crescentEdge(centre, d, halfWidth * 0.6f, 12);
         VfxSpec.Builder b = AirLook.crescentBlade(VfxSpec.builder(), centre.add(d.scale(0.3)), d, UP.add(side(d).scale(0.18)),
-                        Math.max(0.6f, halfWidth * 1.1f), 0.35f + 0.25f * p, 140f, 10, p)
+                        Math.max(0.6f, halfWidth * 0.65f), 0.25f + 0.15f * p, 140f, 10, p)
                 .ribbon(new VfxSpec.Ribbon(edge, 0.35f + 0.3f * p, 10, VfxRamp.AIR, 1.2f))
-                .ribbon(new VfxSpec.Ribbon(crescentEdge(centre.subtract(d.scale(0.5)), d, halfWidth * 0.85f, 10),
+                .ribbon(new VfxSpec.Ribbon(crescentEdge(centre.subtract(d.scale(0.5)), d, halfWidth * 0.5f, 10),
                         0.2f + 0.15f * p, 8, VfxRamp.AIR, 0.6f));
         for (Vec3 at : new Vec3[] {edge.get(0), edge.get(edge.size() / 2), edge.get(edge.size() - 1)}) {
             b.emitter(VfxSpec.Emitter.cone(at, d, 10f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.2f)
@@ -792,11 +806,13 @@ public final class AirVfx {
         Vec3 d = safe(heading);
         float w = Math.max(0.3f, Math.min(4f, halfWidth));
         List<Vec3> edge = crescentEdge(Vec3.ZERO, d, w, 11);
-        // The show's slice is ONE solid lens band (cyan, about half opaque) with a bright core line and a couple of thin
-        // edge lines, not a fan of thin lines: a filled AIR_CYAN ribbon along the chord, the white core over it.
-        VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.3f + 0.4f * w, 0.2f + 0.2f * w, p)
-                .ribbon(new VfxSpec.Ribbon(edge, 0.5f + 0.2f * p, 6, VfxRamp.AIR_CYAN, 1.1f))
-                .ribbon(new VfxSpec.Ribbon(edge, 0.09f, 6, VfxRamp.AIR_STREAK, 1.6f))
+        // The show's slice is ONE solid lens band (cyan, about 80 % opaque, #BFE3E8) kept flat and horizontal along the
+        // chord, with a thin white core line over it and two thin edge lines behind: the band is drawn with the solid
+        // wind_fill style (AIR_LENS), about 0.28 wide, as long as the chord (about 3 blocks for the tap).
+        List<Vec3> chord = flatChord(d, w, 11);
+        VfxSpec.Builder b = VfxSpec.builder() // no streak trail sprites: they cloud the band
+                .ribbon(new VfxSpec.Ribbon(chord, 0.3f, 6, VfxRamp.AIR_LENS, 4.0f))
+                .ribbon(new VfxSpec.Ribbon(chord, 0.07f, 6, VfxRamp.AIR_STREAK, 4.0f))
                 .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.3), d, w * 0.9f, 9), 0.12f, 6, VfxRamp.AIR, 0.7f))
                 .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.55), d, w * 0.8f, 9), 0.1f, 6, VfxRamp.AIR, 0.5f));
         // No streak sprites off the blade: they read as thin vertical forks cluttering its centre (the crescent

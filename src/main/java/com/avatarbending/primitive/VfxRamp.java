@@ -77,6 +77,8 @@ public enum VfxRamp {
     AIR_GREY(15, com.avatarbending.primitive.air.AirRamps.AIR_GREY),
     /** Wire id 38 (the coordinator reserves 32-33; 38 and up for new ramps): the sand-loaded column of an Avatar State spout. */
     AIR_SAND(38, com.avatarbending.primitive.air.AirRamps.AIR_SAND),
+    /** Wire id 39: Air Swipe's flat lens band (show: #BFE3E8, about 80 % opaque, a bright white core line over it). */
+    AIR_LENS(39, com.avatarbending.primitive.air.AirRamps.AIR_LENS),
 
     // Plan 2D water (Task 15): plantbending swamp ramp.
     SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),

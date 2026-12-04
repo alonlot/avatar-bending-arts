@@ -109,6 +109,8 @@ public class EarthBlockConstruct extends BendingConstruct {
     private float damage;
     private double knockback;
     private boolean resolves = true;
+    /** A staged prop rock in flight sheds no dust trail (the recorder shows a whole rock until it is struck). */
+    private boolean quietFlight;
     /** A chunk of a broken rock shield slab: it breaks into a few chips, never a dust cloud. */
     private boolean chunk;
     private Impact impact = Impact.DAMAGE;
@@ -166,6 +168,9 @@ public class EarthBlockConstruct extends BendingConstruct {
     }
 
     public EarthBlockConstruct phantom() { this.resolves = false; return this; }
+
+    /** The rock flies clean: no dust or grit trail until it breaks. */
+    public EarthBlockConstruct quietFlight() { this.quietFlight = true; return this; }
 
     public EarthBlockConstruct grab(int ticks) {
         this.impact = Impact.GRAB;
@@ -502,7 +507,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         if (isShard() && hits) aim(velocity);
         if (!hits) velocity = new Vec3(velocity.x * 0.9, velocity.y, velocity.z * 0.9);
         if (hits) {
-            EarthConstructVfx.trail(level, centre(), velocity, carried(), modeTicks, mass());
+            if (!quietFlight) EarthConstructVfx.trail(level, centre(), velocity, carried(), modeTicks, mass());
             AABB swept = getBoundingBox().expandTowards(velocity).inflate(0.15);
             DamageSource source = EarthDamage.projectile(level, this, owner());
             List<LivingEntity> struck = hitOnce(swept, damage, source);

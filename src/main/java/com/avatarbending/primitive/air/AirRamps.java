@@ -62,5 +62,12 @@ public final class AirRamps {
             new Stop(0.60f, 0.663f, 0.498f, 0.243f, 0.80f),
             new Stop(1.00f, 0.663f, 0.498f, 0.243f, 0.00f));
 
+    /** Air Swipe's lens band: a solid pale cyan, #BFE3E8 at about 80 % over its whole length (the renderer tapers the ends). */
+    public static final ColorRamp AIR_LENS = new ColorRamp(
+            new Stop(0.00f, 0.749f, 0.890f, 0.910f, 0.00f),
+            new Stop(0.10f, 0.749f, 0.890f, 0.910f, 0.80f),
+            new Stop(0.80f, 0.749f, 0.890f, 0.910f, 0.80f),
+            new Stop(1.00f, 0.749f, 0.890f, 0.910f, 0.00f));
+
     private AirRamps() {}
 }
