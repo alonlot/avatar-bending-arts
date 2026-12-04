@@ -184,6 +184,7 @@ Catalogue corrections found while extracting:
   about 5 blocks/s, then drop it (`ability/earth/RockColumnGroundShift.java`, reuse `PLATE_LIFT`/`GLIDE_BLOCKS`
   paths with a charge branch).
 - Priority: L (story scene, one shot, high VFX cost).
+- FIXED 7745d9dc, c16a7177 (new form): rock_column_ground_shift with a Jing-full release (the modifier has no held charge; the tap keeps the slide) cuts a 3x3 plate of the ground's look with a 5-piece cone under the group of creatures, lifts it 3 blocks in 10 ticks, flies it about 12.5 blocks at 5 blocks/s along the aim, then drops it and it shatters; riders are carried weightless and take only their own 3-block fall; the cut ground is restored (FlyingIslandTest, 2 GameTests). rock_column_ground_shift_island.jpg @24.67-31.67 the plate lifts with all 5 guards on it, @35-63 it flies away over a square pit, @66-73 it drops and breaks. Left: riders show about 0.3 block above the plate @42-56 (client interpolation); the cone is small and grey from this camera.
 
 ## 08 Huge mound lifted, disc boulders hurled at a flying target (Ba Sing Se earthbenders)  ->  earthquake_stomp_earth_bomb, modifier tap; also earth_fists; UPDATES round-1 items 04 and 13
 - Show: part8_2 3:51.4 to 3:56.5. 3:51.4 to 3:52.1: a flat-topped mound (frustum) about 3x a man's height tall
