@@ -70,8 +70,8 @@ class FireStreamDefinitionTest {
         assertNull(clips.modifier());
         assertEquals(com.avatarbending.ability.fire.FireStream.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks(ROOT),
                 "the jet is resolved on the release clip's strike beat (after the cock-back), as Fire Whip");
-        assertTrue(Abilities.ANIMATIONS.strikeTicks(ROOT) >= 6 && Abilities.ANIMATIONS.strikeTicks(ROOT) <= 8,
-                "0.3-0.4 s of visible anticipation");
+        assertTrue(Abilities.ANIMATIONS.strikeTicks(ROOT) >= 2 && Abilities.ANIMATIONS.strikeTicks(ROOT) <= 4,
+                "the jet is out within 2-4 ticks of the release (was 8): the gather glow carries through the cock-back");
         assertTrue(Abilities.ANIMATIONS.get(TRACK).isEmpty(),
                 "the variant emits no player spec, so the root's release clip plays via the fallback phase");
     }

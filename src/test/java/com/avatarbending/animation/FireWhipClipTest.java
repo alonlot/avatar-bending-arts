@@ -274,9 +274,9 @@ class FireWhipClipTest {
         double[] head = release.at("head", "rotation", strike);
         assertTrue(head[0] >= 15 && head[1] <= -15, "the chin tucks and the eyes follow the arm across (15+ degrees)");
         assertTrue(windup.last("head", "rotation")[1] >= 15, "from looking back along the wound arm");
-        assertTrue(release.at("head", "rotation", seconds(FireWhip.STRIKE_TICKS + 14))[0] < 0, "the head snaps back up on the recoil");
+        assertTrue(release.at("head", "rotation", seconds(FireWhip.STRIKE_TICKS + 9))[0] < 0, "the head snaps back up on the recoil");
         assertTrue(release.at("torso", "rotation", strike)[0] >= 10, "the torso leans into the crack");
-        assertTrue(release.length >= 1.5, "a 0.4 s cock-back, the crack, then a long follow-through and recovery");
+        assertTrue(release.length >= 0.85 && release.length <= 0.95, "a 0.4 s cock-back, the crack, then the follow-through; a light release ends within 0.95 s (was 1.6)");
         Clip loop = load(LOOP);
         assertFalse(java.util.Arrays.equals(loop.at("torso", "rotation", 0.5), loop.first("torso", "rotation")),
                 "the hold breathes: the torso moves inside the loop");

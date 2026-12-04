@@ -35,6 +35,20 @@ public final class LegFormsMath {
     public static final double HOP_UP = 0.42;
     public static final double HOP_BACK = 0.25;
 
+    /**
+     * The grounded kick's forward step, blocks per tick of initial speed: on the ground it carries the
+     * caster about 0.7 blocks ({@code v / (1 - 0.546)}, ground drag 0.6 x 0.91), the fight-feel kick chain's
+     * "step forward 0.5-1 block per kick".
+     */
+    public static final double KICK_STEP_SPEED = FireTimings.LEG_KICK_STEP_SPEED;
+
+    /** The kick's step for a caster facing {@code yawDegrees}: {@link #KICK_STEP_SPEED} straight ahead, never up. */
+    public static double[] kickStep(double yawDegrees) {
+        if (!Double.isFinite(yawDegrees)) return new double[] {0.0, 0.0, 0.0};
+        double yaw = Math.toRadians(yawDegrees);
+        return new double[] {-Math.sin(yaw) * KICK_STEP_SPEED, 0.0, Math.cos(yaw) * KICK_STEP_SPEED};
+    }
+
     // ---- L: spiral flare kick (airborne) -----------------------------------------------------
 
     /** Reach of the tornado kick from the middle of the body, blocks. */

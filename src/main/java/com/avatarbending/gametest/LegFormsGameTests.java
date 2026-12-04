@@ -584,7 +584,7 @@ public class LegFormsGameTests {
     }
 
     // ------------------------------------------------------------------
-    // The wave flies horizontally at 1.2 blocks per tick for its 12 block range, at shin height. Caster
+    // The wave flies horizontally at 1.5 blocks per tick for its 12 block range, at shin height. Caster
     // faces +X (yaw -90) so the whole flight fits in the test area. Red if the speed or range stop coming
     // from FireSheetMath, the wave rises or sinks (y), or it outlives its range.
     // ------------------------------------------------------------------
@@ -634,8 +634,11 @@ public class LegFormsGameTests {
 
         ServerPlayer stander = standingCaster(helper, 10, 6, 0f);
         helper.assertTrue(cast(stander, adept(), ROOT, 0f), "setup: the standing cast must be accepted");
-        helper.assertTrue(stander.getDeltaMovement().equals(Vec3.ZERO),
-                "the standing kick does not hop the caster, got " + stander.getDeltaMovement());
+        double[] step = LegFormsMath.kickStep(stander.getYRot());
+        Vec3 moved = stander.getDeltaMovement();
+        helper.assertTrue(Math.abs(moved.x - step[0]) < 1e-6 && Math.abs(moved.y) < 1e-6 && Math.abs(moved.z - step[2]) < 1e-6,
+                "the standing kick steps forward " + LegFormsMath.KICK_STEP_SPEED + " b/t and does not hop the caster, got "
+                        + stander.getDeltaMovement());
         helper.assertTrue(waves(helper, stander).size() == 1, "the standing cast sends the wave");
         helper.succeed();
     }

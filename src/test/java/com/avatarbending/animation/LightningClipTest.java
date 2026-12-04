@@ -172,9 +172,9 @@ class LightningClipTest {
     @Test
     void theReleaseSnapsIntoASideLungeWithTheLeadArmPointingDownTheBoltsLineThenRecoils() throws Exception {
         Clip release = load(RELEASE);
-        // the point lands on the strike beat (the bolt leaves then), 2 ticks after the 0.3 s cock: explosive
+        // the point lands on the strike beat (the bolt leaves then), 2 ticks after the 0.1 s cock: explosive
         double peak = Lightning.STRIKE_TICKS / 20.0;
-        assertEquals(0.4, peak, EPS, "the bolt leaves 0.4 s into the release");
+        assertEquals(0.2, peak, EPS, "the bolt leaves 0.2 s into the release");
         double[] lead = release.at("right_arm", "rotation", peak);
         assertEquals(-95.0, lead[0], 10.0, "the lead arm points straight ahead at the target, was " + lead[0]);
         double[] rear = release.at("left_arm", "rotation", peak);
@@ -183,15 +183,15 @@ class LightningClipTest {
         assertTrue(spread >= 50, "FA-7: a deep side lunge, the legs far apart, spread " + spread);
         assertTrue(Math.abs(release.at("torso", "rotation", peak)[1]) >= 15, "the torso turns into it");
         assertTrue(release.at("body", "position", peak)[1] <= -1.0, "and the body is lowered");
-        assertTrue(release.at("right_arm", "rotation", 0.6)[0] < lead[0] - 10, "the bolt kicks the arm up (recoil)");
-        assertTrue(release.length >= 1.0 && release.length <= 2.5, "a signature move: 1-2.5 s with its follow-through");
+        assertTrue(release.at("right_arm", "rotation", 0.4)[0] < lead[0] - 10, "the bolt kicks the arm up (recoil)");
+        assertTrue(release.length >= 0.9 && release.length <= 2.5, "a signature move: about 1 s with its follow-through");
     }
 
     @Test
-    void theReleaseOpensWithAThreeTenthsSecondGatheringCockBeforeThePoint() throws Exception {
+    void theReleaseOpensWithATwoTickGatheringCockBeforeThePoint() throws Exception {
         Clip release = load(RELEASE);
-        double cockAt = 0.3, strike = Lightning.STRIKE_TICKS / 20.0;
-        assertTrue(release.track("right_arm", "rotation").containsKey(cockAt), "a keyed cock pose at 0.3 s");
+        double cockAt = 0.1, strike = Lightning.STRIKE_TICKS / 20.0;
+        assertTrue(release.track("right_arm", "rotation").containsKey(cockAt), "a keyed cock pose at 0.1 s");
         assertEquals(0.1, strike - cockAt, EPS, "the point follows the cock in 2 ticks (explosive)");
         double[] hold = release.first("right_arm", "rotation");
         assertTrue(release.at("right_arm", "rotation", cockAt)[0] <= -130, "the lead arm is whipped up overhead as the energy gathers");

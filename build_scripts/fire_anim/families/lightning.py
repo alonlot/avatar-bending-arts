@@ -41,21 +41,22 @@ POINT = Pose(ra=(-95, 0, 0), la=(45, 0, -55), rl=(-30, 0, 30), ll=(25, 0, -28),
              torso=(15, -45, 0), head=(18, 0, 0))
 RECOIL = POINT.but(ra=(-125, 0, 4), la=(50, 0, -60), torso=(4, -50, 0), head=(-18, 6, 0))
 
-# The gathering cock (0.3 s, the anticipation): the lead arm is whipped up over the head as the energy
+# The gathering cock (0.1 s, the anticipation): the lead arm is whipped up over the head as the energy
 # is separated, the rear arm flung down and back, the torso wound the other way, the weight sunk onto
 # the rear leg and the head turned onto the target. Then the explosive point.
 COCK = Pose(ra=(-150, 0, 18), la=(30, 0, -42), rl=(-24, 0, 36), ll=(34, 0, -36),
             torso=(8, 32, 0), head=(10, -14, 0))
 
-RELEASE = Clip("lightning_release", 1.6, [
+RELEASE = Clip("lightning_release", 1.0, [
     (0.0, HOLD, {"*": "easeOutCubic", "head": "easeInOutSine"}),
-    # anticipation: cock back and up (sharp and linear into the pose), weight sinking to the rear leg
-    (0.3, COCK, {"*": "easeInQuad", "torso": "easeOutExpo", "head": "easeOutExpo"}),
-    # the strike (STRIKE_SECONDS = 0.4 s, 2 ticks later): the arm chops down to point, the bolt leaves
-    (0.4, POINT, {"*": "easeOutElastic", "torso": "easeOutCubic", "head": "easeOutCubic"}),
-    (0.6, RECOIL, "easeInOutSine"),
-    (1.0, RECOIL.but(ra=(-100, 0, 2), la=(38, 0, -45), torso=(10, -38, 0), head=(6, 4, 0)), "easeInOutCubic"),
-    (1.6, NEUTRAL, None),
+    # anticipation: cock back and up (sharp and linear into the pose), weight sinking to the rear leg;
+    # the charge arcs stay lit on the hands through it (ChargeEmberCue afterglow)
+    (0.1, COCK, {"*": "easeInQuad", "torso": "easeOutExpo", "head": "easeOutExpo"}),
+    # the strike (STRIKE_SECONDS = 0.2 s, 2 ticks later): the arm chops down to point, the bolt leaves
+    (0.2, POINT, {"*": "easeOutElastic", "torso": "easeOutCubic", "head": "easeOutCubic"}),
+    (0.4, RECOIL, "easeInOutSine"),
+    (0.7, RECOIL.but(ra=(-100, 0, 2), la=(38, 0, -45), torso=(10, -38, 0), head=(6, 4, 0)), "easeInOutCubic"),
+    (1.0, NEUTRAL, None),
 ])
 
 # Redirection (Iroh's path: in through one arm, down through the stomach, out the other). Arm numbers are
