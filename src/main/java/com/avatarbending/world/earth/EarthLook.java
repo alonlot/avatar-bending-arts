@@ -257,9 +257,12 @@ public final class EarthLook {
         // the show's boulder breaks into slabs; a thrown rock of a block or less into chunks
         int pieces = EarthDebrisRules.pieces(m);
         chunks(level, point, state, pieces, 0.24f, EarthDebrisRules.pieceScale(m), EarthDebrisRules.pieceLife(m), n, 70f);
-        int puffs = normal == null ? Math.max(EarthDebrisRules.PUFFS_MIN, EarthDebrisRules.puffs(m) / 2) : EarthDebrisRules.puffs(m);
-        puffs(level, point.add(n.scale(0.2)), puffs, 0.5 + 0.5 * Math.min(2f, m), EarthDebrisRules.puffScale(m),
-                EarthDebrisRules.puffLife(m));
+        // A hit on a creature keeps the target readable: 3 small, short puffs instead of a cloud over it.
+        boolean creature = normal == null;
+        int puffs = creature ? EarthDebrisRules.PUFFS_MIN : EarthDebrisRules.puffs(m);
+        float puffSize = creature ? EarthDebrisRules.CREATURE_PUFF_SCALE : EarthDebrisRules.puffScale(m);
+        int puffLife = creature ? Math.min(EarthDebrisRules.puffLife(m), EarthDebrisRules.CREATURE_PUFF_LIFE) : EarthDebrisRules.puffLife(m);
+        puffs(level, point.add(n.scale(0.2)), puffs, (creature ? 0.35 : 0.5) + 0.5 * Math.min(2f, m), puffSize, puffLife);
         VfxSpec.Builder b = VfxSpec.builder();
         if (m >= MIN_SHAKE_MASS) b.shake(point, EarthLookMath.shakeStrength(m), EarthLookMath.shakeRadius(m));
         if (normal != null) {
