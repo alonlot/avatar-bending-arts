@@ -129,7 +129,7 @@ public class FireballBarrage implements ServerAbility {
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
         Vec3 look = player.getLookAngle();
         Vec3 at = player.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET));
-        if (shape.dartsPerJab() > 1) at = at.add(0, FireballBarrageVfx.FIST_DROP, 0);
+        if (shape.dartsPerJab() > 1) at = FireballBarrageVfx.handAt(player.getEyePosition(), look);
         ctx.vfx().play(shape.dartsPerJab() > 1 ? FireballBarrageVfx.fanMuzzle(at, look, ramp)
                 : FireballBarrageVfx.muzzle(at, look, ramp, flareConeDegrees));
     }

@@ -60,7 +60,7 @@ class AbilityLangTest {
 
     /** The entity registrations of {@code FireEntities}, pinned: a new entity must add its lang key AND its name here. */
     private static final Set<String> EXPECTED_ENTITIES = Set.of(
-            "fire_projectile", "fire_blade_disc", "blazing_ring_construct", "blazing_ring_flames", "fire_dart", "fire_volley",
+            "fire_projectile", "fire_blade_disc", "fire_kick_wave", "fire_crescent", "blazing_ring_construct", "blazing_ring_flames", "fire_pillar_construct", "camp_ring_construct", "fire_dart", "fire_redirect_blast", "fire_volley",
             "fire_whip", "flame_shield_construct", "flame_charge_construct", "jet_propulsion_construct",
             "fire_breath", "lightning_bolt_construct",
             // Plan 1E (merge of master into phase-1e): Mai's thrown stiletto.
@@ -217,12 +217,12 @@ class AbilityLangTest {
     // ------------------------------------------------------------------ entities and items
 
     @Test
-    void theFireEntityRegistrationsAreTheKnownFourteenAndEachHasAName() throws IOException {
+    void theFireEntityRegistrationsAreTheKnownNineteenAndEachHasAName() throws IOException {
         Set<String> registered = registrationNames(ENTITIES_SRC, "ENTITY_TYPES\\.register");
         assertEquals(EXPECTED_ENTITIES, registered,
                 "FireEntities registers a different set of entity types than this test knows: add the new "
                         + "entity's entity.avatarbending.<id> lang key and then its id to EXPECTED_ENTITIES");
-        assertEquals(14, registered.size());
+        assertEquals(19, registered.size());
         for (String id : registered) assertKey("entity.avatarbending." + id);
     }
 

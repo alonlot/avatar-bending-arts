@@ -37,8 +37,8 @@ class FireStreamDefinitionTest {
         assertEquals(ROOT, track.family(), "learning the root must teach the variant");
         assertEquals(TRACK, Abilities.REGISTRY.resolve(ROOT, AbilityVariant.MODIFIER));
         assertEquals(ROOT, Abilities.REGISTRY.resolve(TRACK, AbilityVariant.PRIMARY));
-        assertEquals(ROOT, Abilities.REGISTRY.resolve(ROOT, AbilityVariant.SHIFT),
-                "no shift variant: falls back to the primary");
+        assertEquals("avatarbending:fire_stream_pillar", Abilities.REGISTRY.resolve(ROOT, AbilityVariant.SHIFT),
+                "the shift variant is the fire pillar");
     }
 
     @Test

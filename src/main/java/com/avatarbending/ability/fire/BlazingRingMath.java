@@ -32,12 +32,12 @@ public final class BlazingRingMath {
     public static final double SWEEP_KNOCKBACK = 0.6;
     public static final double SWEEP_LIFT = 0.4;
     /** Ground flames left on the edge of the sweep, evenly spaced (no vanilla fire blocks are placed). */
-    public static final int FIRE_POINTS = 8; // tamed: the expanding ring of fire is the show, the flames are an aftermath
+    public static final int FIRE_POINTS = 5; // the expanding band is the show; a few candles are the aftermath
     /** Equal to {@link #FIRE_POINTS}: the cap bounds the work of one cast without leaving the ring
      *  lopsided (a smaller cap than points would burn only the first arc of it). */
     public static final int GROUND_FLAME_CAP = FIRE_POINTS;
-    /** How long a ground flame burns, ticks (about what the fire blocks it replaced lasted). */
-    public static final int GROUND_FLAME_LIFE_TICKS = 100;
+    /** How long a ground flame burns, ticks: 2 s, the band passes and is gone (the show leaves no lingering candles). */
+    public static final int GROUND_FLAME_LIFE_TICKS = 40;
     /** A ground flame hurts what stands in it once per this many ticks. */
     public static final int GROUND_FLAME_PULSE_TICKS = 20;
     /** Damage of one pulse, before the caster's scaling. */
@@ -48,6 +48,41 @@ public final class BlazingRingMath {
     public static final double GROUND_FLAME_RADIUS = 0.9;
     /** Height of the burning column above the ground. */
     public static final double GROUND_FLAME_HEIGHT = 1.6;
+
+    // ---- L: the rolling band (what the viewer sees; the hurt sweep above is resolved at once) ------
+
+    /** Ticks the visible band takes to roll from the caster out to its faded outer edge. */
+    public static final int ROLL_TICKS = 15;
+    /** The band's radius at tick 0, close round the caster. */
+    public static final double ROLL_START_RADIUS = 1.0;
+    /** Tick on which the band reaches {@link #SWEEP_RADIUS}, the damage edge. */
+    public static final int ROLL_PEAK_TICK = 9;
+    /** Radius of the faded outer edge on the last tick, past the damage edge. */
+    public static final double ROLL_END_RADIUS = 5.0;
+
+    /**
+     * Radius of the rolling band on tick {@code tick} after the sweep: {@link #ROLL_START_RADIUS} to
+     * {@link #SWEEP_RADIUS} by {@link #ROLL_PEAK_TICK} (ease-out: it leaves the caster fast), then on to
+     * {@link #ROLL_END_RADIUS} by {@link #ROLL_TICKS} at a steady pace. Clamped to the two ends.
+     */
+    public static double rollRadius(int tick) {
+        if (tick <= 0) return ROLL_START_RADIUS;
+        if (tick >= ROLL_TICKS) return ROLL_END_RADIUS;
+        if (tick <= ROLL_PEAK_TICK) {
+            double u = tick / (double) ROLL_PEAK_TICK;
+            double eased = 1.0 - (1.0 - u) * (1.0 - u);
+            return ROLL_START_RADIUS + (SWEEP_RADIUS - ROLL_START_RADIUS) * eased;
+        }
+        double u = (tick - ROLL_PEAK_TICK) / (double) (ROLL_TICKS - ROLL_PEAK_TICK);
+        return SWEEP_RADIUS + (ROLL_END_RADIUS - SWEEP_RADIUS) * u;
+    }
+
+    /** Brightness of the band at {@code radius}: full up to the damage edge, fading to 0.35 at the outer edge. */
+    public static float rollIntensity(double radius) {
+        if (radius <= SWEEP_RADIUS) return 1.0f;
+        double u = Math.min(1.0, (radius - SWEEP_RADIUS) / (ROLL_END_RADIUS - SWEEP_RADIUS));
+        return (float) (1.0 - 0.65 * u);
+    }
 
     // ---- R: the suspended circle -------------------------------------------------------------
 

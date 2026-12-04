@@ -56,12 +56,13 @@ class FireRosterTest {
             root("fire_fists", N, true),
             root("fire_stream", N, true),
             variant("fire_stream_track", "fire_stream", MOD, N),
+            variant("fire_stream_pillar", "fire_stream", SHIFT, N),
             root("fireball_barrage", N, false),
             variant("fireball_barrage_scatter", "fireball_barrage", MOD, N),
             root("flame_knives", N, false),
             variant("flame_knives_blowtorch", "flame_knives", MOD, N),
             variant("flame_knives_heat_touch", "flame_knives", SHIFT, N),
-            root("blazing_ring", N, false),
+            root("blazing_ring", N, true),
             variant("blazing_ring_sun_warrior", "blazing_ring", MOD, N),
             // Adept
             root("fire_whip", A, true),
@@ -126,12 +127,12 @@ class FireRosterTest {
     }
 
     @Test
-    void theFireRosterIsExactlyTheThirtyTwoPinnedIds() {
-        assertEquals(32, ROSTER.size(), "14 roots + 18 variants");
-        assertEquals(18, ROSTER.stream().filter(r -> r.variant() != ROOT).count(), "18 variants");
+    void theFireRosterIsExactlyTheThirtyThreePinnedIds() {
+        assertEquals(33, ROSTER.size(), "14 roots + 19 variants");
+        assertEquals(19, ROSTER.stream().filter(r -> r.variant() != ROOT).count(), "19 variants");
         assertEquals(roster(r -> true), registeredFireIds(),
                 "the registered Fire ids must equal the pinned roster (a forgotten or extra register fails)");
-        assertEquals(32, registeredFireIds().size());
+        assertEquals(33, registeredFireIds().size());
     }
 
     @Test
@@ -149,10 +150,11 @@ class FireRosterTest {
 
     @Test
     void chargeUseIsExactlyTheChargeUsageTestSet() {
-        // The same ids ChargeUsageTest pins: Fire Fists, Fire Stream, Fire Whip, Flame Shield,
+        // The same ids ChargeUsageTest pins: Fire Fists, Fire Stream, Blazing Ring (the full hold), Fire Whip, Flame Shield,
         // Fire Breathing, Jet Propulsion, Lightning, Combustion and its spark (the only variant that declares charge).
         assertEquals(Set.of(P + "fire_fists", P + "fire_stream", P + "fire_whip", P + "flame_shield",
-                        P + "fire_breathing", P + "jet_propulsion", P + "lightning", P + "combustion", P + "combustion_spark"),
+                        P + "fire_breathing", P + "jet_propulsion", P + "lightning", P + "blazing_ring",
+                        P + "combustion", P + "combustion_spark"),
                 roster(Row::usesCharge));
         Abilities.bootstrap();
         Set<String> declared = new TreeSet<>();

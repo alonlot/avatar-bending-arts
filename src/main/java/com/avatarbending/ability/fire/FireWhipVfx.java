@@ -110,7 +110,7 @@ public final class FireWhipVfx {
         int lashIndex = 0;
         for (double[][] arc : arcs) {
             List<Vec3> points = new ArrayList<>(arc.length);
-            for (double[] pt : FireWhipGeometry.swingArc(arc, fractions[lashIndex])) {
+            for (double[] pt : FireWhipGeometry.swingArc(arc, fractions[lashIndex], slim)) {
                 points.add(new Vec3(pt[0] - origin.x, pt[1] - origin.y, pt[2] - origin.z));
             }
             float body = (width + p * 0.15f) * LASH_THICKNESS;

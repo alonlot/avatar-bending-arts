@@ -15,29 +15,50 @@ class BlazingRingVfxTest {
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     @Test
-    void theSweepIsConcentricHorizontalRingsOutToTheEdgeOfTheKick() {
+    void theSweepIsOneBandThatStartsCloseAndRollsOutwardOverFifteenTicks() {
         VfxSpec spec = BlazingRingVfx.sweep(FEET, VfxRamp.FIRE);
-        assertTrue(spec.emitters().size() >= 3, "several rings so it reads as one ring racing outward");
-        float outermost = 0f;
+        VfxSpec.Mesh band = spec.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.RING)
+                .findFirst().orElseThrow();
+        assertEquals((float) BlazingRingMath.ROLL_START_RADIUS, band.radius(), 1e-6, "the band starts about 1 block out");
+        assertTrue(band.length() >= 1.0f, "about a body tall");
+        VfxSpec.Mesh sheet = spec.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.SHOCKWAVE)
+                .findFirst().orElseThrow();
+        assertEquals((float) BlazingRingMath.ROLL_END_RADIUS, sheet.radius(), 1e-6, "the floor sheet grows to the outer edge");
+        assertEquals(BlazingRingMath.ROLL_TICKS, sheet.lifetimeTicks(), "over the whole roll");
         for (VfxSpec.Emitter e : spec.emitters()) {
             assertEquals(EmitterShape.RING, e.shape());
             assertEquals(UP, e.axis(), "a flat ring in the horizontal plane");
-            assertEquals(FEET.x, e.origin().x, 1e-9);
-            assertEquals(FEET.z, e.origin().z, 1e-9);
             assertTrue(e.origin().y >= FEET.y && e.origin().y < FEET.y + 1.0, "at foot level: a LOW kick");
             assertTrue(e.speed() > 0f, "expanding");
-            outermost = Math.max(outermost, e.radius());
+            assertTrue(e.radius() <= 1.6f, "starts close round the caster and rolls out: " + e.radius());
         }
-        assertTrue(outermost > BlazingRingMath.SWEEP_RADIUS - 0.6 && outermost <= BlazingRingMath.SWEEP_RADIUS,
-                "the outer ring marks the edge of the damage radius");
         assertFalse(spec.heatSources().isEmpty());
         assertTrue(spec.ribbons().isEmpty(), "no flat ribbons: they would be edge-on at eye level");
+    }
+
+    @Test
+    void theRollStepsMoveTheSameBandOutwardAndFadeItPastTheDamageEdge() {
+        float prev = 0f;
+        for (int step = 1; step <= BlazingRingVfx.ROLL_STEPS; step++) {
+            VfxSpec spec = BlazingRingVfx.rollStep(FEET, VfxRamp.FIRE, step);
+            VfxSpec.Mesh band = spec.meshes().get(0);
+            assertEquals(com.avatarbending.primitive.MeshKind.RING, band.kind());
+            assertEquals((float) BlazingRingMath.rollRadius(step * BlazingRingVfx.ROLL_STEP_TICKS), band.radius(), 1e-6);
+            assertTrue(band.radius() > prev, "outward: step " + step);
+            assertTrue(band.lifetimeTicks() > BlazingRingVfx.ROLL_STEP_TICKS, "steps overlap: one continuous band");
+            prev = band.radius();
+        }
+        assertEquals((float) BlazingRingMath.ROLL_END_RADIUS, prev, 1e-6, "the last step is the outer edge");
+        VfxSpec last = BlazingRingVfx.rollStep(FEET, VfxRamp.FIRE, BlazingRingVfx.ROLL_STEPS);
+        VfxSpec mid = BlazingRingVfx.rollStep(FEET, VfxRamp.FIRE, 3);
+        assertTrue(last.meshes().get(0).intensity() < mid.meshes().get(0).intensity(), "the outer edge is fainter");
     }
 
     @Test
     void everyPartHonoursTheRamp() {
         for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
             FireVfxAssert.followsLayeredRamp(BlazingRingVfx.sweep(FEET, ramp), ramp);
+            FireVfxAssert.followsLayeredRamp(BlazingRingVfx.rollStep(FEET, ramp, 4), ramp);
             FireVfxAssert.followsLayeredRamp(BlazingRingVfx.groundFlame(ramp), ramp);
             FireVfxAssert.followsLayeredRamp(BlazingRingVfx.groundSmoke(FEET), ramp);
             FireVfxAssert.followsRamp(BlazingRingVfx.conjure(FEET, ramp), ramp);
@@ -49,22 +70,16 @@ class BlazingRingVfxTest {
     @Test
     void theBurstLeavesTheCasterReadable() {
         VfxSpec spec = BlazingRingVfx.sweep(FEET, VfxRamp.FIRE);
-        for (VfxSpec.Emitter e : spec.emitters()) {
-            if (e.shape() == EmitterShape.RING) {
-                assertTrue(e.radius() >= 1.5f, "no flame ring starts on the caster: " + e.radius());
-                if (e.sprite().equals(VfxSpec.FLAME_EMBER)) assertTrue(e.speed() >= 0.2f, "the wall leaves fast");
-            }
-        }
         for (VfxSpec.Mesh m : spec.meshes()) {
             assertNotEquals(com.avatarbending.primitive.MeshKind.FLASH, m.kind(), "no flash on the caster");
             assertTrue(m.intensity() <= 2.0f, "bloom stays low: " + m.kind() + " " + m.intensity());
-            assertTrue(m.lifetimeTicks() <= 10, "the wall is short-lived: " + m.kind());
+            assertTrue(m.lifetimeTicks() <= BlazingRingMath.ROLL_TICKS, "the band is gone when the roll ends: " + m.kind());
         }
         spec.heatSources().forEach(h -> assertTrue(h.intensity() <= 0.3f, "haze near the caster stays low"));
         assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.RING
-                && m.origin().y < FEET.y + 0.5), "a band of fire at ground height");
+                && m.origin().y < FEET.y + 0.5), "a hot layer low on the ground");
         assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.RING
-                && m.origin().y >= FEET.y + 0.5), "a band of fire at waist height");
+                && m.origin().y >= FEET.y + 0.5), "and the tall layer at waist height");
     }
 
     @Test

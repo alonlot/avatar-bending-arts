@@ -11,6 +11,10 @@ forward, rear fist chambered, torso leaning back). From there:
   * leg_forms_fire_bomb_release - the downward explosive thrust: the raised leg stamps straight
     down into a deep horse stance, the body slams low, arms flung out wide.
 
+  * leg_forms_wave_release - the GROUNDED primary: a standing chambered kick. A low crouch with the
+    knee up (0.15 s), then a straight side-front kick with the sole forward at the strike
+    (WAVE_STRIKE_SECONDS = 0.35); the server sends a long low sheet of fire off the foot on that beat.
+
 Sizes follow the in-game measurement (poses read MILD from the recorder camera): bow stances use
 leg pitch about -40 / +35 plus roll 15, horse stance roll 35+, torso yaw 35-50 on the strike
 beats, head offsets 15-25, kicking legs at pitch -90 or beyond.
@@ -110,5 +114,24 @@ BOMB = Clip("leg_forms_fire_bomb_release", 0.9, [
     (0.9, NEUTRAL, None),
 ])
 
-CHAINS = [{"windup": WINDUP, "loop": None, "releases": [SOMERSAULT, SPIRAL, DROPKICK, BOMB],
+# --- kick wave (grounded primary): chamber low, then a straight kick, sole forward, body leaning back
+CROUCH = Pose(ra=(25, 0, 30), la=(-75, 0, -18), rl=(-58, 0, 8), ll=(32, 0, -14),
+              torso=(10, -28, 0), head=(14, 12, 0))
+KICK = Pose(ra=(8, 0, 78), la=(-30, 0, -70), rl=(-94, 0, 12), ll=(6, 0, -4),
+            torso=(-16, -38, 0), head=(-6, 18, 0))
+WAVE = Clip("leg_forms_wave_release", 1.0, [
+    (0.0, CHAMBER, ease("easeOutCubic", **ARMS_BACK)),
+    # the chamber: sink low, the kicking knee tight against the body, the lead hand guarding
+    # (the easing on a key shapes the segment that LEAVES it: this one is the snap out to the kick)
+    (0.15, CROUCH, ease("easeOutExpo", right_arm="easeOutBack", left_arm="easeOutBack", torso="easeOutCubic")),
+    # the strike beat (WAVE_STRIKE_SECONDS = 0.35): the leg is straight out, sole forward
+    (0.35, KICK, "easeInOutSine"),
+    # the leg holds out while the sheet runs, then comes back down into the guard
+    (0.55, KICK.but(rl=(-86, 0, 12), ra=(6, 0, 70), la=(-22, 0, -64), torso=(-12, -30, 0), head=(-2, 14, 0)),
+     "easeInOutSine"),
+    (0.8, GUARD, "easeInOutCubic"),
+    (1.0, NEUTRAL, None),
+])
+
+CHAINS = [{"windup": WINDUP, "loop": None, "releases": [SOMERSAULT, SPIRAL, DROPKICK, BOMB, WAVE],
            "airborne_ok": {"leg_forms_release", "leg_forms_spiral_release", "leg_forms_dropkick_release"}}]

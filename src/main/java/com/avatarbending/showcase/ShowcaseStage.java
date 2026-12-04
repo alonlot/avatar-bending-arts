@@ -69,6 +69,8 @@ public final class ShowcaseStage {
 
     /** Dummies, relative to the caster block: (lateral x, forward z). +x is the caster's left. */
     private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
+    /** Fire Stream track: the first dummy 27 degrees to the caster's left (inside the 30 degree lock cone), the others outside it. */
+    private static final int[][] TRACK_ASIDE_DUMMIES = {{5, 10}, {10, 12}, {-9, 9}};
     /** Combustion dummies: the first stands 15 blocks ahead; the others well to the sides and behind it, out of the blast. */
     private static final int[][] COMBUSTION_DUMMIES = {{0, 15}, {9, 18}, {-9, 18}};
     /** Open-lane dummies: well off to the caster's left (+X), clear of a long flight or walk straight ahead. */
@@ -140,6 +142,7 @@ public final class ShowcaseStage {
         spawnDummies(level, y0, ShowcaseRoster.PROFILE_ISLAND.equals(take.profile()) ? ISLAND_GUARDS
                 : ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile())
                 || ShowcaseRoster.PROFILE_SAND_RUN.equals(take.profile()) ? OPEN_LANE_DUMMIES
+                : ShowcaseRoster.PROFILE_TRACK_ASIDE.equals(take.profile()) ? TRACK_ASIDE_DUMMIES
                 : combustion ? COMBUSTION_DUMMIES
                 : AirStaging.clearLane(take.profile()) ? CLEAR_LANE_DUMMIES : DUMMIES);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
@@ -190,6 +193,9 @@ public final class ShowcaseStage {
                     new ItemStack(com.avatarbending.registry.EarthItems.WAR_HAMMER.get()));
         }
         if (ShowcaseRoster.PROFILE_LIGHTNING_INCOMING.equals(take.profile())) LightningStage.stage(player, level, placement); // fire lane
+        if (ShowcaseRoster.PROFILE_FIREBALL_INCOMING.equals(take.profile())) FireballStage.stage(player, level, placement, false); // fire lane
+        if (ShowcaseRoster.PROFILE_FIREBALL_PARRY.equals(take.profile())) FireballStage.stage(player, level, placement, true); // fire lane
+        if (ShowcaseRoster.PROFILE_LIGHTNING_GRAB.equals(take.profile())) LightningStage.stageGrab(player, level, placement); // fire lane
         CombustionStage.arm(player, ShowcaseRoster.PROFILE_COMBUSTION_MISFIRE.equals(take.profile())); // fire lane
         if (WaterScenes.owns(take.profile())) return WaterScenes.apply(player, take, placement); // water lane
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)

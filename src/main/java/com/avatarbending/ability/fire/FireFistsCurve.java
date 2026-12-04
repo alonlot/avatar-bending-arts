@@ -22,8 +22,8 @@ public final class FireFistsCurve {
      */
     public static final double RANGE = 18.0;
 
-    /** Tap speed in blocks per tick (2.5 = 50 blocks/s: visibly travelling, still snappy). */
-    public static final double TAP_SPEED = 2.5;
+    /** Tap speed in blocks per tick (1.2 = 24 blocks/s: the ball stays on screen 0.35-0.75 s on its way, as in the show). */
+    public static final double TAP_SPEED = 1.2;
     /** A full charge flies at this fraction of the tap speed. */
     public static final double CHARGED_SPEED_FACTOR = 0.6;
 

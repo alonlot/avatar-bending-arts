@@ -100,6 +100,8 @@ class LightningDefinitionTest {
         assertEquals("avatarbending:lightning_redirect_release", redirect.release(),
                 "a stance cast's packet carries the VARIANT id, so it needs its own release binding");
         assertNull(redirect.loop(), "the stance never charges");
+        assertEquals("avatarbending:lightning_redirect_absorb", redirect.modifier(),
+                "the catch plays its own clip (server phase MODIFIER)");
         assertEquals(com.avatarbending.ability.fire.Lightning.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks(BOLT),
                 "the bolt leaves on the release clip's strike beat, after the gathering cock");
         assertEquals(8, com.avatarbending.ability.fire.Lightning.STRIKE_TICKS, "0.4 s: a 0.3 s cock then the point");

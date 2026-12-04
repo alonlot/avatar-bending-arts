@@ -65,10 +65,15 @@ RELEASE = Clip("fire_whip_release", 1.6, [
 # lashes thrown alternately by the right and the left hand, one every 0.1 s (FireWhipBarrage's
 # STRIKE_SECONDS and BARRAGE_STAGGER_TICKS). Each arm is cocked at its strike beat and sweeps out over
 # the next 0.1 s, then re-chambers for its next throw; the torso rocks against the hand that throws.
-BCOCK = Pose(ra=(112, 52, 36), la=(112, -52, -36), torso=(10, 6, 0), head=(8, 0, 0), **bow(36, 38, 15))
-BCHAMBER = Pose(ra=(58, 44, 28), la=(58, -44, -28), torso=(10, 0, 0), head=(10, 0, 0), **bow(38, 36, 15))
-ROUT = Pose(ra=(-92, 48, 0), la=BCHAMBER.la, torso=(12, -22, 0), head=(14, -12, 0), **bow(40, 36, 16))
-LOUT = Pose(ra=BCHAMBER.ra, la=(-92, -48, 0), torso=(12, 22, 0), head=(14, 12, 0), **bow(36, 40, 16))
+def horse(pitch, roll):
+    """Horse stance for the barrage: both legs wide and level, knees bent forward (the show's two-whip stance)."""
+    return {"ll": (-pitch, 0, -roll), "rl": (-pitch, 0, roll)}
+
+
+BCOCK = Pose(ra=(112, 52, 36), la=(112, -52, -36), torso=(10, 6, 0), head=(8, 0, 0), **horse(14, 36))
+BCHAMBER = Pose(ra=(58, 44, 28), la=(58, -44, -28), torso=(10, 0, 0), head=(10, 0, 0), **horse(15, 38))
+ROUT = Pose(ra=(-92, 48, 0), la=BCHAMBER.la, torso=(12, -22, 0), head=(14, -12, 0), **horse(15, 38))
+LOUT = Pose(ra=BCHAMBER.ra, la=(-92, -48, 0), torso=(12, 22, 0), head=(14, 12, 0), **horse(15, 38))
 SNAP = {"*": "easeOutCubic", "right_arm": "easeOutBack", "left_arm": "easeOutBack", "torso": "easeOutExpo"}
 LOAD = {"*": "easeInOutSine", "torso": "easeOutCubic"}
 
@@ -80,7 +85,7 @@ BARRAGE = Clip("fire_whip_barrage_release", 1.5, [
     (0.6, ROUT, SNAP),                                            # lash 4, left hand
     (0.7, LOUT.but(ra=BCHAMBER.ra), SNAP),                        # lash 5, right hand
     (0.8, ROUT.but(la=(-60, -30, 0)), "easeInOutSine"),
-    (1.0, ROUT.but(ra=(-60, 30, 0), la=(-60, -30, 0), torso=(8, -6, 0), head=(4, -2, 0), **bow(24, 22, 10)),
+    (1.0, ROUT.but(ra=(-60, 30, 0), la=(-60, -30, 0), torso=(8, -6, 0), head=(4, -2, 0), **horse(10, 24)),
      "easeInOutCubic"),
     (1.5, NEUTRAL, None),
 ])

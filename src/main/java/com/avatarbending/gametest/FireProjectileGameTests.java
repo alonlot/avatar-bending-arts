@@ -136,7 +136,9 @@ public class FireProjectileGameTests {
         double hi = target.getBoundingBox().maxZ + FireFistsCurve.hitRadius(0f);
         for (int k = 0; k <= 8; k++) {
             double endpoint = originZ + start + speed * k;
-            helper.assertFalse(endpoint >= lo && endpoint <= hi,
+            // The endpoints sit exactly ON the box edges (speed / 2 == husk half-width + hit radius), so float noise
+            // from the plot origin decides; a touch of the edge (1e-6) is not "inside".
+            helper.assertFalse(endpoint > lo + 1e-6 && endpoint < hi - 1e-6,
                     "setup: a step endpoint (z=" + endpoint + ") lies inside the target's box [" + lo + ", " + hi
                             + "], so this would not test tunnelling");
         }

@@ -102,6 +102,11 @@ public final class ShowcaseMotion {
     static final float TUNNEL_SURFACE_PITCH = -55f;
 
     private static final Map<String, Script> SCRIPTS = Map.ofEntries(
+            // Fire stream held to the end: the torrent flows for about 2.8 s after the strike, so keep recording past it.
+            Map.entry("avatarbending:fire_stream", new Script() {
+                @Override public Input at(long t, boolean full) { return Input.NONE; }
+                @Override public int minFollow(boolean full) { return full ? 80 : 0; }
+            }),
             // Thick mud: the staged walker needs time to crawl the whole patch (a few blocks a second slower on mud).
             Map.entry("avatarbending:mire_thick_mud", new Script() {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }

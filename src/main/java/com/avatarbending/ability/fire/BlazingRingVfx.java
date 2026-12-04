@@ -15,9 +15,10 @@ import java.util.List;
  * touches a renderer or the client.
  *
  * <ul>
- *   <li>{@link #sweep}: L - concentric rings of flame spreading outward from the caster's feet to
- *       the edge of the sweep, and a flash of heat. A one-shot sent from the player emitter at cast
- *       time, so it is the cast start that carries the release clip.</li>
+ *   <li>{@link #sweep}, {@link #rollStep}: L - one continuous band of flame rolling outward from the
+ *       caster over about 15 ticks (1 block, then the 3.5 block damage edge, then a faded 5 block outer
+ *       edge). {@code sweep} is a one-shot sent from the player emitter at cast time, so it is the cast
+ *       start that carries the release clip; the later radii are follow-ups.</li>
  *   <li>{@link #conjure}: R - the circle igniting in the air: one ring at the circle's radius
  *       flaring outward and a burst of sparks, also a cast-time play (it carries the Sun Warrior
  *       release clip).</li>
@@ -36,49 +37,79 @@ import java.util.List;
 public final class BlazingRingVfx {
 
     private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final int SWEEP_LIFE_TICKS = 14;
+    private static final int SWEEP_LIFE_TICKS = 14; // conjure
     private static final int SUSTAINED_LIFE_TICKS = 8;
     private static final int FIZZLE_LIFE_TICKS = 10;
 
     private BlazingRingVfx() {}
 
+    /** Ticks between one step of the rolling band and the next (see {@link #rollStep}). */
+    public static final int ROLL_STEP_TICKS = 2;
+    /** Number of follow-up steps after the cast-time one: the band reaches its end radius on the last. */
+    public static final int ROLL_STEPS = (BlazingRingMath.ROLL_TICKS + ROLL_STEP_TICKS - 1) / ROLL_STEP_TICKS;
+    /** Height of the rolling band, blocks. */
+    static final float BAND_HEIGHT = 1.1f;
+    private static final int BAND_LIFE_TICKS = 4;
+
+    /**
+     * L: the kick's ring as ONE continuous band that rolls outward over {@link BlazingRingMath#ROLL_TICKS}
+     * ticks, from about 1 block round the caster to the damage edge and on to a faded outer edge. This is
+     * the cast-time play (the client holds it until the strike beat): the band at its start radius, a flat
+     * expanding sheet of fire along the floor, and ember rings thrown outward at the pace of the roll.
+     * The band's later radii are the follow-ups {@link #rollStep}, sent as the roll goes on. Deep orange
+     * ({@code WHIP_OUTER}) with a yellow core layer; blue fire keeps its own ramp.
+     */
     public static VfxSpec sweep(Vec3 centre, VfxRamp ramp) {
         Vec3 low = centre.add(0, 0.2, 0);
-        // Saturated orange and red layers (the Fire Whip's), not the FIRE ramp's white-hot core: the
-        // caster stands inside the burst and must stay readable. Blue fire keeps its own ramp.
         boolean blue = ramp == VfxRamp.BLUE_FIRE;
         VfxRamp body = blue ? ramp : VfxRamp.WHIP_BODY;
         VfxRamp outer = blue ? ramp : VfxRamp.WHIP_OUTER;
+        double r0 = BlazingRingMath.rollRadius(0);
+        double pace = (BlazingRingMath.ROLL_END_RADIUS - r0) / BlazingRingMath.ROLL_TICKS; // blocks per tick
         VfxSpec.Builder spec = VfxSpec.builder();
-        // Three rings, none near the caster, each already moving outward fast: together they read as
-        // one wall racing out to the edge of the sweep.
-        double[] radii = {1.8, 2.8, BlazingRingMath.SWEEP_RADIUS - 0.2};
-        int[] counts = {6, 10, 14};
-        for (int i = 0; i < radii.length; i++) {
-            spec.emitter(VfxSpec.Emitter.ring(low, UP, (float) radii[i])
-                    .count(counts[i])
-                    .speed(0.24f)
-                    .scale(0.9f)
-                    .lifetime(SWEEP_LIFE_TICKS - 4)
-                    .ramp(i % 2 == 0 ? outer : body));
-        }
-        // The kick's ring as one expanding band of orange-red fire along the ground and a second at
-        // waist height, short-lived so the wall leaves the caster at once; a ground shockwave; sparks
-        // and soft smoke thrown outward; and a jolt. Modest intensity: no flash on the caster.
-        spec.mesh(VfxSpec.Mesh.of(MeshKind.RING, low.subtract(0, 0.15, 0)).axis(UP)
-                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(0.8f).lifetime(10).ramp(outer).intensity(1.2f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre.add(0, 0.5, 0)).axis(UP)
-                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(0.4f).lifetime(8).ramp(body).intensity(0.9f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius((float) BlazingRingMath.SWEEP_RADIUS + 0.4f)
-                        .length(1.4f).lifetime(8).ramp(outer).intensity(1.3f))
-                .emitter(VfxSpec.Emitter.ring(low, UP, 2.2f).sprite(VfxSprite.SPARK.id()).count(8).speed(0.5f)
-                        .lifetime(9).ramp(body))
-                .emitter(VfxSpec.Emitter.ring(low, UP, (float) BlazingRingMath.SWEEP_RADIUS - 0.5f)
-                        .sprite(VfxSprite.SMOKE.id()).count(3).speed(0.06f).scale(0.8f).lifetime(24)
-                        .ramp(VfxRamp.SMOKE).emissive(0f))
-                .shake(centre, 0.2f, 12f);
+        // The band itself (later radii are the follow-up steps) plus the same band again in the body colour
+        // as a thinner, hotter layer: no gaps, one band.
+        addBand(spec, centre, r0, outer, body);
+        // A flat sheet of fire on the floor that grows with the band to its outer edge.
+        spec.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP)
+                .radius((float) BlazingRingMath.ROLL_END_RADIUS).length(1.0f)
+                .lifetime(BlazingRingMath.ROLL_TICKS).ramp(outer).intensity(1.0f));
+        // Flame and spark rings thrown outward at the pace of the roll: the band is thick with embers.
+        spec.emitter(VfxSpec.Emitter.ring(low, UP, (float) r0).count(40).speed((float) pace)
+                .scale(1.3f).lifetime(BlazingRingMath.ROLL_TICKS - 2).ramp(outer));
+        spec.emitter(VfxSpec.Emitter.ring(low, UP, (float) r0).sprite(VfxSprite.SPARK.id()).count(16)
+                .speed((float) pace * 1.1f).lifetime(BlazingRingMath.ROLL_TICKS - 3).ramp(body));
+        spec.emitter(VfxSpec.Emitter.ring(low, UP, (float) r0 + 0.5f)
+                .sprite(VfxSprite.SMOKE.id()).count(4).speed((float) pace * 0.8f).scale(0.8f).lifetime(24)
+                .ramp(VfxRamp.SMOKE).emissive(0f));
+        spec.shake(centre, 0.2f, 12f);
         spec.heat(centre.add(0, 0.5, 0), 0.25f);
         return spec.build();
+    }
+
+    /**
+     * L: step {@code step} (1..{@link #ROLL_STEPS}) of the rolling band, sent {@code step *}
+     * {@link #ROLL_STEP_TICKS} ticks after the strike: the same band at {@link BlazingRingMath#rollRadius},
+     * dimmer once it is past the damage edge. Steps overlap (each lives a few ticks longer than the gap), so
+     * the viewer sees one band moving outward, not a row of rings.
+     */
+    public static VfxSpec rollStep(Vec3 centre, VfxRamp ramp, int step) {
+        boolean blue = ramp == VfxRamp.BLUE_FIRE;
+        VfxRamp body = blue ? ramp : VfxRamp.WHIP_BODY;
+        VfxRamp outer = blue ? ramp : VfxRamp.WHIP_OUTER;
+        double r = BlazingRingMath.rollRadius(step * ROLL_STEP_TICKS);
+        VfxSpec.Builder spec = VfxSpec.builder();
+        addBand(spec, centre, r, outer, body);
+        return spec.build();
+    }
+
+    /** One short-lived upright band of flame at {@code radius}: an outer orange layer and a thinner hot one. */
+    private static void addBand(VfxSpec.Builder spec, Vec3 centre, double radius, VfxRamp outer, VfxRamp body) {
+        float k = BlazingRingMath.rollIntensity(radius);
+        spec.mesh(VfxSpec.Mesh.of(MeshKind.RING, centre.add(0, BAND_HEIGHT / 2f, 0)).axis(UP)
+                        .radius((float) radius).length(BAND_HEIGHT).lifetime(BAND_LIFE_TICKS).ramp(outer).intensity(1.3f * k))
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre.add(0, 0.35, 0)).axis(UP)
+                        .radius((float) radius).length(0.6f).lifetime(BAND_LIFE_TICKS).ramp(body).intensity(0.8f * k));
     }
 
     /** The saturated orange and red layers of a ground flame (blue fire keeps its own ramp). */

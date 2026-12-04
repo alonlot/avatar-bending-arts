@@ -219,6 +219,14 @@ public abstract class BendingConstruct extends Entity {
         return struck.hurt(source, damage);
     }
 
+    /**
+     * Records {@code id} as already hit, so this construct will not hurt it later (its caster's
+     * instant melee hit of the same cast already did). Returns false when it was already recorded.
+     */
+    public boolean markHit(UUID id) {
+        return hitTracker.tryHit(id);
+    }
+
     /** Moves with vanilla collision ({@link Entity#move}); for constructs that glide along
      *  surfaces. A projectile does its own swept collision instead. */
     protected void moveByDelta(Vec3 delta) {

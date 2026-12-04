@@ -243,7 +243,8 @@ final class MeshPainter {
             }
         }
         // Tongue cards along the wall's middle line: volume from every angle.
-        int tn = Math.max(3, (int) Math.ceil(half * 2.2));
+        boolean dense = m.spin() > 0f; // opt-in: tongue cards overlap into one sheet (no gaps)
+        int tn = Math.max(3, (int) Math.ceil(half * (dense ? 5.0 : 2.2)));
         double[] tb = new double[tn * 3];
         double[] th = new double[tn];
         for (int i = 0; i < tn; i++) {
@@ -253,7 +254,7 @@ final class MeshPainter {
             tb[i * 3 + 2] = z + az * half * f * 0.92;
             th[i] = m.length() * (1.0 - 0.6 * Math.pow(Math.abs(f), 3)) * 0.95;
         }
-        tongues(tb, th, tn, Math.max(0.3, half / tn * 1.4), 0, 1, 0, time, seed, 0.9f * a, view, pal);
+        tongues(tb, th, tn, Math.max(0.3, half / tn * (dense ? 2.0 : 1.4)), 0, 1, 0, time, seed, 0.9f * a, view, pal);
     }
 
     /**
@@ -539,6 +540,9 @@ final class MeshPainter {
 
     // ---------------------------------------------------------------- BOLT
 
+    /** Bolts longer than this (blocks; the 3-block cast spark stays small) get extra jagged points and short, few branches. */
+    private static final double LONG_BOLT = 3.5;
+
     private static void bolt(VfxSpec.Mesh m, double x, double y, double z, double time, float a, long seed,
                              View view, VfxTextures.Palette pal, VfxQuality q) {
         if (m.length() < 0.05 || m.axis().lengthSqr() < 1e-9) return;
@@ -546,8 +550,17 @@ final class MeshPainter {
         // A new shape every 2 ticks: the bolt crackles.
         long crackle = seed * 31 + (long) Math.floor(time * 10.0);
         int passes = q.ordinal() >= VfxQuality.HIGH.ordinal() ? 5 : 4;
-        List<BoltPaths.Channel> channels = BoltPaths.generate(x, y, z, x + d.x, y + d.y, z + d.z, crackle, passes,
-                0.32, q.ordinal() >= VfxQuality.MEDIUM.ordinal() ? 0.14 : 0.06);
+        List<BoltPaths.Channel> channels;
+        if (m.length() > LONG_BOLT) {
+            // A long channel (lightning from the hand to a far wall): a fairly direct jagged line (strays at most
+            // ~8% of its length, capped at 0.8 block) with many small kinks, and 4 short side branches (1.5-3 blocks).
+            passes += m.length() > 4 * LONG_BOLT ? 3 : 2;
+            double maxOff = Math.min(0.8, 0.08 * m.length());
+            channels = BoltPaths.generateDirect(x, y, z, x + d.x, y + d.y, z + d.z, crackle, passes, 0.3, maxOff, 4, 3.0);
+        } else {
+            channels = BoltPaths.generate(x, y, z, x + d.x, y + d.y, z + d.z, crackle, passes,
+                    0.32, q.ordinal() >= VfxQuality.MEDIUM.ordinal() ? 0.14 : 0.06);
+        }
         paintChannels(channels, m.radius(), a, view, pal);
         Billboards.quad(VfxDrawQueue.sink(VfxTextures.GLOW, Style.GLOW), view, x, y, z, m.radius() * 4, 0,
                 0, 0, 1, 1, pal.body()[0], pal.body()[1], pal.body()[2], 0.7f * a);

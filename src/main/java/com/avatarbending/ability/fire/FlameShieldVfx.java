@@ -6,6 +6,9 @@ import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The look of Flame Shield as data (Plan 1D Task 12); builds {@link VfxSpec}s only, nothing here
  * touches a renderer or the client.
@@ -55,7 +58,7 @@ public final class FlameShieldVfx {
                 // A continuous closed band of fire round the rim (the ring mesh: an even curtain on the
                 // circle, centred on the disc's plane), bright and even in width.
                 .mesh(VfxSpec.Mesh.of(MeshKind.RING, n.scale(-0.15)).axis(n).radius(r).length(0.3f)
-                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(1.2f))
+                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(0.75f))
                 // Many small flames licking outward off the rim.
                 .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, normal, r)
                         .count(8).speed(0.03f).scale(0.8f).lifetime(SUSTAINED_LIFE_TICKS)
@@ -67,21 +70,36 @@ public final class FlameShieldVfx {
                 .build();
     }
 
+    /** Ticks the placed wall takes to grow from the floor to its full height (about 1.25 s). */
+    public static final int WALL_GROW_TICKS = 25;
+
+    /** The wall at full height (the hit volume's height). */
+    public static VfxSpec wall(double normalX, double normalZ, VfxRamp ramp) {
+        return wall(normalX, normalZ, ramp, WALL_GROW_TICKS);
+    }
+
     /**
      * @param normalX the wall's horizontal unit normal; the wall extends along its perpendicular
+     * @param ageTicks ticks since the wall was placed: the visible sheet grows from the floor over
+     *                 {@link #WALL_GROW_TICKS} (the hit volume is the full height from the first tick)
      */
-    public static VfxSpec wall(double normalX, double normalZ, VfxRamp ramp) {
+    public static VfxSpec wall(double normalX, double normalZ, VfxRamp ramp, int ageTicks) {
         Vec3 u = new Vec3(-normalZ, 0, normalX).normalize();
         double hw = FlameShieldMath.WALL_HALF_WIDTH;
-        double h = FlameShieldMath.WALL_HEIGHT;
-        // VFX engine: a standing curtain of flame tongues in three depth layers (cool rim, body, hot
-        // core), rising and flickering, drawn by the wall's renderer; loose embers on top of it.
+        double grow = wallGrowth(ageTicks);
+        double h = FlameShieldMath.WALL_HEIGHT * grow;
+        // A continuous sheet: a low base band that never has gaps, the tall curtain on it (tongue cards are
+        // painted overlapping, spin > 0 asks for that), loose embers and tongues rising off the crest.
         VfxSpec.Builder spec = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.WALL, Vec3.ZERO).axis(new Vec3(normalX, 0, normalZ))
-                        .radius((float) hw).length((float) h).lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp));
+                        .radius((float) hw).length((float) Math.max(0.3, h * 0.6)).spin(1f)
+                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(0.75f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, Vec3.ZERO).axis(new Vec3(normalX, 0, normalZ))
+                        .radius((float) hw).length((float) Math.max(0.3, h)).spin(1f)
+                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(0.8f));
         double[] heights = {0.15, 1.0, 1.9, 2.7};
-        int[] counts = {2, 2, 1, 1};
-        float[] scales = {1.4f, 1.3f, 1.1f, 0.9f};
+        int[] counts = {3, 3, 2, 1};
+        float[] scales = {1.5f, 1.4f, 1.2f, 1.0f};
         for (int i = 0; i < heights.length; i++) {
             double y = Math.min(heights[i], h);
             spec.emitter(VfxSpec.Emitter.line(u.scale(-hw).add(0, y, 0), u.scale(hw).add(0, y, 0))
@@ -89,12 +107,18 @@ public final class FlameShieldVfx {
                     .turbulence(0.03f).ramp(ramp));
         }
         // Tongues rising off the crest of the wall.
-        for (int i = -1; i <= 1; i++) {
-            spec.emitter(VfxSpec.Emitter.cone(u.scale(i * hw * 0.6).add(0, h * 0.8, 0), UP, 12f)
+        for (int i = -2; i <= 2; i++) {
+            spec.emitter(VfxSpec.Emitter.cone(u.scale(i * hw * 0.4).add(0, h * 0.8, 0), UP, 12f)
                     .count(1).speed(0.06f).scale(0.9f).lifetime(SUSTAINED_LIFE_TICKS + 4).ramp(ramp));
         }
         spec.heat(new Vec3(0, h * 0.5, 0), 0.6f);
         return spec.build();
+    }
+
+    /** 0..1: how much of its height the wall has grown after {@code ageTicks} (ease-out). */
+    public static double wallGrowth(int ageTicks) {
+        double t = Math.max(0.0, Math.min(1.0, ageTicks / (double) WALL_GROW_TICKS));
+        return 0.08 + 0.92 * (1 - Math.pow(1 - t, 2));
     }
 
     public static VfxSpec sphere(VfxRamp ramp) {
@@ -130,6 +154,58 @@ public final class FlameShieldVfx {
                         .count(5).speed(0.05f).scale(0.8f).lifetime(FLARE_LIFE_TICKS).ramp(ramp))
                 .heat(at, 0.3f)
                 .build();
+    }
+
+    /** Control points per split ribbon. */
+    static final int SPLIT_POINTS = 9;
+    /** Ticks a split ribbon lives (about 0.5 s). */
+    static final int SPLIT_LIFE_TICKS = 10;
+    /** How far to either side of the caster's centre line the split flame sweeps, blocks. */
+    static final double SPLIT_SWING = 1.0;
+
+    /**
+     * The two paths of a blocked attack splitting round the body: from {@code impact} on the shield face, one
+     * curves out round the caster's left arm and shoulder, the other round the right, and each ends behind
+     * the shoulder line. {@code normal} points from the shield toward the threat, {@code centre} is the shield's
+     * centre (the caster stands {@link FlameShieldMath#DEFLECT_DISTANCE} behind it). Index 0 is the
+     * caster's left (+side), index 1 the right.
+     */
+    public static List<List<Vec3>> splitPaths(Vec3 impact, Vec3 centre, Vec3 normal) {
+        Vec3 n = new Vec3(normal.x, 0, normal.z);
+        n = n.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : n.normalize();
+        Vec3 side = new Vec3(-n.z, 0, n.x); // the caster's left when it faces -n
+        Vec3 chest = centre.subtract(n.scale(FlameShieldMath.DEFLECT_DISTANCE)).add(0, -0.15, 0);
+        Vec3 rel = impact.subtract(chest);
+        double depth0 = rel.dot(n);
+        double lat0 = rel.dot(side);
+        double h0 = rel.y;
+        List<List<Vec3>> out = new ArrayList<>(2);
+        for (int sign = 1; sign >= -1; sign -= 2) {
+            List<Vec3> pts = new ArrayList<>(SPLIT_POINTS);
+            for (int i = 0; i < SPLIT_POINTS; i++) {
+                double t = i / (double) (SPLIT_POINTS - 1);
+                double out1 = Math.sin(t * Math.PI / 2); // swings out fast, then settles
+                double lat = lat0 * (1 - out1) + sign * SPLIT_SWING * out1;
+                double depth = depth0 * (1 - t) - 0.8 * t; // from the shield face to past the shoulder line
+                double h = h0 * (1 - t) + 0.25 * t + 0.45 * Math.sin(t * Math.PI);
+                pts.add(chest.add(n.scale(depth)).add(side.scale(lat)).add(0, h, 0));
+            }
+            out.add(pts);
+        }
+        return out;
+    }
+
+    /**
+     * A blocked attack parting round the body: two short flame ribbons (an orange body over a pale core) that
+     * start at {@code impact} and curve out round each side of the caster, fading over about half a second.
+     */
+    public static VfxSpec split(Vec3 impact, Vec3 centre, Vec3 normal, VfxRamp ramp) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (List<Vec3> path : splitPaths(impact, centre, normal)) {
+            b.ribbon(new VfxSpec.Ribbon(path, 0.5f, SPLIT_LIFE_TICKS, ramp, 0.9f));
+            b.ribbon(new VfxSpec.Ribbon(path, 0.2f, SPLIT_LIFE_TICKS, ramp, 1.4f));
+        }
+        return b.build();
     }
 
     /**

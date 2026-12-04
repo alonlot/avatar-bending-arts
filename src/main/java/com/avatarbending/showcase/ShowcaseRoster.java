@@ -187,6 +187,17 @@ public final class ShowcaseRoster {
     /** A Fire Nation master hurls a real bolt at the caster once the redirection stance is up (fire lane). */
     public static final String PROFILE_LIGHTNING_INCOMING = "lightning_incoming";
     /**
+     * Fire Stream's tracking missile (fire lane): the lock target stands about 27 degrees off the look line (inside the
+     * 30 degree lock cone), the other dummies outside it, so the missile has to curve onto it.
+     */
+    public static final String PROFILE_TRACK_ASIDE = "track_aside";
+    /** A Fire Nation master hurls a real fireball at the caster's flame shield once the disc is up (fire lane). */
+    public static final String PROFILE_FIREBALL_INCOMING = "fireball_incoming";
+    /** The same hurler looses the fireball while the shield is still new: the parry catches it and sends it back (fire lane). */
+    public static final String PROFILE_FIREBALL_PARRY = "fireball_parry";
+    /** A Fire Nation master 2 blocks away aims a bolt at the stance: the wrist is grabbed and the bolt goes up (fire lane). */
+    public static final String PROFILE_LIGHTNING_GRAB = "lightning_grab";
+    /**
      * Earth writing: the caster, holding a note named {@link ShowcaseStage#WRITING_TEXT}, looks at the floor
      * just short of the first dummy, so the text lies on the ground between caster and dummy. The
      * {@code _TOPDOWN} take is the same staging seen from straight above, where the letters can be read.
@@ -215,6 +226,8 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:lavabending_lava_moat", PROFILE_LAVA_MOAT),
             Map.entry("avatarbending:lavabending_cool_to_stone", PROFILE_LAVA_COOL),
             Map.entry("avatarbending:lightning_redirect", PROFILE_LIGHTNING_INCOMING),
+            Map.entry("avatarbending:flame_shield", PROFILE_FIREBALL_INCOMING),
+            Map.entry("avatarbending:fire_stream_track", PROFILE_TRACK_ASIDE),
             // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
             Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
             Map.entry("avatarbending:water_bullet_snowball", PROFILE_SNOW),
@@ -313,6 +326,8 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE}),
             Map.entry("avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE}),
             Map.entry("avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH}),
+            Map.entry("avatarbending:flame_shield", new String[]{"tap_parry", PROFILE_FIREBALL_PARRY}),
+            Map.entry("avatarbending:lightning_redirect", new String[]{"tap_grab", PROFILE_LIGHTNING_GRAB}),
             Map.entry("avatarbending:combustion", new String[]{"misfire", PROFILE_COMBUSTION_MISFIRE, "full"}),
             // air lane: a third entry makes the extra take a full-length hold
             Map.entry("avatarbending:air_spout", new String[]{"full_avatar_sand", PROFILE_SPOUT_AVATAR_SAND, "full"}),

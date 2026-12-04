@@ -1,6 +1,7 @@
 package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.fire.FireRedirectMath;
 import com.avatarbending.ability.fire.FlameShield;
 import com.avatarbending.ability.fire.FlameShieldMath;
 import com.avatarbending.ability.fire.FlameShieldSphere;
@@ -9,6 +10,7 @@ import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
+import com.avatarbending.entity.fire.FireRedirectBlast;
 import com.avatarbending.entity.fire.FlameShieldConstruct;
 import com.avatarbending.entity.fire.LightningBoltConstruct;
 import com.avatarbending.network.AnimationSync;
@@ -252,14 +254,98 @@ public class FlameShieldGameTests {
         float start = target.getHealth();
         helper.assertTrue(cast(defender, adept(), ROOT, 0f), "setup: the shield must be accepted");
 
-        FireProjectileConstruct ball = FireProjectileConstruct.launch(attacker, FIRE_FISTS, fireball(new Vec3(0, 0, -1)), 30);
-        helper.assertTrue(projectilesOf(helper, attacker).size() == 1, "setup: the fireball must be in flight");
+        // Loosed once the parry window is over (a shield that is just up catches and returns the fireball instead:
+        // see aFreshShieldParriesAFireballAndSendsItBackBigger); this shield is old enough to swallow it.
+        helper.runAfterDelay(FireRedirectMath.PARRY_WINDOW_TICKS + 2, () -> {
+            FireProjectileConstruct ball = FireProjectileConstruct.launch(attacker, FIRE_FISTS, fireball(new Vec3(0, 0, -1)), 30);
+            helper.assertTrue(projectilesOf(helper, attacker).size() == 1, "setup: the fireball must be in flight");
+            helper.runAfterDelay(12, () -> {
+                helper.assertTrue(ball.isRemoved(), "the shield must have swallowed the fireball by now");
+                helper.assertTrue(target.getHealth() == start, "the husk behind the shield must not be hurt");
+                helper.assertTrue(!target.isOnFire(), "...nor set alight");
+                helper.assertTrue(shieldsOf(helper, defender).size() == 1, "the shield itself is not used up by a fireball");
+                helper.assertTrue(redirectBlastsOf(helper, defender).isEmpty(), "past the window nothing is returned");
+                shieldsOf(helper, defender).forEach(s -> s.discard());
+                helper.succeed();
+            });
+        });
+    }
 
-        helper.runAfterDelay(12, () -> {
-            helper.assertTrue(ball.isRemoved(), "the shield must have swallowed the fireball by now");
-            helper.assertTrue(target.getHealth() == start, "the husk behind the shield must not be hurt");
-            helper.assertTrue(!target.isOnFire(), "...nor set alight");
-            helper.assertTrue(shieldsOf(helper, defender).size() == 1, "the shield itself is not used up by a fireball");
+    private static List<FireRedirectBlast> redirectBlastsOf(GameTestHelper helper, ServerPlayer owner) {
+        AABB wide = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(64.0);
+        return helper.getLevel().getEntitiesOfClass(FireRedirectBlast.class, wide, b -> owner.getUUID().equals(b.ownerId()));
+    }
+
+    // ------------------------------------------------------------------
+    // The parry (Iroh's flame redirection): a deflection shield that has only just been raised CATCHES another
+    // bender's fireball, swings it round the body for SWING_TICKS and punches it back along the caster's look as
+    // a bigger blast owned by the redirector. The defender at z=2 looks +Z (yaw 0); the attacker's fireball
+    // comes from z=8 heading -Z; husk A stands behind the defender on the old line (z=0), husk B ahead of the
+    // attacker's position on the NEW line (z=11). Assertions: the swing is running before the blast leaves, the
+    // blast is a FireRedirectBlast owned by the defender with 1.3x damage and radius, husk B is hurt by the
+    // defender's fire-bending (direct entity the blast), husk A is not, and the original fireball is gone.
+    // Red if: FlameShieldConstruct stops parrying (the fireball is swallowed: no swing, no blast), FireRedirect
+    // stops launching (no blast), the blast is owned by someone else, the size/damage multiplier drops, or the
+    // blast leaves along the OLD direction (husk A hurt).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "flameshield", timeoutTicks = 120)
+    public static void aFreshShieldParriesAFireballAndSendsItBackBigger(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer defender = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+        ServerPlayer attacker = spawnCaster(helper, 8, 1, 8, 180f, 0f);
+        LivingEntity behind = husk(helper, 8, 0);
+        LivingEntity ahead = husk(helper, 8, 11);
+        float behindStart = behind.getHealth(), aheadStart = ahead.getHealth();
+        AttackLog log = logAttacksOn(ahead);
+        helper.assertTrue(cast(defender, adept(), ROOT, 0f), "setup: the shield must be accepted");
+        FireProjectileConstruct.Params in = fireball(new Vec3(0, 0, -1));
+        FireProjectileConstruct ball = FireProjectileConstruct.launch(attacker, FIRE_FISTS, in, 30);
+
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(ball.isRemoved(), "the fireball must be caught by now");
+            helper.assertTrue(com.avatarbending.core.fire.FireRedirect.swingCount() >= 1 || !redirectBlastsOf(helper, defender).isEmpty(),
+                    "the catch must start a swing");
+            helper.assertTrue(behind.getHealth() == behindStart, "the old line is safe: the fireball did not go on");
+        });
+        helper.runAfterDelay(FireRedirectMath.PARRY_WINDOW_TICKS + FireRedirectMath.SWING_TICKS + 4, () -> {
+            try {
+                helper.assertTrue(ahead.getHealth() < aheadStart, "the returned blast must hurt the creature in the new direction");
+                helper.assertTrue(behind.getHealth() == behindStart, "and not the one on the old line");
+                helper.assertTrue(!log.sources.isEmpty(), "the far husk must have been attacked");
+                DamageSource source = log.sources.get(0);
+                helper.assertTrue(source.is(FireDamage.FIRE_BENDING), "fire-bending damage, got " + source.type().msgId());
+                helper.assertTrue(source.getEntity() == defender, "the causing entity must be the redirector, not the attacker");
+                helper.assertTrue(source.getDirectEntity() instanceof FireRedirectBlast, "the direct entity must be the returned blast");
+                float lost = aheadStart - ahead.getHealth();
+                helper.assertTrue(lost > in.damage() * 1.15f && lost <= in.damage() * FireRedirectMath.SIZE_MULT + 0.5f, // armour shaves a little
+                        "the blast must hit at about 1.3x the caught damage (" + in.damage() * FireRedirectMath.SIZE_MULT + "), lost " + lost);
+            } finally {
+                log.close();
+            }
+            shieldsOf(helper, defender).forEach(s -> s.discard());
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // The parry is bounded: ONE catch per shield, and a returned blast is never caught again. Two fireballs hit
+    // a fresh shield one tick apart: the first is returned, the second is swallowed (no second blast). A
+    // FireRedirectBlast flying into a second fresh shield is swallowed too (FireRedirect.parryable false).
+    // Red if the one-catch flag or the FireRedirectBlast exclusion is lost (two blasts / a blast caught).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "flameshield", timeoutTicks = 100)
+    public static void aShieldParriesOnlyOnceAndNeverCatchesAReturnedBlast(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer defender = spawnCaster(helper, 4, 1, 3, 0f, 0f);
+        ServerPlayer attacker = spawnCaster(helper, 4, 1, 10, 180f, 0f);
+        helper.assertTrue(cast(defender, adept(), ROOT, 0f), "setup: the shield must be accepted");
+        FireProjectileConstruct.launch(attacker, FIRE_FISTS, fireball(new Vec3(0, 0, -1)), 30);
+        helper.runAfterDelay(1, () -> FireProjectileConstruct.launch(attacker, FIRE_FISTS, fireball(new Vec3(0, 0, -1)), 30));
+        helper.runAfterDelay(FireRedirectMath.SWING_TICKS + 8, () -> {
+            helper.assertTrue(redirectBlastsOf(helper, defender).size() <= 1, "one catch per shield: at most one blast");
+            helper.assertTrue(projectilesOf(helper, attacker).isEmpty(), "the second fireball was swallowed");
+            redirectBlastsOf(helper, defender).forEach(b -> helper.assertFalse(
+                    com.avatarbending.core.fire.FireRedirect.parryable(b), "a returned blast is not parryable"));
             shieldsOf(helper, defender).forEach(s -> s.discard());
             helper.succeed();
         });
