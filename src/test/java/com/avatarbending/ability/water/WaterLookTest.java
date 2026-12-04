@@ -264,4 +264,31 @@ class WaterLookTest {
             for (VfxSpec.Mesh m : hit.meshes()) assertTrue(m.lifetimeTicks() <= WaterSplashRules.MAX_LIFE_TICKS);
         }
     }
+
+    @Test
+    void theLiquidWhipThrowsOnlyBigShortBlobsAndItsHitIsACleanSplash() {
+        Vec3 palm = new Vec3(0, 65, 0), tip = new Vec3(0, 65, 7), side = new Vec3(1, 0, 0);
+        List<Vec3> path = WaterWhipVfx.path(palm, tip, side);
+        VfxSpec[] liquid = {
+                WaterWhipVfx.lash(path, false, 1f, false), WaterWhipVfx.lash(path, false, 2f, true),
+                WaterWhipVfx.lash(WaterWhipVfx.path(palm, tip, side, true, 0.5), false, 1f, false, true),
+                WaterWhipVfx.hookSpray(tip, tip.add(1, 0, 0), 1.5f),
+                WaterWhipVfx.kick(palm, tip, tip.add(0, 0, 4), 1f),
+        };
+        for (VfxSpec spec : liquid) {
+            int blobs = 0;
+            for (VfxSpec.Emitter e : spec.emitters()) {
+                if (e.sprite() == VfxSprite.SPARK.id()) continue; // the bright crack glints, not droplets
+                assertEquals(VfxSprite.BLOB.id(), e.sprite(), "no spray or mist cloud");
+                assertTrue(WaterSplashRules.maxLife(e.lifetimeTicks()) <= WaterSplashRules.MAX_LIFE_TICKS, "life " + e.lifetimeTicks());
+                assertTrue(WaterSplashRules.blobBlocks(0.2f, e.scale()) >= WaterSplashRules.MIN_BLOB_BLOCKS, "big: " + e.scale());
+                blobs += e.baseCount();
+            }
+            assertTrue(blobs <= 2 * WaterSplashRules.MAX_BLOBS + 6, "a handful, not a cloud: " + blobs);
+            assertTrue(spec.decals().isEmpty(), "nothing on the floor");
+        }
+        int hitBlobs = 0;
+        for (VfxSpec.Emitter e : WaterWhipVfx.lash(path, false, 1f, true).emitters()) if (e.sprite() == VfxSprite.BLOB.id()) hitBlobs += e.baseCount();
+        assertTrue(hitBlobs >= WaterSplashRules.MIN_BLOBS, "the hit throws the splash blobs: " + hitBlobs);
+    }
 }
