@@ -523,3 +523,17 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Water source-draw (lane-show-water 9d7e7bc9) reviewed and accepted on water_whip_water / water_whip_snow; merge waits for
   the lane's READY with origin/dev merged. Finding: the draw arc stays visible after the strike (overlaps the whip).
 - Tests on the merge: unit 2842 tests, 0 failures; GameTests 1586/1586 required passed.
+
+## Batch 54: lane-ability-ui (2026-12-04 ~00:27Z)
+- Owner request: faster, cleaner ability switching and a visual selection GUI. Merged lane-ability-ui 50d6d1eb
+  (session_01RfGAottzcM1dBujsKFxr9q), fast-forward.
+- Delivered: 5-slot bending bar with icons and cooldowns; Alt+scroll / Alt+1..5 / G stance switching with client prediction;
+  icon wheel (R) with two rings and details; loadout screen (K) with categories, search and drag-assign; 61 generated icons;
+  Avatar State element stepping (Alt+scroll); switching refused while charging.
+- Coordinator checked wheel_fire, bar_cooldown, loadout, icons_32: clean and readable. Sent back (same branch): swap on an
+  occupied slot, stronger stance dim, 4 soft 16 px icons + fire_blade reads as a sword, capitalised descriptions, uneven
+  outer-ring spacing.
+- Not verified: real keyboard/mouse input in a client (screens were driven by dev hooks).
+- Tests on the merge: unit 2904 tests, 0 failures; GameTests 1597/1597 required passed.
+- Known risk: GameTests run on natural terrain with a fixed seed, so new tests move other tests' plots (water lane saw 3
+  non-water failures from falling gravel). Water lane isolates those 3 plots.
