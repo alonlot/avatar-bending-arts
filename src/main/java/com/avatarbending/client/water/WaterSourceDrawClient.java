@@ -247,7 +247,7 @@ public final class WaterSourceDrawClient {
         double dist = from.distanceTo(hand);
         double lo = Math.min(tail, head - 0.02);
         double[] pts = wobble(SourceDrawRules.path(arr(from), arr(hand), lo, Math.max(0.001, head), POINTS), POINTS, time, 0.07);
-        double thick = SourceDrawRules.thickness(dist);
+        double thick = SourceDrawRules.thickness(dist, d.travel);
         stream(view, pts, POINTS, thick, (float) fade, BODY, CORE, (float) (-time * 1.7 + (d.seed & 255) / 64.0), 1.0, tint);
     }
 
@@ -272,6 +272,7 @@ public final class WaterSourceDrawClient {
 
     private static void plants(View view, Draw d, Vec3 hand, double age, double fade, double time) {
         if (d.extra.isEmpty()) return;
+        boolean bold = SourceDrawRules.isHeldDraw(d.travel);
         Vec3 centroid = Vec3.ZERO;
         for (Vec3 p : d.extra) centroid = centroid.add(p);
         centroid = centroid.scale(1.0 / d.extra.size());
@@ -280,12 +281,12 @@ public final class WaterSourceDrawClient {
             double head = SourceDrawRules.headFraction(age - (i % 3) * 0.6, d.travel);
             if (head <= 0) continue;
             double[] pts = wobble(SourceDrawRules.path(arr(d.extra.get(i)), arr(merge), 0, head, 10), 10, time + i, 0.05);
-            stream(view, pts, 10, 0.07, (float) fade, BODY, CORE, (float) (-time * 2.1 + i * 0.37), 0.75, LEAF);
+            stream(view, pts, 10, bold ? 0.2 : 0.07, (float) fade, BODY, CORE, (float) (-time * 2.1 + i * 0.37), 0.75, LEAF, bold ? 0.85 : 0.5);
         }
         double head = SourceDrawRules.headFraction(age - 1.0, d.travel);
         if (head > 0) {
             double[] pts = wobble(SourceDrawRules.path(arr(merge), arr(hand), 0, head, 8), 8, time, 0.03);
-            stream(view, pts, 8, 0.32, (float) fade, BODY, CORE, (float) (-time * 1.7), 1.0, null);
+            stream(view, pts, 8, bold ? 0.5 : 0.32, (float) fade, BODY, CORE, (float) (-time * 1.7), 1.0, bold ? LEAF : null, 0.35);
         }
     }
 
@@ -320,6 +321,11 @@ public final class WaterSourceDrawClient {
      */
     private static void stream(View view, double[] pts, int n, double thickness, float alpha, float[] body, float[] core,
                                float scroll, double bright, float[] tint) {
+        stream(view, pts, n, thickness, alpha, body, core, scroll, bright, tint, 0.5);
+    }
+
+    private static void stream(View view, double[] pts, int n, double thickness, float alpha, float[] body, float[] core,
+                               float scroll, double bright, float[] tint, double tintSpan) {
         double[] hw = new double[n];
         float[] a = new float[n];
         for (int i = 0; i < n; i++) {
@@ -337,7 +343,7 @@ public final class WaterSourceDrawClient {
         StripMesh.build(water, view, pts, hw, a, n, scroll, 0.5f, body[0], body[1], body[2], al);
         if (tint != null) {
             float[] ta = new float[n];
-            for (int i = 0; i < n; i++) ta[i] = alpha * (float) Math.max(0.0, 1.0 - (i / (double) (n - 1)) / 0.5);
+            for (int i = 0; i < n; i++) ta[i] = alpha * (float) Math.max(0.0, 1.0 - (i / (double) (n - 1)) / tintSpan);
             StripMesh.build(water, view, pts, scaled(hw, 1.02), ta, n, scroll, 0.5f, tint[0], tint[1], tint[2], 0.95f);
         }
         StripMesh.build(water, view, pts, scaled(hw, 0.42), a, n, scroll * 1.7f + 0.37f, 0.8f, core[0], core[1], core[2], Math.min(1f, al * 0.95f));

@@ -55,6 +55,7 @@ public final class WaterSourceDraw {
 
     private static final int MAX_RECENT = 64;
     private static final List<Sent> RECENT = new ArrayList<>();
+    private static final Map<UUID, Long> HELD_DRAWN = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> SKIN_USED = new ConcurrentHashMap<>();
     /** How far from the caster plants are looked for (matches the drain ring). */
     private static final int PLANT_RADIUS = 5;
@@ -72,6 +73,27 @@ public final class WaterSourceDraw {
         if (source == null) return null;
         play(caster, source, WaterStrikes.strikeTicks(ability.id()));
         return source;
+    }
+
+    /**
+     * The held draw: the hold of a charge ability has begun, so the stream runs now from where the water
+     * is taken to the hands ({@link SourceDrawRules#chargeTravelTicks}), long before the release. Returns
+     * the source, or null when there is none or the caster already holds a mass.
+     */
+    public static Source playHeld(WaterAbility ability, ServerPlayer caster) {
+        Source source = resolve(caster, ability.familyName());
+        if (source == null) return null;
+        Vec3 hands = caster.position().add(0, caster.getBbHeight() * 0.65, 0);
+        double distance = isFollowing(source.kind()) ? 0.0 : source.pos().distanceTo(hands);
+        send(caster, source, SourceDrawRules.chargeTravelTicks(distance), 0);
+        HELD_DRAWN.put(caster.getUUID(), caster.serverLevel().getGameTime());
+        return source;
+    }
+
+    /** True once per hold: a held draw ran for this caster in the last 30 s, so the release need not draw again. */
+    public static boolean takeHeldDrawn(ServerPlayer caster) {
+        Long at = HELD_DRAWN.remove(caster.getUUID());
+        return at != null && caster.serverLevel().getGameTime() - at <= 600;
     }
 
     /**
@@ -110,6 +132,10 @@ public final class WaterSourceDraw {
         double distance = isFollowing(source.kind()) ? 0.0 : source.pos().distanceTo(hands);
         int travel = SourceDrawRules.effectiveTravel(SourceDrawRules.travelTicks(distance), releaseTicks);
         int delay = SourceDrawRules.startDelay(SourceDrawRules.travelTicks(distance), releaseTicks);
+        send(caster, source, travel, delay);
+    }
+
+    private static void send(ServerPlayer caster, Source source, int travel, int delay) {
         synchronized (RECENT) {
             RECENT.add(new Sent(caster.getUUID(), source, travel, delay, caster.serverLevel().getGameTime()));
             while (RECENT.size() > MAX_RECENT) RECENT.remove(0);
@@ -150,7 +176,7 @@ public final class WaterSourceDraw {
         if (WaterSourceScanner.precipitationAt(level, player.blockPosition().above()) != Biome.Precipitation.NONE) {
             return Source.at(SourceKind.RAIN, player.position().add(0, player.getBbHeight() + 1.5, 0));
         }
-        if (!plantFirst && "water_rings".equals(family)) {
+        if (!plantFirst && ("water_rings".equals(family) || "water_whip".equals(family))) {
             Source plants = plants(player, level);
             if (plants != null) return plants;
         }
