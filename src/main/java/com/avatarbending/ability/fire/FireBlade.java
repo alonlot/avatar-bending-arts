@@ -74,7 +74,7 @@ public class FireBlade implements ServerAbility {
      * throws the travelling crescent on this beat ({@code DelayedCasts}, as the disc), and the
      * client holds the effect back to it. Whole ticks (7).
      */
-    public static final float STRIKE_SECONDS = 0.35f;
+    public static final float STRIKE_SECONDS = FireTimings.FIRE_BLADE_STRIKE_SECONDS;
     /** Server ticks between the cast and the strike beat. */
     public static final int STRIKE_DELAY_TICKS = Math.round(STRIKE_SECONDS * 20);
     /**
@@ -83,7 +83,7 @@ public class FireBlade implements ServerAbility {
      * server spawns the disc on that tick ({@code DelayedCasts}, as Fire Whip's lash) and the
      * client holds the muzzle flourish to it.
      */
-    public static final float DISC_STRIKE_SECONDS = 0.35f;
+    public static final float DISC_STRIKE_SECONDS = FireTimings.FIRE_BLADE_DISC_STRIKE_SECONDS;
     /** The beat inside {@code fire_blade_disc_release} where the arm is fully extended (the throw):
      *  the strike keyframe. */
     public static final float DISC_THROW_BEAT_SECONDS = DISC_STRIKE_SECONDS;
@@ -92,7 +92,7 @@ public class FireBlade implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 8f; }
-    @Override public int cooldownTicks() { return 15; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
 
     /**
      * Registers the family (root + disc variant) and the animation clips: the ONE call

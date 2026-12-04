@@ -56,13 +56,13 @@ public class FlameKnives implements ServerAbility {
     public static final String ID = "avatarbending:flame_knives";
 
     /** The release clip's slash lands on tick 2 (0.1 s): the beat the VFX is drawn on. */
-    public static final float STRIKE_SECONDS = 0.1f;
+    public static final float STRIKE_SECONDS = FireTimings.FLAME_KNIVES_STRIKE_SECONDS;
 
     @Override public String id() { return ID; }
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.NOVICE; }
     @Override public float chiCost() { return 5f; }
-    @Override public int cooldownTicks() { return 6; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
 
     @Override
     public void execute(AbilityContext ctx) {

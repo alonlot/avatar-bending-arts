@@ -49,7 +49,7 @@ public class FlameKnivesBlowtorch implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.NOVICE; }
     @Override public float chiCost() { return 7f; }
-    @Override public int cooldownTicks() { return 20; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
     @Override public String family() { return FlameKnives.ID; }
     @Override public AbilityVariant variant() { return AbilityVariant.MODIFIER; }
 

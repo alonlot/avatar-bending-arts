@@ -50,14 +50,14 @@ public class FireWhipBarrage implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 15f; }
-    @Override public int cooldownTicks() { return 45; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
 
     /**
      * Seconds into the barrage's release clip of its first strike beat: the clip opens with a 0.3 s
      * cock-back (both arms loaded), then throws a lash every {@link FireWhipCurve#BARRAGE_STAGGER_TICKS}
      * ticks, right hand and left hand in turn. Must match the clip (fire_whip.py, BCOCK).
      */
-    public static final float STRIKE_SECONDS = 0.3f;
+    public static final float STRIKE_SECONDS = FireTimings.FIRE_WHIP_BARRAGE_STRIKE_SECONDS;
     public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
 
     @Override
