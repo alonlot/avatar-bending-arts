@@ -93,11 +93,12 @@ public final class WaterBullet extends WaterAbility {
                 held(ctx));
 
         float heldSize = Float.NaN;
+        WaterMassReturn.Taken taken = null;
         Vec3 hands = WaterProjectileConstruct.muzzle(player, player.getLookAngle());
         if (shot != WaterBulletRules.Shot.SNOWBALL) {
             if (held != null) {
                 heldSize = held.size();
-                held.discard(); // compressed into the shot
+                taken = WaterMassReturn.take(held); // compressed into the shot; it coils back after the strike
             } else if (!spendRing(player)) { // #12: a ring of water is a firing platform - no source drawn
                 BlockPos source = WaterSources.nearestDrawable(player, WaterSources.DRAW_RADIUS);
                 if (source != null) { // the ribbon from it was drawn during the windup (WaterSourceDraw)
@@ -117,6 +118,10 @@ public final class WaterBullet extends WaterAbility {
                 : fire(player, ctx.abilityId(), kindOf(shot), phase, size, power);
         // (the ground wave is its own body: no muzzle ribbon left hanging at the hands)
         if (p.kind() != Kind.GROUND_WAVE) ctx.vfx().play(WaterProjectileVfx.muzzle(hands, p.velocity(), phase, size));
+        // Fight feel 2.2: a plain bullet takes the held mass and the water coils back to the hands after the
+        // strike. Not when it left as ice (slug, frozen) or was spent in the big blast / ground wave.
+        boolean spent = shot == WaterBulletRules.Shot.BLAST || shot.ice() || p.kind() == Kind.GROUND_WAVE;
+        WaterMassReturn.afterProjectile(ctx, player, p, taken, spent, ctx.abilityId());
     }
 
     /**

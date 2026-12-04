@@ -163,6 +163,9 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WALL_SIDE.equals(roster.get(index).profile())) {
             // Side-on from the caster's right: the wall is a thin slab beyond the runner, never in front of it.
             ShowcaseCamera.frame(new double[]{4.0, 2.2, 0.2, 0.0, 2.0, 0.9, 52.0});
+        } else if (ShowcaseRoster.PROFILE_WALL_SHAFT.equals(roster.get(index).profile())) {
+            // Side-on from the caster's right, level with the gap: both walls are thin slabs, the zig-zag crosses the frame.
+            ShowcaseCamera.frame(new double[]{6.5, 2.6, -1.0, 0.0, 2.2, -1.0, 62.0});
         } else if (ShowcaseRoster.PROFILE_LIGHTNING_INCOMING.equals(roster.get(index).profile())) {
             // 3/4 front from the caster's right: the hurler stands to the caster's left, the bolt out goes
             // forward past the camera (a high front view, so the plan angle between the bolt in and the bolt out reads).
@@ -807,6 +810,21 @@ public final class ShowcaseDirector {
 
     /** Client ticks since the bend key was released in the current take, or -1 outside FOLLOW. */
     public static long ticksSinceRelease() { return state == State.FOLLOW ? ticks - releaseTick : -1; }
+
+    /**
+     * Seconds of game time since the take's release for the keyframed camera ({@link CameraPaths}): the real release once
+     * it happened, else the predicted one (windup + hold), else -infinity (before the windup, settling: the path's first key).
+     * NaN when no run is active.
+     */
+    static double cameraSeconds(float partial) {
+        if (state == State.IDLE) return Double.NaN;
+        if (recorder == null || (state != State.PREROLL && state != State.HOLD && state != State.FOLLOW)) return Double.NEGATIVE_INFINITY;
+        double ref;
+        if (releaseTick >= 0) ref = releaseTick + 1;
+        else if (windupTick >= 0 && index < roster.size()) ref = windupTick + roster.get(index).holdTicks() + 1;
+        else return Double.NEGATIVE_INFINITY;
+        return (ticks + partial - ref) / 20.0;
+    }
 
     static void log(String msg, Object... args) { AvatarBending.LOGGER.info("[showcase] " + msg, args); }
 }

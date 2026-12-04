@@ -35,6 +35,8 @@ public final class ShowcaseRoster {
     public static final String PROFILE_DEFAULT = "default";
     /** A tall wall right in front of the caster (Jet Propulsion's wall run needs a wall to climb). */
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
+    /** Two tall walls facing each other 3 blocks apart, the caster against one (the wall run's wall-to-wall kicks). */
+    public static final String PROFILE_WALL_SHAFT = "wall_shaft";
     /** A wall ahead (as wall_ahead) filmed from behind the caster's right, so the touched face is in view. */
     public static final String PROFILE_WALL_TOUCH = "wall_touch";
     /** A plate of iron blocks three blocks ahead of the caster, for this take only (fire: the blowtorch heats it). */
@@ -148,6 +150,12 @@ public final class ShowcaseRoster {
     public static final String PROFILE_STANCE_BLOW = "stance_blow";
     /** Six loose items lie round the caster (air lane: Air Pull's gather draws them in). */
     public static final String PROFILE_ITEMS_SCATTERED = "items_scattered";
+    /** A rival's boulder flies in at the caster down the lane (air lane: a crescent splits it into dust). */
+    public static final String PROFILE_ROCK_INCOMING = "rock_incoming";
+    /** An air Avatar over a sand floor (air lane: the spout rises on a sand-loaded column, bigger in the Avatar State). */
+    public static final String PROFILE_SPOUT_AVATAR_SAND = "spout_avatar_sand";
+    /** A lava trough lies 4 to 8 blocks ahead at the height of the swing (air lane: a held swipe cools it to basalt). */
+    public static final String PROFILE_LAVA_AHEAD = "lava_ahead";
     /** An Air Nomad stands beside a funnel of its own (air lane: the tornado merge takes both into one). */
     public static final String PROFILE_ALLY_FUNNEL = "ally_funnel";
 
@@ -235,6 +243,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:air_pull_augment", PROFILE_AUGMENT_THROWN),
             Map.entry("avatarbending:directed_funnel_aim", PROFILE_FUNNEL_PLACED),
             Map.entry("avatarbending:air_blades_staff", PROFILE_AIR_STAFF),
+            Map.entry("avatarbending:air_blades", PROFILE_ROCK_INCOMING),
             Map.entry("avatarbending:breath_of_wind_amplify", PROFILE_CHIMES),
             Map.entry("avatarbending:air_ball_levitate", PROFILE_LEVITATE_LOAD),
             Map.entry("avatarbending:air_shield", PROFILE_BLASTS_INCOMING),
@@ -262,7 +271,10 @@ public final class ShowcaseRoster {
             "avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD},
             "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
             "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE},
-            "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH});
+            "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH},
+            // air lane: a third entry makes the extra take a full-length hold
+            "avatarbending:air_spout", new String[]{"full_avatar_sand", PROFILE_SPOUT_AVATAR_SAND, "full"},
+            "avatarbending:air_swipe", new String[]{"full_lava", PROFILE_LAVA_AHEAD, "full"});
 
     /** Abilities whose held ("full") take is staged differently from their tap: {@code ability id -> profile}. */
     private static final Map<String, String> FULL_PROFILES = Map.of(
@@ -287,6 +299,8 @@ public final class ShowcaseRoster {
             if (PROFILE_WAR_HAMMER.equals(profile)) return TARGET_STOMP_HAMMER; // the hammer takes get their own folder
             // NPC/Avatar lane scenes (NpcScenes) record under run/showcase/scene_<name>/.
             if (ShowcaseMotion.PROFILE_FLIGHT.equals(profile)) return "air_flight"; // air mobility: not an ability
+            if (ShowcaseMotion.LEAP_TAKE.equals(abilityId)) return "wind_run_leap"; // a Wind Run take of its own: the leap
+            if (ShowcaseMotion.WALL_KICKS_TAKE.equals(abilityId)) return "wind_run_wall_kicks"; // the wall run up a two-wall gap
             return profile.startsWith(NpcScenes.PREFIX) ? "scene_" + profile.substring(NpcScenes.PREFIX.length())
                     : AbilityRegistry.shortId(family);
         }
@@ -320,7 +334,8 @@ public final class ShowcaseRoster {
                     || WaterScenes.NAMES.contains(scene)) // water lane
 
                     && registry.get("avatarbending:fire_fists").isPresent()) {
-                out.add(new Take("avatarbending:fire_fists", "avatarbending:fire_fists", AbilityVariant.PRIMARY,
+                out.add(new Take("avatarbending:fire_fists", scene.equals("avatar_state_fly") ? ShowcaseMotion.AVATAR_FLY_TAKE
+                        : "avatarbending:fire_fists", AbilityVariant.PRIMARY,
                         "tap", TAP_TICKS, NpcScenes.PREFIX + scene, Element.FIRE));
             }
             return out;
@@ -345,6 +360,20 @@ public final class ShowcaseRoster {
             if (registry.get("avatarbending:air_spout").isPresent()) {
                 out.add(new Take("avatarbending:air_spout", ShowcaseMotion.FLIGHT_TAKE, AbilityVariant.PRIMARY, "tap",
                         TAP_TICKS, ShowcaseMotion.PROFILE_FLIGHT, Element.AIR));
+            }
+            return out;
+        }
+        if (t.equals("wind_run_wall_kicks") || t.equals(ShowcaseMotion.WALL_KICKS_TAKE)) { // air mobility: the wall run's wall-to-wall kicks
+            if (registry.get("avatarbending:wind_run_wall").isPresent()) {
+                out.add(new Take("avatarbending:wind_run", ShowcaseMotion.WALL_KICKS_TAKE, AbilityVariant.MODIFIER, "full",
+                        FULL_TICKS, PROFILE_WALL_SHAFT, Element.AIR));
+            }
+            return out;
+        }
+        if (t.equals("wind_run_leap") || t.equals(ShowcaseMotion.LEAP_TAKE)) { // air mobility: the Wind Run leap (a jump during the run)
+            if (registry.get("avatarbending:wind_run").isPresent()) {
+                out.add(new Take("avatarbending:wind_run", ShowcaseMotion.LEAP_TAKE, AbilityVariant.PRIMARY, "tap",
+                        TAP_TICKS, PROFILE_OPEN_LANE, Element.AIR));
             }
             return out;
         }
@@ -411,7 +440,8 @@ public final class ShowcaseRoster {
         }
         String[] extra = EXTRA_TAKES.get(ability.id());
         if (extra != null) {
-            out.add(new Take(root.id(), ability.id(), ability.variant(), extra[0], TAP_TICKS, extra[1], root.element()));
+            out.add(new Take(root.id(), ability.id(), ability.variant(), extra[0], extra.length > 2 ? FULL_TICKS : TAP_TICKS,
+                    extra[1], root.element()));
         }
     }
 }

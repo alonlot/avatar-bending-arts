@@ -66,17 +66,30 @@ class SourceDrawRulesTest {
     }
 
     @Test
-    void theRibbonIsConnectedFromTheHalfwayPointToTheEndOfTheTravel() {
+    void theRibbonIsConnectedFromTheHalfwayPointAndConsumedIntoTheHandsByTheReleaseTick() {
         int travel = 10;
         assertEquals(0.0, SourceDrawRules.headFraction(0, travel), 1e-9);
         assertTrue(SourceDrawRules.headFraction(2, travel) < 1.0);
-        for (int age = (int) Math.ceil(travel * SourceDrawRules.HEAD_FRACTION); age <= travel; age++) {
+        int reach = (int) Math.ceil(travel * SourceDrawRules.HEAD_FRACTION);
+        for (int age = reach; age <= travel; age++) {
             assertEquals(1.0, SourceDrawRules.headFraction(age, travel), 1e-9, "connected at age " + age);
-            assertEquals(1.0, SourceDrawRules.fade(age, travel), 1e-9, "fully visible at age " + age);
         }
-        assertEquals(0.0, SourceDrawRules.fade(travel + SourceDrawRules.FADE_TICKS, travel), 1e-9);
-        assertTrue(SourceDrawRules.finished(travel + SourceDrawRules.FADE_TICKS + 1, travel));
-        assertFalse(SourceDrawRules.finished(travel, travel));
+        for (int age = 0; age <= reach; age++) {
+            assertEquals(0.0, SourceDrawRules.tailFraction(age, travel), 1e-9, "tail still at the source, age " + age);
+        }
+        double prev = 0;
+        for (int age = 0; age <= travel; age++) {
+            double t = SourceDrawRules.tailFraction(age, travel);
+            assertTrue(t >= prev - 1e-9, "the tail only moves toward the hands");
+            prev = t;
+        }
+        assertEquals(1.0, SourceDrawRules.tailFraction(travel, travel), 1e-9,
+                "the tail has reached the hands on the release tick: the ribbon is consumed");
+        assertEquals(0.0, SourceDrawRules.fade(travel, travel), 1e-9, "nothing is left after the release tick");
+        assertEquals(1.0, SourceDrawRules.fade(travel - 1, travel), 1e-9);
+        assertEquals(0, SourceDrawRules.FADE_TICKS, "the connection window ends at the strike");
+        assertTrue(SourceDrawRules.finished(travel, travel));
+        assertFalse(SourceDrawRules.finished(travel - 1, travel));
     }
 
     @Test

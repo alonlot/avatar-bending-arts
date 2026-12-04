@@ -15,7 +15,8 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AirVfxTest {
-    private static final Set<VfxRamp> AIR_RAMPS = EnumSet.of(VfxRamp.AIR, VfxRamp.AIR_STREAK, VfxRamp.AIR_DUST);
+    private static final Set<VfxRamp> AIR_RAMPS = EnumSet.of(VfxRamp.AIR, VfxRamp.AIR_STREAK, VfxRamp.AIR_DUST,
+            VfxRamp.AIR_BILLOW, VfxRamp.AIR_TEAL, VfxRamp.AIR_GREY, VfxRamp.AIR_CYAN);
 
     private static List<VfxSpec> oneShots() {
         return List.of(
@@ -76,7 +77,10 @@ class AirVfxTest {
         for (VfxSpec spec : all) {
             for (VfxSpec.Ribbon r : spec.ribbons()) {
                 if (r.isAnchorTrail() || spec.ribbons().size() > 1) {
-                    assertTrue(r.width() <= 0.3f, "bands of wind lines, not sheets: width " + r.width());
+                    boolean stream = r.ramp() == VfxRamp.AIR_CYAN && r.width() >= 0.6f && r.width() <= 0.8f
+                            && r.lifetimeTicks() <= AirVfx.STREAM_LIFE; // the air blast's stream (the show's band, a torso wide)
+                    assertTrue(r.width() <= 0.3f || stream || r.ramp() == VfxRamp.AIR_DUST && r.width() <= 0.6f || r.ramp() == VfxRamp.AIR_STREAK && r.lifetimeTicks() <= 7,
+                            "bands of wind lines, not sheets: width " + r.width());
                 }
             }
         }
@@ -112,9 +116,8 @@ class AirVfxTest {
     void theSustainedPushStreamsFromBothPalmsAndDragsDustDownItsCone() {
         Vec3 dir = new Vec3(0, 0, 1);
         VfxSpec push = AirVfx.push(dir, 10f, 20f);
-        long palms = push.emitters().stream().filter(e -> AirVfx.STREAK.equals(e.sprite()) && Math.abs(e.origin().x) > 0.1)
-                .map(e -> Math.signum(e.origin().x)).distinct().count();
-        assertEquals(2, palms, "streaks leave both palms, left and right of the body");
+        assertTrue(push.emitters().stream().anyMatch(e -> AirVfx.STREAK.equals(e.sprite()) && Math.abs(e.origin().x) < 1e-6
+                        && e.origin().y > 1.4), "streaks leave the JOINED palms (one origin at the midpoint, face height)");
         assertTrue(push.emitters().stream().anyMatch(e -> AirVfx.DUST.equals(e.sprite())
                         && e.shape() == com.avatarbending.primitive.EmitterShape.CONE && e.axis().normalize().dot(dir) > 0.99),
                 "grit dragged along the ground down the cone");
@@ -134,9 +137,19 @@ class AirVfxTest {
         assertEquals(90f, dome.arcDegrees(), "a dome standing on the ground");
         assertEquals(2f, dome.radius(), 1e-6);
         assertTrue(dome.spin() > 0);
-        VfxSpec.Mesh cocoon = AirVfx.cocoonWrap(1.5f).meshes().stream().filter(m -> m.kind() == shellKind).findFirst().orElseThrow();
-        assertEquals(180f, cocoon.arcDegrees(), "a whole sphere round the body");
-        assertTrue(cocoon.spin() > dome.spin(), "the cocoon spins faster than the dome");
+        long bands = AirVfx.cocoonWrap(1.5f).meshes().stream()
+                .filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CRESCENT && m.ramp() == com.avatarbending.primitive.VfxRamp.AIR).count();
+        assertEquals(AirVfx.COCOON_BANDS, bands, "the cocoon is a few broad bands, not a cage");
+        for (VfxSpec.Mesh m : AirVfx.cocoonWrap(1.5f).meshes()) {
+            assertTrue(m.arcDegrees() < 120f, "open gaps between the bands");
+            assertTrue(m.length() >= 0.35f, "broad bands");
+            assertTrue(m.spin() > dome.spin(), "the cocoon spins faster than the dome");
+        }
+        assertTrue(AirVfx.cocoonWrap(1.5f).meshes().stream().anyMatch(m -> m.ramp() == com.avatarbending.primitive.VfxRamp.AIR_GREY),
+                "a darker grey edge band behind each band");
+        assertTrue(AirVfx.cocoonWrap(1.5f, Vec3.ZERO).meshes().get(0).axis().y > 0.7, "standing: bands orbit about the near-vertical");
+        assertEquals(0.0, AirVfx.cocoonWrap(1.5f, new Vec3(0, 0, 0.8)).meshes().get(0).axis().y, 1e-6,
+                "fast: the axis turns along the motion");
         assertTrue(hasMesh(AirVfx.stanceGuard(), shellKind), "the stance guard is a low wind shell");
         assertTrue(hasMesh(AirVfx.shell(1.5f, 1f), shellKind));
     }
@@ -183,7 +196,7 @@ class AirVfxTest {
                 }
             }
             assertTrue(airSprite, "every air look is drawn with air's own sprites");
-            for (VfxSpec.Ribbon r : spec.ribbons()) assertEquals(VfxRamp.AIR, r.ramp());
+            for (VfxSpec.Ribbon r : spec.ribbons()) assertTrue(AIR_RAMPS.contains(r.ramp()), "air ribbons use an air ramp, got " + r.ramp());
         }
     }
 
@@ -231,10 +244,27 @@ class AirVfxTest {
     }
 
     @Test
+    void theNewAirRampsHaveTheShowsColoursAndAlpha() {
+        float[] streak = VfxRamp.AIR_STREAK.ramp().sample(0.10f);
+        assertEquals(0.8f, streak[3], 0.01f, "streak peak alpha");
+        float[] billow = VfxRamp.AIR_BILLOW.ramp().sample(0.12f);
+        assertEquals(0.85f, billow[3], 0.01f, "billow core alpha");
+        assertEquals(0xD6 / 255f, billow[0], 0.01f, "billow core is #D6D4C6");
+        float[] shade = VfxRamp.AIR_BILLOW.ramp().sample(0.6f);
+        assertEquals(0.8f, shade[3], 0.01f, "billow shade alpha");
+        assertEquals(0x8E / 255f, shade[0], 0.01f, "billow shade is #8E8C7E");
+        float[] teal = VfxRamp.AIR_TEAL.ramp().sample(0.55f);
+        assertTrue(teal[1] > teal[0] && teal[2] > teal[0], "teal is green-blue dominant");
+        assertEquals(0.75f, teal[3], 0.01f, "scooter ball peak alpha");
+        assertEquals(13, VfxRamp.AIR_BILLOW.wireId());
+        assertEquals(14, VfxRamp.AIR_TEAL.wireId());
+    }
+
+    @Test
     void theAirRampFadesInAndOutAndIsPale() {
         float[] mid = VfxRamp.AIR.ramp().sample(0.3f);
-        assertTrue(mid[0] > 0.8f && mid[1] > 0.8f && mid[2] > 0.9f, "near white");
-        assertTrue(mid[2] >= mid[0], "white-blue, not warm");
+        assertTrue(mid[0] > 0.8f && mid[1] > 0.8f && mid[2] > 0.8f, "near white");
+        assertTrue(mid[2] - mid[0] < 0.1f && mid[1] >= mid[0], "pale cyan-grey, not blue (hue about 190 deg)");
         assertTrue(mid[3] < 0.65f, "see-through: moving air, not light");
         assertSame(VfxRamp.AIR, VfxRamp.byWireId(10), "wire id 10 (R4B-RAMP)");
         for (VfxRamp r : AIR_RAMPS) assertTrue(r.wireId() >= 8 && r.wireId() <= 15, "air ids 8-15 (drift E23)");
@@ -253,7 +283,10 @@ class AirVfxTest {
                     "a twist of compressed air at the fist");
             assertTrue(spec.emitters().stream().anyMatch(e -> AirVfx.STREAK.equals(e.sprite())), "streaks off the fist");
         }
-        assertTrue(tap.ribbons().isEmpty(), "a tap is a packet, not a wall of wind");
+        assertEquals(2, tap.ribbons().size(), "a tap is a packet: one stream band and its grey edge line, no wall of wind");
+        assertTrue(tap.ribbons().stream().anyMatch(r -> r.ramp() == VfxRamp.AIR_CYAN && r.width() >= 0.6f && r.width() <= 0.8f),
+                "the stream is a translucent cyan band 0.6-0.8 block wide");
+        assertTrue(tap.ribbons().stream().anyMatch(r -> r.ramp() == VfxRamp.AIR_GREY), "with a darker grey edge line");
         assertFalse(gust.ribbons().isEmpty(), "the thundering gust moves a cone of air (bowed ribbons)");
         assertTrue(gust.emitters().size() > tap.emitters().size());
     }

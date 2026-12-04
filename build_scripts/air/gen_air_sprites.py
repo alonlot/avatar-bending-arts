@@ -30,7 +30,7 @@ N = SIZE * SS
 RIM_LUMA = 0.62             # luminance at the faint edges; the core is 1.0
 
 # Frame counts: keep in sync with vfx/air/AirSprite.frames().
-FRAMES = {'wisp': 8, 'streak': 6, 'swirl': 6, 'dust': 4}
+FRAMES = {'wisp': 8, 'streak': 6, 'swirl': 6, 'dust': 4, 'cloud': 4}
 
 
 def grid():
@@ -166,7 +166,38 @@ def dust(i, n):
     return finish(alpha, alpha)
 
 
-MAKERS = {'wisp': wisp, 'streak': streak, 'swirl': swirl, 'dust': dust}
+def cloud(i, n):
+    """A soft round lumpy billow puff: bright core, darker lower-right shade (cel-shade tone), alpha fading
+    to 0 at the edge. Frames are four different lumpy silhouettes, nearly opaque in the middle."""
+    rng = np.random.default_rng(500 + i)
+    CS, CSS = 128, 3          # the cloud is drawn big on screen: 128 px, 3x supersampled, so its edge is soft
+    CN = CS * CSS
+    g = (np.arange(CN) + 0.5) / CN * 2.0 - 1.0
+    x, y = np.meshgrid(g, g)
+    field = np.zeros_like(x)
+    lobes = [(0.0, 0.0, 0.40)]
+    for k in range(7):
+        ang = (k + rng.random() * 0.7) / 7 * 2 * math.pi
+        d = 0.40 + 0.14 * rng.random()
+        lobes.append((d * math.cos(ang), d * math.sin(ang), 0.20 + 0.10 * rng.random()))
+    for cx, cy, r in lobes:
+        field += np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (r * r))
+    t = np.clip((field - 0.62) / 0.30, 0, 1)
+    alpha = t * t * (3 - 2 * t)
+    shade = np.clip(((x + y) / math.sqrt(2) + 0.15) / 0.9, 0, 1)      # grows toward the lower right
+    light = np.clip(1.0 - np.hypot(x + 0.18, y + 0.2) / 0.9, 0, 1)    # a bright core up and left
+    luma = np.clip(1.0 - 0.26 * shade ** 1.3 - 0.06 * (1 - light), 0.6, 1.0)
+    rgba = np.zeros((CN, CN, 4))
+    rgba[..., 0] = rgba[..., 1] = rgba[..., 2] = luma * alpha
+    rgba[..., 3] = alpha
+    small = rgba.reshape(CS, CSS, CS, CSS, 4).mean(axis=(1, 3))
+    a = small[..., 3:4]
+    rgb = np.where(a > 1e-6, small[..., :3] / np.maximum(a, 1e-6), 1.0)
+    out = np.concatenate([rgb, a], axis=-1)
+    return Image.fromarray(np.round(np.clip(out, 0, 1) * 255).astype(np.uint8), 'RGBA')
+
+
+MAKERS = {'wisp': wisp, 'streak': streak, 'swirl': swirl, 'dust': dust, 'cloud': cloud}
 
 
 def main():
@@ -192,7 +223,7 @@ def main():
         cols = max(FRAMES.values())
         sheet = Image.new('RGB', (cols * SIZE * scale, rows * SIZE * scale * 2), (0, 0, 0))
         for r, kind in enumerate(FRAMES):
-            tint = (0.74, 0.66, 0.52) if kind == 'dust' else (0.86, 0.92, 1.0)
+            tint = (0.74, 0.66, 0.52) if kind == 'dust' else (0.84, 0.83, 0.78) if kind == 'cloud' else (0.86, 0.92, 1.0)
             for c, img in enumerate(frames[kind]):
                 for b, bg in enumerate([(135, 175, 225), (30, 34, 40)]):
                     big = img.resize((SIZE * scale, SIZE * scale), Image.NEAREST)

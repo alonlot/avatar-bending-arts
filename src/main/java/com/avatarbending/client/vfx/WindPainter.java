@@ -43,18 +43,37 @@ import net.minecraft.world.phys.Vec3;
 public final class WindPainter {
 
     private static final Surface SURFACE = new Surface();
-    private static final float[] AIR = {0.92f, 0.96f, 1.0f};
+    private static final float[] AIR = {0.83f, 0.91f, 0.91f};
+    private static final float[] CYAN = {0.62f, 0.82f, 0.88f};
     private static final float[] DUST = {0.80f, 0.71f, 0.55f};
+    private static final float[] TEAL = {0.51f, 0.75f, 0.75f};
+    private static final float[] BILLOW = {0.84f, 0.83f, 0.78f};
+    private static final float[] SAND = {0.847f, 0.694f, 0.435f};
+    private static final float[] LENS = {0.749f, 0.890f, 0.910f};
+    private static final float[] GREY = {0.576f, 0.639f, 0.643f};
+    /** The ground shadow under a solid air body: near black, tinted warm. */
+    private static final float[] SHADOW = {0.07f, 0.07f, 0.06f};
 
     private WindPainter() {}
 
     /** Whether this ramp is drawn as wind. */
     public static boolean handles(VfxRamp ramp) {
-        return ramp == VfxRamp.AIR || ramp == VfxRamp.AIR_STREAK || ramp == VfxRamp.AIR_DUST;
+        return ramp == VfxRamp.AIR || ramp == VfxRamp.AIR_STREAK || ramp == VfxRamp.AIR_DUST
+                || ramp == VfxRamp.AIR_CYAN || ramp == VfxRamp.AIR_BILLOW || ramp == VfxRamp.AIR_TEAL || ramp == VfxRamp.AIR_GREY
+                || ramp == VfxRamp.AIR_SAND || ramp == VfxRamp.AIR_LENS;
     }
 
     static float[] tint(VfxRamp ramp) {
-        return ramp == VfxRamp.AIR_DUST ? DUST : AIR;
+        return switch (ramp) {
+            case AIR_DUST -> DUST;
+            case AIR_TEAL -> TEAL;
+            case AIR_BILLOW -> BILLOW;
+            case AIR_GREY -> GREY;
+            case AIR_CYAN -> CYAN;
+            case AIR_SAND -> SAND;
+            case AIR_LENS -> LENS;
+            default -> AIR;
+        };
     }
 
     /**
@@ -82,7 +101,10 @@ public final class WindPainter {
             }
             case FLASH -> puff(m, x, y, z, time, life, a, seed, view, c);
             case WALL -> wall(m, x, y, z, time, a, q, c);
-            case POOL -> slab(m, x, y, z, time, a, c);
+            case POOL -> {
+                if (m.ramp() == VfxRamp.AIR_GREY) shadow(m, x, y, z, a);
+                else slab(m, x, y, z, time, a, c);
+            }
             case BOLT -> { }
         }
     }
@@ -99,8 +121,12 @@ public final class WindPainter {
         int segs = q.scaleMeshDetail(24, 12);
         double r = m.radius();
         float vRep = (float) Math.max(1.0, 1.6 * cap / Math.PI * Math.max(1.0, r));
-        if (m.length() >= 1f) { // a solid puff (cumulus): opaque white, covers what is behind it
-            SURFACE.color(0.98f, 0.99f, 1.0f, 1.0f).fresnel(1f, 1f, 1f).uv(1f, 1f, 0f, 0f);
+        if (m.length() >= 1f) { // a solid body: a white cumulus puff, or (teal / billow ramps) a tinted ball
+            if (m.ramp() == VfxRamp.AIR_TEAL || m.ramp() == VfxRamp.AIR_BILLOW) {
+                SURFACE.color(c[0], c[1], c[2], 0.85f * Math.min(1f, a)).fresnel(1f, 1f, 1f).uv(1f, 1f, 0f, 0f); // even alpha: opaque body, no glass centre
+            } else {
+                SURFACE.color(0.98f, 0.99f, 1.0f, 1.0f).fresnel(1f, 1f, 1f).uv(1f, 1f, 0f, 0f);
+            }
             ShellMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), view, x, y, z, b, r, cap, 1.0, rings,
                     segs, 0.12, SURFACE);
             return;
@@ -329,6 +355,18 @@ public final class WindPainter {
      * {@code radius}, half-width {@code length} (0.3 when unset), 0.07 thick, pale blue-white, with a brighter
      * rim and a swirl of lighter streaks turning on its top.
      */
+    /** A round dark patch on the ground under a solid air body (the scooter ball's cast shadow). */
+    private static void shadow(VfxSpec.Mesh m, double x, double y, double z, float a) {
+        double r = Math.max(0.2, m.radius());
+        var sink = VfxDrawQueue.sink(VfxTextures.DECAL_WET, Style.DECAL);
+        float al = Math.min(1f, 0.6f * a);
+        double yy = y + 0.02;
+        sink.vertex(x - r, yy, z - r, 0f, 0f, SHADOW[0], SHADOW[1], SHADOW[2], al);
+        sink.vertex(x - r, yy, z + r, 0f, 1f, SHADOW[0], SHADOW[1], SHADOW[2], al);
+        sink.vertex(x + r, yy, z + r, 1f, 1f, SHADOW[0], SHADOW[1], SHADOW[2], al);
+        sink.vertex(x + r, yy, z - r, 1f, 0f, SHADOW[0], SHADOW[1], SHADOW[2], al);
+    }
+
     private static void slab(VfxSpec.Mesh m, double x, double y, double z, double time, float a, float[] c) {
         double fx = m.axis().x, fz = m.axis().z;
         double fl = Math.sqrt(fx * fx + fz * fz);

@@ -60,6 +60,9 @@ public final class AirChargeCue {
         VfxConfigScaler q = n -> VfxConfig.get().scaleParticles(n);
 
         if (com.avatarbending.ability.air.AirShield.ID.equals(abilityId)) shieldDome(level, player, k);
+        if (com.avatarbending.ability.air.AirBall.ID.equals(abilityId) || com.avatarbending.ability.air.AirBall.LEVITATE.equals(abilityId)) {
+            heldBall(level, cx, cy - 0.1, cz, k);
+        }
         // the vortex arc circling the hands, tightening as the charge builds
         double r = 0.6 - 0.25 * k;
         for (int i = q.n(2 + Math.round(k * 2)); i > 0; i--) {
@@ -89,6 +92,31 @@ public final class AirChargeCue {
                     Math.cos(a) * 0.06, 0.0, Math.sin(a) * 0.06);
         }
     }
+
+    /**
+     * Air Ball's hold: the ball itself spins in the cupped palms (the show: a small cyan ball, about 0.45 block, in the
+     * hands before the throw). A cluster of soft cyan-grey puffs fills a sphere that grows from {@link #BALL_R0} to
+     * {@link #BALL_R1} blocks with the charge, wrapped by two swirl curls turning round it. Every tick, so it stays solid.
+     */
+    private static void heldBall(ClientLevel level, double cx, double cy, double cz, float k) {
+        RandomSource rnd = level.random;
+        double r = BALL_R0 + (BALL_R1 - BALL_R0) * k;
+        for (int i = VfxConfig.get().scaleParticles(14); i > 0; i--) {
+            double[] p = around(rnd, r * (0.3 + 0.7 * rnd.nextDouble()));
+            level.addParticle(AirParticleOptions.of(AirSprite.CLOUD, VfxRamp.AIR_TEAL, (float) (1.4 * r + 0.3), 5),
+                    cx + p[0], cy + p[1], cz + p[2], 0.0, 0.0, 0.0);
+        }
+        for (int i = VfxConfig.get().scaleParticles(2); i > 0; i--) {
+            double a = rnd.nextDouble() * Mth.TWO_PI;
+            double ox = Math.cos(a), oz = Math.sin(a);
+            float s = AirSprite.orbitSpeed((float) (r + 0.06));
+            level.addParticle(AirParticleOptions.of(AirSprite.SWIRL, VfxRamp.AIR_STREAK, (float) (r * 2.2 + 0.3), 6),
+                    cx + ox * (r + 0.06), cy + (rnd.nextDouble() - 0.5) * r, cz + oz * (r + 0.06), ox * s, 0.0, oz * s);
+        }
+    }
+
+    /** CONSTANTS: the held air ball's radius (blocks) at the start of the hold and at a full charge (0.45 block wide, then bigger). */
+    private static final double BALL_R0 = 0.2, BALL_R1 = 0.4;
 
     /**
      * Air Shield's hold: the dome is up while the key is down. Swirling bands of wind stand round the bender at four

@@ -19,9 +19,4 @@ public final class EarthEntityAttributes {
     public static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(EarthEntities.BADGERMOLE.get(), BadgermoleEntity.createAttributes().build());
     }
-
-    @SubscribeEvent
-    public static void onCreativeTabs(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) event.accept(EarthItems.BADGERMOLE_SPAWN_EGG);
-    }
 }

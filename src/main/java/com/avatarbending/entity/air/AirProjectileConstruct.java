@@ -83,8 +83,9 @@ import java.util.UUID;
  */
 public class AirProjectileConstruct extends BendingConstruct {
 
-    /** The silhouettes of a travelling current: each has its own look ({@link AirVfx#flight}). */
-    public enum Shape { PACKET, BULLET, BALL, CRESCENT, BLADE, WAKE }
+    /** The silhouettes of a travelling current: each has its own look ({@link AirVfx#flight}). SWEEP is the air kick's
+     *  packet: a ground-hugging gust at ankle height that rakes up a tan dust trail. */
+    public enum Shape { PACKET, BULLET, BALL, CRESCENT, BLADE, WAKE, SWEEP }
 
     public record Params(Vec3 direction, double speed, double range, float hitRadius, float halfWidth,
                          float halfHeight, float damage, float knockback, float lift, boolean pierce,
@@ -187,6 +188,8 @@ public class AirProjectileConstruct extends BendingConstruct {
     private int flown;
     private final HitTracker pushed = new HitTracker();
     private BlockEditBudget edits = new BlockEditBudget(0);
+    /** The lava a full-hold crescent may cool on its way (Breath of Wind's cap; the show's sweep that parts a lava wave). */
+    private BlockEditBudget lava = new BlockEditBudget(0);
 
     public AirProjectileConstruct(EntityType<? extends AirProjectileConstruct> type, Level level) {
         super(type, level);
@@ -208,6 +211,9 @@ public class AirProjectileConstruct extends BendingConstruct {
             e.paidChi = paid;
             e.remaining = params.range();
             e.edits = AirWorldEdit.budget(params.editBudget());
+            if (params.shape() == Shape.CRESCENT && params.power() >= LAVA_CHARGE) {
+                e.lava = AirWorldEdit.budget(com.avatarbending.ability.air.BreathOfWind.LAVA_BUDGET);
+            }
             e.syncLook();
             e.face(params.direction());
         });
@@ -429,6 +435,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         Entity root = candidate instanceof PartEntity<?> part ? part.getParent() : candidate;
         if (!root.isAlive() || root.isSpectator() || isOwner(root)) return false;
         if (root instanceof BendingConstruct) {
+            if (splitsRocks() && isThrownRock(root)) return true; // the show's beat: a crescent splits a thrown boulder
             return params.deflects() && (root instanceof AirProjectileConstruct || AirForce.absorbable(root));
         }
         if (carried != null && carried.equals(root.getUUID())) return false;
@@ -456,8 +463,34 @@ public class AirProjectileConstruct extends BendingConstruct {
         if (params.shape() == Shape.BULLET) Aircupressure.pressurePoint(target, level.getGameTime()); // Tagah's pressure points
     }
 
+    /** CONSTANT: the charge at which a swipe's crescent cools the lava it crosses (a full hold). */
+    static final float LAVA_CHARGE = 0.9f;
+
+    /** The blade and the crescent cut a boulder in the air (the show: Aang's crescent meets a thrown rock). */
+    private boolean splitsRocks() {
+        return params.shape() == Shape.BLADE || params.shape() == Shape.CRESCENT;
+    }
+
+    /** A rock in flight: thrown or falling, not a held slab, a shield, a hand or a platform. */
+    private static boolean isThrownRock(Entity e) {
+        return e instanceof com.avatarbending.entity.earth.EarthBlockConstruct rock && !rock.isHand()
+                && (rock.mode() == com.avatarbending.entity.earth.EarthBlockConstruct.Mode.FLY
+                || rock.mode() == com.avatarbending.entity.earth.EarthBlockConstruct.Mode.FALL)
+                && !rock.heldUnreleased();
+    }
+
+    /** The rock bursts into a cloud of dust at the cut and is deleted (never dropped); the crescent flies on. */
+    private void splitRock(com.avatarbending.entity.earth.EarthBlockConstruct rock) {
+        vfx().play(AirVfx.rockSplit(rock.getBoundingBox().getCenter(), params.direction()));
+        rock.smash();
+    }
+
     private void pushLoose(@Nullable ServerPlayer owner, Entity e) {
         if (!pushed.tryHit(e.getUUID())) return;
+        if (splitsRocks() && isThrownRock(e)) {
+            splitRock((com.avatarbending.entity.earth.EarthBlockConstruct) e);
+            return;
+        }
         if (params.deflects() && (e instanceof Projectile || e instanceof BendingConstruct)) {
             AirForce.redirectAlong(owner, e, params.direction());
             return;
@@ -520,18 +553,22 @@ public class AirProjectileConstruct extends BendingConstruct {
 
     /** Volumetric samples of the swept path (every half block, across the width and height). */
     private void sweepPath(ServerLevel level, ServerPlayer owner, Vec3 from, Vec3 to) {
-        if (edits.exhausted()) return;
+        if (edits.exhausted() && lava.exhausted()) return;
         Vec3 d = to.subtract(from);
         int samples = Math.max(1, (int) Math.ceil(d.length() / 0.5));
         Vec3 side = new Vec3(-params.direction().z, 0, params.direction().x);
         side = side.lengthSqr() < 1e-6 ? Vec3.ZERO : side.normalize();
         int across = (int) Math.floor(params.halfWidth());
         int up = (int) Math.floor(params.halfHeight());
-        for (int i = 1; i <= samples && !edits.exhausted(); i++) {
+        for (int i = 1; i <= samples && !(edits.exhausted() && lava.exhausted()); i++) {
             Vec3 p = from.add(d.scale(i / (double) samples));
             for (int k = -across; k <= across; k++) {
                 for (int j = -up; j <= up; j++) {
                     BlockPos pos = BlockPos.containing(p.add(side.scale(k)).add(0, j, 0)); // path sample, not a ray seed
+                    if (!lava.exhausted() && AirWorldEdit.coolLava(level, owner, pos, Direction.UP, lava)) {
+                        vfx().play(AirVfx.lavaCooled(Vec3.atCenterOf(pos), params.direction()));
+                    }
+                    if (edits.exhausted()) continue;
                     if (params.shears()) AirWorldEdit.shear(level, owner, pos, Direction.UP, edits);
                     if (params.gusts()) {
                         AirWorldEdit.extinguish(level, owner, pos, Direction.UP, edits);
@@ -621,7 +658,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         Vec3 face = at.subtract(params.direction().scale(0.5));
         vfx().play(params.shape() == Shape.BULLET ? AirVfx.acuImpact(face, params.direction()) // a small burst at the point
                 : params.shape() == Shape.BLADE ? AirVfx.bladeImpact(face, params.direction(), params.power()) // a sharp cut
-                : AirVfx.impact(face, params.power()));
+                : AirVfx.impact(face, params.power(), params.direction()));
         ResourceLocation id = abilityId();
         if (id != null) {
             String ability = id.toString();

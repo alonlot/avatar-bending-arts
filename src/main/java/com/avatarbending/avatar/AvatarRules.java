@@ -22,6 +22,57 @@ public final class AvatarRules {
     public static final float INVOLUNTARY_HEALTH_FRACTION = 0.2f;
     public static final float DAMAGE_MULTIPLIER = 1.5f;
 
+    /** Avatar State levitation (air Avatar, idle): hover height above the ground, gentle bob and the ceiling of the hold. */
+    public static final double HOVER_HEIGHT = 1.0;
+    public static final double HOVER_BOB = 0.06;
+    public static final double HOVER_MAX = 1.2;
+    /** Horizontal blocks per tick under which the Avatar counts as "not pressing movement keys". */
+    public static final double HOVER_IDLE_SPEED = 0.03;
+
+    /** Hover target height at {@code tick}: one block with a slow gentle bob (never above {@link #HOVER_MAX}). */
+    public static double hoverTarget(long tick) {
+        return HOVER_HEIGHT + HOVER_BOB * Math.sin(tick * 0.12);
+    }
+
+    /** May the hover hold act? Only an idle air Avatar in the state, at most {@link #HOVER_MAX} above the ground. */
+    public static boolean shouldHover(boolean inAvatarState, boolean bendsAir, double horizontalSpeed, double heightAboveGround) {
+        return inAvatarState && bendsAir && horizontalSpeed < HOVER_IDLE_SPEED
+                && heightAboveGround >= 0 && heightAboveGround <= HOVER_MAX;
+    }
+
+    /** Vertical velocity (blocks/tick) that eases {@code height} to {@code target}: gravity cancelled, a small climb when below. */
+    public static double hoverVelocityY(double height, double target) {
+        return Math.max(-0.08, Math.min(0.12, (target - height) * 0.3));
+    }
+
+
+    /** Avatar State flight (air Avatar): vanilla flying speed while in the state (the default is 0.05), the speed above which the trailing ribbon is long, and the history it shows. */
+    public static final float FLY_SPEED = 0.06f;
+    public static final double FAST_FLIGHT_SPEED = 0.3;
+    public static final double TRAIL_HISTORY_BLOCKS = 10.0;
+    public static final int TRAIL_SHORT_TICKS = 14;
+    public static final int TRAIL_MAX_TICKS = 40;
+    /** Wall or ground impact of the flying Avatar: the speed (blocks/tick) it must have had, the fraction of it left, and the ticks between two domes. */
+    public static final double IMPACT_MIN_SPEED = 0.45;
+    public static final double IMPACT_KEEP = 0.3;
+    public static final int IMPACT_COOLDOWN = 20;
+
+    /** The state grants flight to an Avatar who bends air (spec: Aang flies inside the bubble). */
+    public static boolean shouldFly(boolean inAvatarState, boolean bendsAir) { return inAvatarState && bendsAir; }
+
+    /** Ticks of position history the trailing air ribbon shows: short when slow, about {@link #TRAIL_HISTORY_BLOCKS} blocks of path when faster than {@link #FAST_FLIGHT_SPEED}. */
+    public static int trailTicks(double speed) {
+        if (!(speed > FAST_FLIGHT_SPEED)) return TRAIL_SHORT_TICKS;
+        int ticks = (int) Math.ceil(TRAIL_HISTORY_BLOCKS / speed);
+        return Math.max(TRAIL_SHORT_TICKS, Math.min(TRAIL_MAX_TICKS, ticks));
+    }
+
+    /** True when a flier that moved {@code prevSpeed} blocks last tick has just been stopped hard ({@code speed} now). */
+    public static boolean isImpact(double prevSpeed, double speed) {
+        return Double.isFinite(prevSpeed) && Double.isFinite(speed)
+                && prevSpeed >= IMPACT_MIN_SPEED && speed <= prevSpeed * IMPACT_KEEP;
+    }
+
     public enum Recognition { OK, NOT_A_BENDER, NOT_MASTER, ALREADY_AVATAR, ANOTHER_AVATAR_LIVES }
 
     public static Recognition recognise(BenderState s, boolean anotherAvatarLives) {

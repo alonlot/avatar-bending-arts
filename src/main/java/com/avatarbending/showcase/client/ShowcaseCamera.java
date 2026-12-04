@@ -302,15 +302,34 @@ public final class ShowcaseCamera {
         return d.scale(s);
     }
 
+    /**
+     * The keyframed path for the current take (env AVATARBENDING_SHOWCASE_CAMPATH), or null. It replaces the static
+     * eye/look/fov and every special framing (fighters, chase); the displacement follow still applies on top (a
+     * dash or flight moves the whole path with the caster, in the ground plane unless the take follows vertically).
+     */
+    private static CameraPaths.View pathView(float partial) {
+        var take = com.avatarbending.showcase.client.ShowcaseDirector.currentTake();
+        if (take == null) return null;
+        String key = take.familyDir() + "/" + take.variantDir();
+        if (!CameraPaths.has(key)) return null;
+        double s = ShowcaseDirector.cameraSeconds(partial);
+        return Double.isNaN(s) ? null : CameraPaths.at(key, s);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if (!active) return;
         float partial = (float) event.getPartialTick();
         Vec3 eyePos, target;
-        if (fightersReady()) {
+        if (pathView(partial) == null && fightersReady()) {
             Vec3[] v = fightersView(partial);
             eyePos = v[0];
             target = v[1];
+        } else if (pathView(partial) != null) {
+            CameraPaths.View pv = pathView(partial);
+            Vec3 shift = follow(partial);
+            eyePos = anchor.add(toWorld(pv.eye(), anchorYaw)).add(shift);
+            target = anchor.add(toWorld(pv.look(), anchorYaw)).add(shift);
         } else if (chase && followed() != Minecraft.getInstance().player) {
             Vec3[] v = chaseView(partial);
             eyePos = v[0];
@@ -336,7 +355,9 @@ public final class ShowcaseCamera {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onFov(ViewportEvent.ComputeFov event) {
-        if (active) event.setFOV(fov);
+        if (!active) return;
+        CameraPaths.View pv = pathView((float) event.getPartialTick());
+        event.setFOV(pv != null ? pv.fov() : fov);
     }
 
     /**

@@ -85,10 +85,18 @@ public final class WaterWhipVfx {
      * burst): the ice whip's end hauling the target back on the line, redrawn as it comes.
      */
     public static VfxSpec lash(List<Vec3> path, boolean frozenTip, float heft, boolean struck, boolean follow) {
+        return lash(path, frozenTip, heft, struck, follow, 10);
+    }
+
+    /**
+     * {@link #lash(List, boolean, float, boolean, boolean)} whose rope ribbons live {@code life} ticks: the travelling
+     * tip redraws the rope every tick with a short life so only the current stretch shows (one clean shape).
+     */
+    public static VfxSpec lash(List<Vec3> path, boolean frozenTip, float heft, boolean struck, boolean follow, int life) {
         float h = clampHeft(heft);
         VfxSpec.Builder b = VfxSpec.builder();
         int segments = path.size() - 1;
-        for (int i = 0; i < segments; i++) {
+        for (int i = 0; i < segments && !(follow && !frozenTip); i++) { // a travelling liquid rope is the ribbon only
             double f = (i + 0.5) / segments;
             boolean ice = frozenTip && WaterWhipRules.frozenAt(f);
             float taper = (float) (1.0 - 0.7 * f); // thick at the palm, thin at the tip
@@ -116,7 +124,7 @@ public final class WaterWhipVfx {
             int from = k * third;
             if (from >= split - 1) break;
             int to = k == chunks - 1 ? split : Math.min(split, (k + 1) * third + 1);
-            b.ribbon(WaterLook.ribbon(path.subList(from, to), widths[k], 10, WaterPhase.LIQUID, 1.3f));
+            b.ribbon(WaterLook.ribbon(path.subList(from, to), widths[k], life, WaterPhase.LIQUID, 1.3f));
         }
         if (!frozenTip && !follow && path.size() > 4) {
             // A few white streaks riding the top of the opaque rope.
@@ -124,7 +132,7 @@ public final class WaterWhipVfx {
             int to = Math.min(last - 1, path.size() * 3 / 4);
             List<Vec3> streak = new ArrayList<>();
             for (int i = from; i <= to; i++) streak.add(path.get(i).add(0, w * 0.35 * (1.0 - 0.7 * i / (double) last), 0));
-            if (streak.size() >= 2) b.ribbon(WaterLook.ribbon(streak, w * 0.2f, 10, WaterPhase.ICE, 1.8f));
+            if (streak.size() >= 2) b.ribbon(WaterLook.ribbon(streak, w * 0.2f, life, WaterPhase.ICE, 1.8f));
         }
         if (frozenTip && last - (split - 1) >= 1) {
             // The ice segment itself is a solid body: the client draws it as a chain of faceted ice crystals
@@ -147,7 +155,7 @@ public final class WaterWhipVfx {
                 twist.add(path.get(i).add(side.scale(Math.cos(a) * r)).add(up.scale(Math.sin(a) * r)));
             }
             int cut = frozenTip ? split : path.size();
-            b.ribbon(WaterLook.ribbon(twist.subList(0, cut), w * 0.55f, 10, WaterPhase.LIQUID, 1.5f));
+            b.ribbon(WaterLook.ribbon(twist.subList(0, cut), w * 0.55f, life, WaterPhase.LIQUID, 1.5f));
         }
         if (follow) {
             // The ice haul redraws only the rope; a liquid follow is the lash still growing out of the hand,

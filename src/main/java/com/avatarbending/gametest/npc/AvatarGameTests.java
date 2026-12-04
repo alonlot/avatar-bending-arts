@@ -157,6 +157,108 @@ public class AvatarGameTests {
         helper.succeed();
     }
 
+    /** Runs the Avatar State tick plus a crude gravity/move step so a detached player shows the hover. */
+    private static double hoverHeightAfter(ServerPlayer p, int ticks) {
+        double y0 = p.getY();
+        for (int i = 0; i < ticks; i++) {
+            AvatarState.tickPlayer(p);
+            p.move(net.minecraft.world.entity.MoverType.SELF, p.getDeltaMovement());
+            Vec3 v = p.getDeltaMovement();
+            p.setDeltaMovement(0, (v.y - 0.08) * 0.98, 0);
+        }
+        return p.getY() - y0;
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void anAirAvatarInTheStateHoversAboutOneBlockAndANonAirAvatarDoesNot(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer air = player(helper, Element.AIR, MasteryTier.MASTER, 2, 2);
+        state(air).avatar().setAvatar(true);
+        state(air).avatar().setStateTicks(400);
+        double rose = hoverHeightAfter(air, 60);
+        helper.assertTrue(rose > 0.85 && rose < 1.2, "air Avatar should hover about 1 block up, rose " + rose);
+        air.setPos(air.getX(), air.getY(), air.getZ());
+        helper.assertTrue(air.fallDistance == 0f, "hover must not build fall damage");
+
+        ServerPlayer fire = player(helper, Element.FIRE, MasteryTier.MASTER, 5, 5);
+        state(fire).avatar().setAvatar(true);
+        state(fire).avatar().setStateTicks(400);
+        double fireRise = hoverHeightAfter(fire, 60);
+        helper.assertTrue(fireRise < 0.2, "a fire Avatar with no air must not hover, rose " + fireRise);
+
+        ServerPlayer opened = player(helper, Element.FIRE, MasteryTier.MASTER, 8, 2);
+        state(opened).avatar().setAvatar(true);
+        state(opened).avatar().openElement(Element.AIR);
+        state(opened).avatar().setStateTicks(400);
+        double openedRise = hoverHeightAfter(opened, 60);
+        helper.assertTrue(openedRise > 0.85 && openedRise < 1.2, "an Avatar who opened air hovers, rose " + openedRise);
+        helper.succeed();
+    }
+
+    private static void inState(ServerPlayer p) {
+        state(p).avatar().setAvatar(true);
+        state(p).avatar().setStateTicks(400);
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void anAirAvatarFliesInTheStateAndItEndsOnExitAndAFireAvatarDoesNotFly(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer air = player(helper, Element.AIR, MasteryTier.MASTER, 2, 2);
+        float before = air.getAbilities().getFlyingSpeed();
+        helper.assertTrue(!air.getAbilities().mayfly, "an ordinary player starts without mayfly");
+        inState(air);
+        AvatarState.tickPlayer(air);
+        helper.assertTrue(air.getAbilities().mayfly && AvatarState.flightGranted(air), "the air Avatar was not granted flight");
+        helper.assertTrue(air.getAbilities().getFlyingSpeed() == AvatarRules.FLY_SPEED, "flying speed " + air.getAbilities().getFlyingSpeed());
+        state(air).avatar().setStateTicks(1);
+        AvatarState.tickPlayer(air);
+        helper.assertTrue(!state(air).avatar().inAvatarState(), "the state should have ended");
+        helper.assertTrue(!air.getAbilities().mayfly && !air.getAbilities().flying && !AvatarState.flightGranted(air), "flight leaked past the exit");
+        helper.assertTrue(air.getAbilities().getFlyingSpeed() == before, "flying speed not restored exactly: " + air.getAbilities().getFlyingSpeed());
+
+        ServerPlayer fire = player(helper, Element.FIRE, MasteryTier.MASTER, 5, 5);
+        inState(fire);
+        AvatarState.tickPlayer(fire);
+        helper.assertTrue(!fire.getAbilities().mayfly && !AvatarState.flightGranted(fire), "a fire Avatar must not fly");
+
+        ServerPlayer opened = player(helper, Element.FIRE, MasteryTier.MASTER, 8, 2);
+        inState(opened);
+        state(opened).avatar().openElement(Element.AIR);
+        AvatarState.tickPlayer(opened);
+        helper.assertTrue(opened.getAbilities().mayfly, "an Avatar who opened air flies");
+        AvatarState.onDeath(opened);
+        helper.assertTrue(!opened.getAbilities().mayfly && !AvatarState.flightGranted(opened), "flight leaked past death");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void theStatesFlightNeverTouchesCreativeFlightAndLogoutAndDimensionRemoveIt(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer creative = player(helper, Element.AIR, MasteryTier.MASTER, 2, 2);
+        creative.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        creative.getAbilities().setFlyingSpeed(0.1f);
+        creative.getAbilities().flying = true;
+        inState(creative);
+        AvatarState.tickPlayer(creative);
+        helper.assertTrue(!AvatarState.flightGranted(creative), "creative flight must not be granted over");
+        helper.assertTrue(creative.getAbilities().getFlyingSpeed() == 0.1f, "creative flying speed was changed");
+        state(creative).avatar().setStateTicks(1);
+        AvatarState.tickPlayer(creative);
+        helper.assertTrue(creative.getAbilities().mayfly && creative.getAbilities().flying, "creative flight must survive the exit");
+        helper.assertTrue(creative.getAbilities().getFlyingSpeed() == 0.1f, "creative flying speed changed on exit");
+
+        ServerPlayer p = player(helper, Element.AIR, MasteryTier.MASTER, 6, 2);
+        inState(p);
+        AvatarState.tickPlayer(p);
+        helper.assertTrue(AvatarState.flightGranted(p), "no flight");
+        AvatarState.endFlight(p); // what logout and a dimension change call
+        helper.assertTrue(!p.getAbilities().mayfly && p.getAbilities().getFlyingSpeed() == 0.05f, "end of flight left a grant or a speed");
+        AvatarState.tickPlayer(p); // still in the state: the next tick grants again
+        helper.assertTrue(AvatarState.flightGranted(p), "flight did not come back while still in the state");
+        AvatarState.endFlight(p);
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", batch = BATCH)
     public static void dyingInTheAvatarStateEndsTheCycleButKeepsTheBirthElement(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);

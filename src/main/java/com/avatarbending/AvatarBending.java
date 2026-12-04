@@ -25,6 +25,7 @@ public class AvatarBending {
         com.avatarbending.registry.FireEntities.register(modBus);
         com.avatarbending.registry.FireSounds.register(modBus);
         com.avatarbending.vfx.VfxConfig.register();
+        com.avatarbending.config.BendingUiConfig.register();
         com.avatarbending.world.earth.EarthConfig.register();
         com.avatarbending.registry.EarthBlocks.BLOCKS.register(modBus);
         com.avatarbending.registry.EarthItems.ITEMS.register(modBus);
@@ -49,6 +50,7 @@ public class AvatarBending {
         com.avatarbending.registry.AvatarItems.register(modBus);
         com.avatarbending.registry.ElementScrolls.register(modBus);
         com.avatarbending.registry.CreatureRegistries.register(modBus); // creatures lane (wildlife, mounts)
+        com.avatarbending.registry.ModCreativeTabs.register(modBus);    // every creative tab, registered once
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
