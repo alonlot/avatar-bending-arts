@@ -13,6 +13,12 @@ Brief: `core-brief.md`. Branch `lane-combat-core`.
   gameTestAll 1711 + 38 passed. One earlier run failed the lightning redirect stance test (0 bolts sent back); it
   passed on the rerun with the same code. A lion roll failure was gravel from an earth test (pre flat world).
 
+- 2026-12-04 short round (agni kai only): clash destroys a fireball without fizzle smoke (215b9e27); first windup k 9;
+  close camera that tracks both fighters and pulls back on a knockdown; white flash counted in client ticks (seen: Rhe white
+  k 227-228 on duel_agni_kai_knockdown_20fps_1.jpg); screen flash decided from the camera and drawn when the GUI is hidden
+  (seen: k 227-229); hit-stop 2 for duel recordings (pose not clearly held on camera: not proved). Unit 3357/0, gameTestAll
+  1718 + 38. Sheets duel_agni_kai_1..7.jpg (crop 0,0.2,1,0.8) replace the old wide ones; the other 3 duels are still wide.
+
 ## Tasks
 | Task | State | Commit | Notes |
 |---|---|---|---|
@@ -37,6 +43,14 @@ Brief: `core-brief.md`. Branch `lane-combat-core`.
 - No ability calls `HitReactions.markNext` yet; reactions come from the central damage rule.
 
 ## T9 duels
+
+Batch 2 (agni kai, not yet recorded): fighters at x -3.5 and +3.5 (`AGNI_GAP`), camera eye {0, 1.6, 6.8}, look {0, 1.1, 0}, vfov 56
+(frame 7.2 x 12.9 blocks, a fighter is about 25% of the frame height); recorder body still at {0,1,14.5}. First clash meets at k 24
+(was 52), first windup about k 9. Duel recordings run with client hitStopTicks 2 (`run_showcase.sh` passes `-PshowcaseHitStop=2` when the
+target names a duel; `SHOWCASE_HITSTOP` overrides; players keep the config default 0). Sheet command for the close camera (crops to the
+fighters, about 2x larger):
+`python3 build_scripts/showcase/duel_sheets.py scene_duel_agni_kai <out_prefix> --cols 4 --tile 400 --per 44 --crop 0.1,0.2,0.9,0.8`
+A clash destroy of a fireball now removes it without fizzle smoke (`FireProjectileConstruct.discardQuietly`).
 
 Scenes `duel_agni_kai`, `duel_fire_water`, `duel_earth_air`, `duel_avatar_fire` (`showcase/DuelScenes.java`, registered from
 `WaterScenes` like `StoryScenes`; the arena is a bare floor, no template). Record one at a time:

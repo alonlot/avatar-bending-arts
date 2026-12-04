@@ -49,6 +49,19 @@ public final class ScreenFlash {
         active = true;
     }
 
+    /**
+     * A hit near the viewer (SPEC 1.4): the server sent every player within 32 blocks, this decides
+     * with the CAMERA position, so a recording camera that is not at the player's body still counts.
+     */
+    public static void onHitCandidate(com.avatarbending.network.combat.SHitFlashPacket hit) {
+        net.minecraft.world.phys.Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double distance = cam.distanceTo(new net.minecraft.world.phys.Vec3(hit.x(), hit.y(), hit.z()));
+        if (!ImpactFlash.screenFlashFor(hit.heavy(), distance, hit.viewerIsTarget(), hit.damage())) return;
+        com.avatarbending.AvatarBending.LOGGER.info("[combat] screen flash {} ticks, camera {} blocks from the hit",
+                hit.ticks(), String.format(java.util.Locale.ROOT, "%.1f", distance));
+        trigger(hit.rgb(), hit.ticks(), 1.0f);
+    }
+
     /** Alpha now (0 when nothing runs); {@code partial} is the render partial tick. */
     public static float currentAlpha(float partial) {
         if (!active) return 0f;
@@ -78,6 +91,49 @@ public final class ScreenFlash {
             if (event.phase != TickEvent.Phase.END || !active) return;
             if (Minecraft.getInstance().isPaused()) return;
             if (++age >= total) active = false;
+        }
+    }
+
+    /**
+     * With the GUI hidden (F1, or a recording) vanilla skips Gui.render and with it the overlay, so
+     * the flash is drawn here instead, at the very end of the frame and before any frame grab
+     * (HIGHEST: the showcase capture listens at normal priority on the same event). When the GUI is
+     * visible the overlay draws it, so this never draws a second time.
+     */
+    @Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
+    public static final class HiddenGuiDraw {
+        private HiddenGuiDraw() {}
+
+        @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+        public static void onRenderTickEnd(TickEvent.RenderTickEvent event) {
+            if (event.phase != TickEvent.Phase.END || !active) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (!mc.options.hideGui || mc.screen != null || mc.level == null) return;
+            float alpha = currentAlpha(event.renderTickTime);
+            if (alpha <= 0.004f) return;
+            var window = mc.getWindow();
+            int w = window.getGuiScaledWidth();
+            int h = window.getGuiScaledHeight();
+            var prevProjection = com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix();
+            var prevSorting = com.mojang.blaze3d.systems.RenderSystem.getVertexSorting();
+            var modelView = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+            modelView.pushPose();
+            try {
+                com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(
+                        new org.joml.Matrix4f().setOrtho(0f, w, h, 0f, 1000f, 21000f),
+                        com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+                modelView.setIdentity();
+                modelView.translate(0f, 0f, -11000f);
+                com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+                GuiGraphics graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+                int a = Math.min(255, Math.round(alpha * 255f));
+                graphics.fill(0, 0, w, h, (a << 24) | rgb);
+                graphics.flush();
+            } finally {
+                modelView.popPose();
+                com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+                com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(prevProjection, prevSorting);
+            }
         }
     }
 

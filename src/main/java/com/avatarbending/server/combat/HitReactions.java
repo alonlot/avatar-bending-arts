@@ -14,6 +14,7 @@ import com.avatarbending.core.combat.ReactionPolicy;
 import com.avatarbending.core.combat.ReactionTimeline;
 import com.avatarbending.network.CCancelChargePacket;
 import com.avatarbending.network.Net;
+import com.avatarbending.network.combat.SHitFlashPacket;
 import com.avatarbending.network.combat.SImpactFlashPacket;
 import com.avatarbending.network.combat.SReactionPacket;
 import com.avatarbending.npc.NpcBenderEntity;
@@ -332,17 +333,19 @@ public final class HitReactions {
         if (heavy || damage >= ImpactFlash.HARD_HIT_DAMAGE) screenFlashes(target, element, damage, heavy);
     }
 
+    /** Players within this many blocks get the screen-flash candidate; their client decides by the camera. */
+    private static final double SCREEN_FLASH_CANDIDATE_RANGE = 32.0;
+
     private static void screenFlashes(LivingEntity target, Element element, float damage, boolean heavy) {
         if (!(target.level() instanceof ServerLevel level)) return;
         int rgb = ImpactFlash.colorFor(element);
         int ticks = ImpactFlash.screenTicks(damage);
+        Vec3 at = target.position().add(0, target.getBbHeight() * 0.5, 0);
+        double r2 = SCREEN_FLASH_CANDIDATE_RANGE * SCREEN_FLASH_CANDIDATE_RANGE;
         for (ServerPlayer viewer : level.players()) {
             if (viewer.connection == null) continue;
-            boolean self = viewer == target;
-            double distance = viewer.distanceTo(target);
-            if (ImpactFlash.screenFlashFor(heavy, distance, self, damage)) {
-                ScreenFlashes.send(viewer, rgb, ticks, 1.0f);
-            }
+            if (viewer != target && viewer.distanceToSqr(at) > r2) continue;
+            Net.sendToClient(viewer, new SHitFlashPacket(at.x, at.y, at.z, rgb, ticks, heavy, damage, viewer == target));
         }
     }
 

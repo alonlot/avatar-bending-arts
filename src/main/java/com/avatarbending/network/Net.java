@@ -206,6 +206,12 @@ public final class Net {
                 com.avatarbending.network.combat.SDodgePacket::decode,
                 com.avatarbending.network.combat.SDodgePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // Fight feel, screen flash candidate decided on the client with the camera position (SPEC 1.4).
+        CHANNEL.registerMessage(id++, com.avatarbending.network.combat.SHitFlashPacket.class,
+                com.avatarbending.network.combat.SHitFlashPacket::encode,
+                com.avatarbending.network.combat.SHitFlashPacket::decode,
+                com.avatarbending.network.combat.SHitFlashPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {
