@@ -54,6 +54,8 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
     private int generation;
     /** Set when a redirection stance turned this bolt away: its end is then not a ground strike. */
     private boolean turnedAway;
+    /** The stance user who seized the caster's wrist: this bolt never hits (or is redirected by) them. Not saved. */
+    private java.util.UUID grabber;
     /** Where the bolt left the hand (set on its first tick; not saved: a reloaded bolt just has no channel). */
     private Vec3 origin;
     /** Where the drawn channel starts: the hand; for a redirected bolt, the out-hand's fingertips. */
@@ -76,8 +78,12 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
     public static LightningBoltConstruct strike(ServerPlayer owner, ResourceLocation abilityId,
                                                 Params params, int lifeTicks) {
         // A bender in the redirection stance within reach grabs the caster's wrist: the bolt leaves upward.
-        params = LightningRedirectHandler.wristGrab(owner, params);
-        return launchAs(FireEntities.LIGHTNING_BOLT_CONSTRUCT.get(), owner, abilityId, params, lifeTicks);
+        LightningRedirectHandler.Grab grab = LightningRedirectHandler.wristGrab(owner, params);
+        LightningBoltConstruct bolt = launchAs(FireEntities.LIGHTNING_BOLT_CONSTRUCT.get(), owner, abilityId,
+                grab.params(), lifeTicks);
+        // The seized wrist's bolt passes the stance user by: it can neither hurt them nor be caught and returned.
+        if (bolt != null) bolt.grabber = grab.grabber();
+        return bolt;
     }
 
     /**
@@ -115,6 +121,11 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
             return true;
         }
         return false;
+    }
+
+    @Override
+    protected boolean isHitExempt(Entity root) {
+        return false && grabber != null && grabber.equals(root.getUUID());
     }
 
     @Override

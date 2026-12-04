@@ -93,8 +93,8 @@ public final class LightningRedirectHandler {
      * {@link WristGrabMath#DEFLECT_DEGREES} degrees upward instead of at them (no damage to the stance user,
      * no redirect bolt: it is a melee counter). Once per stance. Returns the params the bolt must use.
      */
-    public static FireProjectileConstruct.Params wristGrab(ServerPlayer caster, FireProjectileConstruct.Params params) {
-        if (!(caster.level() instanceof ServerLevel level) || !caster.isAlive()) return params;
+    public static Grab wristGrab(ServerPlayer caster, FireProjectileConstruct.Params params) {
+        if (!(caster.level() instanceof ServerLevel level) || !caster.isAlive()) return new Grab(params, null);
         Vec3 eye = caster.getEyePosition();
         double[] dir = {params.direction().x, params.direction().y, params.direction().z};
         for (ServerPlayer user : level.players()) {
@@ -110,11 +110,19 @@ public final class LightningRedirectHandler {
             new ServerVfxEmitter(user, REDIRECT_ID).play(LightningVfx.wristGrab(wrist, newDir));
             AnimationSync.broadcastPhase(user, REDIRECT_ID.toString(), AnimationPhase.MODIFIER);
             FireCues.play(level, wrist, "lightning_redirect.cast");
-            return new FireProjectileConstruct.Params(newDir, params.speed(), params.range(), params.hitRadius(),
+            return new Grab(new FireProjectileConstruct.Params(newDir, params.speed(), params.range(), params.hitRadius(),
                     params.damage(), params.igniteSeconds(), params.blockIgniteRadius(), params.blockBudget(),
-                    params.ramp(), params.power());
+                    params.ramp(), params.power()), user.getUUID());
         }
-        return params;
+        return new Grab(params, null);
+    }
+
+    /** The outcome of {@link #wristGrab}: the params the bolt must use and, if grabbed, the stance user the bolt must never touch. */
+    public record Grab(FireProjectileConstruct.Params params, @Nullable UUID grabber) {}
+
+    /** Caught charges still running through {@code player}'s body (for GameTests). */
+    public static int pendingReleases(ServerPlayer player) {
+        return (int) RELEASES.stream().filter(r -> r.player() == player).count();
     }
 
     /** Whether the stance's wrist grab has been used (for GameTests). */

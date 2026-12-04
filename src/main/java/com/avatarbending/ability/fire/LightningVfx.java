@@ -295,6 +295,9 @@ public final class LightningVfx {
                 .build();
     }
 
+    /** How far the grabbed bolt's drawn channel reaches up into the sky, blocks. */
+    public static final double GRAB_CHANNEL_LENGTH = 30.0;
+
     /**
      * The wrist grab: the caster's wrist is seized and forced up. A white-blue flash at the grabbed hand and a
      * stroke of lightning leaving at the forced angle (the bolt itself is drawn by its own effect).
@@ -309,7 +312,8 @@ public final class LightningVfx {
                         .lifetime(SPARK_LIFE_TICKS).ramp(VfxRamp.LIGHTNING))
                 .shake(wrist, 0.2f, 8f)
                 .heat(wrist, 0.5f)
-                .build();
+                .build()
+                .and(channel(wrist, wrist.add(dir.scale(GRAB_CHANNEL_LENGTH)), 1f));
     }
 
     /** Ticks the absorb's incoming stroke stays bright (short: the arc is the show). */

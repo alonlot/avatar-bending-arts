@@ -766,6 +766,59 @@ public class LightningGameTests {
         });
     }
 
+    // A grabbed bolt passes the stance user by: the caster stood within 3 blocks, so the bolt's first steps pass the
+    // bender's hit box. Without the exemption the normal redirect path catches it (ABSORBED_NEW), queues a release and
+    // 14 ticks later returns a bolt that blasts the hurler (seen in the tap_grab take). Red if the grabbed bolt can
+    // still be caught: a release is queued, or the caster/hurler is damaged within 30 ticks.
+    @GameTest(template = "empty", batch = "lightning")
+    public static void aGrabbedBoltIsNeverCaughtAndReturnedToTheCaster(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        var server = helper.getLevel().getServer();
+        boolean pvpBefore = server.isPvpAllowed();
+        List<ServerPlayer> spawned = new ArrayList<>();
+        Runnable cleanup = () -> {
+            server.setPvpAllowed(pvpBefore);
+            spawned.forEach(p -> {
+                if (!p.isRemoved()) helper.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
+            });
+        };
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 4, 0f, 0f);
+        ServerPlayer bender;
+        AttackLog casterLog;
+        try {
+            server.setPvpAllowed(true);
+            bender = inLevelPlayer(helper, spawned, 2, 6, 180f, 0f);
+            casterLog = logAttacksOn(caster);
+        } catch (RuntimeException | Error e) {
+            cleanup.run();
+            throw e;
+        }
+        final ServerPlayer fBender = bender;
+        final AttackLog fLog = casterLog;
+        final int[] queued = {0};
+        try {
+            helper.onEachTick(() -> queued[0] = Math.max(queued[0], LightningRedirectHandler.pendingReleases(fBender)));
+            helper.assertTrue(cast(fBender, master(), REDIRECT, 0f), "setup: the stance must be accepted");
+            helper.assertTrue(cast(caster, master(), BOLT, 0f), "setup: the bolt must be accepted");
+        } catch (RuntimeException | Error e) {
+            fLog.close();
+            cleanup.run();
+            throw e;
+        }
+        helper.runAfterDelay(30, () -> {
+            try {
+                helper.assertTrue(LightningRedirectHandler.grabUsed(fBender), "the stance user must have grabbed the wrist");
+                helper.assertTrue(queued[0] == 0, "no release may be queued for the stance user, saw " + queued[0]);
+                helper.assertTrue(fLog.sources.isEmpty(), "nothing may attack the caster, saw " + fLog.sources.size());
+                helper.assertTrue(caster.getHealth() == caster.getMaxHealth(), "the caster must be unhurt");
+            } finally {
+                fLog.close();
+                cleanup.run();
+            }
+            helper.succeed();
+        });
+    }
+
     /** A real (networked, channel-less) survival player added to the level, whose spawn invulnerability is already spent. */
     private static ServerPlayer inLevelPlayer(GameTestHelper helper, List<ServerPlayer> spawned, int x, int z, float yaw, float pitch) {
         ServerPlayer player = newNetworkedServerPlayer(helper);
