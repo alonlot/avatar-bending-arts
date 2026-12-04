@@ -100,7 +100,7 @@ public class CampRingConstruct extends BendingConstruct {
             vfx().play(BlazingRingCampVfx.mouthFlame(mouth, look, ramp));
             FireCues.playBeat(level, centre, abilityId().toString(), Beat.LOOP);
         }
-        burn(level, owner, centre, radius, age);
+        if (age >= BlazingRingCampMath.GROW_TICKS) burn(level, owner, centre, radius, age); // the growing ring is harmless: it must not sweep the ground inside it
     }
 
     private void burn(ServerLevel level, ServerPlayer owner, Vec3 c, double radius, int age) {
