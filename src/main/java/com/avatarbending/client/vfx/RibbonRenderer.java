@@ -143,6 +143,8 @@ public final class RibbonRenderer {
         float[] hot = pal.hot();
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.GLOW), view, pts, hw, alpha, n,
                 scroll * 1.4f + 0.37f, 0.7f, hot[0], hot[1], hot[2], Math.min(1f, a * 0.5f));
+        // Flat fire is a hard-edged cel shape (fight feel 1.7): no extra soft bloom halo around it.
+        if (trail.rampKind.flat()) return;
         // Extra halo for the bloom only.
         for (int i = 0; i < n; i++) hw[i] *= 4.0;
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.GLOW_ONLY), view, pts, hw, alpha, n,

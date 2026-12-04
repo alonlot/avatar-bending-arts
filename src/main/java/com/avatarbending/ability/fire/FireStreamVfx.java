@@ -25,9 +25,6 @@ public final class FireStreamVfx {
     private static final int IMPACT_LIFE_TICKS = 14;
     /** Control points of the (straight) axis ribbon. */
     private static final int RIBBON_POINTS = 6;
-    /** Jet particle density: embers per block of path at a tap / extra at full charge. */
-    private static final float LINE_PER_BLOCK = 0.14f;
-    private static final float LINE_PER_BLOCK_CHARGED = 0.1f;
 
     private FireStreamVfx() {}
 
@@ -57,10 +54,6 @@ public final class FireStreamVfx {
         Vec3 axis = end.subtract(muzzle);
         double length = axis.length();
         Vec3 dir = length > 1e-6 ? axis.scale(1.0 / length) : new Vec3(0, 0, 1);
-        // Path density follows the path length; capped well under VfxSpec.MAX_BASE_COUNT.
-        int lineCount = Math.min(120, Math.max(1, Math.round((float) length
-                * (LINE_PER_BLOCK + LINE_PER_BLOCK_CHARGED * c))));
-
         VfxSpec.Builder b = VfxSpec.builder()
                 // VFX engine: the jet as a volume - a churning cone of flame from the palm to the end of
                 // the path, scrolling outward, wider and hotter when charged - and a flash at the palm.
@@ -68,21 +61,6 @@ public final class FireStreamVfx {
                         .radius(0.55f + c * 0.15f).lifetime(LINE_LIFE_TICKS).ramp(ramp).intensity(0.68f + c * 0.04f));
         if (opening) b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, muzzle).radius(0.6f + c * 0.5f).lifetime(4).ramp(ramp));
         b
-                // The body of the jet: embers scattered along the whole path, wider when charged.
-                .emitter(VfxSpec.Emitter.line(muzzle, end)
-                        .radius(0.2f + c * 0.1f)
-                        .count(lineCount)
-                        .speed(0.02f)
-                        .scale(1.8f + c * 0.3f) // few, large and flat (fight feel 1.7): a pulse every 4 t must not pile up at the target
-                        .lifetime(LINE_LIFE_TICKS)
-                        .ramp(ramp))
-                // The pressure: a fast narrow cone streaming out of the palm along the jet.
-                .emitter(VfxSpec.Emitter.cone(muzzle, dir, 4f + c * 2f)
-                        .count(4 + Math.round(c * 6f))
-                        .speed(0.5f + c * 0.4f)
-                        .scale(1.4f + c * 0.2f)
-                        .lifetime(CONE_LIFE_TICKS)
-                        .ramp(ramp))
                 .ribbon(new VfxSpec.Ribbon(
                         VfxSpec.Ribbon.arc(muzzle, end, 0.0, RIBBON_POINTS),
                         0.35f + c * 0.15f, RIBBON_LIFE_TICKS, ramp, 0.6f + c * 0.05f))
