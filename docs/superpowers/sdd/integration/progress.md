@@ -622,3 +622,11 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   ShowcaseStage spawnDummies (ISLAND_GUARDS/SAND_RUN vs TRACK_ASIDE_DUMMIES). Both sides kept, hunk by hunk; EXTRA_TAKES_2 kept.
 - VfxRamp: 39 ramps, no duplicate wire ids.
 - Tests: unit 3065, 0 failures; flat 1628/1628; worldgen 38/38 (registered 1666).
+
+## Coordinator fix: Avatar State key clash (2026-12-04 ~06:15Z)
+- Found while preparing the DEV jar: Bend and Avatar State both defaulted to V (since 56acd5f8, 2026-11-30). Forge clicks
+  every mapping on a key, so every bend press sent CAvatarActionPacket(0): an action-bar refusal for most players, and an
+  unwanted Avatar State (and its cooldown) for an Avatar who has mastered all four.
+- Fix: Avatar State defaults to H. All mod defaults moved to BendingKeyDefaults; KeyDefaultsTest now checks uniqueness,
+  no vanilla collision, and that every KeyMapping in src/main/java uses the table. Not tested with a real keyboard.
+- Tests: unit 3067, 0 failures; flat 1628/1628; worldgen 38/38.
