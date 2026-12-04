@@ -95,9 +95,9 @@ public class FireBreathing implements ServerAbility {
         registry.register(wall);
         registry.register(smoke);
         animations.register(root.id(),
-                new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, RELEASE_CLIP, WALL_RELEASE_CLIP), 0f);
-        animations.register(wall.id(), new AnimationClipSet(WINDUP_CLIP, null, WALL_RELEASE_CLIP, null), 0f);
-        animations.register(smoke.id(), new AnimationClipSet(WINDUP_CLIP, null, SMOKE_RELEASE_CLIP, null), 0f);
+                new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, RELEASE_CLIP, WALL_RELEASE_CLIP), FireTimings.FIRE_BREATHING_STRIKE_SECONDS);
+        animations.register(wall.id(), new AnimationClipSet(WINDUP_CLIP, null, WALL_RELEASE_CLIP, null), FireTimings.FIRE_BREATHING_WALL_STRIKE_SECONDS);
+        animations.register(smoke.id(), new AnimationClipSet(WINDUP_CLIP, null, SMOKE_RELEASE_CLIP, null), FireTimings.FIRE_BREATHING_SMOKE_STRIKE_SECONDS);
     }
 
     @Override

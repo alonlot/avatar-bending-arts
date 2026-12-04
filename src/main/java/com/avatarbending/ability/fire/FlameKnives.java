@@ -113,9 +113,9 @@ public class FlameKnives implements ServerAbility {
                 "avatarbending:flame_knives_release", null), STRIKE_SECONDS);
         animations.register(FlameKnivesBlowtorch.ID, new AnimationClipSet(
                 "avatarbending:flame_knives_windup", null,
-                "avatarbending:flame_knives_blowtorch_release", null));
+                "avatarbending:flame_knives_blowtorch_release", null), FireTimings.FLAME_KNIVES_BLOWTORCH_STRIKE_SECONDS);
         animations.register(FlameKnivesHeatTouch.ID, new AnimationClipSet(
                 "avatarbending:flame_knives_windup", null,
-                "avatarbending:flame_knives_heat_touch_release", null));
+                "avatarbending:flame_knives_heat_touch_release", null), FireTimings.FLAME_KNIVES_HEAT_TOUCH_STRIKE_SECONDS);
     }
 }

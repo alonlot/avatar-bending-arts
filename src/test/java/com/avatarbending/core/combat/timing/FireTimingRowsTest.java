@@ -87,4 +87,23 @@ class FireTimingRowsTest {
         assertEquals(4, FireTimings.strikeTicks("avatarbending:lightning"));
         assertEquals(14, FireTimings.cooldown("avatarbending:leg_forms"));
     }
+
+    @Test
+    void measuredStrikesOfTheFormerlyEstimatedRowsMatchTheirReleaseClipsAndTheBindings() {
+        Abilities.bootstrap();
+        Object[][] pins = {
+                {"flame_knives_blowtorch", 2}, {"flame_knives_heat_touch", 3}, {"flame_charge", 2},
+                {"flame_charge_recoil", 2}, {"jet_propulsion", 3}, {"jet_propulsion_air_walk", 2},
+                {"jet_propulsion_wall_run", 2}, {"fire_breathing", 2}, {"fire_breathing_wall", 2},
+                {"fire_breathing_smoke", 2}};
+        for (Object[] pin : pins) {
+            String id = "avatarbending:" + pin[0];
+            assertEquals((int) pin[1], FireTimings.strikeTicks(id), id + " strike tick");
+            assertFalse(FireTimings.estimated(id), id);
+            assertEquals((int) pin[1], Abilities.ANIMATIONS.strikeTicks(id), id + " the binding delays the effect to the strike");
+        }
+        for (String path : new String[] {"fireball_barrage", "flame_shield", "flame_shield_sphere", "lightning_redirect"}) {
+            assertTrue(FireTimings.estimated("avatarbending:" + path), path + " has no strike beat: stays estimated");
+        }
+    }
 }

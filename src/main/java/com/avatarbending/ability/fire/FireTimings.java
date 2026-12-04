@@ -52,6 +52,21 @@ public final class FireTimings {
     public static final float FIRE_BLADE_DISC_STRIKE_SECONDS = 0.35f;
     public static final float BLAZING_RING_STRIKE_SECONDS = 0.45f;
     public static final float BLAZING_RING_SUN_STRIKE_SECONDS = 0.3f;
+    /** Flame knives blowtorch: the arm is straight down the beam at 0.1 s (flame_knives_blowtorch_release). */
+    public static final float FLAME_KNIVES_BLOWTORCH_STRIKE_SECONDS = 0.1f;
+    /** Flame knives heat touch: the palm is pressed on the object at 0.15 s. */
+    public static final float FLAME_KNIVES_HEAT_TOUCH_STRIKE_SECONDS = 0.15f;
+    /** Flame charge: the crouch opens into the arrow dash pose at 0.1 s; recoil: both palms blast at 0.1 s. */
+    public static final float FLAME_CHARGE_STRIKE_SECONDS = 0.1f;
+    public static final float FLAME_CHARGE_RECOIL_STRIKE_SECONDS = 0.1f;
+    /** Jet propulsion: the take-off spring is out at 0.15 s; the air walk and wall run take their first stride at 0.1 s. */
+    public static final float JET_PROPULSION_STRIKE_SECONDS = 0.15f;
+    public static final float JET_PROPULSION_AIR_WALK_STRIKE_SECONDS = 0.1f;
+    public static final float JET_PROPULSION_WALL_RUN_STRIKE_SECONDS = 0.1f;
+    /** Fire breathing (cone, wall of breath, smoke puff): the exhale lunge peaks 2 ticks into the release clip. */
+    public static final float FIRE_BREATHING_STRIKE_SECONDS = 0.1f;
+    public static final float FIRE_BREATHING_WALL_STRIKE_SECONDS = 0.1f;
+    public static final float FIRE_BREATHING_SMOKE_STRIKE_SECONDS = 0.1f;
     /** Fireball barrage scatter: the cock-back before the first fan, in ticks (6). */
     public static final int FIREBALL_SCATTER_STRIKE_TICKS = 6;
     public static final float FIRE_WHIP_STRIKE_SECONDS = 0.4f;
@@ -85,31 +100,36 @@ public final class FireTimings {
         put(m, "fire_stream_track", FIRE_STREAM_STRIKE_SECONDS, 30);
         put(m, "fire_stream_pillar", FIRE_STREAM_PILLAR_STRIKE_SECONDS, 45);
         put(m, "flame_knives", FLAME_KNIVES_STRIKE_SECONDS, 6);
-        put(m, "flame_knives_blowtorch", 0f, 20);
-        put(m, "flame_knives_heat_touch", 0f, 10);
+        put(m, "flame_knives_blowtorch", FLAME_KNIVES_BLOWTORCH_STRIKE_SECONDS, 20);
+        put(m, "flame_knives_heat_touch", FLAME_KNIVES_HEAT_TOUCH_STRIKE_SECONDS, 10);
         put(m, "fire_blade", FIRE_BLADE_STRIKE_SECONDS, 15);
         put(m, "fire_blade_disc", FIRE_BLADE_DISC_STRIKE_SECONDS, 35);
         put(m, "blazing_ring", BLAZING_RING_STRIKE_SECONDS, 30);
         put(m, "blazing_ring_sun_warrior", BLAZING_RING_SUN_STRIKE_SECONDS, 60);
+        // Still estimated (no strike delay in the code), each for a reason:
+        // fireball_barrage: the dart leaves in the cast tick by design; the clip arm reaches full extension 2 ticks later.
         put(m, "fireball_barrage", 0f, 25);
         m.put(PREFIX + "fireball_barrage_scatter", new Row(FIREBALL_SCATTER_STRIKE_TICKS, 35));
         put(m, "fire_whip", FIRE_WHIP_STRIKE_SECONDS, 20);
         put(m, "fire_whip_barrage", FIRE_WHIP_BARRAGE_STRIKE_SECONDS, 45);
+        // flame_shield: a held guard that is up from the cast; its clip is a 6 s guard hold with no strike beat.
         put(m, "flame_shield", 0f, 40);
         put(m, "flame_shield_wall", FLAME_SHIELD_WALL_STRIKE_SECONDS, 60);
+        // flame_shield_sphere: the clip closes the circle at 0.7 s but the sphere (defence) is up in the cast tick.
         put(m, "flame_shield_sphere", 0f, 100);
         put(m, "leg_forms", LEG_FORMS_STRIKE_SECONDS, LEG_KICK_COOLDOWN_TICKS);
         put(m, "leg_forms_dropkick", LEG_FORMS_DROPKICK_STRIKE_SECONDS, 20);
         put(m, "leg_forms_fire_bomb", LEG_FORMS_FIRE_BOMB_STRIKE_SECONDS, 45);
-        put(m, "flame_charge", 0f, 40);
-        put(m, "flame_charge_recoil", 0f, 30);
-        put(m, "jet_propulsion", 0f, 30);
-        put(m, "jet_propulsion_air_walk", 0f, 60);
-        put(m, "jet_propulsion_wall_run", 0f, 40);
-        put(m, "fire_breathing", 0f, 30);
-        put(m, "fire_breathing_wall", 0f, 50);
-        put(m, "fire_breathing_smoke", 0f, 70);
+        put(m, "flame_charge", FLAME_CHARGE_STRIKE_SECONDS, 40);
+        put(m, "flame_charge_recoil", FLAME_CHARGE_RECOIL_STRIKE_SECONDS, 30);
+        put(m, "jet_propulsion", JET_PROPULSION_STRIKE_SECONDS, 30);
+        put(m, "jet_propulsion_air_walk", JET_PROPULSION_AIR_WALK_STRIKE_SECONDS, 60);
+        put(m, "jet_propulsion_wall_run", JET_PROPULSION_WALL_RUN_STRIKE_SECONDS, 40);
+        put(m, "fire_breathing", FIRE_BREATHING_STRIKE_SECONDS, 30);
+        put(m, "fire_breathing_wall", FIRE_BREATHING_WALL_STRIKE_SECONDS, 50);
+        put(m, "fire_breathing_smoke", FIRE_BREATHING_SMOKE_STRIKE_SECONDS, 70);
         put(m, "lightning", LIGHTNING_STRIKE_SECONDS, 200);
+        // lightning_redirect: a catch window that opens in the cast tick; the arm reaches the catch pose 0.25 s later.
         put(m, "lightning_redirect", 0f, 120);
         put(m, "combustion", COMBUSTION_STRIKE_SECONDS, 160);
         put(m, "combustion_spark", COMBUSTION_STRIKE_SECONDS, 30);
