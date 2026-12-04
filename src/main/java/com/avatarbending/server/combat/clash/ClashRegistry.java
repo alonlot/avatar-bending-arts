@@ -170,6 +170,15 @@ public final class ClashRegistry {
         return n;
     }
 
+    /** Live bodies in {@code level} registered by {@code owner} (tests and diagnostics; read-only). */
+    public static int liveCountOwnedBy(ServerLevel level, UUID owner) {
+        LevelState s = STATES.get(level.dimension());
+        if (s == null) return 0;
+        int n = 0;
+        for (Entry e : s.entries) if (e.live && e.callbacks.live() && owner.equals(e.owner)) n++;
+        return n;
+    }
+
     public static void clearAll() { STATES.clear(); }
 
     // ------------------------------------------------------------------------------ tick

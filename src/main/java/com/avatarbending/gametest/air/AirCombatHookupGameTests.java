@@ -98,19 +98,34 @@ public class AirCombatHookupGameTests {
                 {AirBlast.ID, AirBlast.ID}, {AirBlast.KICK, AirBlast.ID}, {AirBall.ID, AirBall.ID},
                 {AirBlades.ID, AirBlades.ID}, {AirBlades.STAFF, AirBlades.ID}, {AirSwipe.ID, AirSwipe.ID}};
         int slot = 28;
+        boolean[] seen = new boolean[rows.length];
+        long[] from = new long[rows.length];
+        int[] before = new int[rows.length];
+        java.util.Arrays.fill(from, Long.MAX_VALUE);
+        // Watch this caster's own bodies every tick of each shot's window (registered up front: a test must not
+        // schedule ticker callbacks from inside one). A level-wide count is polluted by the other test plots
+        // registering and expiring bodies in parallel.
+        h.onEachTick(() -> {
+            int owned = ClashRegistry.liveCountOwnedBy(h.getLevel(), p.getUUID());
+            for (int k = 0; k < rows.length; k++) {
+                if (h.getTick() >= from[k] && h.getTick() <= from[k] + strike(rows[k][0]) + 6 && owned > before[k]) seen[k] = true;
+            }
+        });
         for (int i = 0; i < rows.length; i++) {
+            final int idx = i;
             String id = rows[i][0], family = rows[i][1];
-            int[] before = {0};
             h.runAfterDelay((long) i * slot, () -> {
-                before[0] = ClashRegistry.liveCount(h.getLevel());
+                before[idx] = ClashRegistry.liveCountOwnedBy(h.getLevel(), p.getUUID());
+                from[idx] = h.getTick();
                 if (id.equals(AirBlades.STAFF)) p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AirItems.AIRBENDER_STAFF.get()));
                 h.assertTrue(cast(p, freshAirState(MasteryTier.ADEPT, family), id, 0f), id + " accepted");
             });
             h.runAfterDelay((long) i * slot + strike(id) + 1, () -> { // the blades live only a few ticks
                 List<AirProjectileConstruct> out = constructsOf(h, p, AirProjectileConstruct.class);
                 h.assertTrue(!out.isEmpty(), id + " launched a current");
-                h.assertTrue(ClashRegistry.liveCount(h.getLevel()) > before[0], id + " registered a clash body");
             });
+            h.runAfterDelay((long) i * slot + strike(id) + 8, () ->
+                    h.assertTrue(seen[idx], id + " registered a clash body"));
         }
         h.runAfterDelay((long) rows.length * slot, h::succeed);
     }
