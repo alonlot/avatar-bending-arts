@@ -18,7 +18,7 @@ class AttackTimingTableTest {
         Set<String> registered = new HashSet<>();
         for (Ability a : Abilities.REGISTRY.all()) registered.add(a.id());
         assertEquals(registered, AttackTimingTable.all().keySet());
-        assertEquals(160, registered.size());
+        assertEquals(162, registered.size());
     }
 
     @Test

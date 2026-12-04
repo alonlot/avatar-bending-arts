@@ -196,6 +196,8 @@ public final class AttackTimingTable {
         add(m, "air_bomb", AttackClass.HEAVY, 6, 60, true);
         add(m, "air_bomb_shockwave", AttackClass.HEAVY, 14, 100, true);
         add(m, "air_bomb_explosion", AttackClass.ULTIMATE, 15, 160, true);
+        add(m, "combustion", AttackClass.ULTIMATE, 3, 160, true);
+        add(m, "combustion_spark", AttackClass.LIGHT, 3, 30, true);
         add(m, "breath_of_wind", AttackClass.LIGHT, 8, 30, false);
         add(m, "breath_of_wind_amplify", AttackClass.HEAVY, 7, 100, false);
         add(m, "breath_of_wind_twisting", AttackClass.HEAVY, 12, 120, false);
