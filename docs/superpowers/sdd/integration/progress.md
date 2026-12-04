@@ -545,3 +545,15 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Coordinator checked wheel_fire (even ring) and stance (grey hotbar, "Stance" label). Still weak: leg_forms and ice_breath
   at 16 px after 3 rounds. Real input still not tested.
 - Tests on the merge: unit 2912 tests, 0 failures; GameTests 1598/1598 required passed.
+
+## Batch 56: lane-show-air fight-feel 2.4 (2026-12-04 ~01:50Z)
+- Merged lane-show-air 340cca45 with a merge commit (8dc37cef); the lane had merged dev before batch 55, so a fast-forward
+  was not possible. The first test run on this batch tested dev without the merge (my --ff-only failed and the chain did not
+  stop): discarded; the run below is on 8dc37cef.
+- Fixed (lane, checked by coordinator on air_blades_primary_tap_strip10fps and air_bomb_primary_full): one crescent per throw,
+  cut rock = 2 slabs + flat beige puff; Air Bomb flat beige puffs (AIR_BEIGE, VfxRamp 40), no grey; cocoon 3 strokes; swipe
+  1.3-block crescent; Air Blades cooldown 24 t -> 5 t; counters at 3 t; 12 light release clips 0.8-0.95 s.
+- Decisions sent back: swipe visual must cover its 3-6 block hit (fan of 2-3 strokes); ground V dust must read clearly.
+  Earth landing chips (8-10 lingering dark chips) passed to lane-show-earth for 2.3.
+- Not built yet: SPEC 1.1 timing table / cancel point (waits for lane-combat-core); 2.5 big Avatar moves.
+- Tests on the merge: unit 2925 tests, 0 failures; GameTests 1598/1598 required passed.
