@@ -10,9 +10,14 @@ import com.avatarbending.world.earth.EarthSoundCues;
 import com.avatarbending.world.earth.EarthWorldEdit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -84,7 +89,7 @@ public class EarthWallEarthShelter extends EarthAbility {
                 if (src == null) break;
                 EarthEditSession.Take take = s.take(src, Direction.UP);
                 if (take.outcome() != EarthEditSession.Outcome.EDITED) continue;
-                if (s.place(cell, take.state(), Direction.UP) != EarthEditSession.Outcome.EDITED) {
+                if (s.place(cell, shellState(take.state(), o), Direction.UP) != EarthEditSession.Outcome.EDITED) {
                     s.place(src, take.state(), Direction.UP); // put the earth back where it came from
                     continue;
                 }
@@ -100,6 +105,20 @@ public class EarthWallEarthShelter extends EarthAbility {
             EarthWallVfx.shelterClosed(level, Vec3.atBottomCenterOf(feet), RADIUS, EarthWall.groundState(player), last);
             EarthSoundCues.hero(level, Vec3.atCenterOf(feet), "earthquake_thud", 0.6f, 1.2f);
         }
+    }
+
+    /**
+     * What the shell cell {@code o} is built of: a full block of the drawn earth on the ground ring and the
+     * roof cap, and on every other cell a stair of the ground's rock look with its high side toward the
+     * bender ({@link ShelterShape#stairFacing}), so the dome rounds off.
+     */
+    static BlockState shellState(BlockState earth, int[] o) {
+        int[] f = ShelterShape.stairFacing(o[0], o[1], o[2]);
+        if (f == null) return earth;
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(earth.getBlock());
+        Block stair = BuiltInRegistries.BLOCK.get(new ResourceLocation("minecraft", ShelterShape.stairPath(id.getPath())));
+        if (!(stair instanceof StairBlock)) stair = Blocks.COBBLESTONE_STAIRS;
+        return stair.defaultBlockState().setValue(StairBlock.FACING, Direction.fromDelta(f[0], 0, f[1]));
     }
 
     /**

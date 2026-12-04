@@ -78,8 +78,7 @@ public class RockBindingRenderer extends EntityRenderer<RockBindingConstruct> {
             case SINK, SINK_DEEP -> {
                 double h = shape == RockBindingConstruct.Shape.SINK_DEEP
                         ? SlabShacklesRules.DEEP_CLOSE_HEIGHT : SlabShacklesRules.CLOSE_HEIGHT;
-                collar(pose, buffers, light, state, width + 0.08, age, seed, h, -0.05, 10f, 0.34);
-                rubble(pose, buffers, light, state, width / 2.0 + 0.8, 10, 0.42, -0.2, age, 6f, seed + 3);
+                groundRing(pose, buffers, light, state, width + 0.1, age, h);
             }
             case SHACKLES -> slabs(pose, buffers, light, state, width, height, age, false);
             case SHACKLES_FAIL -> slabs(pose, buffers, light, state, width, height, age, true);
@@ -126,6 +125,19 @@ public class RockBindingRenderer extends EntityRenderer<RockBindingConstruct> {
         }
         rubble(pose, buffers, light, rock, off + CuffRingMath.RING_RADIUS + 0.35, 8, 0.2 * CuffRingMath.SCALE,
                 -0.1, age, CuffRingMath.RISE_TICKS, seed);
+    }
+
+    /** A flat ring of the ground's own block laid round the neck of the sunken body: no teeth, no rubble. */
+    private void groundRing(PoseStack pose, MultiBufferSource buffers, int light, BlockState state, double width,
+                            float age, double height) {
+        double k = Math.min(1.0, age / 8.0);
+        double h = height * k;
+        double a = width / 2.0;
+        double t = 0.3;
+        box(pose, buffers, light, state, -a - t, -0.02, a, 2 * (a + t), h, t);
+        box(pose, buffers, light, state, -a - t, -0.02, -a - t, 2 * (a + t), h, t);
+        box(pose, buffers, light, state, a, -0.02, -a, t, h, 2 * a);
+        box(pose, buffers, light, state, -a - t, -0.02, -a, t, h, 2 * a);
     }
 
     /** Four rock plates round the feet rising out of the ground (overshoot), jagged teeth on top, rubble round them. */

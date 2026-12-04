@@ -122,7 +122,11 @@ public class FireStream implements ServerAbility {
         FireStream root = new FireStream();
         registry.register(root);
         registry.register(new FireStreamTrack());
+        registry.register(new FireStreamPillar());
         animations.register(root.id(), new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, RELEASE_CLIP, null), STRIKE_SECONDS);
+        // The pillar's cast-time flare is stamped with its own id, so it plays its own release clip.
+        animations.register(FireStreamPillar.ID, new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, FireStreamPillar.RELEASE_CLIP, null),
+                FireStreamPillar.STRIKE_SECONDS);
     }
 
     @Override
@@ -194,14 +198,30 @@ public class FireStream implements ServerAbility {
         // --- effects ---
         Vec3 muzzle = eye.add(look.scale(MUZZLE_AHEAD)).add(0, -MUZZLE_BELOW, 0);
         ctx.vfx().play(FireStreamVfx.beam(muzzle, end, ramp, charge, reachedBlock || struckCreature));
-        // A full torrent keeps flowing: the jet is drawn again every few ticks (a tap is one burst).
-        for (int offset : FireStreamCurve.flowPulses(charge)) {
-            DelayedCasts.schedule(player.server, offset, player, () -> {
-                if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
-                ctx.vfx().play(FireStreamVfx.flow(muzzle, end, ramp, charge));
-            });
-        }
+        // A full torrent keeps flowing for the whole hold (visual only, damage was dealt once above): the jet is
+        // drawn again every few ticks from where the caster's palm and aim are NOW, each pulse scheduled from the
+        // last (a single queued delay is bounded), so a long flow follows the arm.
+        double reachLength = eye.distanceTo(end);
+        scheduleFlow(ctx, player, level, charge, ramp, range, reachLength, FireStreamCurve.FLOW_PULSE_TICKS,
+                FireStreamCurve.flowTicks(charge));
         playCue(level, player, ctx.abilityId().toString(), FireStreamCurve.flowTicks(charge));
+    }
+
+    /** The next flow pulse at {@code elapsed} ticks after the strike, while {@code elapsed < flowTicks}. */
+    private void scheduleFlow(AbilityContext ctx, ServerPlayer player, ServerLevel level, float charge, VfxRamp ramp,
+                              double range, double maxLength, int elapsed, int flowTicks) {
+        if (elapsed >= flowTicks) return;
+        DelayedCasts.schedule(player.server, FireStreamCurve.FLOW_PULSE_TICKS, player, () -> {
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            Vec3 eyeNow = player.getEyePosition();
+            Vec3 lookNow = player.getLookAngle();
+            Vec3 muzzleNow = eyeNow.add(lookNow.scale(MUZZLE_AHEAD)).add(0, -MUZZLE_BELOW, 0);
+            Vec3 reachNow = Targeting.raycastBlock(player, range).getLocation();
+            double length = Math.min(maxLength, eyeNow.distanceTo(reachNow));
+            Vec3 endNow = eyeNow.add(lookNow.scale(Math.max(length, 1.0)));
+            ctx.vfx().play(FireStreamVfx.flow(muzzleNow, endNow, ramp, charge));
+            scheduleFlow(ctx, player, level, charge, ramp, range, maxLength, elapsed + FireStreamCurve.FLOW_PULSE_TICKS, flowTicks);
+        });
     }
 
     /** A creature the jet crosses, and how far along the jet (fraction of the path). */

@@ -1,10 +1,13 @@
 package com.avatarbending.client.water;
 
 import com.avatarbending.core.water.HeldMassOrbit;
+import com.avatarbending.core.water.BigWaterRules;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.core.water.WaterTorrentRules;
 import com.avatarbending.entity.water.IceGauntletConstruct;
 import com.avatarbending.entity.water.IceSledConstruct;
 import com.avatarbending.entity.water.SuspendedRainConstruct;
+import com.avatarbending.core.water.WaterCloakRules;
 import com.avatarbending.entity.water.WaterCloakConstruct;
 import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterMassConstruct;
@@ -100,6 +103,8 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 || entity instanceof SuspendedRainConstruct || entity instanceof WaterCloakConstruct
                 || entity instanceof IceGauntletConstruct || entity instanceof IceSledConstruct
                 || entity instanceof com.avatarbending.entity.water.IceWhipConstruct
+                || (entity instanceof WaterProjectileConstruct shot && (shot.syncedKind() == Kind.BLAST || shot.syncedKind() == Kind.GROUND_WAVE))
+                || (entity instanceof WaterWardConstruct curtain && curtain.kind() == WaterWardConstruct.Kind.CURTAIN)
                 || super.shouldRender(entity, frustum, x, y, z);
     }
 
@@ -119,6 +124,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                     case SPOUT -> WaterBodyRenderer.column(pose, buffers, light, spout.columnHeight(), time, cam, spout.getId());
                     case MAELSTROM -> WaterBodyRenderer.funnel(pose, buffers, light, (float) spout.maelstromRadius(),
                             time, cam, spout.getId());
+                    case TORNADO -> WaterBodyRenderer.tornado(pose, buffers, light, time, cam, spout.getId());
                     case DRILL -> {
                         float t = spout.tickCount + partialTicks;
                         float grow = Math.min(t / 4f, (WaterSpoutConstruct.DRILL_TICKS - t) / 3f); // extends, holds, withdraws
@@ -128,6 +134,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 }
             } else if (entity instanceof WaterWardConstruct ward) {
                 if (ward.kind() == WaterWardConstruct.Kind.RINGS) renderRings(ward, time, cam, pose, buffers, light);
+                else if (ward.kind() == WaterWardConstruct.Kind.CURTAIN) renderCurtain(ward, partialTicks, time, cam, pose, buffers, light);
             } else if (entity instanceof com.avatarbending.entity.water.IceWhipConstruct whip) {
                 renderIceWhip(whip, partialTicks, cam, pose, buffers, light);
             } else if (entity instanceof SuspendedRainConstruct) {
@@ -141,6 +148,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 renderIceHands(hands, partialTicks, origin, cam, pose, buffers, light);
             } else if (entity instanceof WaterCloakConstruct cloak) {
                 renderCloakSpikes(cloak, partialTicks, cam, pose, buffers, light);
+                if (phase != WaterPhase.ICE) renderCloakArms(cloak, time, cam, pose, buffers, light);
             } else if (phase == WaterPhase.ICE && entity.rendersAsBlock()) {
                 float r = (float) HeldMassOrbit.bodyRadius(entity.size());
                 WaterBodyRenderer.ice(pose, buffers, light, new Vec3(0, entity.size() * 0.5, 0),
@@ -259,6 +267,27 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         }
     }
 
+    /** The liquid tendrils of a water cloak: round opaque tubes, curled at the tip (geometry from the pure rules). */
+    private void renderCloakArms(WaterCloakConstruct cloak, float time, Vec3 cam, PoseStack pose,
+                                 MultiBufferSource buffers, int light) {
+        float[] a = cloak.arms();
+        if (a.length < 8) return;
+        double fx = a[0], fz = a[1];
+        double rx = -fz, rz = fx;
+        for (int i = 0; i < (a.length - 5) / 3; i++) {
+            WaterCloakRules.Point tip = new WaterCloakRules.Point(a[5 + 3 * i], a[6 + 3 * i], a[7 + 3 * i]);
+            WaterCloakRules.Path path = WaterCloakRules.tendrilPath(i, tip, true);
+            double[][] c = new double[path.points().size()][3];
+            for (int k = 0; k < c.length; k++) {
+                WaterCloakRules.Point p = path.points().get(k);
+                c[k][0] = a[2] + rx * p.right() + fx * p.forward();
+                c[k][1] = a[3] + p.up();
+                c[k][2] = a[4] + rz * p.right() + fz * p.forward();
+            }
+            WaterBodyRenderer.tendril(pose, buffers, light, c, path.radii(), time, cam);
+        }
+    }
+
     /**
      * The frozen tendril tips of a water cloak: one long pointed ice spike at each tip (the server syncs where the
      * tips are and which way they point), so a tendril frozen mid-swing reads as an ice spear.
@@ -283,8 +312,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                              int light) {
         double[] heights = com.avatarbending.ability.water.WaterWardVfx.RING_HEIGHTS;
         for (int i = 0; i < Math.max(1, Math.min(3, ward.rings())); i++) {
-            float r = (float) Math.min(com.avatarbending.ability.water.WaterWardVfx.RING_RADII[i],
-                    Math.max(1.0, ward.radius()));
+            float r = (float) com.avatarbending.ability.water.WaterWardVfx.ringRadius(i, ward.radius(), ward.isRazor());
             float tiltX = 0.10f * (float) Math.sin(time * 0.09 + i * 2.1);
             float tiltZ = 0.10f * (float) Math.cos(time * 0.11 + i * 1.3);
             double head = time * (i % 2 == 0 ? 0.16 : -0.19) + i * 2.0;
@@ -337,9 +365,10 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             return;
         }
         if (phase == WaterPhase.ICE) {
-            float s = 0.6f * size;
+            float s = (kind == Kind.ICE_SHARD || kind == Kind.ICE_DART ? 0.667f : 0.6f) * size;
             WaterMeshes.Mesh mesh = switch (kind) {
-                case ICE_DART -> WaterMeshes.crystal(seed, 4, 1.6f, 0.9f, 0.16f, 0.16f);
+                // A dagger, tapered at both ends: about 0.35 block long at the dart size (1.95 units x 0.18).
+                case ICE_DART, ICE_SHARD -> WaterMeshes.crystal(seed, 4, 1.15f, 0.85f, 0.75f, 0.5f);
                 case ICE_SPEAR -> WaterMeshes.crystal(seed, 6, 2.6f, 2.0f, 0.26f, 0.26f);
                 case ICE_DISC -> DISC; // a flat disc, built round the +X axis so a vertical heading lays it flat
                 case BLAST -> WaterMeshes.merge(java.util.List.of(
@@ -364,14 +393,75 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 WaterBodyRenderer.ice(pose, buffers, light, c, mesh, 1.25f * size, normal, time * 0.9f + seed * 0.7f, cam);
                 return;
             }
+            if (kind == Kind.ICE_DART || kind == Kind.ICE_SHARD) {
+                // Translucent steel-blue (#7e93ab) at alpha 0.6 with a white glint; pointing along the aim (the
+                // entity's rotation) so the hanging cloud reads as a swarm of daggers aimed at the target.
+                Vec3 aimDir = Vec3.directionFromRotation(-shot.getXRot(), shot.getYRot());
+                WaterBodyRenderer.iceTinted(pose, buffers, light, c, mesh, s, aimDir, time * 0.07f + seed * 0.9f, cam, DAGGER_RGB, 0.72f);
+                return;
+            }
             float spin = time * 0.12f;
             WaterBodyRenderer.ice(pose, buffers, light, c, mesh, s, heading, spin, cam);
             return;
         }
+        if (kind == Kind.GROUND_WAVE) {
+            renderGroundWave(shot, partial, time, cam, pose, buffers, light);
+            return;
+        }
         boolean blast = kind == Kind.BLAST;
+        if (blast) {
+            // The charged shot is a connected torrent from the hands (where it left) to its head.
+            // The column runs from where the shot left the hands to its head.
+            int landed = shot.lingerLeft();
+            Vec3 tail = shot.launchOrigin().subtract(shot.getPosition(partial));
+            if (tail.length() < 0.4) return;
+            // Draining: over the last 5 ticks the hand end pulls in toward the target.
+            float drain = landed < 0 ? 0f : Math.max(0f, Math.min(1f, (5f - (landed - partial)) / 5f));
+            WaterBodyRenderer.torrent(pose, buffers, light, tail, WaterTorrentRules.width(size), time, cam, seed, drain);
+            return;
+        }
         WaterBodyRenderer.liquid(pose, buffers, light, c, (blast ? 0.36f : 0.42f) * size, heading,
                 blast ? BLAST : BULLET, time, cam, seed);
     }
+
+    /** The big-source ground wave: the floor under each lateral sample is read from the world so the front hugs the stairs. */
+    private void renderGroundWave(WaterProjectileConstruct shot, float partial, float time, Vec3 cam, PoseStack pose,
+                                  MultiBufferSource buffers, int light) {
+        Vec3 heading = new Vec3(shot.getX() - shot.xo, 0, shot.getZ() - shot.zo);
+        if (heading.lengthSqr() < 1e-6) heading = new Vec3(shot.getDeltaMovement().x, 0, shot.getDeltaMovement().z);
+        if (heading.lengthSqr() < 1e-6) heading = new Vec3(0, 0, 1);
+        heading = heading.normalize();
+        float width = BigWaterRules.waveWidth(shot.size());
+        float height = BigWaterRules.waveHeight(shot.size());
+        Vec3 side = new Vec3(-heading.z, 0, heading.x);
+        Vec3 at = shot.getPosition(partial);
+        int n = 17;
+        double[] lift = new double[n];
+        for (int i = 0; i < n; i++) {
+            double u = ((double) i / (n - 1) - 0.5) * width;
+            double floor = WaterProjectileConstruct.floorAt(shot.level(), at.x + side.x * u, at.y + 0.3, at.z + side.z * u);
+            lift[i] = Double.isFinite(floor) ? Math.max(-0.9, Math.min(1.2, floor - at.y)) : 0.0;
+        }
+        // The wave rides the floor, its base inside the top block: light it from the air above, not from the block.
+        int lit = net.minecraft.client.renderer.LevelRenderer.getLightColor(shot.level(),
+                net.minecraft.core.BlockPos.containing(at.x, at.y + 0.8, at.z));
+        WaterBodyRenderer.groundWave(pose, buffers, lit, heading, width, height, lift, time, cam, shot.getId());
+    }
+
+    /** The water curtain: rises out of the ground, stands, leans and falls; fades as the fallen water spreads. */
+    private void renderCurtain(WaterWardConstruct wall, float partial, float time, Vec3 cam, PoseStack pose,
+                               MultiBufferSource buffers, int light) {
+        int topple = wall.toppleTicks();
+        float rise = BigWaterRules.rise(wall.tickCount + partial);
+        float lean = topple < 0 ? 0f : BigWaterRules.lean(topple + partial);
+        float fade = topple < BigWaterRules.TOPPLE_TICKS ? 0f
+                : Math.min(1f, (topple + partial - BigWaterRules.TOPPLE_TICKS) / BigWaterRules.SPREAD_TICKS);
+        WaterBodyRenderer.curtain(pose, buffers, light, wall.facing(), BigWaterRules.CURTAIN_WIDTH,
+                BigWaterRules.CURTAIN_HEIGHT * rise, lean, fade, time, cam, wall.getId());
+    }
+
+    /** Steel blue #7e93ab, lifted a little for the facet shading. */
+    private static final float[] DAGGER_RGB = {0.36f, 0.62f, 1.0f};
 
     @Override
     public ResourceLocation getTextureLocation(T entity) { return InventoryMenu.BLOCK_ATLAS; }

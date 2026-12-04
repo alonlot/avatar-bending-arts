@@ -103,6 +103,22 @@ public final class SandSpoutVfx {
                 .build();
     }
 
+    /**
+     * The sail's plume on the engine: a thick fan of ochre dust thrown out behind the bender, spread
+     * wide and rising a block or two, and a low sheet of sand along the ground at the feet.
+     */
+    public static VfxSpec sailSpec(Vec3 feet, Vec3 back, float speed) {
+        Vec3 fan = back.scale(1.0).add(0, 0.45, 0);
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.cone(feet.add(back.scale(0.7)).add(0, 0.5, 0), fan, 38f)
+                        .sprite(VfxSprite.DUST.id()).count(7).speed(0.1f + speed * 0.5f).scale(2.6f).lifetime(26)
+                        .turbulence(0.25f).ramp(SAND).emissive(0f))
+                .emitter(VfxSpec.Emitter.cone(feet.add(0, 0.15, 0), back.add(0, 0.12, 0), 55f)
+                        .sprite(VfxSprite.DUST.id()).count(3).speed(0.12f).scale(1.4f).lifetime(14)
+                        .ramp(SAND).emissive(0f))
+                .build();
+    }
+
     /** The compacted stone striking: debris, a dust burst and a camera jolt for those near. */
     public static VfxSpec impactSpec(Vec3 at) {
         return VfxSpec.builder()

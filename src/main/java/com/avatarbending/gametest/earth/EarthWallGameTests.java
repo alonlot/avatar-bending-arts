@@ -39,6 +39,8 @@ public class EarthWallGameTests {
 
     /** The wall comes up on the release clip's bridge beat, outer pairs of columns one stagger later each (a 5-wide held wall has two rings). */
     private static final int RISEN = EarthWall.STRIKE_TICKS + 2 * EarthWall.STAGGER_TICKS + 3;
+    /** The tapped wall must stand in full within 8 ticks of the bridge beat (the show: under 0.4 s). */
+    private static final int STANDING_WITHIN = EarthWall.STRIKE_TICKS + 8;
 
     private EarthWallGameTests() {}
 
@@ -66,16 +68,18 @@ public class EarthWallGameTests {
 
         h.assertTrue(EarthTestSupport.cast(caster, "earth_wall", 0f), "the cast must be accepted");
 
-        h.assertTrue(solidIn(h, 7, 9, 5, 6, 5) == 0, "nothing rises before the bridge beat");
+        h.assertTrue(solidIn(h, 7, 9, 5, 7, 5) == 0, "nothing rises before the bridge beat");
         h.runAtTickTime(RISEN, () -> {
-            h.assertTrue(solidIn(h, 7, 9, 5, 6, 5) == 6,
-                    "a tapped wall is 3 wide x 2 tall across the aim, 3 ahead, got " + solidIn(h, 7, 9, 5, 6, 5));
-            h.assertTrue(solidIn(h, 6, 10, 7, 8, 5) == 0 && solidIn(h, 6, 6, 5, 6, 5) == 0
-                    && solidIn(h, 10, 10, 5, 6, 5) == 0, "and no taller or wider");
+            h.assertTrue(solidIn(h, 7, 9, 5, 7, 5) == 9,
+                    "a tapped wall is 3 wide x 3 tall across the aim, 3 ahead, got " + solidIn(h, 7, 9, 5, 7, 5));
+            h.assertTrue(solidIn(h, 6, 10, 8, 9, 5) == 0 && solidIn(h, 6, 6, 5, 7, 5) == 0
+                    && solidIn(h, 10, 10, 5, 7, 5) == 0, "and no taller or wider");
             h.assertTrue(total(h, Blocks.STONE) == stone, "material is conserved: the wall came out of the ground");
         });
+        h.runAtTickTime(STANDING_WITHIN, () ->
+                h.assertTrue(solidIn(h, 7, 9, 5, 7, 5) == 9, "every column stands at least 3 high within 8 ticks of the bridge beat"));
         h.runAtTickTime(80, () -> {
-            h.assertTrue(solidIn(h, 7, 9, 5, 6, 5) == 6, "the wall stays (permanent)");
+            h.assertTrue(solidIn(h, 7, 9, 5, 7, 5) == 9, "the wall stays (permanent)");
             h.assertTrue(EarthTestSupport.newItemsNear(h, items0, new BlockPos(8, 4, 5), new BlockPos(8, 5, 5), new BlockPos(8, 6, 5), new BlockPos(8, 5, 2)) == 0, "nothing drops");
             h.succeed();
         });
@@ -90,9 +94,9 @@ public class EarthWallGameTests {
         EarthTestSupport.cast(caster, "earth_wall", 0f);
 
         h.runAtTickTime(RISEN, () -> {
-            int near = solidIn(h, 7, 9, 5, 6, 4);
-            int far = solidIn(h, 7, 9, 5, 6, 5);
-            h.assertTrue(near + far == 6, "a wall rises 2-3 ahead even when the bender looks at the floor, got "
+            int near = solidIn(h, 7, 9, 5, 7, 4);
+            int far = solidIn(h, 7, 9, 5, 7, 5);
+            h.assertTrue(near + far == 9, "a wall rises 2-3 ahead even when the bender looks at the floor, got "
                     + near + " + " + far);
             h.succeed();
         });
@@ -152,7 +156,7 @@ public class EarthWallGameTests {
         EarthTestSupport.cast(caster, "earth_wall", 0f);
 
         h.runAtTickTime(RISEN, () -> {
-            h.assertTrue(solidIn(h, 7, 9, 5, 6, 5) == 6, "the wall rose where the husk stood");
+            h.assertTrue(solidIn(h, 7, 9, 5, 7, 5) == 9, "the wall rose where the husk stood");
             h.assertTrue(husk.getY() >= y0 + 2.0, "the wall lifts the husk onto its top, not into the rock: dy "
                     + (husk.getY() - y0));
             h.succeed();
@@ -170,8 +174,8 @@ public class EarthWallGameTests {
         EarthTestSupport.cast(caster, "earth_wall", 0f);
 
         h.runAtTickTime(RISEN, () -> {
-            h.assertTrue(solidIn(h, 7, 9, 5, 6, 4) == 6, "the wall rises one block short of the creature, got "
-                    + solidIn(h, 7, 9, 5, 6, 4));
+            h.assertTrue(solidIn(h, 7, 9, 5, 7, 4) == 9, "the wall rises one block short of the creature, got "
+                    + solidIn(h, 7, 9, 5, 7, 4));
             h.succeed();
         });
     }
@@ -229,6 +233,32 @@ public class EarthWallGameTests {
         });
     }
 
+    /** The slab is a thin upright plate beside the shoulder, and its stretch and look survive the NBT round trip. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wall", timeoutTicks = 60)
+    public static void earthWallRockShieldIsAThinPlateBesideTheShoulder(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 3f);
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_wall");
+        EarthTestSupport.cast(caster, "earth_wall_rock_shield", 0f);
+        EarthBlockConstruct shield = EarthTestSupport.entities(h, EarthBlockConstruct.class).get(0);
+        h.runAtTickTime(EarthWallRockShield.LIFT_TICKS + 3, () -> {
+            h.assertTrue(shield.isPlate(), "the slab is a plate");
+            org.joml.Vector3f st = shield.stretch();
+            float k = shield.renderScale() * 0.98f;
+            h.assertTrue(Math.abs(st.x * k - 1.1f) < 0.05f && Math.abs(st.y * k - 1.9f) < 0.05f
+                    && Math.abs(st.z * k - 0.35f) < 0.05f, "about 1.1 x 1.9 x 0.35, got " + st);
+            double side = Math.abs(shield.getX() - caster.getX());
+            h.assertTrue(side > 0.5 && shield.getZ() > caster.getZ() + 0.8, "held beside the shoulder, ahead, at " + shield.position());
+            h.assertTrue(shield.getY() < caster.getY() + 1.0, "its foot stands near the floor, not at waist height");
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            shield.saveWithoutId(tag);
+            EarthBlockConstruct copy = com.avatarbending.registry.EarthEntities.EARTH_BLOCK.get().create(h.getLevel());
+            copy.load(tag);
+            h.assertTrue(copy.isPlate() && Math.abs(copy.stretch().y - st.y) < 1.0E-4f, "stretch survives a save and load");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wall", timeoutTicks = 60)
     public static void earthWallRockShieldStopsProjectiles(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
@@ -268,6 +298,21 @@ public class EarthWallGameTests {
             int solid = 0;
             for (int[] o : shell) if (!EarthTestSupport.at(h, 8 + o[0], 5 + o[1], 8 + o[2]).isAir()) solid++;
             h.assertTrue(solid == shell.size(), "every shell cell must be real earth, got " + solid + "/" + shell.size());
+            int stairs = 0;
+            for (int[] o : shell) {
+                var st = EarthTestSupport.at(h, 8 + o[0], 5 + o[1], 8 + o[2]);
+                int[] f = ShelterShape.stairFacing(o[0], o[1], o[2]);
+                if (f == null) {
+                    h.assertTrue(!(st.getBlock() instanceof net.minecraft.world.level.block.StairBlock), "ring and cap are full blocks at " + o[0] + "," + o[1] + "," + o[2]);
+                } else {
+                    h.assertTrue(st.getBlock() instanceof net.minecraft.world.level.block.StairBlock, "dome edge is a stair at " + o[0] + "," + o[1] + "," + o[2]);
+                    h.assertTrue(st.getValue(net.minecraft.world.level.block.StairBlock.FACING).getStepX() == f[0]
+                            && st.getValue(net.minecraft.world.level.block.StairBlock.FACING).getStepZ() == f[1], "high side toward the bender");
+                    h.assertTrue(st.getValue(net.minecraft.world.level.block.StairBlock.HALF) == net.minecraft.world.level.block.state.properties.Half.BOTTOM, "bottom-half stairs keep the shell shut");
+                    stairs++;
+                }
+            }
+            h.assertTrue(stairs > 8, "the dome is rounded with stairs, got " + stairs);
             h.assertTrue(EarthTestSupport.at(h, 8, 5, 8).isAir() && EarthTestSupport.at(h, 8, 6, 8).isAir(),
                     "the bender's own cells stay open");
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 8).is(Blocks.STONE) && EarthTestSupport.at(h, 8, 3, 8).is(Blocks.STONE),
@@ -279,7 +324,8 @@ public class EarthWallGameTests {
                 }
             }
             h.assertTrue(voids == shell.size(), "one void underground per dome block, got " + voids);
-            h.assertTrue(total(h, Blocks.STONE) == stone, "material is conserved");
+            h.assertTrue(total(h, Blocks.STONE) + total(h, Blocks.COBBLESTONE_STAIRS) == stone,
+                    "material is conserved (the stairs are stone drawn as cobble rubble)");
             h.assertTrue(EarthTestSupport.newItemsNear(h, items0, new BlockPos(8, 5, 8), new BlockPos(8, 7, 8), new BlockPos(6, 5, 8), new BlockPos(10, 5, 8), new BlockPos(8, 5, 6), new BlockPos(8, 5, 10), new BlockPos(8, 3, 8), new BlockPos(8, 1, 8)) == 0, "nothing drops");
             h.succeed();
         });

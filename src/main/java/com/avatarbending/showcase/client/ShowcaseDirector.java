@@ -163,13 +163,32 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WALL_SIDE.equals(roster.get(index).profile())) {
             // Side-on from the caster's right: the wall is a thin slab beyond the runner, never in front of it.
             ShowcaseCamera.frame(new double[]{4.0, 2.2, 0.2, 0.0, 2.0, 0.9, 52.0});
+        } else if (ShowcaseRoster.PROFILE_TRACK_ASIDE.equals(roster.get(index).profile())) {
+            // Almost straight down over the line between the caster and the dummy 27 degrees to its left: the
+            // missile leaves along the look and the bend onto the target is seen from above, not end-on.
+            ShowcaseCamera.frame(new double[]{1.5, 9.5, -0.5, -2.4, 0.0, 4.0, 64.0});
+        } else if ("avatarbending:fire_stream_pillar".equals(roster.get(index).abilityId())) {
+            // Wide side 3/4 from the caster's right and a little ahead: the caster at the left edge, the 8-block
+            // columns standing on the dummy 7 blocks ahead and their two smaller neighbours, the whole height in frame.
+            ShowcaseCamera.frame(new double[]{13.0, 6.5, -2.0, 0.0, 4.2, 6.5, 66.0});
+        } else if ("avatarbending:blazing_ring".equals(roster.get(index).abilityId())
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.PRIMARY
+                && roster.get(index).holdTicks() > ShowcaseRoster.TAP_TICKS) {
+            // High 3/4 from in front of the dummies, looking back at the caster: the 8-block ring and the dummy
+            // crossing it are in frame, seen from above so the ring reads as a ring and not an edge-on line.
+            ShowcaseCamera.frame(new double[]{5.0, 11.0, 13.5, 0.0, 0.3, 0.0, 64.0});
+        } else if ("avatarbending:blazing_ring".equals(roster.get(index).abilityId())
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.PRIMARY) {
+            // High 3/4 front from the caster's right: the ring is seen from above, so the band rolling out to 5 blocks
+            // reads as a band on the floor and not an edge-on line.
+            ShowcaseCamera.frame(new double[]{3.6, 5.6, 5.4, 0.0, 0.3, 0.2, 68.0});
         } else if (ShowcaseRoster.PROFILE_WALL_SHAFT.equals(roster.get(index).profile())) {
             // Side-on from the caster's right, level with the gap: both walls are thin slabs, the zig-zag crosses the frame.
             ShowcaseCamera.frame(new double[]{6.5, 2.6, -1.0, 0.0, 2.2, -1.0, 62.0});
         } else if (ShowcaseRoster.PROFILE_LIGHTNING_INCOMING.equals(roster.get(index).profile())) {
-            // 3/4 front from the caster's right: the hurler stands to the caster's left, the bolt out goes
-            // forward past the camera (a high front view, so the plan angle between the bolt in and the bolt out reads).
-            ShowcaseCamera.frame(new double[]{3.0, 4.6, 4.4, -1.4, 0.8, 0.4, 62.0});
+            // High 3/4 front from the caster's left (so the bolt in from the right and the bolt out along the look make a clear angle): the hurler stands 7 blocks to the caster's right (the catch arm's
+            // side), so the bolt in, the catch arm, the path through the body and the out-arm all show in one frame.
+            ShowcaseCamera.frame(new double[]{-3.0, 4.6, 4.4, 1.4, 0.8, 0.4, 62.0});
         } else if (ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(roster.get(index).profile())) {
             // Straight down over the text (the aim point is 6 ahead, the text reaches back 1.3): the top row
             // is the top of the frame, so the letters read as written.
@@ -177,6 +196,17 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(roster.get(index).profile())) {
             // High behind the caster's right shoulder, looking down the line at the text and the dummy beyond it.
             ShowcaseCamera.frame(new double[]{3.2, 4.2, -0.8, 0.0, 0.0, 5.6, 55.0});
+        } else if (ShowcaseRoster.PROFILE_FIREBALL_PARRY.equals(roster.get(index).profile())) {
+            // Front 3/4 from the caster's right and above: the catch at the palm, the ribbon round the body and the
+            // punch back down the line to the dummies are all in frame, with the caster's whole body visible.
+            ShowcaseCamera.frame(new double[]{4.2, 3.0, 2.4, -0.4, 1.2, 0.6, 62.0});
+        } else if (ShowcaseRoster.PROFILE_LIGHTNING_GRAB.equals(roster.get(index).profile())) {
+            // Side-on from the caster's left, wide enough for the hurler's raised arm and the bolt going up.
+            ShowcaseCamera.frame(new double[]{-4.2, 2.6, 1.6, 1.0, 1.8, 1.2, 66.0});
+        } else if (ShowcaseRoster.PROFILE_FIREBALL_INCOMING.equals(roster.get(index).profile())) {
+            // High 3/4 front from the caster's right: the fireball arrives at the disc from the camera's side and the
+            // two flame ribbons round the caster's shoulders are seen across the body, not edge-on.
+            ShowcaseCamera.frame(new double[]{3.6, 3.6, 3.4, -0.2, 1.2, 0.5, 60.0});
         } else if (ShowcaseRoster.PROFILE_COMBUSTION_FAR.equals(roster.get(index).profile())
                 || ShowcaseRoster.PROFILE_COMBUSTION_MISFIRE.equals(roster.get(index).profile())) {
             // Wide, from the caster's right at the middle of the 15 block line: the caster at the left edge (head, rings and
@@ -219,6 +249,10 @@ public final class ShowcaseDirector {
             // surface camera looks down the line of the swim, so the ground ripple above the caster and the exit burst show.
             ShowcaseCamera.defaultFraming();
             ShowcaseCamera.frameFixed(new double[]{5.5, 2.4, 3.0, -0.5, 0.0, 4.2, 62.0});
+        } else if ("avatarbending:sand_spout_sail".equals(roster.get(index).abilityId())) {
+            // The sail covers 20 blocks in 3 s: a chase camera behind and to the side, high enough to see the plume.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frameChase(new double[]{3.0, 1.7, -4.6, 0.0, 0.9, 1.2, 60.0});
         } else if ("avatarbending:sand_spout_compaction".equals(roster.get(index).abilityId())) {
             // The squeezed ball is half a block: close, from the front right, with the lifting hands in frame.
             ShowcaseCamera.defaultFraming();

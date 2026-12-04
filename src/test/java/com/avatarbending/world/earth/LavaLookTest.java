@@ -50,7 +50,8 @@ class LavaLookTest {
         assertEquals(28, VfxRamp.LAVA.wireId());
         assertEquals(29, VfxRamp.LAVA_CRUST.wireId());
         for (VfxRamp r : VfxRamp.values()) {
-            if (r != VfxRamp.LAVA && r != VfxRamp.LAVA_CRUST && r != VfxRamp.ENERGY_ORANGE_BODY && r != VfxRamp.ENERGY_ORANGE_CORE && r != VfxRamp.AIR_SAND && r != VfxRamp.AIR_LENS && r != VfxRamp.AIR_BEIGE && r != VfxRamp.COMBUSTION_BLAST && r != VfxRamp.COMBUSTION_CORE
+            // ids 28+ are exceptions to the "below 28" rule: lava, water fog and sheet, and the later lanes' ramps
+            if (r != VfxRamp.LAVA && r != VfxRamp.LAVA_CRUST && r != VfxRamp.AIR_BEIGE && r != VfxRamp.AIR_LENS && r != VfxRamp.AIR_SAND && r != VfxRamp.COMBUSTION_BLAST && r != VfxRamp.COMBUSTION_CORE && r != VfxRamp.DOME_GLASS && r != VfxRamp.ENERGY_ORANGE_BODY && r != VfxRamp.ENERGY_ORANGE_CORE && r != VfxRamp.RING_WHITE && r != VfxRamp.VAPOR_FOG && r != VfxRamp.WATER_SHEET && r != VfxRamp.WATER_WHITE
                     && r != VfxRamp.CLASH_FLASH && r != VfxRamp.STEAM && r != VfxRamp.DUST_LIGHT && r != VfxRamp.DUST_DARK) assertTrue(r.wireId() < 28, r + " id " + r.wireId());
         }
         assertSame(VfxRamp.LAVA, VfxRamp.byWireId(28));
@@ -96,11 +97,11 @@ class LavaLookTest {
     }
 
     private static VfxSpec.Mesh palmDisc(VfxSpec spec) {
-        return spec.meshes().stream().filter(m -> m.kind() == MeshKind.CRESCENT).findFirst().orElseThrow();
+        return spec.meshes().stream().filter(m -> m.kind() == MeshKind.SHELL && m.ramp() == VfxRamp.LAVA).findFirst().orElseThrow();
     }
 
     private static List<VfxSpec.Mesh> chips(VfxSpec spec) {
-        return spec.meshes().stream().filter(m -> m.kind() == MeshKind.SHELL).toList();
+        return spec.meshes().stream().filter(m -> m.kind() == MeshKind.SHELL && m.ramp() == VfxRamp.LAVA_CRUST).toList();
     }
 
     @Test
@@ -121,8 +122,8 @@ class LavaLookTest {
             assertEquals(1f, z.length(), 0.01f, "molten as it arrives");
         }
         assertTrue(hasSprite(first, VfxSprite.DEBRIS) && hasSprite(first, VfxSprite.DUST), "grit kicked up");
-        assertTrue(first.meshes().stream().noneMatch(m -> m.kind() == MeshKind.CRESCENT || m.kind() == MeshKind.FLASH),
-                "no disc and no flash while the chips climb");
+        assertTrue(first.meshes().stream().noneMatch(m -> m.ramp() == VfxRamp.LAVA || m.kind() == MeshKind.FLASH),
+                "no lump and no flash while the chips climb");
         staysInTheLavaPalette(first);
         staysInTheLavaPalette(last);
     }
@@ -141,31 +142,22 @@ class LavaLookTest {
     }
 
     @Test
-    void thenAMoltenDiscOnThePalmSitsThereAtLeastSixTicksAndSpinsFasterToTheFlick() {
+    void thenAnOpaqueLavaGlobOnThePalmSitsThereAtLeastSixTicksAndTurnsFasterToTheFlick() {
         int meltFrom = LavaLook.CHIP_TICKS + LavaLook.MERGE_TICKS;
         assertTrue(TOTAL - meltFrom >= 6, "the full disc is on the palm for at least 6 ticks before the flick");
         VfxSpec early = LavaLook.gather(VfxSpec.builder(), FEET, PALM, meltFrom, TOTAL).build();
         VfxSpec late = LavaLook.gather(VfxSpec.builder(), FEET, PALM, TOTAL - 1, TOTAL).build();
         assertTrue(chips(early).isEmpty(), "the chips are gone into the disc");
         VfxSpec.Mesh a = palmDisc(early), z = palmDisc(late);
-        assertTrue(a.radius() >= 0.35f && z.radius() >= 0.35f && z.radius() <= 0.45f, "a disc of radius 0.35-0.45 on the palm: " + a.radius());
-        assertEquals(LavaLook.UP, z.axis());
+        assertTrue(a.radius() >= 0.35f && z.radius() >= 0.35f && z.radius() <= 0.45f, "a glob of radius 0.35-0.45 on the palm: " + a.radius());
         assertTrue(z.origin().distanceTo(PALM) < 0.2, "ON the palm");
-        assertTrue(z.spin() > a.spin() && z.spin() > 4f, "spins up: " + a.spin() + " -> " + z.spin());
-        assertTrue(z.intensity() <= 1.0f, "orange-red, not blown out: " + z.intensity());
-        assertTrue(z.arcDegrees() >= 358f, "a whole disc (the client draws it filled)");
+        assertTrue(z.spin() > a.spin(), "turns faster: " + a.spin() + " -> " + z.spin());
+        assertTrue(z.intensity() <= 1.0f, "opaque lava, not blown out: " + z.intensity());
+        assertEquals(180f, z.arcDegrees(), 1e-3, "a whole ball");
         assertTrue(late.meshes().stream().noneMatch(m -> m.kind() == MeshKind.FLASH), "no white flash before the flick");
         assertEquals(VfxRamp.LAVA, z.ramp());
         staysInTheLavaPalette(early);
         staysInTheLavaPalette(late);
-    }
-
-    @Test
-    void theWindupTipsThePalmDiscTowardTheCameraSideSoItsFaceShows() {
-        Vec3 side = new Vec3(-1, 0, 0);
-        VfxSpec.Mesh tipped = palmDisc(LavaLook.gather(VfxSpec.builder(), FEET, PALM, TOTAL - 1, TOTAL, side).build());
-        assertTrue(tipped.axis().y > 0.5 && tipped.axis().x < -0.3, "tilted toward the side: " + tipped.axis());
-        assertEquals(1.0, tipped.axis().length(), 1e-6);
     }
 
     @Test
@@ -190,42 +182,41 @@ class LavaLookTest {
     }
 
     @Test
-    void theReleaseFlashesAndSendsSparksAlongTheFlick() {
+    void theReleaseThrowsCrustChipsAndEmbersAlongTheFlickWithNoFlash() {
         Vec3 dir = new Vec3(0, 0, 1);
         VfxSpec spec = LavaLook.release(VfxSpec.builder(), PALM, dir, new Vec3(1, 0, 0)).build();
-        assertEquals(MeshKind.FLASH, spec.meshes().get(0).kind());
-        assertTrue(spec.emitters().stream().filter(e -> e.sprite().equals(VfxSprite.SPARK.id())).count() >= 2);
+        assertTrue(spec.meshes().isEmpty(), "no flash: it is a heavy lump of rock, not a fireball");
+        assertTrue(hasSprite(spec, VfxSprite.DEBRIS) && hasSprite(spec, VfxSprite.EMBER));
         assertTrue(spec.emitters().stream().anyMatch(e -> e.shape() == com.avatarbending.primitive.EmitterShape.LINE),
-                "sparks along the swing");
+                "embers along the swing");
         staysInTheLavaPalette(spec);
     }
 
     @Test
-    void theFlyingDiscIsABigSpinningCrescentWithAWideLavaTrailAndDrips() {
+    void theFlyingGlobIsAnOpaqueLumpOfLavaWithNoRibbonNoOrbAndNoFlash() {
         VfxSpec spec = LavabendingVfx.discFlight(new Vec3(0, 0, 1));
-        VfxSpec.Mesh disc = spec.meshes().get(0);
-        assertEquals(MeshKind.CRESCENT, disc.kind());
-        assertTrue(disc.radius() * 2 >= 0.7f, "reads at 8 blocks: " + disc.radius() * 2 + " wide");
-        assertTrue(Math.abs(disc.spin()) > 1f, "spinning");
-        assertTrue(disc.axis().y < 0.9 && disc.axis().y > 0.3, "tilted toward its travel so it is never a line from behind");
-        VfxSpec.Ribbon trail = spec.ribbons().get(0);
-        assertTrue(trail.isAnchorTrail());
-        assertEquals(VfxRamp.LAVA, trail.ramp());
-        assertTrue(trail.width() >= 0.3f);
-        assertTrue(hasSprite(spec, VfxSprite.EMBER) && hasSprite(spec, VfxSprite.SPARK));
+        assertEquals(1, spec.meshes().size(), "just the glob");
+        VfxSpec.Mesh glob = spec.meshes().get(0);
+        assertEquals(MeshKind.SHELL, glob.kind());
+        assertEquals(VfxRamp.LAVA, glob.ramp());
+        assertTrue(glob.radius() * 2 >= 0.8f, "reads at 8 blocks: " + glob.radius() * 2 + " wide");
+        assertTrue(glob.intensity() <= 1.0f, "no boost: " + glob.intensity());
+        assertTrue(spec.ribbons().isEmpty(), "no glowing trail");
+        assertTrue(hasSprite(spec, VfxSprite.EMBER) && hasSprite(spec, VfxSprite.DEBRIS), "embers and crust flecks fall off it");
         heldEmittersAreSmall(spec);
         staysInTheLavaPalette(spec);
     }
 
     @Test
-    void aSplashHasSparksEmbersSizzleAndOnABlockAScorch() {
+    void aSplashThrowsCrustChipsAndGlowingDropsAndSizzlesAndOnABlockLeavesAScorchWithNoFlashOrRing() {
         Vec3 wall = new Vec3(0, 0, -1);
         VfxSpec onWall = LavaLook.splatter(VfxSpec.builder(), AT, wall, 0.6f).build();
-        for (VfxSprite s : new VfxSprite[] {VfxSprite.SPARK, VfxSprite.EMBER, VfxSprite.SMOKE}) {
+        for (VfxSprite s : new VfxSprite[] {VfxSprite.DEBRIS, VfxSprite.EMBER, VfxSprite.SMOKE}) {
             assertTrue(hasSprite(onWall, s), "missing " + s);
         }
+        assertTrue(onWall.emitters().stream().filter(e -> e.sprite().equals(VfxSprite.DEBRIS.id())).count() >= 2, "crust chips");
+        assertTrue(onWall.meshes().isEmpty(), "no flash, no orb, no ring");
         assertTrue(onWall.decals().stream().anyMatch(d -> d.kind() == DecalKind.SCORCH));
-        assertTrue(onWall.meshes().stream().anyMatch(m -> m.kind() == MeshKind.SHOCKWAVE && m.axis().equals(wall)));
         VfxSpec onCreature = LavaLook.splatter(VfxSpec.builder(), AT, null, 0.3f).build();
         assertTrue(onCreature.decals().isEmpty(), "no scorch on a creature");
         assertTrue(hasSprite(onCreature, VfxSprite.SMOKE));
@@ -236,7 +227,7 @@ class LavaLookTest {
     @Test
     void aBurnedBlockGlowsAsAHoleWithEmbersAndSmoke() {
         VfxSpec spec = LavaLook.burnHole(VfxSpec.builder(), AT).build();
-        assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == MeshKind.FLASH));
+        assertTrue(spec.meshes().stream().noneMatch(m -> m.kind() == MeshKind.FLASH), "no flash");
         assertTrue(hasSprite(spec, VfxSprite.EMBER) && hasSprite(spec, VfxSprite.SMOKE));
         staysInTheLavaPalette(spec);
     }
@@ -277,31 +268,18 @@ class LavaLookTest {
     // ---------------------------------------------------------------- column
 
     @Test
-    void theColumnIsAThickViscousBodyNotAFirePillar() {
+    void theColumnIsAThickOpaqueBlobbyBodyNotAFirePillar() {
         VfxSpec spec = LavabendingVfx.column(4.0, 1f, 0f);
         VfxSpec.Mesh body = spec.meshes().stream().filter(m -> m.kind() == MeshKind.RING).findFirst().orElseThrow();
         assertEquals(VfxRamp.LAVA, body.ramp());
         assertTrue(body.radius() >= 0.85f && body.radius() <= 1.0f, "radius about 0.9");
         assertEquals(4.0f, body.length(), 1e-3, "the full height");
         assertEquals(LavaLook.UP, body.axis());
-        assertTrue(body.intensity() <= 1.0f, "not boosted: much less bloom, " + body.intensity());
-        VfxSpec.Mesh lump = spec.meshes().stream().filter(m -> m.kind() == MeshKind.ORB).findFirst().orElseThrow();
-        assertTrue(lump.intensity() <= 0.7f && lump.radius() <= 0.55f, "a small dim lump at the top, no halo");
-        assertEquals(4.0, lump.origin().y, 1e-6);
-        assertEquals(LavabendingVfx.COLUMN_RIBBONS, spec.ribbons().size());
-        spec.ribbons().forEach(r -> {
-            assertEquals(VfxRamp.LAVA, r.ramp());
-            assertTrue(r.width() <= 0.3f && r.brightness() <= 1.0f, "thin and not blazing");
-            assertTrue(r.points().get(r.points().size() - 1).y > r.points().get(0).y + 3, "rising");
-        });
+        assertTrue(body.intensity() <= 1.0f, "not boosted: " + body.intensity());
+        assertTrue(spec.meshes().stream().noneMatch(m -> m.kind() == MeshKind.ORB), "the dome is part of the body, no glowing orb on top");
+        assertTrue(spec.ribbons().isEmpty(), "no helix ribbons: lava is a body, not a fire tornado");
         assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == MeshKind.POOL), "pool at the foot");
-        assertTrue(hasSprite(spec, VfxSprite.EMBER) && hasSprite(spec, VfxSprite.SPARK), "spatter at the top");
-        // Drips: sparks and embers leaving the skin round the column's body, below the top.
-        assertTrue(spec.emitters().stream().anyMatch(e -> e.shape() == com.avatarbending.primitive.EmitterShape.RING
-                && e.sprite().equals(VfxSprite.SPARK.id()) && e.origin().y > 1 && e.origin().y < 4 && e.radius() > 0.8f),
-                "sparks drip off the sides");
-        assertTrue(spec.emitters().stream().anyMatch(e -> e.shape() == com.avatarbending.primitive.EmitterShape.RING
-                && e.sprite().equals(VfxSprite.EMBER.id()) && e.origin().y > 1 && e.origin().y < 4), "embers drip off the sides");
+        assertTrue(hasSprite(spec, VfxSprite.EMBER), "embers off the dome");
         assertFalse(spec.heatSources().isEmpty());
         assertTrue(spec.heatSources().stream().allMatch(h -> h.intensity() <= 0.5f), "little haze");
         heldEmittersAreSmall(spec);
@@ -317,7 +295,6 @@ class LavaLookTest {
             VfxSpec.Mesh body = spec.meshes().stream().filter(m -> m.kind() == MeshKind.RING).findFirst().orElseThrow();
             assertEquals(height, body.length(), 1e-3, "charge " + charge);
             assertEquals(0.0, body.origin().y, 1e-9);
-            assertEquals(height, spec.meshes().stream().filter(m -> m.kind() == MeshKind.ORB).findFirst().orElseThrow().origin().y, 1e-6);
         }
         assertEquals(5.0, com.avatarbending.core.earth.LavabendingRules.columnHeight(1f), 1e-9, "max 5");
         assertEquals(2.0, com.avatarbending.core.earth.LavabendingRules.columnHeight(0f), 1e-9, "min 2");
@@ -334,7 +311,6 @@ class LavaLookTest {
         assertEquals(2.0, lava.origin().y, 1e-6, "the molten part starts where the crust ends");
         assertEquals(2.0f, lava.length(), 1e-3);
         VfxSpec done = LavabendingVfx.column(4.0, 1f, 1f);
-        assertTrue(done.ribbons().isEmpty());
         assertTrue(done.meshes().stream().noneMatch(m -> m.ramp() == VfxRamp.LAVA));
         heldEmittersAreSmall(half);
         heldEmittersAreSmall(done);
@@ -352,15 +328,6 @@ class LavaLookTest {
         assertTrue(hasSprite(crumble, VfxSprite.DEBRIS) && hasSprite(crumble, VfxSprite.DUST));
         staysInTheLavaPalette(erupt);
         staysInTheLavaPalette(crumble);
-    }
-
-    @Test
-    void aSpiralTurnsAndRises() {
-        List<Vec3> pts = LavabendingVfx.spiral(1, 5, 0.9, 0, 1.5, 12);
-        assertEquals(12, pts.size());
-        assertEquals(1.0, pts.get(0).y, 1e-9);
-        assertEquals(5.0, pts.get(11).y, 1e-9);
-        pts.forEach(p -> assertEquals(0.9, Math.hypot(p.x, p.z), 1e-9));
     }
 
     // ---------------------------------------------------------------- moat

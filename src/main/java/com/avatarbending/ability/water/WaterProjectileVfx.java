@@ -2,6 +2,8 @@ package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.core.water.WaterSplashRules;
+import com.avatarbending.core.water.WaterTorrentRules;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.world.phys.Vec3;
 
@@ -25,6 +27,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class WaterProjectileVfx {
     private static final int TRAIL_TICKS = 3;
+    /** The tap bullet's stretched water streak: 5 ticks of history, about +50% on the {@link #TRAIL_TICKS} others use. */
+    public static final int BULLET_TRAIL_TICKS = 5;
 
     private WaterProjectileVfx() {}
 
@@ -55,18 +59,105 @@ public final class WaterProjectileVfx {
                 .build();
     }
 
+    /** The tap bullet's flight: {@link #flight} with a longer stretched streak of water behind the body. */
+    public static VfxSpec bulletFlight(WaterPhase phase, float size) {
+        return flight(phase, size, phase == WaterPhase.LIQUID ? BULLET_TRAIL_TICKS : TRAIL_TICKS);
+    }
+
     public static VfxSpec flight(WaterPhase phase, float size) {
+        return flight(phase, size, TRAIL_TICKS);
+    }
+
+    private static VfxSpec flight(WaterPhase phase, float size, int trailTicks) {
         float s = clampSize(size);
         VfxSpec.Builder b = WaterLook.flight(VfxSpec.builder(), phase, s);
         if (phase == WaterPhase.ICE) {
             // A cold streak behind the shard (the body is the mesh, not this ribbon).
-            return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.14f + 0.1f * s), 8,
+            return b.ribbon(VfxSpec.Ribbon.anchorTrail(trailTicks, Math.min(16f, 0.14f + 0.1f * s), 8,
                     VfxRamp.ICE, 1.1f)).build();
         }
         if (phase == WaterPhase.VAPOR) return b.build();
         // A thick tail of water behind the body, foam-edged and scrolling.
-        return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.36f + 0.2f * s), 8,
+        return b.ribbon(VfxSpec.Ribbon.anchorTrail(trailTicks, Math.min(16f, 0.36f + 0.2f * s), 8,
                 VfxRamp.WATER, 1f)).build();
+    }
+
+    /**
+     * The charged liquid blast in flight: the connected torrent. The twisting column itself is the
+     * body the renderer draws from the hands to the head ({@code WaterBodyRenderer.torrent}); this
+     * adds the foam round it: spray and mist shed off the column (no flat ribbon: seen side-on it
+     * reads as a sheet, not a column).
+     */
+    public static VfxSpec torrentFlight(float size) {
+        float s = clampSize(size);
+        float w = WaterTorrentRules.width(s);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(WaterLook.spray(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.5f * w), VfxRamp.WATER,
+                        WaterLook.SPRAY_SCALE).count(n(6 + 2 * s)).speed(0.05f).lifetime(12))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.4f * w), VfxRamp.VAPOR,
+                        WaterLook.SPRAY_SCALE * 0.9f).count(n(4)).speed(0.03f).lifetime(10))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.5f * w), WaterLook.MIST_SCALE)
+                        .count(1).speed(0.012f).lifetime(12));
+        return b.build();
+    }
+
+    /**
+     * The torrent landing: the clean splash at full power ({@link WaterSplashRules}): 10 big blobs and a ring, gone in 14
+     * ticks, no spray cloud, mist or puddle left on the floor.
+     */
+    public static VfxSpec torrentImpact(Vec3 at, Vec3 away, float size) {
+        Vec3 n = unit(away);
+        // Clean splash at full power (fight-feel 1.7): the big blobs and a ring, nothing left behind.
+        return WaterLook.cleanSplash(VfxSpec.builder(), at, n, 1f, true).build();
+    }
+
+    /**
+     * The big-source ground wave in flight (round-2 item 02), anchored to the wave entity which stands on the floor at its
+     * centre ({@code from} is the offset of the effect's origin from that, normally zero): the 2.5 x 1.2 body is the mesh
+     * the renderer draws ({@code WaterBodyRenderer.groundWave}: a body tube plus a 0.25 block foam crest tube stacked on it);
+     * this adds the foam round it - a line of white spray along the crest, spindrift thrown forward off the front, a lower
+     * line of water spray and a mist hanging behind. {@code width} and {@code height} are the wave's blocks.
+     */
+    public static VfxSpec groundWave(Vec3 from, Vec3 dir, float width, float height) {
+        Vec3 d = new Vec3(dir == null ? 0 : dir.x, 0, dir == null ? 1 : dir.z);
+        d = d.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : d.normalize();
+        Vec3 side = new Vec3(-d.z, 0, d.x).scale(width * 0.5);
+        Vec3 base = from == null ? Vec3.ZERO : from;
+        Vec3 crest = base.add(0, height * 0.95, 0).add(d.scale(0.35));
+        Vec3 foot = base.add(0, 0.25, 0).add(d.scale(0.5));
+        float w = width / 2.5f;
+        return VfxSpec.builder()
+                // The foam crest: white spray streaming off the whole width of the lip.
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(crest.subtract(side), crest.add(side)), VfxRamp.VAPOR,
+                        WaterLook.SPRAY_SCALE * 1.2f).count(n(10 * w)).speed(0.04f).lifetime(12))
+                // Spindrift thrown forward off the front.
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(foot.subtract(side), foot.add(side)), VfxRamp.WATER,
+                        WaterLook.SPRAY_SCALE).count(n(6 * w)).speed(0.1f).lifetime(10))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.line(base.subtract(d.scale(0.4)).subtract(side),
+                        base.subtract(d.scale(0.4)).add(side)), WaterLook.MIST_SCALE * 1.3f)
+                        .count(2).speed(0.02f).lifetime(14))
+                .build();
+    }
+
+    /** A ground wave running out or breaking on a wall: a clean splash, blobs thrown up along its width (nothing left on the floor). */
+    public static VfxSpec groundWaveBreak(Vec3 at, Vec3 dir, float width) {
+        Vec3 d = new Vec3(dir == null ? 0 : dir.x, 0, dir == null ? 1 : dir.z);
+        d = d.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : d.normalize();
+        Vec3 side = new Vec3(-d.z, 0, d.x).scale(width * 0.5);
+        Vec3 p = at.add(0, 0.3, 0);
+        float w = Math.max(0.4f, Math.min(2f, width / 2.5f));
+        int blobs = WaterSplashRules.blobCount(0.5f + 0.5f * (w - 0.4f) / 1.6f);
+        VfxSpec.Builder b = VfxSpec.builder();
+        b.emitter(WaterLook.blob(VfxSpec.Emitter.line(p.subtract(side), p.add(side)), 3.2f)
+                .count(blobs).speed(0.24f));
+        return b.build();
+    }
+
+    /** An ice dart in flight: the dagger mesh is the body; only a few tiny faint flakes behind it, no streak. */
+    public static VfxSpec dartFlight() {
+        return VfxSpec.builder()
+                .emitter(WaterLook.spray(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.05f), VfxRamp.ICE, 0.35f)
+                        .count(1).speed(0.004f).lifetime(6)).build();
     }
 
     /** An ice disc in flight: a short, soft pale trail (about one disc long, fading fast) and a few frost flakes behind the spinning body (the body is the mesh). */
@@ -90,6 +181,15 @@ public final class WaterProjectileVfx {
     public static VfxSpec impact(Vec3 at, Vec3 away, WaterPhase phase, float size, boolean heavy) {
         float power = (clampSize(size) - 0.4f) / 2.4f;
         return WaterLook.impact(VfxSpec.builder(), at, away, phase, power, heavy).build();
+    }
+
+    /**
+     * A tap bullet's impact: the clean liquid splash ({@link WaterLook#cleanSplash}: 5-10 big solid blobs, gone in 14 ticks,
+     * nothing on the floor). Ice keeps its shatter.
+     */
+    public static VfxSpec bulletImpact(Vec3 at, Vec3 away, WaterPhase phase, float size) {
+        float power = (clampSize(size) - 0.4f) / 2.4f;
+        return WaterLook.impact(VfxSpec.builder(), at, away, phase, power, false).build();
     }
 
     /** The compress-and-drive beat at the hands, played as the shot leaves. */

@@ -47,7 +47,7 @@ public class FireFists implements ServerAbility {
 
     /**
      * Server ticks between the cast and the fireball's spawn: the release clip's strike keyframe
-     * ({@link FireFistsAnimation#STRIKE_SECONDS}, 2 ticks). The release clip starts on the phase
+     * ({@link FireFistsAnimation#STRIKE_SECONDS}, 6 ticks: a 0.2 s cock-back, then the snap). The release clip starts on the phase
      * packet broadcast in the cast tick, so delaying the spawn by the same beat makes the fireball
      * appear as the fist reaches full extension instead of 4-5 ticks ahead of it (in-game review).
      */

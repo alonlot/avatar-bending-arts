@@ -27,9 +27,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The lava disc (earth spec #14, canon Ghazan's flung lava): a flat disc of molten rock that flies
- * straight along the aim, {@link LavabendingRules#DISC_SPEED} blocks a tick out to
- * {@link LavabendingRules#DISC_RANGE}. It burns through up to {@link LavabendingRules#PIERCE_LIMIT}
+ * The lava disc (earth spec #14, canon Ghazan's flung lava): a heavy glob of molten rock (the class keeps
+ * the disc's name) lobbed along the aim at {@link LavabendingRules#DISC_SPEED} blocks a tick that arcs under
+ * {@link LavabendingRules#GLOB_GRAVITY}, out to {@link LavabendingRules#DISC_RANGE}. It burns through up to {@link LavabendingRules#PIERCE_LIMIT}
  * blocks of the {@code lava_disc_burnable} tag (journalled edits through {@link EarthEditSession};
  * protection and mobGriefing respected; the burnable blocks right beside each one across the flight go
  * with it, so the hole is as wide as the disc), stops and splashes on any other block (netherite always),
@@ -40,10 +40,12 @@ public class LavaDiscConstruct extends BendingConstruct implements LavaConstruct
     private static final int STEPS = 3;
 
     private Vec3 dir = new Vec3(0, 0, 1);
+    /** Velocity in blocks per tick: along the aim at first, then pulled down by {@link LavabendingRules#GLOB_GRAVITY}. */
+    private Vec3 vel = new Vec3(0, 0, LavabendingRules.DISC_SPEED);
     private float damage = LavabendingRules.DISC_DAMAGE;
     private int pierced;
     private String abilityPath = LavabendingRules.FAMILY;
-    /** The anchored look (spinning disc, ribbon trail, drips); started on the first tick, stopped on any removal. */
+    /** The anchored look (the tumbling lava glob and its drips); started on the first tick, stopped on any removal. */
     private VfxHandle flight;
 
     public LavaDiscConstruct(EntityType<? extends LavaDiscConstruct> type, Level level) {
@@ -56,6 +58,7 @@ public class LavaDiscConstruct extends BendingConstruct implements LavaConstruct
         return BendingConstruct.spawn(level, type, owner, new ResourceLocation(abilityId), from,
                 LavabendingRules.discLifeTicks() + 1, c -> {
                     c.dir = aim.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : aim.normalize();
+                    c.vel = c.dir.scale(LavabendingRules.DISC_SPEED);
                     c.damage = damage;
                     c.abilityPath = abilityId;
                 });
@@ -69,7 +72,9 @@ public class LavaDiscConstruct extends BendingConstruct implements LavaConstruct
         ServerLevel level = (ServerLevel) level();
         if (flight == null) flight = vfx().startAnchored(LavabendingVfx.discFlight(dir));
         Vec3 start = position();
-        Vec3 step = dir.scale(LavabendingRules.DISC_SPEED / STEPS);
+        vel = vel.add(0, -LavabendingRules.GLOB_GRAVITY, 0);
+        dir = vel.normalize();
+        Vec3 step = vel.scale(1.0 / STEPS);
         BlockPos lastCell = null;
         Vec3 p = start;
         for (int i = 0; i < STEPS; i++) {
@@ -146,7 +151,7 @@ public class LavaDiscConstruct extends BendingConstruct implements LavaConstruct
     }
 
     private boolean hitCreature(ServerLevel level, Vec3 at) {
-        AABB box = new AABB(at, at).inflate(0.45);
+        AABB box = new AABB(at, at).inflate(0.55);
         List<LivingEntity> in = level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e.isAlive() && !e.isSpectator() && !isOwner(e));
         if (in.isEmpty()) return false;

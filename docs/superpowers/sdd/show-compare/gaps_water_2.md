@@ -71,6 +71,7 @@ UPDATES round-1 item 15 (big wave from a large source): the new footage gives a 
   - Colour: ours is saturated #2e73e6 droplets; the show daylight wave is pale #bfdded with white foam.
 - Suggested fix: in `ability/water/WaterProjectileVfx` add `groundWave(from, dir, width, height)`: a ribbon wall 2.5 wide x 1.2 tall (2 tubes stacked: body plus a 0.25-block foam crest using a white stop #e8f6fb) that follows the ground (step up 1 block per block of rise), 6 blocks/s for up to 12 blocks. Use it for the floor-wave part of water_bullet full in `WaterBullet` instead of the droplet line. This also covers the round-1 item 15 wave.
 - Priority: M.
+- NOT FIXED (gameplay merged in 5d5130b6, look not accepted): a charged water_bullet next to 20+ water sources fires a GROUND_WAVE (2.5 wide, 1.2 tall, 6 blocks/s, up to 12 blocks, climbs 1-block steps, breaks on walls over 1, sweeps each target once); GameTests prove the stair climb and the sweep. The images do not: in evidence/water/final/water_bullet_primary_full_bigwater_10fps.jpg the wave reads as large dark grey faceted lumps (like boulders), not a pale #bfdded body with a foam crest, and the camera loses the caster. Three record rounds were used up. Likely cause (code read, not proven in images): WaterBodyRenderer.groundWave draws its tubes nearly opaque (alpha 0.9-1.0, versus ~0.55 on the other liquid bodies) through drawLiquid's lit shading, so the pale tints (#c7e6f7 body, #80b3e6 deep) turn into flat grey on the side away from the light, and the fat round tubes (radius up to 0.44 x height) read as lumps instead of a wall. Open work: lower the alpha, flatten the tubes into a wall profile, and re-record from behind the caster.
 
 ## 03 Ice-spike prison up to the neck (W03)
 
@@ -87,6 +88,7 @@ UPDATES round-1 item 15 (big wave from a large source): the new footage gives a 
   - Colour: ours is translucent pale grey-cyan. The show is opaque white with blue lines.
 - Suggested fix: in `client/water/WaterConstructRenderer` (the encase shell render), build the shell from 16-20 tapered needles (`crystal(...)` shards, 0.2 wide, 1.6-2.4 tall, leaning out 5-15 degrees) round the body, leaving a gap of 0.35 block round the head. Raise opacity to about 0.85 with a white stop #e3f2f7.
 - Priority: L (it already reads).
+- FIXED b8a602d1: the encase shell is a sheaf of 18 tapered needles (0.15-0.30 wide; 12 tall at 2.05-2.5 and 6 short at 1.6-2.05, scaled to the body), leaning out 10-15 degrees, head gap >= 0.6 from the axis, alpha 0.85 with #e3f2f7 faces and #b4d3e7 lines; fully grown 4 ticks after contact (keeps the fight-feel freeze). Seen in evidence/water/final/ice_prison_modifier_tap_10fps.jpg (needles rise above the zombie's head, head stays visible). Limits: reads pale grey-blue and semi-clear rather than opaque near-white; the old frost and water particle burst clutters the base for several frames.
 
 ## 04 Ice spire through a ship and ice field (W04)
 
@@ -105,6 +107,7 @@ UPDATES round-1 item 15 (big wave from a large source): the new footage gives a 
   - Draw a client spike mesh over the blocks (a 4-sided `crystal(seed, 4, ...)` cone 1.5 wide x height) so the silhouette is a point even where the blocks are square.
   - `IceSpearVfx.eruption`: add an upward shard and spray fountain 1.5 blocks wide on the rise tick.
 - Priority: M (the Northern Water Tribe's defence is a classic image, and ours does not read as a spike).
+- FIXED b8dcfdd9: the iceberg spike is a packed-ice stack tapering 3x3 -> plus -> 1x1 with a cone mesh on top (4 blocks partial hold, 5 full, 6 full in water 2+ deep; cone tip 1.3 above the top block), 7 leaning shards round the foot plus 4 small ones, and a 1.5-wide water fountain past the tip on the rise; the target is still struck and thrown, blocks melt on the old timer. Seen in evidence/water/final/ice_spear_primary_full_10fps.jpg (pointed spire within ~0.2 s, zombie thrown above the tip, spray past the tip). Limits: 5-7 blocks, not the show's 8-12; the cone is smooth and low-contrast; the base reads blocky; the close camera leaves the caster out of the windup frames.
 
 ## 05 Creeping ice line that walls in the target (W05)
 
@@ -124,6 +127,7 @@ UPDATES round-1 item 15 (big wave from a large source): the new footage gives a 
   - `IcePrisonVfx.lock(...)`: add a ring of 6-8 shards 1.2-1.8 tall round the target, leaning in.
   - `ice_prison_line`: draw pointed crystal caps on the block columns so the line reads as spikes.
 - Priority: M.
+- FIXED 17bcbfc1 (with b8dcfdd9): ice_prison tap: each grid step spawns a row of 3 forward-leaning pointed shards (0.45-0.95 tall) that race along the floor to the target, then 6-8 shards 1.2-1.8 tall lean in round it at radius 1.65 with the shackle blocks; ice_prison_line columns get crystal caps and base shards. Seen in evidence/water/final/ice_prison_primary_tap_10fps.jpg (spike row racing to the zombie, then the lock). Limits: the lock ring is modest next to the shackle blocks (not a jagged wall); the shift line still reads as a block wall with spikes; no night tint.
 
 ## 06 Wave that pins and freezes the target (W06)
 
@@ -140,6 +144,7 @@ UPDATES round-1 item 15 (big wave from a large source): the new footage gives a 
 - Why keep ours: the full roofed dome is real ice that holds the target, it reads clearly in Minecraft as "trapped in ice", the envelope-then-freeze beat matches the show, and the head-free pin is better served by encase (item 03). A show viewer recognises "ice prison", but not this exact scene.
 - Suggested fix (if the coordinator wants it closer): keep the dome mechanics. In the dome render, replace the smooth ellipsoid with a jagged shell (add 20-30 outward `crystal` shards over the surface, lower the gloss) and frost the base ring. Optional: if a solid wall is within 3 blocks behind the target, push the target to it during the envelope stage.
 - Priority: L.
+- KEPT OURS (coordinator ruling): the roofed dome is real ice that holds the target and reads clearly in Minecraft as trapped in ice; the envelope-then-freeze beat matches the show; the head-free pin is covered by encase (item 03, now needles). Since fight-feel 2.2 the dome also closes within 4 ticks.
 
 ## 07 Twin thick water whips (W10)
 
@@ -162,6 +167,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
   - Replace the full-hold orb (`WaterChargeVisual` for water_whip) with two short whips (2 blocks) circling the body at waist and shoulder height that grow during the hold.
   - `player_animation/water_whip_release.json` (or a new `water_whip_full_release.json`): alternating arms, lead arm overhead then down, off arm low then up, torso yaw ±30 degrees.
 - Priority: H (Katara's most recognisable attack, and the clearest new reference).
+- FIXED f8a43493: a held water_whip fires a second rope from the left hand 0.3 s after the first (lower arc, 0.4 of the overhead hump); rope width 0.4 at the hand tapering to 0.15 (tap too); the hold orb is replaced by two short whips circling at shoulder and waist height, growing 0.9 -> 2 blocks; new clip water_whip_full_release.json (right arm overhead then across, left arm lashes 0.3 s later, torso turns +/-30). Seen in evidence/water/final/water_whip_primary_full_10fps.jpg (two thick ropes to the target) and water_whip_primary_full_charge_10fps.jpg (two circling whips, head visible). Limits: the two ropes overlap from the recorder angle; the circling whips cover much of the torso during the hold; the root is 0.4, not the show's 0.5-0.8.
 
 ## 08 Octopus tendrils (W11)
 
@@ -184,6 +190,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
   - Root two of the six tendrils at the forearms (wrapped 1.5 turns round each forearm) and the other four at the shoulders and hips, so none crosses the chest.
   - Keep the ice-spear variant's pointed tips.
 - Priority: H (a signature move from the Crossroads fight, and ours reads as a different thing).
+- FIXED bc3c36ec (with ec78ec7a): liquid tendrils are 8-sided tubes, radius 0.17 at the root tapering to 0.08, rounded caps and a 0.25 half-loop curl at every tip; two arms root at the forearms (1.5-turn wrap elbow to wrist), four at the shoulders and hips leaving sideways and back, then curving forward above the shoulders or below the hips; no path enters the chest box (tested); translucent water blue (~#4f9fd8, alpha ~0.55 + fresnel rim); old flat ribbons and the chest band removed; min reach kept at 2.7. Seen in evidence/water/final/water_cloak_modifier_tap_10fps.jpg (round arms with curled tips; head visible in every frame, body visible through the water). Limits: busy near the caster from the recorder camera; shaded parts look blue-grey; the ice-spears take (shift tap) was re-recorded but not judged.
 
 ## 09 Torus, mound ride and radial crash wave (W14)
 
@@ -218,6 +225,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
   - Ride pose: I could not judge whether our caster raises an arm on top.
 - Suggested fix: in `client/water/WaterBodyRenderer.column(...)`, raise the core's opacity and lighten it toward #74bac6 / #8ed4dd, and add 3 thin white streak ribbons (#d3e9eb, width 0.05) spiralling up the surface. Add a flat splash ring (radius 1.2) at the base in `WaterSpoutVfx.spout`.
 - Priority: L.
+- FIXED b8a602d1: the spout column is solid and pale (1.1 thick, alpha 0.93; shade #2d6874, body #74bac6 to #8ed4dd, highlight #b3d9db to #d3e9eb) with 3 white spiral streaks (#d3e9eb, 0.06 wide) and a 1.2-radius splash ring at the base. Seen in evidence/water/final/water_spout_primary_tap_10fps.jpg (solid pale teal twisting column, streaks round it and the legs; caster whole in every frame). Limits: the base ring shows only in the first frame (the camera crops the base later); the column reads slightly grey-teal; the droplets round it are still the saturated old blue.
 
 ## 11 Water-jet propulsion of a vessel (W18)
 
@@ -243,6 +251,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
   - The rope is thin (round 1), so a wrap under a large target cannot read.
 - Suggested fix: with the twin-whip full (item 07), if the target is large (bounding box at least 1.4 wide: iron golem, ravager) or a boat or minecart, hook both ropes under it and toss it up 1.5 blocks with a half roll instead of a single lash (`WaterWhip` full path; the ropes end under the target's feet).
 - Priority: L.
+- FIXED 1c851535: a full-hold water_whip on a heavy target (box >= 1.4 wide, or a boat or minecart) sends both ropes under its two edges and tosses it 1.5 blocks with a 180-degree half roll; white spray at the hooks; a small mob or a tap keeps the lash. Seen in evidence/water/final/water_whip_primary_full_flip_10fps.jpg (two thick ropes arch to the golem's feet, golem lifted and turned; caster whole in every frame). Limits: from the side camera the two ropes overlap into one arch, so 'from both sides' reads weakly; ropes are the standard water blue, not pale #d8e4ec; the hook spray is small.
 
 ## 13 Huge water curtain crashing on soldiers (W23)
 
@@ -257,6 +266,7 @@ UPDATES round-1 item 15 (and touches item 14): the new footage shows the large-s
   - There is no move that raises a wall of water several times the bender's height and drops it on a group.
 - Suggested fix: make it a variant of water_shield (the wall), because the move is "raise a wall of water, then drop it forward". When water_shield tap is cast next to 20+ water blocks, raise the wall 6 blocks tall and 5 wide; a second tap within 3 s topples it forward as a 5-wide wave (reuse item 02's `groundWave`) that knocks everyone in a 5x6 area back and down. Use the existing liquid wall look with a foam top edge.
 - Priority: M.
+- FIXED 5d5130b6 (new variant): a primary water_shield next to 20+ water sources raises a CURTAIN 4 blocks ahead, 6 tall x 5 wide over 12 ticks; it swallows other people's projectiles; a second cast (or 50 ticks) topples it: damage 7, knockback, lift and slowness in a 5x6x3 zone, then a 5-wide flood runs on. Seen in evidence/water/final/water_shield_primary_full_bigwater_10fps.jpg (wall face-on, lean, crash, dummies thrown high, flood; caster whole in every frame). Limits: body is translucent pale blue-grey, the foam top is modest, no long waterfall pour (it falls in under 1 s, not the show's ~5 s).
 
 ## 14 Joint flash-freeze, then chain to the grate (W24)
 
@@ -287,6 +297,7 @@ UPDATES round-1 item 15 (and touches item 14): the new footage shows the large-s
   - `core/water/SpoutMath.cappedHeight`: in the Avatar State, raise MAX_HEIGHT to 20 and halve WATER_PER_BLOCK (pass a flag from `WaterSpout`).
   - water_spout_maelstrom in the Avatar State: render the funnel standing up (`WaterBodyRenderer.funnel` stretched to 6 tall, radius 0.6 at the base to 2.5 at the top) and move it forward at 3 blocks/s for 4 s, pulling and throwing what it passes.
 - Priority: L (Avatar State only, but it is the first big Avatar State image of the series).
+- FIXED 1c851535: in the Avatar State the spout reaches 20 blocks for half the water (normal cap 12 unchanged), and the shift maelstrom becomes an upright TORNADO funnel (6 tall, radius 0.6 to 2.5) that travels 3 blocks/s for 4 s (12 blocks), climbs steps, pulls in and throws bodies (2 damage). Seen in evidence/water/final/water_spout_shift_avatar_tornado_10fps.jpg (upright spiral funnel travels down the lane and swallows the dummies; caster whole). Limits: the camera crops the funnel top; the body reads grey-blue translucent, not #639eb8; the throw reads as pull-and-spin with a short fling; the 20-block spout is proven by GameTest only, not recorded.
 
 ## 16 Ocean Spirit tendril drags the offender (V02)
 

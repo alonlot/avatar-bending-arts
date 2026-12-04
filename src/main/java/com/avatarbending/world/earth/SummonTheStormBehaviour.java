@@ -29,7 +29,8 @@ public final class SummonTheStormBehaviour implements StatusBehaviour {
     @Override
     public void start(ServerPlayer player, float magnitude) {
         TICKS.put(player.getUUID(), 0);
-        DustCloudVfx.stormRise(player.serverLevel(), player.position(), grit(player), DustCloudRules.STORM_RADIUS);
+        BlockState g = grit(player);
+        DustCloudVfx.stormRise(player.serverLevel(), player.position(), g, radius(g));
     }
 
     @Override
@@ -37,7 +38,7 @@ public final class SummonTheStormBehaviour implements StatusBehaviour {
         int t = TICKS.merge(player.getUUID(), 1, Integer::sum);
         ServerLevel level = player.serverLevel();
         BlockState grit = grit(player);
-        DustCloudVfx.storm(level, player.position(), grit, DustCloudRules.STORM_RADIUS, t);
+        DustCloudVfx.storm(level, player.position(), grit, radius(grit), t);
         if (t % 40 == 0) EarthSoundCues.play(level, player.position(), "dust_cloud", "loop", 0.6f, 1.1f);
         if (t % DustCloudRules.STORM_INTERVAL == 0) abrade(player, level, grit, magnitude);
     }
@@ -51,7 +52,7 @@ public final class SummonTheStormBehaviour implements StatusBehaviour {
     /** One pulse of the storm: everyone close round the bender is abraded. */
     static void abrade(ServerPlayer player, ServerLevel level, BlockState grit, float magnitude) {
         float damage = DustCloudRules.stormDamage(magnitude);
-        for (LivingEntity e : Targeting.sphere(level, player.position(), DustCloudRules.STORM_RADIUS, player)) {
+        for (LivingEntity e : Targeting.sphere(level, player.position(), radius(grit), player)) {
             e.hurt(EarthDamage.source(player), damage);
             if (DustCloudConstruct.blinds(e, player.getUUID())) {
                 e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, DustCloudRules.STORM_BLIND_TICKS, 0, false, true));
@@ -59,6 +60,11 @@ public final class SummonTheStormBehaviour implements StatusBehaviour {
             DustCloudVfx.abrade(level, e.position().add(0, e.getBbHeight() * 0.6, 0), grit);
             EarthSoundCues.play(level, e.position(), "dust_cloud", "impact", 0.5f, 1.4f);
         }
+    }
+
+    /** Sand makes the big storm ({@link DustCloudRules#SAND_STORM_RADIUS}), other earth the small one. */
+    public static double radius(BlockState grit) {
+        return DustCloudRules.stormRadius(grit.is(net.minecraft.tags.BlockTags.SAND));
     }
 
     /** The earth under or near the bender ({@link DustGround#near}); sand if there is none in reach. */

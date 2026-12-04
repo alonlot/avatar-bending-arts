@@ -38,12 +38,35 @@ class AirFightFeelTest {
     }
 
     @Test
+    void theSwipeIsDrawnAsAFanThatSpansItsHitWidth() {
+        for (float charge : new float[] {0f, 0.5f, 1f}) {
+            float half = AirSwipe.halfWidth(charge, 1f);
+            var params = AirSwipe.crescent(N, charge, half, 1f, 1f);
+            double hit = 2.0 * (params.halfWidth() + params.hitRadius());
+            var fan = AirLook.swipeFan(N, half, charge);
+            assertTrue(fan.size() >= 2 && fan.size() <= 3, "2-3 strokes, got " + fan.size());
+            double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+            for (var s : fan) {
+                lo = Math.min(lo, s.centre() - s.span() / 2);
+                hi = Math.max(hi, s.centre() + s.span() / 2);
+                assertTrue(s.mesh().lifetimeTicks() >= 3 && s.mesh().lifetimeTicks() <= 5, "stroke life " + s.mesh().lifetimeTicks());
+                assertTrue(s.mesh().length() <= 0.35f, "each stroke thin: " + s.mesh().length());
+            }
+            assertEquals(hit, hi - lo, hit * 0.10, "drawn fan span " + (hi - lo) + " vs hit width " + hit);
+            // the strokes touch: no gap across the hit width
+            for (int i = 1; i < fan.size(); i++) {
+                var a = fan.get(i - 1);
+                var b = fan.get(i);
+                assertTrue(b.centre() - b.span() / 2 <= a.centre() + a.span() / 2 + 1e-6, "no gap between strokes");
+            }
+        }
+    }
+
+    @Test
     void everyHandCrescentIsAboutAMetreLongAndLivesFourTicks() {
         List<VfxSpec.Mesh> meshes = new ArrayList<>();
         meshes.add(AirLook.bladeBody(N, false));
         for (float p : new float[] {0f, 0.5f, 1f}) {
-            meshes.add(AirLook.currentBody(AirProjectileConstruct.Shape.CRESCENT, p, 1.5f, N, 5f));
-            meshes.addAll(AirVfx.swipeRelease(Vec3.ZERO, N, Vec3.ZERO, 1.5f, p).meshes());
             meshes.addAll(AirVfx.bladeRelease(Vec3.ZERO, N, 0.35f, p, false).meshes());
             meshes.addAll(AirVfx.redirectRelease(Vec3.ZERO, N, Vec3.ZERO).meshes());
         }
@@ -126,6 +149,8 @@ class AirFightFeelTest {
     void aGroundGustThrowsAVOfBeigeOnBothSidesFor10To20Ticks() {
         VfxSpec v = AirVfx.groundV(VfxSpec.builder(), Vec3.ZERO, N, AirVfx.GUST_V_LENGTH).build();
         assertEquals(2, v.ribbons().size());
+        for (var r : v.ribbons()) assertTrue(r.width() >= 0.8f, "a wide band on the floor");
+        assertTrue(v.emitters().size() >= 6 && v.emitters().stream().allMatch(e -> e.scale() >= 1.2f), "big puffs (was 0.9)");
         double x0 = v.ribbons().get(0).points().get(5).x, x1 = v.ribbons().get(1).points().get(5).x;
         assertTrue(x0 * x1 < 0, "both sides of the path");
         for (var r : v.ribbons()) {

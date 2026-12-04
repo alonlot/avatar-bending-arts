@@ -74,6 +74,8 @@ class LegFormsDefinitionTest {
         assertEquals(3, legForms, "somersault + spiral share the root (stance decides); dropkick; fire bomb");
         assertTrue(Abilities.REGISTRY.get(LegForms.SPIRAL_ANIMATION_ID).isEmpty(),
                 "the spiral flare kick is an ANIMATION id only, never an ability");
+        assertTrue(Abilities.REGISTRY.get(LegForms.WAVE_ANIMATION_ID).isEmpty(),
+                "the kick wave is an ANIMATION id only, never an ability");
     }
 
     @Test
@@ -94,11 +96,13 @@ class LegFormsDefinitionTest {
                 Abilities.ANIMATIONS.clipFor(ROOT, AnimationPhase.RELEASE).orElseThrow());
         assertEquals("avatarbending:leg_forms_spiral_release",
                 Abilities.ANIMATIONS.clipFor(LegForms.SPIRAL_ANIMATION_ID, AnimationPhase.RELEASE).orElseThrow());
+        assertEquals("avatarbending:leg_forms_wave_release",
+                Abilities.ANIMATIONS.clipFor(LegForms.WAVE_ANIMATION_ID, AnimationPhase.RELEASE).orElseThrow());
         assertEquals("avatarbending:leg_forms_dropkick_release",
                 Abilities.ANIMATIONS.clipFor(DROPKICK, AnimationPhase.RELEASE).orElseThrow());
         assertEquals("avatarbending:leg_forms_fire_bomb_release",
                 Abilities.ANIMATIONS.clipFor(FIRE_BOMB, AnimationPhase.RELEASE).orElseThrow());
-        for (String id : List.of(ROOT, LegForms.SPIRAL_ANIMATION_ID, DROPKICK, FIRE_BOMB)) {
+        for (String id : List.of(ROOT, LegForms.SPIRAL_ANIMATION_ID, LegForms.WAVE_ANIMATION_ID, DROPKICK, FIRE_BOMB)) {
             assertEquals("avatarbending:leg_forms_windup",
                     Abilities.ANIMATIONS.clipFor(id, AnimationPhase.WINDUP).orElseThrow(), id);
             assertTrue(Abilities.ANIMATIONS.clipFor(id, AnimationPhase.LOOP).isEmpty(),

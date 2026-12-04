@@ -6,6 +6,7 @@
 
 A family module defines CHAINS: a list of dicts
     {"windup": Clip, "loop": Clip or None, "releases": [Clip, ...], "signature": bool,
+     "followups": [Clip, ...]  # optional: clips played on a later event (written and style-checked, no seam check)
      "airborne_ok": {clip names allowed to leave the ground},
      "windup_loops": True  # only for a hold chain whose "windup" is a looping hold clip}
 Loop flags are checked: the "loop" clip and a "windup_loops" hold must have loop=True; every other
@@ -125,6 +126,8 @@ def check_family(mod, problems):
             check_clip(chain["loop"], problems, airborne, False, False)
         for r in chain["releases"]:
             check_clip(r, problems, airborne, sig, True)
+        for r in chain.get("followups", ()):  # played on a later event, not after the windup: no seam
+            check_clip(r, problems, airborne, False, True)
         for nxt in nexts:
             start, _ = first_last(nxt)
             for key, v in wend.items():
@@ -144,7 +147,7 @@ def main(argv):
         if not check_only:
             seen = set()
             for chain in mod.CHAINS:
-                for c in [chain["windup"], chain.get("loop")] + list(chain["releases"]):
+                for c in [chain["windup"], chain.get("loop")] + list(chain["releases"]) + list(chain.get("followups", ())):
                     if c is not None and c.name not in seen:
                         seen.add(c.name)
                         c.write()

@@ -1,6 +1,7 @@
 package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.water.CondensationRules;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.world.phys.Vec3;
 
@@ -159,6 +160,53 @@ public final class IceBreathVfx {
                         .count(6).speed(0.025f).scale(3.2f).lifetime(48).turbulence(0.05f))
                 .emitter(drop(VfxSpec.Emitter.sphere(surface.add(0, 1.8, 0), spread * 0.8f), VfxRamp.VAPOR)
                         .count(5).speed(0.02f).scale(3.2f).lifetime(44).turbulence(0.05f))
+                .build();
+    }
+
+    /** Fog-bank sprites: ~13 blocks across once grown (a handful hide a whole harbour). */
+    static final float FOG_SPRITE_SCALE = 18f;
+    /** Fog-bank puff life (ticks): long, so a few sprites per second hold the bank. */
+    static final int FOG_PUFF_LIFE = 100;
+    /** Heights above the water surface of the fog's three layers (blocks): a bank some 3-8 blocks tall. */
+    static final double[] FOG_LAYERS = {1.2, 2.8, 4.4};
+    /** Ring radii as fractions of the fog radius. */
+    static final double[] FOG_RINGS = {0.25, 0.5, 0.75, 1.0};
+
+    /**
+     * The fog bank (steam next to a big water body): a few very large soft puffs, dense grey-white with alpha 0.8
+     * ({@link VfxRamp#VAPOR_FOG}), in three layers of four rings. For the first
+     * {@value com.avatarbending.core.water.CondensationRules#FOG_ROLL_TICKS} ticks every ring runs and the rings
+     * grow from the middle to the full radius, so the fog rolls outward; after that one ring in three feeds a puff per
+     * update, which keeps the bank thick with about five new sprites a tick. No ribbons, no streaks.
+     */
+    public static VfxSpec fogBank(Vec3 centre, double radius, int age) {
+        double r = Math.max(CondensationRules.STEAM_MAX_RADIUS, Math.min(CondensationRules.FOG_MAX_RADIUS, radius));
+        double roll = CondensationRules.fogRoll(age);
+        boolean rolling = age < CondensationRules.FOG_ROLL_TICKS + 4;
+        Vec3 up = new Vec3(0, 1, 0);
+        Vec3 surface = centre.add(0, -1.0, 0);
+        VfxSpec.Builder b = VfxSpec.builder();
+        int j = 0;
+        for (double layer : FOG_LAYERS) {
+            for (double frac : FOG_RINGS) {
+                boolean active = rolling || ((age / 2) + j) % 3 == 0;
+                j++;
+                if (!active) continue;
+                float ringR = (float) Math.max(0.5, r * frac * roll);
+                b.emitter(drop(VfxSpec.Emitter.ring(surface.add(0, layer, 0), up, ringR), VfxRamp.VAPOR_FOG)
+                        .count(frac >= 0.75 ? 2 : 1).speed(0.03f).scale(FOG_SPRITE_SCALE)
+                        .lifetime(FOG_PUFF_LIFE).turbulence(0.01f));
+            }
+        }
+        return b.build();
+    }
+
+    /** The fog bank thinning out at its end: a few puffs, no new wall. */
+    public static VfxSpec fogDisperse(Vec3 centre, double radius) {
+        float r = (float) Math.max(CondensationRules.STEAM_MAX_RADIUS, Math.min(CondensationRules.FOG_MAX_RADIUS, radius));
+        return VfxSpec.builder()
+                .emitter(drop(VfxSpec.Emitter.ring(centre.add(0, 0.5, 0), new Vec3(0, 1, 0), r * 0.6f), VfxRamp.VAPOR)
+                        .count(8).speed(0.02f).scale(6f).lifetime(40).turbulence(0.04f))
                 .build();
     }
 

@@ -49,7 +49,7 @@ LOOP = Clip("fire_stream_charge_loop", 1.6, [
 THRUST = Pose(ra=(-90, 0, 0), la=(-76, 44, 0), torso=(20, -42, 0), head=(22, 0, 0), **lunge(42, 36, 15))
 # The strike beat of the release (seconds): the server resolves the jet here (FireStream.STRIKE_SECONDS),
 # on the key where the punch lands at full extension. Before it, 0.3 s of cock-back (both hands drawn to the hip).
-RELEASE = Clip("fire_stream_release", 1.4, [
+RELEASE = Clip("fire_stream_release", 2.9, [
     # anticipation: the palms draw back to the hip with the torso wound (Northern Shaolin: cock, then explode)
     (0.0, HOLD, ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
     (0.3, GATHER, ease("easeOutExpo", "easeOutExpo", "easeOutExpo")),
@@ -61,9 +61,36 @@ RELEASE = Clip("fire_stream_release", 1.4, [
     # steady forward pressure: the line is held and leans back in
     (0.8, THRUST.but(ra=(-92, 0, 0), torso=(18, -38, 0), head=(18, 0, 0)),
      ease("easeInOutCubic", "easeInOutSine", "easeInOutSine")),
-    (1.1, Pose(ra=(-30, 0, 4), la=(-20, 15, -4), torso=(6, -12, 0), head=(6, 0, 0), **lunge(16, 14, 5)),
+    # the torrent keeps flowing for the whole hold (FireStreamCurve.FULL_FLOW_TICKS): the line is held, pressing in
+    (1.6, THRUST.but(ra=(-96, 0, 0), torso=(16, -40, 0), head=(16, 0, 0)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
-    (1.4, NEUTRAL, None),
+    (2.3, THRUST.but(ra=(-92, 0, 0), torso=(18, -38, 0), head=(18, 0, 0)),
+     ease("easeInOutCubic", "easeInOutSine", "easeInOutSine")),
+    (2.6, Pose(ra=(-30, 0, 4), la=(-20, 15, -4), torso=(6, -12, 0), head=(6, 0, 0), **lunge(16, 14, 5)),
+     ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
+    (2.9, NEUTRAL, None),
 ])
 
-CHAINS = [{"windup": WINDUP, "loop": LOOP, "releases": [RELEASE], "signature": False}]
+# The fire pillar (SHIFT variant, FireStreamPillar): from the hold stance the weight sinks and both hands are drawn low
+# and back (the anticipation), then flung up and out with open palms (arms overhead, chest open, chin up), and swept
+# down and across into a deep bow stance on 0.25 s (FireStreamPillar.STRIKE_SECONDS): the columns erupt on the
+# downward sweep. The stance is held while the columns stand, then a slow recovery.
+SINK = Pose(ra=(42, 0, 28), la=(42, 0, -28), torso=(12, -20, 0), head=(10, -8, 0), **lunge(26, 22, 20))
+FLING = Pose(ra=(-172, 0, 38), la=(-172, 0, -38), torso=(-14, 24, 0), head=(-22, 6, 0), **lunge(10, 8, 16))
+SLAM = Pose(ra=(-48, -32, 6), la=(-48, 32, -6), torso=(34, -26, 0), head=(26, 0, 0), **lunge(38, 34, 20))
+PILLAR_RELEASE = Clip("fire_stream_pillar_release", 2.4, [
+    (0.0, HOLD, ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
+    # a short raise: both arms thrown up and out, palms open, the head leading up (0.1 s)
+    (0.1, FLING, ease("easeOutExpo", "easeOutCubic", "easeOutExpo")),
+    # a held beat at the top (0.05 s), then the sweep down and across: the hands land on 0.25 s, the strike
+    (0.15, FLING.but(ra=(-176, 0, 42), la=(-176, 0, -42), torso=(-16, 28, 0), head=(-24, 8, 0)),
+     ease("easeInQuint", "easeInCubic", "easeInCubic")),
+    (0.25, SLAM, ease("easeOutCubic", "easeOutCubic", "easeOutExpo")),
+    (1.4, SLAM.but(ra=(-44, -28, 6), la=(-44, 28, -6), torso=(30, -22, 0), head=(22, 0, 0)),
+     ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
+    (1.9, Pose(ra=(-20, -10, 4), la=(-20, 10, -4), torso=(8, -10, 0), head=(8, 0, 0), **lunge(14, 12, 8)),
+     ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
+    (2.4, NEUTRAL, None),
+])
+
+CHAINS = [{"windup": WINDUP, "loop": LOOP, "releases": [RELEASE, PILLAR_RELEASE], "signature": False}]

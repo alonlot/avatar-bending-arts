@@ -87,6 +87,10 @@ public final class AbilityGameTestSupport {
         return surface - helper.absolutePos(BlockPos.ZERO).getY() + clearance;
     }
     public static final int DEPTH = 12;
+    /** Height {@link #buildFloor} clears to air above the floor (leftover blocks and falling blocks above the test). */
+    public static final int CLEAR_HEIGHT = 40;
+    /** Top of the column buildFloor sweeps for hanging gravel: above the framework's cleared space and the terrain over it. */
+    private static final int SWEEP_TOP = 140;
 
     public static final String FIRE_FISTS_ID = "avatarbending:fire_fists";
 
@@ -210,8 +214,10 @@ public final class AbilityGameTestSupport {
         // origin) would stand in the way of this test's fireballs: clear them first.
         // Blocks left in this slot by an earlier batch's test (same reason): clear the volume to air with no
         // neighbour updates and no drops, so nothing pops an item later. The floor is rebuilt below.
+        // CLEAR_HEIGHT reaches well above the test: a gravel column left there by a taller template (the earth
+        // arena) otherwise loses its support here and falls into this test a few ticks later.
         for (int x = 0; x < WIDTH; x++) {
-            for (int y = 0; y < 8; y++) {
+            for (int y = 0; y < CLEAR_HEIGHT; y++) {
                 for (int z = 0; z < DEPTH; z++) {
                     BlockPos p = helper.absolutePos(new BlockPos(x, y, z));
                     if (!helper.getLevel().getBlockState(p).isAir()) {
@@ -223,9 +229,31 @@ public final class AbilityGameTestSupport {
                 }
             }
         }
+        // The GameTest world has normal terrain, so a plot can sit under natural gravel or sand (or under a block an
+        // earlier batch left above this slot). The framework clears the structure box plus a margin (2-3 blocks to
+        // the sides, about 20 above the top) without neighbour updates, so gravel just above that cleared space hangs
+        // there and falls in later as Falling Gravel: it suffocated the gliding lemur and the lion's pig. Swap every
+        // gravity block in the column over the cleared space (to SWEEP_TOP above the floor) for stone, silently.
+        for (int x = -3; x < WIDTH + 3; x++) {
+            for (int y = 8; y < SWEEP_TOP; y++) {
+                for (int z = -4; z < DEPTH + 4; z++) {
+                    BlockPos p = helper.absolutePos(new BlockPos(x, y, z));
+                    if (helper.getLevel().getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.FallingBlock) {
+                        helper.getLevel().setBlock(p, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),
+                                net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                                        | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE
+                                        | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
+                    }
+                }
+            }
+        }
+        // A block already falling from above the swept column is removed too.
+        helper.getLevel().getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(-3, 8, -4)),
+                        helper.absolutePos(new BlockPos(WIDTH + 3, SWEEP_TOP, DEPTH + 4))),
+                e -> e instanceof net.minecraft.world.entity.item.FallingBlockEntity).forEach(e -> e.discard());
         // discard(), NOT kill(): killing a leftover husk drops rotten flesh into this test's volume.
         helper.getLevel().getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO),
-                        helper.absolutePos(new BlockPos(WIDTH, 8, DEPTH))).inflate(1.0),
+                        helper.absolutePos(new BlockPos(WIDTH, CLEAR_HEIGHT, DEPTH))).inflate(1.0),
                 e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(e -> e.discard());
         for (int x = 0; x < WIDTH; x++) {
             for (int z = 0; z < DEPTH; z++) {

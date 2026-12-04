@@ -140,4 +140,34 @@ class LightningCurveTest {
         assertTrue(LightningCurve.ARC_TICKS >= 10, "at least half a second");
         assertTrue(LightningCurve.ARC_TICKS <= LightningCurve.STANCE_TICKS);
     }
+
+    @Test
+    void theOutBoltIsDelayedTwelveToSixteenTicksAndTheArcFillsTheDelay() {
+        assertTrue(LightningCurve.REDIRECT_DELAY_TICKS >= 12 && LightningCurve.REDIRECT_DELAY_TICKS <= 16);
+        assertEquals(LightningCurve.REDIRECT_DELAY_TICKS, LightningCurve.ARC_TICKS);
+        assertTrue(LightningCurve.ARC_TRAVEL_TICKS < LightningCurve.ARC_TICKS, "the arc is complete before the bolt leaves");
+        assertTrue(LightningCurve.LUNGE_START_TICKS > LightningCurve.FOLD_TICKS && LightningCurve.LUNGE_START_TICKS < LightningCurve.LUNGE_TICKS);
+        assertTrue(LightningCurve.REDIRECT_DELAY_TICKS < LightningCurve.STANCE_TICKS);
+    }
+
+    @Test
+    void theRedirectPathFollowsTheMovingArmsFromTheCatchToTheLunge() {
+        double[][] start = LightningCurve.redirectPath(0), end = LightningCurve.redirectPath(LightningCurve.LUNGE_TICKS);
+        assertEquals(9, start.length);
+        assertTrue(start[0][0] < -0.9, "the catch hand is out to the right side at the catch: " + start[0][0]);
+        assertTrue(end[0][0] > -0.5 && end[0][2] > 0.3, "folded to the stomach in front by the lunge");
+        assertTrue(end[8][2] > 0.65 && Math.abs(end[8][1] - 1.38) < 0.1, "the out hand reaches straight forward at shoulder height");
+        assertTrue(start[8][2] < 0.3 || start[8][1] < 1.0, "the out hand starts back and low");
+        for (int t = 0; t <= LightningCurve.LUNGE_TICKS; t++) {
+            double[][] p = LightningCurve.redirectPath(t);
+            assertEquals(0.9, p[4][1], 1e-9, "the stomach is fixed");
+            for (int i = 0; i + 1 < p.length; i++) {
+                double d = Math.sqrt(Math.pow(p[i][0] - p[i + 1][0], 2) + Math.pow(p[i][1] - p[i + 1][1], 2) + Math.pow(p[i][2] - p[i + 1][2], 2));
+                assertTrue(d < 1.0, "no segment longer than an arm, t=" + t + " i=" + i + " d=" + d);
+            }
+        }
+        double[] tip = LightningCurve.armTip(true, new LightningCurve.ArmAngles(-90, 0));
+        assertEquals(0.8, tip[2], 1e-9, "an arm at pitch -90 points straight forward");
+        assertEquals(1.38, tip[1], 1e-9);
+    }
 }

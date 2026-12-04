@@ -93,4 +93,23 @@ SPHERE = Clip("flame_shield_sphere_release", 1.5, [
     (1.5, NEUTRAL, None),
 ])
 
-CHAINS = [{"windup": WINDUP, "loop": LOOP, "releases": [RELEASE, WALL, SPHERE]}]
+# Parry-and-return (Iroh redirecting a fireball, show p6 7:21): the open right palm meets the incoming
+# fire (0.1 s), the arm sweeps it round the body in a wide arc with the torso turning after the hand
+# (0.1-0.45 s), then the punch throws it back along the look (0.5 s: FireRedirectMath.SWING_TICKS after
+# the catch, the tick the blast leaves). Played by FireRedirect through the pseudo id flame_shield_parry.
+CATCH_P = Pose(ra=(-92, -12, 8), la=(-24, 0, -22), torso=(6, 14, 0), head=(8, 14, 0), **horse(30))
+SWEEP_A = Pose(ra=(-84, 62, 6), la=(-34, 0, -26), torso=(10, -34, 0), head=(10, -26, 0), **horse(33))
+SWEEP_B = Pose(ra=(-56, 96, 10), la=(-40, 0, -30), torso=(14, -58, 0), head=(12, -40, 0), **horse(35))
+THROW = Pose(ra=(-94, -4, 0), la=(26, 0, -24), torso=(16, 30, 0), head=(6, 6, 0), **horse(36))
+
+PARRY_CLIP = Clip("flame_shield_parry", 1.2, [
+    (0.0, GUARD, {"*": "easeOutCubic", "right_arm": "easeOutBack"}),
+    (0.1, CATCH_P, {"*": "easeInOutSine"}),
+    (0.25, SWEEP_A, {"*": "easeInOutSine"}),
+    (0.4, SWEEP_B, {"*": "easeInQuint", "torso": "easeInOutSine", "head": "easeInOutSine"}),
+    (0.5, THROW, {"*": "easeOutCubic", "right_arm": "easeOutBack"}),
+    (0.75, THROW.but(ra=(-90, 0, 0), torso=(12, 22, 0)), "easeInOutSine"),
+    (1.2, NEUTRAL, None),
+])
+
+CHAINS = [{"windup": WINDUP, "loop": LOOP, "releases": [RELEASE, WALL, SPHERE], "followups": [PARRY_CLIP]}]

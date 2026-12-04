@@ -297,8 +297,8 @@ public class FireballBarrageGameTests {
     }
 
     // ------------------------------------------------------------------
-    // The scatter really scatters: nine distinct darts whose headings fan out to both sides of the
-    // look (|dx| up to sin(18 deg) * 1.5 = 0.46 blocks/tick), while the primary's five stay within
+    // The scatter really scatters: fifteen distinct darts whose headings fan out to both sides of the
+    // look (|dx| up to sin(25 deg) * 1.5 = 0.63 blocks/tick), while the primary's five stay within
     // its 3 degree cone (|dx| <= 0.1).
     // Red if FireballBarrageCurve.fanYawDegrees returns 0 or the fan half-angle is not applied
     // (scatter spread collapses), or the primary gains a fan (its spread exceeds 0.1).
@@ -319,7 +319,7 @@ public class FireballBarrageGameTests {
 
         helper.runAfterDelay(volleyDone(FireballBarrageCurve.SCATTER), () -> {
             helper.assertTrue(scatter.seen.size() == FireballBarrageCurve.totalDarts(FireballBarrageCurve.SCATTER),
-                    "the scatter throws nine darts, saw " + scatter.seen.size());
+                    "the scatter throws fifteen darts, saw " + scatter.seen.size());
             double minX = scatter.seen.values().stream().mapToDouble(s -> s.velocity().x).min().orElse(0);
             double maxX = scatter.seen.values().stream().mapToDouble(s -> s.velocity().x).max().orElse(0);
             helper.assertTrue(minX < -0.25 && maxX > 0.25,

@@ -80,7 +80,7 @@ public final class ChargeEmberCue {
             want.add(orb(chest(player), 0.12f + 0.2f * f, ramp, 0.4f + 0.6f * f));
         } else if (!lightning) {
             boolean stream = abilityId.equals(com.avatarbending.ability.fire.FireStream.ID);
-            want.add(orb(right, stream ? 0.12f + 0.36f * f : 0.1f + 0.26f * f, fireRampOf(player), 0.8f + 0.6f * f));
+            want.add(orb(right, stream ? 0.12f + 0.36f * f : fistsOrbRadius(f), fireRampOf(player), 0.8f + 0.6f * f));
         } else {
             want.add(orb(right, 0.07f + 0.1f * f, VfxRamp.LIGHTNING, 1f + f));
             want.add(orb(left, 0.07f + 0.1f * f, VfxRamp.LIGHTNING, 1f + f));
@@ -92,6 +92,45 @@ public final class ChargeEmberCue {
             net.minecraft.world.phys.Vec3 swing = new net.minecraft.world.phys.Vec3(player.getX() + Math.cos(a) * 0.9,
                     player.getY() + 0.9 + 0.4 * Math.sin(a * 2), player.getZ() + Math.sin(a) * 0.9);
             want.add(arc(r, swing, 0.025f + 0.04f * f));
+            // Crackling arcs along both arms (shoulder to hand, with a kink at the elbow) and a few hopping
+            // around the body; re-aimed every 2 ticks so they flicker. The windup circles the arms, so the
+            // arcs are anchored to the body, not to the fixed hand points.
+            net.minecraft.world.phys.Vec3 shR = bodyVec(player, 0.0, 1.42, -0.3), shL = bodyVec(player, 0.0, 1.42, 0.3);
+            java.util.Random rnd = new java.util.Random(player.getId() * 7919L + player.tickCount / 2);
+            float w = 0.035f + 0.03f * f;
+            net.minecraft.world.phys.Vec3 elbowR = shR.add(r.subtract(shR).scale(0.5)).add(jitter(rnd, 0.14));
+            net.minecraft.world.phys.Vec3 elbowL = shL.add(l.subtract(shL).scale(0.5)).add(jitter(rnd, 0.14));
+            want.add(arc(shR, elbowR, w));
+            want.add(arc(elbowR, r, w));
+            want.add(arc(shL, elbowL, w));
+            want.add(arc(elbowL, l, w));
+            // Crackling arcs leaping around the WHOLE body, 1-2 body sizes out (the show's 4-6 thick white arcs
+            // that change shape every frame): from points on the torso and arms to points 0.9-2.6 blocks away.
+            int leaps = 3 + Math.round(f);
+            for (int k = 0; k < leaps; k++) {
+                double a0 = rnd.nextDouble() * Math.PI * 2;
+                double y0 = 0.3 + rnd.nextDouble() * 0.9;
+                net.minecraft.world.phys.Vec3 from = ringPoint(player, a0, y0, 0.55);
+                double reach = 0.9 + rnd.nextDouble() * 1.7;
+                double a1 = a0 + (rnd.nextDouble() - 0.5) * 1.6;
+                net.minecraft.world.phys.Vec3 to = ringPoint(player, a1, Math.min(1.3, Math.max(0.1, y0 + (rnd.nextDouble() - 0.4) * 1.4)), reach);
+                net.minecraft.world.phys.Vec3 mid = from.add(to.subtract(from).scale(0.5)).add(jitter(rnd, 0.25));
+                float lw = 0.045f + 0.035f * f;
+                want.add(arc(from, mid, lw, 0.6f));
+                want.add(arc(mid, to, lw * 0.8f, 1.3f));
+            }
+            // The fingertip-drawn ring: the leading hand sweeps a full circle in the plane across the body (about
+            // 2.2 blocks wide, framing the caster) over the first 26 ticks and the ring then stays lit for about a second.
+            if (heldTicks < RING_DRAW_TICKS + RING_HOLD_TICKS) {
+                double sweep = Math.min(1.0, heldTicks / (double) RING_DRAW_TICKS);
+                int segs = Math.max(1, (int) Math.round(sweep * RING_SEGMENTS));
+                float rw = heldTicks < RING_DRAW_TICKS ? 0.03f : 0.03f * Math.max(0.3f,
+                        1f - (heldTicks - RING_DRAW_TICKS) / (float) RING_HOLD_TICKS);
+                for (int k = 0; k < segs; k++) {
+                    double t0 = Math.PI * 2 * k / RING_SEGMENTS - Math.PI / 2, t1 = Math.PI * 2 * (k + 1) / RING_SEGMENTS - Math.PI / 2;
+                    want.add(arc(ringInBodyPlane(player, t0, rnd), ringInBodyPlane(player, t1, rnd), rw, 0.7f));
+                }
+            }
             if (f > 0.15f && level.random.nextFloat() < 0.5f + f) {
                 double[] from = level.random.nextBoolean() ? right : left;
                 level.addParticle(new com.avatarbending.vfx.VfxParticleOptions(com.avatarbending.vfx.VfxSprite.SPARK,
@@ -113,9 +152,36 @@ public final class ChargeEmberCue {
         SEEN.add(player.getId());
     }
 
+    /** Fire Fists' charge orb radius in blocks: small at the first tick, about head-sized when drawn (the mesh paints at roughly 0.85 of its radius) at a full charge. */
+    public static float fistsOrbRadius(float charge) {
+        float f = Math.max(0f, Math.min(1f, charge));
+        return 0.1f + 0.7f * f;
+    }
+
+    /** Where the {@code i}-th of {@code n} ring embers sits around the orb: a spiral that turns with time and tightens as it climbs. */
+    public static double[] ringOffset(double orbRadius, int i, int n, int tick) {
+        double a = tick * 0.9 + i * (Math.PI * 2 / Math.max(1, n));
+        double r = orbRadius * (1.25 + 0.25 * Math.sin(tick * 0.35 + i));
+        return new double[] {Math.cos(a) * r, Math.sin(a * 0.5 + i) * r * 0.55, Math.sin(a) * r};
+    }
+
     /** Fire Breathing (and its wall / smoke variants) charge without a hand: the breath gathers at mouth and chest. */
     private static boolean isBreathing(String abilityId) {
         return abilityId.startsWith("avatarbending:fire_breathing");
+    }
+
+    /** The spiral of embers circling the charge orb (a ring that grows with the charge). */
+    private static void ringEmbers(ClientLevel level, AbstractClientPlayer player, int heldTicks, double[] c) {
+        float f = Math.min(1f, heldTicks / (float) ChargeClock.MAX_CHARGE_TICKS);
+        if (f < 0.1f) return;
+        int n = VfxConfig.get().scaleParticles(2 + Math.round(f * 4f));
+        double r = fistsOrbRadius(f) * 0.55;
+        for (int i = 0; i < n; i++) {
+            double[] o = ringOffset(r, i, n, player.tickCount);
+            level.addParticle(new com.avatarbending.vfx.VfxParticleOptions(com.avatarbending.vfx.VfxSprite.EMBER,
+                            fireRampOf(player), 0.55f + 0.3f * f, 6, 0f, 1f),
+                    c[0] + o[0], c[1] + o[1], c[2] + o[2], -o[2] * 0.12, 0.0, o[0] * 0.12);
+        }
     }
 
     private static double[] mouth(AbstractClientPlayer player) {
@@ -124,6 +190,38 @@ public final class ChargeEmberCue {
 
     private static double[] chest(AbstractClientPlayer player) {
         return bodyPoint(player, 0.3, 1.1);
+    }
+
+    /** A point relative to the body: {@code ahead} along its facing, {@code up}, {@code side} to its left. */
+    private static net.minecraft.world.phys.Vec3 bodyVec(AbstractClientPlayer player, double ahead, double up, double side) {
+        double yaw = Math.toRadians(player.yBodyRot);
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        return new net.minecraft.world.phys.Vec3(player.getX() + fx * ahead - fz * side, player.getY() + up,
+                player.getZ() + fz * ahead + fx * side);
+    }
+
+    /** Ring length, in segments, and how long it takes to be drawn and how long it then stays lit (client ticks). */
+    private static final int RING_SEGMENTS = 16, RING_DRAW_TICKS = 26, RING_HOLD_TICKS = 24;
+    private static final double RING_RADIUS = 0.55, RING_TILT = Math.toRadians(40);
+
+    /** A point of the fingertip ring: a circle round the torso in the plane across the body, a little ahead of it. */
+    private static net.minecraft.world.phys.Vec3 ringInBodyPlane(AbstractClientPlayer player, double angle,
+                                                                 java.util.Random rnd) {
+        double r = RING_RADIUS + (rnd.nextDouble() - 0.5) * 0.06;
+        // Centred in front of the hands, below the head, in a plane tilted 40 degrees from the facing plane so
+        // that a side or front view both see an ellipse, never an edge-on bar.
+        double u = Math.cos(angle) * r;
+        return bodyVec(player, 0.85 + Math.sin(RING_TILT) * u, 0.95 + Math.sin(angle) * r, Math.cos(RING_TILT) * u);
+    }
+
+    private static net.minecraft.world.phys.Vec3 ringPoint(AbstractClientPlayer player, double angle, double up, double radius) {
+        return new net.minecraft.world.phys.Vec3(player.getX() + Math.cos(angle) * radius, player.getY() + up,
+                player.getZ() + Math.sin(angle) * radius);
+    }
+
+    private static net.minecraft.world.phys.Vec3 jitter(java.util.Random rnd, double amount) {
+        return new net.minecraft.world.phys.Vec3((rnd.nextDouble() - 0.5) * 2 * amount,
+                (rnd.nextDouble() - 0.5) * 2 * amount, (rnd.nextDouble() - 0.5) * 2 * amount);
     }
 
     private static double[] bodyPoint(AbstractClientPlayer player, double ahead, double up) {
@@ -139,11 +237,16 @@ public final class ChargeEmberCue {
 
     private static com.avatarbending.ability.VfxSpec.Mesh arc(net.minecraft.world.phys.Vec3 from,
                                                              net.minecraft.world.phys.Vec3 to, float width) {
+        return arc(from, to, width, 1.5f);
+    }
+
+    private static com.avatarbending.ability.VfxSpec.Mesh arc(net.minecraft.world.phys.Vec3 from,
+                                                             net.minecraft.world.phys.Vec3 to, float width, float intensity) {
         net.minecraft.world.phys.Vec3 d = to.subtract(from);
         return com.avatarbending.ability.VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.BOLT, from)
                 .axis(d.lengthSqr() < 1e-6 ? new net.minecraft.world.phys.Vec3(1, 0, 0) : d)
                 .length((float) Math.max(0.05, d.length())).radius(width).lifetime(3).ramp(VfxRamp.LIGHTNING)
-                .intensity(1.5f).build();
+                .intensity(intensity).build();
     }
 
     /** The fire colour {@code player} burns with, as far as this client knows ({@link RemoteFireLook}). */
@@ -189,7 +292,9 @@ public final class ChargeEmberCue {
                     player.getZ() + fz * 0.85 + rz * 0.2};
         }
         if (!Double.isFinite(fist[0]) || !Double.isFinite(fist[1]) || !Double.isFinite(fist[2])) return;
+        if (abilityId.equals(Abilities.FIRE_FISTS.id())) fist[1] -= 0.1; // the stance sits lower now
         glow(level, player, abilityId, heldTicks, fist, left);
+        if (abilityId.equals(Abilities.FIRE_FISTS.id())) ringEmbers(level, player, heldTicks, fist);
         if (isBreathing(abilityId)) return; // no fist embers either: the hands stay down
         int count = ChargeEmberRamp.count(heldTicks, ChargeClock.MAX_CHARGE_TICKS);
         if (count == 0 || pose == null) return;

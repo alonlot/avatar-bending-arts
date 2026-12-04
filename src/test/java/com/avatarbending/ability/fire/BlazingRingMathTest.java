@@ -194,12 +194,40 @@ class BlazingRingMathTest {
     }
 
     @Test
-    void theGroundFlamesBurnAboutAsLongAsTheFireBlocksDidAndPulseWithinTheirLife() {
-        assertTrue(BlazingRingMath.GROUND_FLAME_LIFE_TICKS >= 80 && BlazingRingMath.GROUND_FLAME_LIFE_TICKS <= 200);
+    void theGroundFlamesBurnAboutTwoSecondsAndPulseWithinTheirLife() {
+        assertTrue(BlazingRingMath.GROUND_FLAME_LIFE_TICKS >= 30 && BlazingRingMath.GROUND_FLAME_LIFE_TICKS <= 60,
+                "the candles stay about 2 s after the band has passed");
         assertTrue(BlazingRingMath.GROUND_FLAME_PULSE_TICKS > 0
                 && BlazingRingMath.GROUND_FLAME_PULSE_TICKS <= BlazingRingMath.GROUND_FLAME_LIFE_TICKS / 2,
                 "a flame must pulse at least twice in its life");
         assertTrue(BlazingRingMath.GROUND_FLAME_DAMAGE > 0f && BlazingRingMath.GROUND_FLAME_IGNITE_SECONDS > 0);
+    }
+
+    @Test
+    void theVisibleBandRollsFromOneBlockToTheDamageEdgeAndOnToFiveInFifteenTicks() {
+        assertEquals(1.0, BlazingRingMath.rollRadius(0), 1e-9);
+        assertEquals(R, BlazingRingMath.rollRadius(BlazingRingMath.ROLL_PEAK_TICK), 1e-9, "the damage edge");
+        assertEquals(5.0, BlazingRingMath.rollRadius(BlazingRingMath.ROLL_TICKS), 1e-9);
+        assertEquals(15, BlazingRingMath.ROLL_TICKS);
+        assertEquals(1.0, BlazingRingMath.rollRadius(-4), 1e-9, "clamped before the start");
+        assertEquals(5.0, BlazingRingMath.rollRadius(99), 1e-9, "and after the end");
+        double prev = BlazingRingMath.rollRadius(0);
+        for (int t = 1; t <= BlazingRingMath.ROLL_TICKS; t++) {
+            double r = BlazingRingMath.rollRadius(t);
+            assertTrue(r > prev, "the band only moves outward: tick " + t);
+            prev = r;
+        }
+        assertTrue(BlazingRingMath.rollRadius(1) - 1.0 > BlazingRingMath.rollRadius(9) - BlazingRingMath.rollRadius(8),
+                "it leaves the caster fast, then slows towards the damage edge");
+    }
+
+    @Test
+    void theBandIsFullyBrightUpToTheDamageEdgeAndFadesBeyondIt() {
+        assertEquals(1.0f, BlazingRingMath.rollIntensity(1.0), 0f);
+        assertEquals(1.0f, BlazingRingMath.rollIntensity(R), 0f);
+        assertEquals(0.35f, BlazingRingMath.rollIntensity(5.0), 1e-6f);
+        assertTrue(BlazingRingMath.rollIntensity(4.2) < 1.0f && BlazingRingMath.rollIntensity(4.2) > 0.35f);
+        assertEquals(0.35f, BlazingRingMath.rollIntensity(50.0), 1e-6f);
     }
 
     @Test

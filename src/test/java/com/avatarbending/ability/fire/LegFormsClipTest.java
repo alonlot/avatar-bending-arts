@@ -32,7 +32,8 @@ class LegFormsClipTest {
     private static final String SPIRAL = "leg_forms_spiral_release";
     private static final String DROPKICK = "leg_forms_dropkick_release";
     private static final String BOMB = "leg_forms_fire_bomb_release";
-    private static final List<String> RELEASES = List.of(SOMERSAULT, SPIRAL, DROPKICK, BOMB);
+    private static final String WAVE = "leg_forms_wave_release";
+    private static final List<String> RELEASES = List.of(SOMERSAULT, SPIRAL, DROPKICK, BOMB, WAVE);
     /** Copy of FireClipStyleTest.LOADER_EASES (other package): every name Easing.easeFromString maps. */
     private static final java.util.Set<String> LOADER_EASES = loaderEases();
 
@@ -117,7 +118,7 @@ class LegFormsClipTest {
 
     @Test
     void everyChannelIsKeyedFromTimeZeroOnWholeTicks() throws IOException {
-        for (String clip : List.of(WINDUP, SOMERSAULT, SPIRAL, DROPKICK, BOMB)) {
+        for (String clip : List.of(WINDUP, SOMERSAULT, SPIRAL, DROPKICK, BOMB, WAVE)) {
             for (var bone : load(clip).entrySet()) {
                 for (var channel : bone.getValue().entrySet()) {
                     String at = clip + " " + bone.getKey() + "." + channel.getKey();
@@ -266,6 +267,27 @@ class LegFormsClipTest {
         assertTrue(right.keySet().stream().anyMatch(t -> right.get(t)[0] <= -30.0 && left.get(t) != null && left.get(t)[0] >= 25.0),
                 "a deep bow stance (lead leg forward, rear leg back) loads the kick");
         assertTrue(windup.get("body").get("position").values().stream().anyMatch(v -> v[1] <= -1.5), "the stance sinks");
+    }
+
+    @Test
+    void theWaveKickChambersLowThenSnapsTheLegOutOnTheStrikeBeat() throws IOException {
+        var wave = load(WAVE);
+        double beat = seconds(LegForms.WAVE_STRIKE_SECONDS);
+        assertEquals(0.35, beat, 1e-9, "the chamber is 0.35 s");
+        assertEquals(LegForms.WAVE_STRIKE_SECONDS * 20, LegForms.WAVE_DELAY_TICKS, 1e-9, "the server beat is whole ticks");
+        assertTrue(wave.get("right_leg").get("rotation").containsKey(beat), "the strike beat is a keyframe of the kicking leg");
+        assertTrue(wave.get("right_leg").get("rotation").get(beat)[0] <= -90.0,
+                "the kicking leg is straight out, level or higher, sole forward");
+        double[] chamber = wave.get("right_leg").get("rotation").get(0.15);
+        assertTrue(chamber != null && chamber[0] > -70.0 && chamber[0] <= -45.0,
+                "at the chamber the knee is up but the leg is still tucked, got " + java.util.Arrays.toString(chamber));
+        assertTrue(wave.get("left_leg").get("rotation").get(0.15)[0] >= 25.0, "a low crouch on the standing leg");
+        assertTrue(wave.get("torso").get("rotation").get(beat)[0] < 0, "the body leans back into the kick");
+        assertEquals("easeOutExpo", easingAt(WAVE, "right_leg", "rotation", 0.15), "the kick snaps out");
+        assertFalse(wave.get("body").get("rotation") != null
+                        && wave.get("body").get("rotation").values().stream().anyMatch(v -> Math.abs(v[0]) > 1 || Math.abs(v[1]) > 1),
+                "a standing kick: the body never flips or spins");
+        assertTrue(length(WAVE) >= 0.9, "a long follow-through and recovery");
     }
 
     @Test

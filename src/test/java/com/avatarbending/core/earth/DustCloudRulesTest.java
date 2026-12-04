@@ -67,4 +67,10 @@ class DustCloudRulesTest {
         assertEquals(-1, DustCloudRules.climbStride(-1));
         assertEquals(2.4, DustCloudRules.CLIMB_STRIDES * DustCloudRules.CLIMB_RISE, 1e-9, "the climb rises 2.4 blocks");
     }
+
+    @Test
+    void sandMakesTheBigStorm() {
+        assertEquals(DustCloudRules.STORM_RADIUS, DustCloudRules.stormRadius(false), 1e-9);
+        assertEquals(5.5, DustCloudRules.stormRadius(true), 1e-9);
+    }
 }

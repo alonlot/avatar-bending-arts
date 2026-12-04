@@ -3,6 +3,7 @@ package com.avatarbending.ability.earth;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.FlyingIsland;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.world.earth.EarthCastContext;
@@ -38,6 +39,9 @@ import java.util.UUID;
  * settles back), so the ground stays flush. Anyone standing on or beside the strip is thrown to the right with the
  * moving ground, nauseated and slowed; the ground under them slides too.
  *
+ * <p>On a Jing-full release (the modifier has no held charge; the neutral-jing meter is its "held" path) the ground is
+ * not slid but lifted: see {@link RockColumnIsland} (the flying island). The plain tap keeps the slide.
+ *
  * <p>Animation (Hung Gar): from the bow stance a flat palm sweeps across the body at hip height,
  * left to right ({@code rock_column_ground_shift}).
  */
@@ -45,6 +49,12 @@ public class RockColumnGroundShift extends EarthAbility {
     public static final String SHIFT_CLIP = "avatarbending:rock_column_ground_shift";
     /** Seconds into the clip where the sweeping palm crosses the body's centre line. */
     public static final float STRIKE_SECONDS = 0.4f;
+
+    /** Animation-only binding of the flying island's heave-and-push clip (started by {@link RockColumnIsland}). */
+    public static final String ISLAND_CLIP = "avatarbending:rock_column_island";
+    public static final String ISLAND_BINDING = "avatarbending:rock_column_island";
+    /** Seconds into the island clip where the arm is thrown up and the heap leaves the ground. */
+    public static final float ISLAND_STRIKE_SECONDS = 0.4f;
 
     static final int START = 2;
     static final double RANGE = 10.0;
@@ -73,6 +83,10 @@ public class RockColumnGroundShift extends EarthAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         float release = EarthCastContext.release(player);
+        if (FlyingIsland.isIsland(release)) { // Jing full: the ground is lifted and flown away as an island
+            RockColumnIsland.raise(player, level);
+            return;
+        }
         int length = (int) Math.floor(EarthCastContext.range(player, RANGE));
         Direction right = player.getDirection().getClockWise();
         Vec3 side = new Vec3(right.getStepX(), 0, right.getStepZ());

@@ -35,8 +35,10 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class LightningStage {
-    /** Lateral (caster's left) and forward distance of the hurler from the caster, blocks. */
-    private static final double SIDE = 4.5, FORWARD = 0.8;
+    /** Lateral (caster's left; negative = right, the catch arm side) and forward distance of the hurler from the caster, blocks. */
+    private static final double SIDE = -7.0, FORWARD = 0.8;
+    /** The grab take: the hurler stands this close (inside WristGrabMath.REACH), a little to the caster's right, facing them. */
+    private static final double GRAB_SIDE = -0.5, GRAB_FORWARD = 2.2;
     /** Ticks after the stance goes up that the bolt is loosed (the arms are up by then). */
     private static final int LOOSE_AFTER = 8;
     /** Flight speed of the staged bolt, blocks per tick (a real cast is 4). */
@@ -61,11 +63,20 @@ public final class LightningStage {
     private LightningStage() {}
 
     static void stage(ServerPlayer caster, ServerLevel level, ShowcaseStage.Placement at) {
+        stage(caster, level, at, SIDE, FORWARD);
+    }
+
+    /** The wrist-grab take: the same hurler two blocks away, so the stance grabs the wrist and the bolt goes up. */
+    static void stageGrab(ServerPlayer caster, ServerLevel level, ShowcaseStage.Placement at) {
+        stage(caster, level, at, GRAB_SIDE, GRAB_FORWARD);
+    }
+
+    private static void stage(ServerPlayer caster, ServerLevel level, ShowcaseStage.Placement at, double side, double forward) {
         PENDING.clear();
         double yaw = Math.toRadians(at.yaw());
         Vec3 left = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
         Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-        Vec3 pos = new Vec3(at.x(), at.y(), at.z()).add(left.scale(SIDE)).add(fwd.scale(FORWARD));
+        Vec3 pos = new Vec3(at.x(), at.y(), at.z()).add(left.scale(side)).add(fwd.scale(forward));
         NpcBenderEntity hurler = NpcEntities.FIRE_NATION_BENDER.get().create(level);
         if (hurler != null) {
             float face = (float) Math.toDegrees(Math.atan2(-(at.x() - pos.x), at.z() - pos.z));

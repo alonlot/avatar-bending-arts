@@ -27,11 +27,11 @@ public class KeyBinds {
 
     public static final KeyMapping BEND = new KeyMapping(
             "key.avatarbending.bend", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.avatarbending");
+            InputConstants.Type.KEYSYM, com.avatarbending.primitive.BendingKeyDefaults.BEND, "key.categories.avatarbending");
 
     public static final KeyMapping WHEEL = new KeyMapping(
             "key.avatarbending.wheel", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.avatarbending");
+            InputConstants.Type.KEYSYM, com.avatarbending.primitive.BendingKeyDefaults.WHEEL, "key.categories.avatarbending");
 
     /**
      * The modifier variant key (spec 5.3's "right click", ruling R-INPUT). Holding it when
@@ -40,7 +40,7 @@ public class KeyBinds {
      */
     public static final KeyMapping MODIFIER = new KeyMapping(
             "key.avatarbending.modifier", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.avatarbending");
+            InputConstants.Type.KEYSYM, com.avatarbending.primitive.BendingKeyDefaults.MODIFIER, "key.categories.avatarbending");
 
     public static final KeyMapping STANCE = new KeyMapping(
             "key.avatarbending.stance", KeyConflictContext.IN_GAME,

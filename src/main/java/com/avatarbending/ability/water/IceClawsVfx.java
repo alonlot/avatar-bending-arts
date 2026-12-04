@@ -1,6 +1,7 @@
 package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.water.CondensationRules;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.world.phys.Vec3;
 
@@ -86,16 +87,36 @@ public final class IceClawsVfx {
         return b.build();
     }
 
-    /** The three darts leaving: a crystallising flash at the hands and a fan of spray along the aim. */
+    /** The darts leaving: a crystallising flash at the hands (see {@link #darts(Vec3, Vec3, Vec3)}). */
     public static VfxSpec darts(Vec3 hands, Vec3 aim) {
-        Vec3 d = unit(aim, new Vec3(0, 0, 1));
+        return darts(hands, aim, hands.add(unit(aim, new Vec3(0, 0, 1)).scale(CondensationRules.CLOUD_AHEAD)));
+    }
+
+    /**
+     * The swarm forming: a crystallising flash at the hands, then a cold haze and frost glints filling the
+     * cloud ({@code cloud}: its centre) while the daggers (constructs) hang in it.
+     */
+    public static VfxSpec darts(Vec3 hands, Vec3 aim, Vec3 cloud) {
         return VfxSpec.builder()
                 .emitter(drop(VfxSpec.Emitter.sphere(hands, 0.3f), VfxRamp.ICE)
                         .count(16).speed(-0.04f).scale(0.80f).lifetime(8).emissive(0.45f))
-                .emitter(drop(VfxSpec.Emitter.cone(hands, d, 12f), VfxRamp.ICE)
-                        .count(14).speed(0.5f).scale(0.60f).lifetime(8).emissive(0.3f))
                 .emitter(drop(VfxSpec.Emitter.sphere(hands, 0.35f), VfxRamp.VAPOR)
                         .count(6).speed(0.02f).scale(2.7f).lifetime(14))
+                .emitter(drop(VfxSpec.Emitter.sphere(cloud, (float) CondensationRules.CLOUD_RADIUS), VfxRamp.VAPOR)
+                        .count(10).speed(0.01f).scale(2.2f).lifetime(18).turbulence(0.03f))
+                .emitter(drop(VfxSpec.Emitter.sphere(cloud, (float) CondensationRules.CLOUD_RADIUS), VfxRamp.ICE)
+                        .count(14).speed(0.012f).scale(0.35f).lifetime(18).emissive(0.8f))
+                .build();
+    }
+
+    /** A small burst of ice chips where one dagger of the swarm lands. */
+    public static VfxSpec shardBurst(Vec3 at, Vec3 away) {
+        Vec3 d = unit(away, new Vec3(0, 1, 0));
+        return VfxSpec.builder()
+                .emitter(drop(VfxSpec.Emitter.cone(at, d, 55f), VfxRamp.ICE)
+                        .count(5).speed(0.12f).scale(0.55f).lifetime(10).emissive(0.5f))
+                .emitter(drop(VfxSpec.Emitter.sphere(at, 0.05f), VfxRamp.ICE)
+                        .count(2).speed(0.02f).scale(0.9f).lifetime(5).emissive(0.9f))
                 .build();
     }
 

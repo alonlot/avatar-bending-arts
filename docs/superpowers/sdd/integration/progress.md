@@ -596,3 +596,49 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (FireWorldGameTests 35, WaterWorldgenGameTests 3). gameTestAll runs both. GameTestWorldSplit stops the run on a bad marker.
 - Tests: unit 2935, 0 failures; flat 1575/1575; worldgen 38/38; 1575 + 38 = 1613 registered (same as before). Flat run ~4 min.
 - New rule for all lanes: "test + gameTestAll green"; a test that needs natural terrain carries @WorldgenGameTest("why").
+
+## Batch 61: lane-show-earth step 2 (2026-12-04 ~05:55Z)
+- Merged lane-show-earth d2cfd26a (merge commit, no conflicts). It had failed in batch 59 only on the terrain blade test.
+- Lane report: 21 fixed (round 1 01-11, 12a, 13, 14; round 2 01, 02, 03 partly (stepped brick dome), 05, 06, 08, 10); not fixed:
+  r2-01 wall topple (priority L), r2-09 mud surge look (mesa reads as a dark box). New: sand_spout_sail, flying island
+  (rock_column_ground_shift Jing-full), mud surge (mire_mudbending Jing-full). Kept ours: r2-04 shackles.
+- Coordinator checked rock_column_ground_shift_island (chunk with 3 targets lifts ~3 blocks, falls and crumbles) and
+  earth_fists_primary_tap (stomp, rock out of the ground, flight, hit at t30).
+- Flaky elevator test: setup now holds arena chunks entity-ticking before the cast; no assertion changed; cause inferred only.
+- Tests: unit 2991, 0 failures; flat 1600/1600; worldgen 38/38 (registered 1638).
+
+## Batch 62: lane-show-air (2026-12-04 ~06:00Z)
+- Merged lane-show-air dfbc8d7d (code 772e422b; merge commit 28528fea, no conflicts; en_us.json and LavaLookTest auto-merged).
+- VfxRamp wire ids checked after the merge: no duplicates (air adds 41 WATER_WHITE, 42 RING_WHITE, 43 DOME_GLASS).
+- Coordinator checked air_swipe_primary_full_strip10fps: 4-frame windup, then one white crescent fan across the full hit line,
+  hits on all 3 targets. The swipe visual now matches its hit width (earlier finding closed).
+- Still open from the air lane: swipe lens NOT FIXED; fight-feel 2.4/2.5 timing waits on lane-combat-core.
+- Tests: unit 3001, 0 failures; flat 1608/1608; worldgen 38/38 (registered 1646).
+
+## Batch 63: lane-show-fire (2026-12-04 ~06:05Z)
+- Merged lane-show-fire fadd4d91 only (the sha the coordinator accepted; merge commit 51aff57b). The 78 newer fire commits
+  (fight-feel 2.1 timing pass, tip ade55570) are not reviewed and not merged.
+- Conflicts: ShowcaseRoster EXTRA_TAKES (earth/air entries vs fire flame_shield parry and lightning_redirect grab) and
+  ShowcaseStage spawnDummies (ISLAND_GUARDS/SAND_RUN vs TRACK_ASIDE_DUMMIES). Both sides kept, hunk by hunk; EXTRA_TAKES_2 kept.
+- VfxRamp: 39 ramps, no duplicate wire ids.
+- Tests: unit 3065, 0 failures; flat 1628/1628; worldgen 38/38 (registered 1666).
+
+## Coordinator fix: Avatar State key clash (2026-12-04 ~06:15Z)
+- Found while preparing the DEV jar: Bend and Avatar State both defaulted to V (since 56acd5f8, 2026-11-30). Forge clicks
+  every mapping on a key, so every bend press sent CAvatarActionPacket(0): an action-bar refusal for most players, and an
+  unwanted Avatar State (and its cooldown) for an Avatar who has mastered all four.
+- Fix: Avatar State defaults to H. All mod defaults moved to BendingKeyDefaults; KeyDefaultsTest now checks uniqueness,
+  no vanilla collision, and that every KeyMapping in src/main/java uses the table. Not tested with a real keyboard.
+- Tests: unit 3067, 0 failures; flat 1628/1628; worldgen 38/38.
+
+## Batch 64: lane-show-water (2026-12-04 ~06:45Z)
+- Merged lane-show-water 1365ae12 (no conflicts; the lane had already merged dev 4b4cf93a). VfxRamp: 41 ramps, no duplicates.
+- Lane report: 23 fixed (round 1: 14; round 2: 03, 04, 05, 07, 08, 10, 12, 13, 15); not fixed: round-1 15 (superseded),
+  round-2 02 ground wave look (grey lumps). Kept ours: round-2 06 ice dome. New: big-water curtain, ground wave, heavy-target
+  whip flip, Avatar State tornado. Source draw on 15 abilities (owner request). Fight-feel 2.2: whip tip travels
+  1.6 blocks/t (no hit-scan), 6-tick tap snap, held mass returns over 24 t, traps freeze in 2-4 t.
+- Coordinator checked: water_whip_primary_tap_10fps (draw, travel, hit, mass returns: PASS; earlier draw-arc overlap gone),
+  ice_prison_primary_tap_10fps (spike line, encase: PASS), water_bullet_primary_tap_massflow_10fps (splash is many small
+  droplets on the floor for ~0.6 s: WEAK vs SPEC 1.7), source-draw/water_shield_water (draw clear; the shield body reads as a
+  thin line, not a wall: WEAK). Findings sent to the lane. Step-3 MISSING moves are not in this merge.
+- Tests: unit 3156, 0 failures; flat 1677/1677; worldgen 38/38 (registered 1715).

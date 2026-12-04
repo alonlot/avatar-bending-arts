@@ -1,7 +1,11 @@
 package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.fire.FireSheetMath;
+import com.avatarbending.ability.fire.LegForms;
 import com.avatarbending.ability.fire.LegFormsMath;
+import com.avatarbending.entity.fire.FireKickWaveConstruct;
+import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.server.AbilityCaster;
 import com.avatarbending.server.DelayedCasts;
@@ -37,7 +41,9 @@ import static com.avatarbending.gametest.AbilityGameTestSupport.freshFireState;
 import static com.avatarbending.gametest.AbilityGameTestSupport.spawnCaster;
 import static com.avatarbending.gametest.ProjectileGameTestSupport.AttackLog;
 import static com.avatarbending.gametest.ProjectileGameTestSupport.blockAttacksOn;
+import static com.avatarbending.gametest.ProjectileGameTestSupport.anyFireInTestArea;
 import static com.avatarbending.gametest.ProjectileGameTestSupport.logAttacksOn;
+import static com.avatarbending.gametest.ProjectileGameTestSupport.projectilesOf;
 
 /**
  * Plan 1D Task 13: Leg Forms (Fire spec ability 9). L = the SAME id read two ways by the caster's
@@ -78,6 +84,22 @@ public class LegFormsGameTests {
     private static ServerPlayer standingCaster(GameTestHelper helper, int x, int z, float yaw) {
         ServerPlayer caster = spawnCaster(helper, x, 1, z, yaw, 0f);
         caster.setOnGround(true);
+        return caster;
+    }
+
+    /** In the air and not rising (hanging or falling): the flip kick. */
+    private static ServerPlayer flippingCaster(GameTestHelper helper, int x, int z, float yaw) {
+        ServerPlayer caster = spawnCaster(helper, x, 1, z, yaw, 0f);
+        caster.setOnGround(false);
+        caster.setDeltaMovement(0, 0, 0);
+        return caster;
+    }
+
+    /** In the air and rising from a jump: "jump+L", the spiral. */
+    private static ServerPlayer jumpingCaster(GameTestHelper helper, int x, int y, int z) {
+        ServerPlayer caster = spawnCaster(helper, x, y, z, 0f, 0f);
+        caster.setOnGround(false);
+        caster.setDeltaMovement(0, 0.42, 0);
         return caster;
     }
 
@@ -137,7 +159,7 @@ public class LegFormsGameTests {
     @GameTest(template = "empty", batch = "legforms")
     public static void somersaultLaunchesTheTargetSkywardAndBurnsIt(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = standingCaster(helper, 2, 2, 0f);
+        ServerPlayer caster = flippingCaster(helper, 2, 2, 0f);
         LivingEntity target = husk(helper, 2, 4);
         float start = target.getHealth();
         int emissionsBefore = AnimationSync.vfxEmissions(caster);
@@ -174,7 +196,7 @@ public class LegFormsGameTests {
     @GameTest(template = "empty", batch = "legforms")
     public static void somersaultHopsTheCasterUpAndBack(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = standingCaster(helper, 2, 6, 0f);
+        ServerPlayer caster = flippingCaster(helper, 2, 6, 0f);
 
         helper.assertTrue(cast(caster, adept(), ROOT, 0f), "setup: the cast must be accepted (nobody in reach)");
 
@@ -188,16 +210,16 @@ public class LegFormsGameTests {
     }
 
     // ------------------------------------------------------------------
-    // Standing, the L kick is the single-target somersault, NOT the sweep: a husk 2 blocks BEHIND the
-    // caster is untouched while the one in front is hurt. (The airborne caster of the next test hits
-    // the same husk behind.)
-    // Red if LegForms.execute loses its onGround() branch (or inverts it): the husk behind is hurt, or
+    // A caster in the air that is not rising flips: the single-target somersault, NOT the sweep: a husk
+    // 2 blocks BEHIND the caster is untouched while the one in front is hurt. (The jumping caster of the
+    // spiral tests hits the same husk behind.)
+    // Red if LegForms.execute loses its rising-speed branch (or inverts it): the husk behind is hurt, or
     // the one in front is not.
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "legforms")
-    public static void aStandingCasterKicksOnlyWhatIsInFrontNotWhatIsBehind(GameTestHelper helper) {
+    public static void aFallingCasterFlipKicksOnlyWhatIsInFrontNotWhatIsBehind(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = standingCaster(helper, 6, 6, 0f);
+        ServerPlayer caster = flippingCaster(helper, 6, 6, 0f);
         LivingEntity front = husk(helper, 6, 8);   // +Z, the way the caster faces
         LivingEntity behind = husk(helper, 6, 4);  // -Z
         float frontStart = front.getHealth();
@@ -218,7 +240,7 @@ public class LegFormsGameTests {
     @GameTest(template = "empty", batch = "legforms")
     public static void somersaultDoesNotReachADistantTarget(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = standingCaster(helper, 2, 1, 0f);
+        ServerPlayer caster = flippingCaster(helper, 2, 1, 0f);
         LivingEntity far = husk(helper, 2, 9);
         float start = far.getHealth();
         BenderState state = adept();
@@ -241,7 +263,7 @@ public class LegFormsGameTests {
         buildFloor(helper, Blocks.STONE);
         helper.setBlock(2, 1, 3, Blocks.STONE);
         helper.setBlock(2, 2, 3, Blocks.STONE);
-        ServerPlayer caster = standingCaster(helper, 2, 2, 0f);
+        ServerPlayer caster = flippingCaster(helper, 2, 2, 0f);
         LivingEntity sheltered = husk(helper, 2, 4);
         float start = sheltered.getHealth();
 
@@ -261,7 +283,7 @@ public class LegFormsGameTests {
     @GameTest(template = "empty", batch = "legforms")
     public static void somersaultLaunchIsScaledByKnockbackResistance(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = standingCaster(helper, 2, 2, 0f);
+        ServerPlayer caster = flippingCaster(helper, 2, 2, 0f);
         LivingEntity golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(2, 1, 4));
         float start = golem.getHealth();
 
@@ -281,7 +303,7 @@ public class LegFormsGameTests {
     @GameTest(template = "empty", batch = "legforms")
     public static void aVetoedSomersaultDoesNothingToTheTarget(GameTestHelper helper) throws Exception {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = standingCaster(helper, 2, 2, 0f);
+        ServerPlayer caster = flippingCaster(helper, 2, 2, 0f);
         LivingEntity target = husk(helper, 2, 4);
         float start = target.getHealth();
         Vec3 velocity = target.getDeltaMovement();
@@ -304,7 +326,7 @@ public class LegFormsGameTests {
     @GameTest(template = "empty", batch = "legforms")
     public static void aFireImmuneBlazeIsNotKickedIntoTheSky(GameTestHelper helper) throws Exception {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = standingCaster(helper, 2, 2, 0f);
+        ServerPlayer caster = flippingCaster(helper, 2, 2, 0f);
         LivingEntity blaze = helper.spawnWithNoFreeWill(EntityType.BLAZE, new BlockPos(2, 1, 4));
         float start = blaze.getHealth();
         Vec3 velocity = blaze.getDeltaMovement();
@@ -335,7 +357,7 @@ public class LegFormsGameTests {
     @GameTest(template = "empty", batch = "legforms")
     public static void spiralKicksEveryoneAroundAnAirborneCaster(GameTestHelper helper) throws Exception {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 6, 1, 6, 0f, 0f); // not grounded: airborne
+        ServerPlayer caster = jumpingCaster(helper, 6, 1, 6); // airborne and rising: jump+L
         LivingEntity north = husk(helper, 6, 4);
         LivingEntity south = husk(helper, 6, 8);
         LivingEntity west = husk(helper, 4, 6);
@@ -385,7 +407,7 @@ public class LegFormsGameTests {
     @GameTest(template = "empty", batch = "legforms")
     public static void anAirborneCasterHitsWhatIsBehindThem(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 6, 1, 6, 0f, 0f); // airborne
+        ServerPlayer caster = jumpingCaster(helper, 6, 1, 6); // airborne and rising
         LivingEntity behind = husk(helper, 6, 4);
         float start = behind.getHealth();
 
@@ -405,7 +427,7 @@ public class LegFormsGameTests {
         buildFloor(helper, Blocks.STONE);
         helper.setBlock(2, 1, 4, Blocks.STONE);
         helper.setBlock(2, 2, 4, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f); // airborne
+        ServerPlayer caster = jumpingCaster(helper, 2, 1, 2); // airborne and rising
         LivingEntity sheltered = husk(helper, 2, 5);
         LivingEntity exposed = husk(helper, 0, 2);
         float shelteredStart = sheltered.getHealth();
@@ -425,7 +447,7 @@ public class LegFormsGameTests {
     @GameTest(template = "empty", batch = "legforms")
     public static void aVetoedSpiralHitIsNotBurnedOrPushed(GameTestHelper helper) throws Exception {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f); // airborne
+        ServerPlayer caster = jumpingCaster(helper, 2, 1, 2); // airborne and rising
         LivingEntity target = husk(helper, 2, 4);
         float start = target.getHealth();
         Vec3 velocity = target.getDeltaMovement();
@@ -436,6 +458,207 @@ public class LegFormsGameTests {
         helper.assertTrue(target.getHealth() == start, "the vetoed attack must do no damage");
         helper.assertFalse(target.isOnFire(), "a refused hit must not burn the target");
         helper.assertTrue(target.getDeltaMovement().equals(velocity), "a refused hit must not push the target");
+        helper.succeed();
+    }
+
+    // ==================================================================
+    // L, standing: the travelling kick wave
+    // ==================================================================
+
+    private static List<FireKickWaveConstruct> waves(GameTestHelper helper, ServerPlayer caster) {
+        return projectilesOf(helper, caster).stream()
+                .filter(p -> p instanceof FireKickWaveConstruct).map(p -> (FireKickWaveConstruct) p).toList();
+    }
+
+    // ------------------------------------------------------------------
+    // The grounded L is a chambered kick that throws a long low sheet of fire. Caster at (6,1,2) facing
+    // +Z: a husk 8 blocks ahead is hurt (burning, shoved ahead, once, by the wave itself); one 2 blocks
+    // BEHIND and one 3.5 blocks BESIDE the path are not; one 1 block off the centre line (inside the
+    // 3 block width) is. Nobody is hurt in the cast tick: the sheet has to travel there.
+    // Red if the wave stops flying/hurting (ahead husk unhurt), loses its width test (the edge husk is
+    // spared, or the beside one hurt), hits behind, hits twice, or does not ignite/shove.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "legforms")
+    public static void theWaveHurtsACreatureEightBlocksAheadNotOneBehindOrBeside(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = standingCaster(helper, 6, 2, 0f);
+        LivingEntity ahead = husk(helper, 6, 10);
+        LivingEntity edge = husk(helper, 7, 10);
+        LivingEntity behind = husk(helper, 6, 0);
+        LivingEntity beside = husk(helper, 10, 10);
+        float[] start = {ahead.getHealth(), edge.getHealth(), behind.getHealth(), beside.getHealth()};
+        AttackLog log = logAttacksOn(ahead);
+        double[] peakShove = {0};
+        double[] peakLift = {0};
+        helper.onEachTick(() -> {
+            peakShove[0] = Math.max(peakShove[0], ahead.getDeltaMovement().z);
+            peakLift[0] = Math.max(peakLift[0], ahead.getDeltaMovement().y);
+        });
+
+        helper.assertTrue(cast(caster, adept(), ROOT, 0f), "setup: the cast must be accepted");
+        helper.assertTrue(waves(helper, caster).size() == 1, "the grounded cast must send exactly one wave");
+        helper.assertTrue(ahead.getHealth() == start[0], "nobody is hurt in the tick the wave leaves: it has to travel");
+
+        helper.runAfterDelay(FireSheetMath.travelTicks(FireSheetMath.WAVE_RANGE, FireSheetMath.WAVE_SPEED) + 4, () -> {
+            try {
+                helper.assertTrue(ahead.getHealth() < start[0], "the husk 8 blocks ahead must be hurt by the wave");
+                helper.assertTrue(ahead.isOnFire(), "the wave burns what it hits");
+                helper.assertTrue(peakShove[0] > FireSheetMath.WAVE_KNOCKBACK * 0.5,
+                        "the wave shoves along its travel, peak speed along it " + peakShove[0]);
+                helper.assertTrue(peakLift[0] <= FireSheetMath.WAVE_LIFT + 0.01,
+                        "the shove is mostly horizontal: peak upward speed " + peakLift[0]);
+                helper.assertTrue(edge.getHealth() < start[1], "a creature 1 block off the line is inside the 3 block width");
+                helper.assertTrue(behind.getHealth() == start[2], "a creature behind the caster must not be hurt");
+                helper.assertTrue(beside.getHealth() == start[3], "a creature 3.5 blocks beside the path must not be hurt");
+                // The wave burns what it hits, so the burn's own tick damage (onFire) follows the hit: count only the wave's.
+                var waveHits = log.sources.stream()
+                        .filter(src -> src.getDirectEntity() instanceof FireKickWaveConstruct).toList();
+                helper.assertTrue(waveHits.size() == 1 && waveHits.get(0).is(FireDamage.FIRE_BENDING)
+                                && waveHits.get(0).is(DamageTypeTags.IS_FIRE)
+                                && waveHits.get(0).getEntity() == caster,
+                        "one fire-bending hit by the wave for the caster, got " + log.sources);
+                helper.assertTrue(waves(helper, caster).isEmpty(), "the wave must be gone after its range");
+                helper.succeed();
+            } finally {
+                log.close();
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // A wall stops the wave: a two-high column in the line at z=5 spares the husk behind it, and a flammable
+    // plank beside the path is neither burnt nor replaced (no vanilla fire block, ever).
+    // Red if the wave ignores blocks (husk behind hurt), or places fire (anyFireInTestArea / planks).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "legforms")
+    public static void theWaveStopsAtAWallAndPlacesNoFire(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        helper.setBlock(6, 1, 5, Blocks.OAK_PLANKS);
+        helper.setBlock(6, 2, 5, Blocks.OAK_PLANKS);
+        helper.setBlock(8, 1, 7, Blocks.OAK_PLANKS);
+        ServerPlayer caster = standingCaster(helper, 6, 2, 0f);
+        LivingEntity behindWall = husk(helper, 6, 9);
+        float start = behindWall.getHealth();
+
+        helper.assertTrue(cast(caster, adept(), ROOT, 0f), "setup: the cast must be accepted");
+
+        helper.runAfterDelay(FireSheetMath.travelTicks(FireSheetMath.WAVE_RANGE, FireSheetMath.WAVE_SPEED) + 4, () -> {
+            helper.assertTrue(waves(helper, caster).isEmpty(), "the wave must be gone (stopped by the wall)");
+            helper.assertTrue(behindWall.getHealth() == start, "a wall must stop the wave: nothing behind it is hurt");
+            helper.assertFalse(anyFireInTestArea(helper), "the wave places no fire block, even beside planks");
+            helper.assertTrue(helper.getBlockState(new BlockPos(6, 2, 5)).is(Blocks.OAK_PLANKS)
+                            && helper.getBlockState(new BlockPos(8, 1, 7)).is(Blocks.OAK_PLANKS),
+                    "the wall and the planks beside the path must be left intact");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // The wave leaves the foot on the clip's strike beat (0.35 s, 7 ticks after the cast), not at the cast;
+    // chi is spent in the cast tick. Red if LegForms.kickWave spawns it inline instead of through
+    // DelayedCasts, or WAVE_DELAY_TICKS stops matching the registered beat.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "legforms")
+    public static void theWaveLeavesOnTheStrikeBeatNotAtTheCast(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = standingCaster(helper, 6, 2, 0f);
+        BenderState state = adept();
+        float chiBefore = state.chi().get();
+        int emissionsBefore = AnimationSync.vfxEmissions(caster);
+        helper.assertTrue(AbilityCaster.tryCast(caster, state, ROOT, 0f), "the cast must be accepted");
+        helper.assertTrue(state.chi().get() < chiBefore, "chi is spent in the cast tick");
+        helper.assertTrue(AnimationSync.vfxEmissions(caster) == emissionsBefore + 1,
+                "the cast emits exactly one cast-time effect (it carries the wave's release clip)");
+        helper.assertTrue(waves(helper, caster).isEmpty(), "no wave in the cast tick: it leaves on the strike beat");
+        long castTick = caster.server.getTickCount();
+        long[] firstSeen = {-1};
+        helper.onEachTick(() -> {
+            if (firstSeen[0] < 0 && !waves(helper, caster).isEmpty()) firstSeen[0] = caster.server.getTickCount() - castTick;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(firstSeen[0] >= 0, "the wave must leave on the strike beat");
+            helper.assertTrue(firstSeen[0] >= LegForms.WAVE_DELAY_TICKS && firstSeen[0] <= LegForms.WAVE_DELAY_TICKS + 1,
+                    "the wave appears on the strike beat (" + LegForms.WAVE_DELAY_TICKS + " ticks): first seen "
+                            + firstSeen[0]);
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // The wave flies horizontally at 1.2 blocks per tick for its 12 block range, at shin height. Caster
+    // faces +X (yaw -90) so the whole flight fits in the test area. Red if the speed or range stop coming
+    // from FireSheetMath, the wave rises or sinks (y), or it outlives its range.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "legforms")
+    public static void theWaveFliesLowAtItsSpeedForItsRange(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = standingCaster(helper, 1, 2, -90f);
+        List<Vec3> seen = new ArrayList<>();
+        helper.onEachTick(() -> waves(helper, caster).forEach(w -> seen.add(w.position())));
+
+        helper.assertTrue(cast(caster, adept(), ROOT, 0f), "setup: the cast must be accepted");
+        Vec3 first = waves(helper, caster).get(0).position();
+        helper.assertTrue(Math.abs(first.y - (caster.getY() + FireSheetMath.WAVE_RISE)) < 0.01,
+                "the wave leaves at shin height, got y " + first.y + " for feet " + caster.getY());
+
+        helper.runAfterDelay(FireSheetMath.lifeTicks(FireSheetMath.WAVE_RANGE, FireSheetMath.WAVE_SPEED) + 4, () -> {
+            helper.assertTrue(seen.size() >= 8, "the wave must be seen across many ticks, sampled " + seen.size());
+            for (int i = 1; i < seen.size() - 1; i++) {
+                double step = seen.get(i).x - seen.get(i - 1).x;
+                helper.assertTrue(Math.abs(step - FireSheetMath.WAVE_SPEED) < 0.01,
+                        "each tick the wave advances by " + FireSheetMath.WAVE_SPEED + ", got " + step);
+                helper.assertTrue(Math.abs(seen.get(i).y - first.y) < 1e-6 && Math.abs(seen.get(i).z - first.z) < 1e-6,
+                        "the wave stays level and on its line, got " + seen.get(i));
+            }
+            double peak = seen.stream().mapToDouble(v -> v.x).max().orElse(first.x);
+            helper.assertTrue(peak - first.x >= FireSheetMath.WAVE_RANGE - FireSheetMath.WAVE_SPEED - 0.01
+                            && peak - first.x <= FireSheetMath.WAVE_RANGE + 0.01,
+                    "the wave must fly its range of " + FireSheetMath.WAVE_RANGE + ", flew " + (peak - first.x));
+            helper.assertTrue(waves(helper, caster).isEmpty(), "the wave must expire after its range");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // The stance still picks the form. A caster in the air that is not rising flips (the somersault, with
+    // its hop back) and sends NO wave; a standing caster sends the wave and does NOT hop.
+    // Red if LegForms.execute loses the onGround / rising branches.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "legforms")
+    public static void anAirborneCastStillFlipsAndAStandingCastDoesNotHop(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer flipper = flippingCaster(helper, 4, 6, 0f);
+        helper.assertTrue(cast(flipper, adept(), ROOT, 0f), "setup: the airborne cast must be accepted");
+        helper.assertTrue(Math.abs(flipper.getDeltaMovement().y - LegFormsMath.HOP_UP) < 1e-6,
+                "the airborne cast flips: it hops up, got " + flipper.getDeltaMovement());
+        helper.assertTrue(waves(helper, flipper).isEmpty(), "the airborne flip sends no wave");
+
+        ServerPlayer stander = standingCaster(helper, 10, 6, 0f);
+        helper.assertTrue(cast(stander, adept(), ROOT, 0f), "setup: the standing cast must be accepted");
+        helper.assertTrue(stander.getDeltaMovement().equals(Vec3.ZERO),
+                "the standing kick does not hop the caster, got " + stander.getDeltaMovement());
+        helper.assertTrue(waves(helper, stander).size() == 1, "the standing cast sends the wave");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // The wave survives save and load as a kick wave (its own entity type, same Params).
+    // Red if FireEntities.FIRE_KICK_WAVE is not the type sent, or a Params key is lost in the save.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "legforms")
+    public static void theWaveSurvivesSaveAndLoad(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = standingCaster(helper, 2, 2, 0f);
+        FireProjectileConstruct.Params params = new FireProjectileConstruct.Params(new Vec3(0, 0, 1),
+                FireSheetMath.WAVE_SPEED, FireSheetMath.WAVE_RANGE, 0f, FireSheetMath.WAVE_DAMAGE,
+                FireSheetMath.WAVE_IGNITE_SECONDS, 0, 0, com.avatarbending.primitive.VfxRamp.BLUE_FIRE, 1f);
+        FireKickWaveConstruct original = FireKickWaveConstruct.kick(caster,
+                new net.minecraft.resources.ResourceLocation(ROOT), params, 14);
+        net.minecraft.nbt.CompoundTag tag = original.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        FireKickWaveConstruct copy = com.avatarbending.registry.FireEntities.FIRE_KICK_WAVE.get().create(helper.getLevel());
+        helper.assertTrue(copy != null, "setup: a wave must be creatable");
+        copy.load(tag);
+        helper.assertTrue(params.equals(copy.params()), "the configuration must survive NBT, got " + copy.params());
+        helper.assertTrue(copy.lifeTicks() == 14, "the remaining life must survive NBT");
         helper.succeed();
     }
 

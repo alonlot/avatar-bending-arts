@@ -94,7 +94,14 @@ public class FireballVolleyConstruct extends BendingConstruct {
                     shape.blockBudget(),
                     ramp,
                     shape.power());
-            thrown.add(FireDartConstruct.throwDart(owner, abilityId, params, life));
+            if (shape.dartsPerJab() > 1) {
+                // The claw: every rod of the fan leaves the same (right) hand.
+                double[] h = FireballBarrageCurve.handOrigin(
+                        new double[] {owner.getEyePosition().x, owner.getEyePosition().y, owner.getEyePosition().z}, lookV);
+                thrown.add(FireDartConstruct.throwDartFrom(owner, abilityId, params, life, new Vec3(h[0], h[1], h[2])));
+            } else {
+                thrown.add(FireDartConstruct.throwDart(owner, abilityId, params, life));
+            }
         }
         // The jab's pop (the volley's own sound plays once, at the cast); later jabs a touch higher.
         FireCues.playBeat(level, owner, abilityId.toString(), Beat.JAB, 1.0f + 0.06f * (jab % 4));
@@ -116,7 +123,7 @@ public class FireballVolleyConstruct extends BendingConstruct {
             throwJab(owner, abilityId(), shape, blueFire, ramp, nextJab);
             Vec3 look = owner.getLookAngle();
             Vec3 at = owner.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET));
-            if (shape.dartsPerJab() > 1) at = at.add(0, FireballBarrageVfx.FIST_DROP, 0);
+            if (shape.dartsPerJab() > 1) at = FireballBarrageVfx.handAt(owner.getEyePosition(), look);
             vfx().play(shape.dartsPerJab() > 1 ? FireballBarrageVfx.fanMuzzle(at, look, ramp)
                     : FireballBarrageVfx.muzzle(at, look, ramp, (float) Math.max(8.0, shape.fanHalfDegrees())));
             nextJab++;

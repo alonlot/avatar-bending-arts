@@ -45,4 +45,39 @@ public final class ShelterShape {
         }
         return layers;
     }
+
+    /**
+     * Which shell cells are drawn as stairs: every cell above the ground ring except the cap in the
+     * middle of the roof, so the dome steps in and rounds off instead of rising in vertical sides and
+     * a flat lid. Returns the stair's {@code facing} as {dx, dz} - the side of its high back - which
+     * points toward the dome's axis (the high side is toward the bender, the low step outward), or
+     * {@code null} for a full block. A stair keeps its lower half whole, so the shell stays closed.
+     */
+    public static int[] stairFacing(int dx, int dy, int dz) {
+        if (dy < 1 || (dx == 0 && dz == 0)) return null;
+        if (Math.abs(dx) >= Math.abs(dz)) return new int[]{-Integer.signum(dx), 0};
+        return new int[]{0, -Integer.signum(dz)};
+    }
+
+    /**
+     * The stair block path (no namespace) that reads as rubble of the ground {@code source} (a block
+     * path): packed earth and mud give mud brick, stone cobblestone, sand its sandstone, and so on,
+     * the same rock the earth armour is drawn as.
+     */
+    public static String stairPath(String source) {
+        if (source.equals("mud") || source.equals("muddy_mangrove_roots") || source.equals("mud_bricks")
+                || source.equals("dirt") || source.equals("grass_block") || source.equals("coarse_dirt")
+                || source.equals("podzol") || source.equals("mycelium") || source.equals("rooted_dirt")
+                || source.equals("dirt_path") || source.equals("farmland") || source.equals("moss_block")
+                || source.equals("packed_mud")) return "mud_brick_stairs";
+        if (source.contains("red_sand")) return "red_sandstone_stairs";
+        if (source.equals("sand") || source.endsWith("sandstone")) return "sandstone_stairs";
+        if (source.equals("clay") || source.endsWith("terracotta")) return "brick_stairs";
+        if (source.contains("deepslate")) return "cobbled_deepslate_stairs";
+        if (source.equals("blackstone") || source.equals("basalt") || source.equals("smooth_basalt")) return "blackstone_stairs";
+        if (source.equals("netherrack")) return "nether_brick_stairs";
+        if (source.equals("andesite") || source.equals("diorite") || source.equals("granite")) return source + "_stairs";
+        if (source.equals("gravel")) return "andesite_stairs";
+        return "cobblestone_stairs";
+    }
 }

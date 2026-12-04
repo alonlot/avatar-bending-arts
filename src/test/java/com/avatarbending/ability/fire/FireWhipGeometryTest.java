@@ -237,4 +237,36 @@ class FireWhipGeometryTest {
         double[][] p = {{1, 2, 3}, {1, 2, 3}, {1, 2, 3}};
         assertArrayEquals(p[1], FireWhipGeometry.swingArc(p)[1], 1e-12);
     }
+
+    // ---- barrage: two hands, lashes bow round the outside of the throwing hand -----------------------
+
+    @Test
+    void barrageLashesAlternateHandsAndBowOutsideTheirOwnHand() {
+        double[] left = FireWhipGeometry.shoulder(EYE, SOUTH, -1);
+        double[] right = FireWhipGeometry.shoulder(EYE, SOUTH, 1);
+        assertTrue(left[0] > EYE[0] && right[0] < EYE[0], "facing +Z the right hand is at -X, the left at +X");
+        double[] tip = {EYE[0], EYE[1], EYE[2] + 8};
+        for (int k = 0; k < 4; k++) {
+            double[] root = k % 2 == 0 ? right : left;
+            double[][] arc = FireWhipGeometry.arc(root, tip, FireWhipGeometry.barrageSide(k), 0.05, 9);
+            double[][] drawn = FireWhipGeometry.swingArc(arc, 1.0, true);
+            double belly = drawn[drawn.length / 2][0] - (root[0] + tip[0]) / 2;
+            if (k % 2 == 0) assertTrue(belly < -0.5, "the right hand's lash bows to the right (-X), was " + belly);
+            else assertTrue(belly > 0.5, "the left hand's lash bows to the left (+X), was " + belly);
+        }
+    }
+
+    @Test
+    void aSweepingLashBendsSidewaysMoreThanItRises() {
+        double[] from = {0, 65, 0}, to = {0, 65, 8};
+        double[][] arc = FireWhipGeometry.arc(from, to, -1, 0.05, 9);
+        double[][] sweep = FireWhipGeometry.swingArc(arc, 1.0, true);
+        double[][] plain = FireWhipGeometry.swingArc(arc, 1.0);
+        int m = arc.length / 2;
+        assertTrue(Math.abs(sweep[m][0]) > 2 * (sweep[m][1] - 65), "the sweep is mostly lateral");
+        assertTrue(Math.abs(sweep[m][0]) > Math.abs(plain[m][0]), "wider sideways than the plain lash");
+        assertTrue(sweep[m][1] < plain[m][1], "and lower than the plain lash");
+        assertArrayEquals(from, sweep[0], 1e-12);
+        assertArrayEquals(to, sweep[sweep.length - 1], 1e-12);
+    }
 }

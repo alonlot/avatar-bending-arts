@@ -46,12 +46,20 @@ public class VaporCloudConstruct extends WaterConstruct {
         super(type, level);
     }
 
-    /** Kind and radius (bounded to [1, 6]); call right after spawning. */
+    /** Kind and radius (bounded to [1, 6]; a steam fog bank to [1, 16]); call right after spawning. */
     public void setup(Kind kind, double radius) {
         this.kind = kind == null ? Kind.FREEZING_MIST : kind;
-        this.radius = Double.isFinite(radius) ? Math.max(1.0, Math.min(6.0, radius)) : CondensationRules.MIST_RADIUS;
+        this.radius = bound(this.kind, radius);
         setSize((float) this.radius);
     }
+
+    private static double bound(Kind kind, double r) {
+        double max = kind == Kind.STEAM ? CondensationRules.FOG_MAX_RADIUS : CondensationRules.STEAM_MAX_RADIUS;
+        return Double.isFinite(r) ? Math.max(1.0, Math.min(max, r)) : CondensationRules.MIST_RADIUS;
+    }
+
+    /** True for the dense fog bank a big water body makes (radius wider than any steam screen). */
+    public boolean isFog() { return kind == Kind.STEAM && CondensationRules.isFogRadius(radius); }
 
     public Kind kind() { return kind; }
 
@@ -66,7 +74,10 @@ public class VaporCloudConstruct extends WaterConstruct {
         if (tickCount % LOOP_PERIOD_TICKS == 1) WaterSoundCues.playFamily(level, position(), FAMILY, "loop", 0.4f);
         // The breath has to cross to the cloud first: a freezing mist does nothing until it has arrived.
         if (kind == Kind.FREEZING_MIST && tickCount < ARRIVE_TICKS) return;
+        boolean fog = isFog();
         for (LivingEntity e : Targeting.sphere(level, position(), radius, null)) {
+            // The fog is a low bank: only what stands in its height is hidden or blinded.
+            if (fog && (e.getY() < getY() - 2 || e.getY() > getY() + CondensationRules.FOG_HEIGHT)) continue;
             boolean own = isOwnedBy(e);
             if (kind == Kind.FREEZING_MIST) {
                 if (own) continue;
@@ -74,8 +85,12 @@ public class VaporCloudConstruct extends WaterConstruct {
                         CondensationRules.MIST_CHILL_PER_TICK));
                 if (tickCount % 10 == 0) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1));
             } else if (tickCount % 10 == 0) {
-                if (own) e.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, false, false));
-                else e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 50, 0));
+                // The caster stays in view while the fog rolls out, and is hidden only once it has settled.
+                if (own) {
+                    if (!fog || tickCount >= CondensationRules.FOG_HIDE_DELAY_TICKS) {
+                        e.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, false, false));
+                    }
+                } else e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 50, 0));
             }
             if (kind == Kind.STEAM && e.isOnFire()) e.clearFire();
         }
@@ -83,12 +98,16 @@ public class VaporCloudConstruct extends WaterConstruct {
 
     @Override
     protected VfxSpec vfxSpec() {
+        if (isFog()) return IceBreathVfx.fogBank(position(), radius, tickCount);
         return IceBreathVfx.cloud(position(), radius, kind == Kind.STEAM, tickCount);
     }
 
     @Override
     protected void onExpire() {
-        if (level() instanceof ServerLevel server) vfx().play(IceBreathVfx.disperse(position(), radius, kind == Kind.STEAM));
+        if (level() instanceof ServerLevel server) {
+            vfx().play(isFog() ? IceBreathVfx.fogDisperse(position(), radius)
+                    : IceBreathVfx.disperse(position(), radius, kind == Kind.STEAM));
+        }
     }
 
     @Override
@@ -96,7 +115,7 @@ public class VaporCloudConstruct extends WaterConstruct {
         super.readAdditionalSaveData(tag);
         kind = tag.getInt("Kind") == 1 ? Kind.STEAM : Kind.FREEZING_MIST;
         double r = tag.contains("Radius") ? tag.getDouble("Radius") : CondensationRules.MIST_RADIUS;
-        radius = Double.isFinite(r) ? Math.max(1.0, Math.min(6.0, r)) : CondensationRules.MIST_RADIUS;
+        radius = bound(kind, r);
     }
 
     @Override

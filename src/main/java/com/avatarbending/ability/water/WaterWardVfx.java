@@ -39,6 +39,7 @@ public final class WaterWardVfx {
         Vec3 n = unit(normal, new Vec3(0, 0, 1));
         VfxRamp ramp = WaterVfx.ramp(phase);
         float loose = 1f - c;
+        if (phase == WaterPhase.LIQUID) return liquidDisc(center, n, r, c, age);
         VfxSpec.Builder b = VfxSpec.builder();
         float[] radii = {r, r * 0.68f, r * 0.36f};
         for (int i = 0; i < radii.length; i++) {
@@ -65,6 +66,45 @@ public final class WaterWardVfx {
         if (loose > 0.4f) {
             // An uncompressed disc sheds: drops falling off its lower rim.
             b.emitter(drop(VfxSpec.Emitter.cone(center.subtract(0, r * 0.7, 0), new Vec3(0, -1, 0), 25f), ramp)
+                    .count(n(2)).speed(0.08f).scale(px(0.4f)).lifetime(14));
+        }
+        return b.build();
+    }
+
+    /** Alpha of the liquid shield's sheet (the show's is a translucent mid-blue sheet you can see the bender through). */
+    public static final float SHEET_ALPHA = 0.55f;
+
+    /**
+     * The liquid shield: one smooth translucent sheet of mid-blue water (soft drops of the {@link VfxRamp#WATER_SHEET}
+     * ramp, alpha {@value #SHEET_ALPHA}, laid in two rings and a slow swirl so it reads as a surface, not a hoop), a
+     * bright foam edge on the rim and a few white glints. No ice facets, no chips, no stripes of ribbon: the bender
+     * shows through it. An uncompressed (tapped) sheet is looser and sheds drops off its lower rim.
+     */
+    static VfxSpec liquidDisc(Vec3 center, Vec3 n, float r, float c, int age) {
+        float loose = 1f - c;
+        VfxSpec.Builder b = VfxSpec.builder();
+        // The sheet: soft translucent water across the whole face.
+        float[] fill = {r * 0.86f, r * 0.55f, r * 0.2f};
+        for (int i = 0; i < fill.length; i++) {
+            b.emitter(drop(VfxSpec.Emitter.ring(center, n, fill[i]), VfxRamp.WATER_SHEET)
+                    .count(n(7 + 4 * c - i)).speed(0f).scale(px(2.1f)).lifetime(8).turbulence(0.01f));
+        }
+        Vec3[] basis = basis(n);
+        // A slow swirl through the sheet (the flow), kept faint.
+        b.ribbon(new VfxSpec.Ribbon(loop(center, basis, r * 0.6, 20, age * 0.18, 0.05 * r, 3),
+                0.28f + 0.12f * c, 4, VfxRamp.WATER, 0.5f));
+        // The bright edge.
+        // (two loops half a turn apart: a ribbon tapers to nothing at its ends, so one alone would leave a gap)
+        for (int k = 0; k < 2; k++) {
+            b.ribbon(new VfxSpec.Ribbon(loop(center, basis, r, 24, age * 0.3 + k * Math.PI, (0.02 + 0.06 * loose) * r, 4),
+                    0.12f + 0.06f * c, 4, VfxRamp.WATER, 1.7f));
+        }
+        // A few white glints running round the rim.
+        double a = age * 0.45;
+        Vec3 rim = basis[0].scale(Math.cos(a)).add(basis[1].scale(Math.sin(a))).scale(r);
+        b.emitter(WaterLook.glints(VfxSpec.Emitter.sphere(center.add(rim), 0.12f), 1.1f).count(1).speed(0.02f).lifetime(6));
+        if (loose > 0.4f) {
+            b.emitter(drop(VfxSpec.Emitter.cone(center.subtract(0, r * 0.7, 0), new Vec3(0, -1, 0), 25f), VfxRamp.WATER)
                     .count(n(2)).speed(0.08f).scale(px(0.4f)).lifetime(14));
         }
         return b.build();
@@ -101,6 +141,58 @@ public final class WaterWardVfx {
     /** Ring radii (blocks): three separate hoops about a block and a half out, so the bender shows between them. */
     public static final double[] RING_RADII = {1.4, 1.5, 1.6};
 
+    /** Razor (ice) rings sweep wide: the show's razor band is 2-2.5 blocks out, not the 1.4 of the water hoops. */
+    public static final double RAZOR_RING_RADIUS = 2.0;
+
+    /** Radius of ring {@code i} (0 = waist) for a ward of {@code radius}. */
+    public static double ringRadius(int i, double radius, boolean razor) {
+        if (razor) return Math.min(8.0, Math.max(RAZOR_RING_RADIUS, radius) + 0.1 * i);
+        return Math.min(RING_RADII[i], Math.max(1.0, radius));
+    }
+
+    /** Ribbon width (blocks) of a water ring: the show's ribbon is about 0.3 block. */
+    public static final float RING_RIBBON_WIDTH = 0.3f;
+
+    /** Ticks before the ring forms that the grass streaks rise. */
+    public static final int GRASS_DRAW_TICKS = 8;
+    /** Streaks drawn up out of the grass. */
+    public static final int GRASS_STREAKS = 16;
+
+    /** Ticks the streaks take to grow up out of the grass (0.2 s); they then bend in for the rest of the draw. */
+    public static final int GRASS_GROW_TICKS = 4;
+
+    /**
+     * Water drawn out of the grass, one frame of it: {@link #GRASS_STREAKS} thin ropes of water standing up from a
+     * ground ring round the bender. {@code stage} 0..{@link #GRASS_DRAW_TICKS}-1 is the tick of the draw: for the
+     * first {@link #GRASS_GROW_TICKS} the tips climb to about 1.5 blocks (a splash at the base on the first),
+     * then the ropes bend inward toward the waist ring as it forms. Each frame is a short-lived ribbon, so the
+     * caller plays one per tick.
+     */
+    public static VfxSpec grassDraw(Vec3 feet, int stage) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        double grow = Math.min(1.0, (stage + 1) / (double) GRASS_GROW_TICKS);
+        double bend = Math.max(0.0, Math.min(1.0, (stage - GRASS_GROW_TICKS + 1) / (double) (GRASS_DRAW_TICKS - GRASS_GROW_TICKS)));
+        int pts = 8;
+        for (int k = 0; k < GRASS_STREAKS; k++) {
+            double a = 2 * Math.PI * k / GRASS_STREAKS + 0.37 * (k % 3);
+            double rr = 1.2 + 0.35 * ((k * 5) % 4) / 3.0;
+            double h = (1.3 + 0.25 * ((k * 7) % 3) / 2.0) * grow;
+            java.util.List<Vec3> line = new java.util.ArrayList<>(pts);
+            for (int i = 0; i < pts; i++) {
+                double t = i / (double) (pts - 1);
+                double r = rr * (1.0 - 0.45 * bend * t * t);
+                double y = 0.05 + h * t - 0.35 * bend * t * t;
+                line.add(feet.add(Math.cos(a) * r, y, Math.sin(a) * r));
+            }
+            b.ribbon(new VfxSpec.Ribbon(line, 0.05f, 3, VfxRamp.WATER, 1.5f));
+        }
+        if (stage == 0) {
+            b.emitter(drop(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), new Vec3(0, 1, 0), 1.4f), VfxRamp.WATER)
+                    .count(n(14)).speed(0.1f).scale(px(0.4f)).lifetime(6));
+        }
+        return b.build();
+    }
+
     public static VfxSpec rings(Vec3 center, double radius, int rings, boolean razor, WaterPhase phase, int age) {
         VfxRamp ramp = razor ? VfxRamp.ICE : WaterVfx.ramp(phase);
         VfxSpec.Builder b = VfxSpec.builder();
@@ -108,14 +200,14 @@ public final class WaterWardVfx {
         // The ward is centred 1.1 above the feet; the rings sit at their own heights round the bender.
         double base = center.y - 1.1;
         for (int i = 0; i < count; i++) {
-            double r = Math.min(RING_RADII[i], Math.max(1.0, radius));
+            double r = ringRadius(i, radius, razor);
             Vec3 at = new Vec3(center.x, base + RING_HEIGHTS[i], center.z);
             Vec3 tilt = new Vec3(0.03 * Math.sin(age * 0.2 + i), 1, 0.03 * Math.cos(age * 0.2 + i));
             b.emitter(drop(VfxSpec.Emitter.ring(at, tilt, (float) r), ramp)
                     .count(n(razor ? 5 : 5)).speed(0f).scale(px(razor ? 0.3f : 0.38f)).lifetime(razor ? 5 : 6)
                     .emissive(razor ? 0.45f : 0f));
             b.ribbon(new VfxSpec.Ribbon(loop(at, basis(tilt.normalize()), r, 28,
-                    age * (i % 2 == 0 ? 0.3 : -0.3) + i, razor ? 0.0 : 0.03 * r, 4), razor ? 0.1f : 0.13f, 4, ramp,
+                    age * (i % 2 == 0 ? 0.3 : -0.3) + i, razor ? 0.0 : 0.03 * r, 4), razor ? 0.1f : RING_RIBBON_WIDTH, 4, ramp,
                     razor ? 1.6f : 1.2f));
         }
         return b.build();
@@ -144,6 +236,59 @@ public final class WaterWardVfx {
                         WaterLook.SPRAY_SCALE).count(n(30)).speed(-0.08f).lifetime(12))
                 .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(center, r * 1.1f), WaterLook.MIST_SCALE)
                         .count(6).speed(-0.03f).lifetime(16))
+                .build();
+    }
+
+    /**
+     * The water curtain's sustained foam (round-2 item 13), world space: the wall body itself is the mesh the renderer draws
+     * ({@code WaterBodyRenderer.curtain}); this is the white foam streaming off its top edge, water pouring down both faces
+     * and mist rolling off the foot. {@code topple} is the ticks since it began to fall (-1 standing); the edge follows the
+     * leaning top, and once it lies down the foam flood sprays along the ground.
+     */
+    public static VfxSpec curtain(Vec3 foot, Vec3 facing, int topple, int age, WaterPhase phase) {
+        Vec3 f = unit(new Vec3(facing.x, 0, facing.z), new Vec3(0, 0, 1));
+        Vec3 side = new Vec3(-f.z, 0, f.x).scale(com.avatarbending.core.water.BigWaterRules.CURTAIN_WIDTH * 0.5);
+        double h = com.avatarbending.core.water.BigWaterRules.CURTAIN_HEIGHT
+                * com.avatarbending.core.water.BigWaterRules.rise(age);
+        double lean = Math.toRadians(topple < 0 ? 0 : com.avatarbending.core.water.BigWaterRules.lean(topple));
+        Vec3 up = f.scale(Math.sin(lean)).add(0, Math.cos(lean), 0); // along the wall's face, foot to top
+        VfxSpec.Builder b = VfxSpec.builder();
+        Vec3 top = foot.add(up.scale(h));
+        Vec3 mid = foot.add(up.scale(h * 0.55));
+        b.emitter(WaterLook.spray(VfxSpec.Emitter.line(top.subtract(side), top.add(side)), VfxRamp.VAPOR,
+                WaterLook.SPRAY_SCALE * 1.3f).count(n(8)).speed(0.05f).lifetime(10))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(mid.subtract(side), mid.add(side)), WaterVfx.ramp(phase),
+                        WaterLook.SPRAY_SCALE).count(n(5)).speed(0.03f).lifetime(12))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.line(foot.subtract(side), foot.add(side)), WaterLook.MIST_SCALE * 1.5f)
+                        .count(2).speed(0.04f).lifetime(16));
+        if (topple >= 0) {
+            Vec3 lip = foot.add(f.scale(Math.max(0.5, h * Math.sin(lean) * 0.8))).add(0, 0.2, 0);
+            b.emitter(WaterLook.spray(VfxSpec.Emitter.line(lip.subtract(side), lip.add(side)), VfxRamp.VAPOR,
+                    WaterLook.SPRAY_SCALE * 1.4f).count(n(10)).speed(0.12f).lifetime(14));
+        }
+        return b.build();
+    }
+
+    /**
+     * The wall hitting the ground: a shockwave ring of water, a wall of white spray thrown forward across the 5 block
+     * width, a rolling geyser of foam and a heavy cloud of mist (heavy camera shake).
+     */
+    public static VfxSpec curtainCrash(Vec3 at, Vec3 facing) {
+        Vec3 f = unit(new Vec3(facing.x, 0, facing.z), new Vec3(0, 0, 1));
+        Vec3 side = new Vec3(-f.z, 0, f.x).scale(com.avatarbending.core.water.BigWaterRules.CURTAIN_WIDTH * 0.5);
+        Vec3 p = at.add(0, 0.3, 0);
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, p).axis(new Vec3(0, 1, 0)).radius(3.2f).length(0.6f)
+                        .lifetime(14).ramp(VfxRamp.WATER))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(p.subtract(side), p.add(side)), VfxRamp.VAPOR,
+                        WaterLook.SPRAY_SCALE * 1.6f).count(n(60)).speed(0.35f).lifetime(24))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(p.subtract(side), p.add(side)), VfxRamp.WATER,
+                        WaterLook.SPRAY_SCALE * 1.3f).count(n(50)).speed(0.3f).lifetime(22))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(p, new Vec3(0, 1, 0).add(f.scale(0.4)), 40f), VfxRamp.VAPOR,
+                        WaterLook.SPRAY_SCALE * 1.5f).count(n(40)).speed(0.45f).lifetime(26))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(p.add(f.scale(1.5)), 1.8f), WaterLook.MIST_SCALE * 1.8f)
+                        .count(n(14)).speed(0.07f).lifetime(34))
+                .shake(p, 0.6f, 12f)
                 .build();
     }
 

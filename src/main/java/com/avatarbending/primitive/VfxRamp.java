@@ -16,26 +16,26 @@ public enum VfxRamp {
      *  exact stops {@code FlameParticle} carried before F3 moved them here. */
     FIRE(0, new ColorRamp(
             new ColorRamp.Stop(0.00f, 1.00f, 0.95f, 0.55f, 0.00f),
-            new ColorRamp.Stop(0.10f, 1.00f, 0.85f, 0.30f, 0.95f),
-            new ColorRamp.Stop(0.55f, 0.98f, 0.45f, 0.08f, 0.85f),
+            new ColorRamp.Stop(0.10f, 1.00f, 0.85f, 0.12f, 0.95f),
+            new ColorRamp.Stop(0.55f, 0.95f, 0.55f, 0.02f, 0.85f),
             new ColorRamp.Stop(1.00f, 0.35f, 0.10f, 0.05f, 0.00f))),
 
     /** Azula's blue fire (opt-in, MASTER only; /bending bluefire): pale white-blue core to deep blue, with FIRE's exact
      *  keyframe times and alpha envelope so it behaves identically and only the hue changes. */
     BLUE_FIRE(1, new ColorRamp(
             new ColorRamp.Stop(0.00f, 0.88f, 0.95f, 1.00f, 0.00f),
-            new ColorRamp.Stop(0.10f, 0.62f, 0.82f, 1.00f, 0.95f),
-            new ColorRamp.Stop(0.55f, 0.18f, 0.40f, 1.00f, 0.85f),
-            new ColorRamp.Stop(1.00f, 0.04f, 0.07f, 0.42f, 0.00f))),
+            new ColorRamp.Stop(0.10f, 0.60f, 0.93f, 0.99f, 0.95f),
+            new ColorRamp.Stop(0.55f, 0.30f, 0.62f, 0.90f, 0.85f),
+            new ColorRamp.Stop(1.00f, 0.10f, 0.30f, 0.65f, 0.00f))),
 
-    /** Lightning generation/redirection: flashes white almost immediately, decays through violet
-     *  to blue, and is mostly gone by mid-life - a spark, not a flame. */
+    /** Lightning generation/redirection: flashes white almost immediately, decays through cyan
+     *  to teal, and is mostly gone by mid-life - a spark, not a flame. */
     LIGHTNING(2, new ColorRamp(
             new ColorRamp.Stop(0.00f, 1.00f, 1.00f, 1.00f, 0.00f),
             new ColorRamp.Stop(0.04f, 1.00f, 1.00f, 1.00f, 1.00f),
-            new ColorRamp.Stop(0.30f, 0.80f, 0.68f, 1.00f, 0.60f),
-            new ColorRamp.Stop(0.60f, 0.45f, 0.45f, 1.00f, 0.15f),
-            new ColorRamp.Stop(1.00f, 0.30f, 0.35f, 0.95f, 0.00f))),
+            new ColorRamp.Stop(0.30f, 0.75f, 0.95f, 1.00f, 0.60f),
+            new ColorRamp.Stop(0.60f, 0.30f, 0.75f, 0.82f, 0.15f),
+            new ColorRamp.Stop(1.00f, 0.20f, 0.55f, 0.70f, 0.00f))),
 
     /** Grey smoke/soot. Note: on an ADDITIVE render type (flame embers, ribbons) a dark ramp can
      *  only brighten, so it reads as a faint grey haze; for real occluding smoke use a vanilla
@@ -81,6 +81,10 @@ public enum VfxRamp {
     AIR_LENS(39, com.avatarbending.primitive.air.AirRamps.AIR_LENS),
     /** Wire id 40: flat two-tone beige dust (fight feel 1.7): air dust puffs and billow plumes; 52-55 stay reserved for combat-core. */
     AIR_BEIGE(40, com.avatarbending.primitive.air.AirRamps.AIR_BEIGE),
+    /** Wire ids 41-43: the Avatar State's big moves (fight feel 2.5): white water, the white stroke / ground ring, the translucent dome. */
+    WATER_WHITE(41, com.avatarbending.primitive.avatar.BigMoveRamps.WATER_WHITE),
+    RING_WHITE(42, com.avatarbending.primitive.avatar.BigMoveRamps.RING_WHITE),
+    DOME_GLASS(43, com.avatarbending.primitive.avatar.BigMoveRamps.DOME_GLASS),
 
     // Plan 2D water (Task 15): plantbending swamp ramp.
     SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),
@@ -93,12 +97,12 @@ public enum VfxRamp {
 
     // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
     // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.
-    WHIP_BODY(24, solid(1.00f, 0.416f, 0.10f)),
-    WHIP_OUTER(25, solid(0.847f, 0.188f, 0.059f)),
-    WHIP_LICKS(26, solid(0.93f, 0.26f, 0.07f)),
+    WHIP_BODY(24, solid(0.95f, 0.62f, 0.12f)),
+    WHIP_OUTER(25, solid(0.84f, 0.38f, 0.0f)),
+    WHIP_LICKS(26, solid(0.92f, 0.5f, 0.05f)),
     WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f)),
 
-    /** Energybending's orange (the target's light), kept apart from the fire whip: same values as WHIP_BODY / WHIP_CORE. */
+    /** Energybending's orange (the target's light), kept apart from the fire whip (the whip ramps were retuned). */
     ENERGY_ORANGE_BODY(32, solid(1.00f, 0.416f, 0.10f)),
     ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f)),
 
@@ -114,7 +118,22 @@ public enum VfxRamp {
     /** The body of a dust puff: beige (#d9c49a). */
     DUST_LIGHT(54, solid(0.851f, 0.769f, 0.604f)),
     /** The rim of a dust puff: brown (#8a6a44). */
-    DUST_DARK(55, solid(0.541f, 0.416f, 0.267f));
+    DUST_DARK(55, solid(0.541f, 0.416f, 0.267f)),
+
+    /** The liquid shield's sheet: mid-blue (#3c5772 lifted for the light) at alpha 0.55, so the bender shows through. */
+    WATER_SHEET(31, new ColorRamp(
+            new ColorRamp.Stop(0.00f, 0.30f, 0.45f, 0.60f, 0.00f),
+            new ColorRamp.Stop(0.20f, 0.30f, 0.45f, 0.60f, 0.55f),
+            new ColorRamp.Stop(0.75f, 0.33f, 0.49f, 0.64f, 0.55f),
+            new ColorRamp.Stop(1.00f, 0.36f, 0.52f, 0.66f, 0.00f))),
+
+    /** The steam fog bank (water wire ids 16-31): dense grey-white (#bec5cb to #acb4bc), alpha 0.8 held for most of
+     *  its life, so overlapping sprites read as an opaque wall. */
+    VAPOR_FOG(30, new ColorRamp(
+            new ColorRamp.Stop(0.00f, 0.745f, 0.773f, 0.796f, 0.00f),
+            new ColorRamp.Stop(0.15f, 0.745f, 0.773f, 0.796f, 0.80f),
+            new ColorRamp.Stop(0.70f, 0.675f, 0.706f, 0.737f, 0.80f),
+            new ColorRamp.Stop(1.00f, 0.675f, 0.706f, 0.737f, 0.00f)));
 
     private final int wireId;
     private final ColorRamp ramp;

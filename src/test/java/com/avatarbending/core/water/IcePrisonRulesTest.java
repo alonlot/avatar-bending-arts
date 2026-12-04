@@ -51,7 +51,7 @@ class IcePrisonRulesTest {
         }
         assertTrue(IcePrisonRules.ENCASE_BLOCK_START_TICKS >= IcePrisonRules.ENCASE_RISE_TICKS,
                 "the floor lands as the shell tops the head");
-        assertTrue(IcePrisonRules.ENCASE_RISE_TICKS >= 6 && IcePrisonRules.ENCASE_RISE_TICKS <= 8, "the climb takes 0.3 to 0.4 s");
+        assertTrue(IcePrisonRules.readsAsFastFreeze(IcePrisonRules.ENCASE_RISE_TICKS), "fight-feel 2.2: the climb reads in 2-4 ticks");
     }
 
     @Test
@@ -80,9 +80,27 @@ class IcePrisonRulesTest {
         }
         assertEquals(4, IcePrisonRules.layers(IcePrisonRules.dome()).size(), "the dome closes in four layers (walls to roof)");
         assertEquals(0, IcePrisonRules.layerDelay(0, 0, 2));
-        assertEquals(IcePrisonRules.DOME_WATER_TICKS + 9,
+        assertEquals(IcePrisonRules.DOME_WATER_TICKS + 3 * IcePrisonRules.DOME_LAYER_TICKS,
                 IcePrisonRules.layerDelay(IcePrisonRules.DOME_WATER_TICKS, 3, IcePrisonRules.DOME_LAYER_TICKS));
-        assertTrue(IcePrisonRules.layerDelay(IcePrisonRules.DOME_WATER_TICKS, 3, IcePrisonRules.DOME_LAYER_TICKS) <= 24,
-                "the whole dome closes within about 1.2 s");
+        // Fight-feel 2.2 replaces the old 24-tick close: every trap freezes in 2-4 ticks from contact.
+        assertTrue(IcePrisonRules.readsAsFastFreeze(IcePrisonRules.domeClosedTicks()), "the dome closes in 2-4 ticks");
+    }
+
+    @Test
+    void everyTrapFreezesWithinTwoToFourTicksOfContactAndTheHoldLandsAtOnce() {
+        assertEquals(2, IcePrisonRules.FREEZE_MIN_TICKS);
+        assertEquals(4, IcePrisonRules.FREEZE_MAX_TICKS);
+        assertTrue(IcePrisonRules.HOLD_APPLY_TICKS <= IcePrisonRules.FREEZE_MAX_TICKS);
+        assertTrue(IcePrisonRules.readsAsFastFreeze(IcePrisonRules.domeClosedTicks()), "dome");
+        assertTrue(IcePrisonRules.readsAsFastFreeze(IcePrisonRules.encaseSolidTicks()), "encasement shell and floor");
+        assertTrue(IcePrisonRules.readsAsFastFreeze(IcePrisonRules.ringSolidTicks()), "creeping-ice lock ring");
+        assertTrue(IcePrisonRules.DOME_RISE_TICKS + IcePrisonRules.DOME_WATER_TICKS <= IcePrisonRules.FREEZE_MAX_TICKS,
+                "the dome shell is solid by tick 4");
+        assertTrue(IcePrisonRules.LINE_TICKS_PER_COLUMN <= IcePrisonRules.FREEZE_MAX_TICKS);
+        assertFalse(IcePrisonRules.readsAsFastFreeze(1));
+        assertFalse(IcePrisonRules.readsAsFastFreeze(5));
+        double last = IcePrisonRules.ringStagger(9, 10);
+        assertTrue(last <= IcePrisonRules.RING_STAGGER_TICKS + 1e-9 && IcePrisonRules.ringStagger(0, 10) == 0);
+        assertEquals(0.0, IcePrisonRules.ringStagger(3, 1));
     }
 }

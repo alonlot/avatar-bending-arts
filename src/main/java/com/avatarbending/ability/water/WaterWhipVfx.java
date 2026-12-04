@@ -35,6 +35,25 @@ public final class WaterWhipVfx {
      * them, bowing toward {@code side} (a horizontal unit vector: the side the palm swept from).
      */
     public static List<Vec3> path(Vec3 palm, Vec3 tip, Vec3 side) {
+        return path(palm, tip, side, false);
+    }
+
+    /** {@link #path(Vec3, Vec3, Vec3)}; {@code overhead}: the primary lash's high arc over the caster's head. */
+    public static List<Vec3> path(Vec3 palm, Vec3 tip, Vec3 side, boolean overhead) {
+        return path(palm, tip, side, overhead, 1.0);
+    }
+
+    /**
+     * {@link #path(Vec3, Vec3, Vec3, boolean)} drawn only up to {@code grown} (0..1) of its length: the rope
+     * growing out of the hand, tip leading.
+     */
+    public static List<Vec3> path(Vec3 palm, Vec3 tip, Vec3 side, boolean overhead, double grown) {
+        return path(palm, tip, side, overhead ? 1.0 : 0.0, grown);
+    }
+
+    /** {@link #path(Vec3, Vec3, Vec3, boolean, double)} with the overhead hump scaled by {@code humpScale}. */
+    public static List<Vec3> path(Vec3 palm, Vec3 tip, Vec3 side, double humpScale, double grown) {
+        double g = Math.max(0.05, Math.min(1.0, grown));
         Vec3 chord = tip.subtract(palm);
         double len = chord.length();
         Vec3 s = unit(side, new Vec3(1, 0, 0));
@@ -42,10 +61,10 @@ public final class WaterWhipVfx {
         int n = WaterWhipRules.PATH_POINTS;
         List<Vec3> pts = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
-            double f = i / (double) (n - 1);
+            double f = g * i / (double) (n - 1);
             pts.add(palm.add(chord.scale(f))
                     .add(s.scale(WaterWhipRules.lateral(f, len)))
-                    .add(up.scale(WaterWhipRules.lift(f, len))));
+                    .add(up.scale(WaterWhipRules.lift(f, len, humpScale))));
         }
         return pts;
     }
@@ -66,10 +85,18 @@ public final class WaterWhipVfx {
      * burst): the ice whip's end hauling the target back on the line, redrawn as it comes.
      */
     public static VfxSpec lash(List<Vec3> path, boolean frozenTip, float heft, boolean struck, boolean follow) {
+        return lash(path, frozenTip, heft, struck, follow, 10);
+    }
+
+    /**
+     * {@link #lash(List, boolean, float, boolean, boolean)} whose rope ribbons live {@code life} ticks: the travelling
+     * tip redraws the rope every tick with a short life so only the current stretch shows (one clean shape).
+     */
+    public static VfxSpec lash(List<Vec3> path, boolean frozenTip, float heft, boolean struck, boolean follow, int life) {
         float h = clampHeft(heft);
         VfxSpec.Builder b = VfxSpec.builder();
         int segments = path.size() - 1;
-        for (int i = 0; i < segments; i++) {
+        for (int i = 0; i < segments && !(follow && !frozenTip); i++) { // a travelling liquid rope is the ribbon only
             double f = (i + 0.5) / segments;
             boolean ice = frozenTip && WaterWhipRules.frozenAt(f);
             float taper = (float) (1.0 - 0.7 * f); // thick at the palm, thin at the tip
@@ -85,15 +112,27 @@ public final class WaterWhipVfx {
         // The rope: three ribbons, each thinner than the last, so it tapers from the palm to the tip.
         int split = frozenTip ? firstFrozenPoint(path.size()) : path.size();
         int last = path.size() - 1;
-        int third = Math.max(2, split / 3);
-        float w = 0.045f + 0.02f * h;
-        b.ribbon(WaterLook.ribbon(path.subList(0, Math.min(split, third + 1)), w, 10, WaterPhase.LIQUID, 1.3f));
-        if (split > third) {
-            b.ribbon(WaterLook.ribbon(path.subList(third, Math.min(split, 2 * third + 1)), w * 0.72f, 10,
-                    WaterPhase.LIQUID, 1.3f));
+        // The show's lash is as thick as an upper arm (0.2-0.3 block); the ice whip's liquid stretch stays slim.
+        float w = frozenTip ? 0.045f + 0.02f * h : (float) WaterWhipRules.ropeWidth(0, h);
+        // Liquid rope: four ribbons from the root width down to the tip width; the ice whip's liquid stretch stays slim.
+        float[] widths = frozenTip ? new float[] {w, w * 0.72f, w * 0.5f}
+                : new float[] {w, (float) WaterWhipRules.ropeWidth(0.3, h), (float) WaterWhipRules.ropeWidth(0.6, h),
+                        (float) WaterWhipRules.ropeWidth(0.9, h)};
+        int chunks = widths.length;
+        int third = Math.max(2, split / chunks);
+        for (int k = 0; k < chunks; k++) {
+            int from = k * third;
+            if (from >= split - 1) break;
+            int to = k == chunks - 1 ? split : Math.min(split, (k + 1) * third + 1);
+            b.ribbon(WaterLook.ribbon(path.subList(from, to), widths[k], life, WaterPhase.LIQUID, 1.3f));
         }
-        if (split > 2 * third) {
-            b.ribbon(WaterLook.ribbon(path.subList(2 * third, split), w * 0.5f, 10, WaterPhase.LIQUID, 1.3f));
+        if (!frozenTip && !follow && path.size() > 4) {
+            // A few white streaks riding the top of the opaque rope.
+            int from = Math.max(1, path.size() / 5);
+            int to = Math.min(last - 1, path.size() * 3 / 4);
+            List<Vec3> streak = new ArrayList<>();
+            for (int i = from; i <= to; i++) streak.add(path.get(i).add(0, w * 0.35 * (1.0 - 0.7 * i / (double) last), 0));
+            if (streak.size() >= 2) b.ribbon(WaterLook.ribbon(streak, w * 0.2f, life, WaterPhase.ICE, 1.8f));
         }
         if (frozenTip && last - (split - 1) >= 1) {
             // The ice segment itself is a solid body: the client draws it as a chain of faceted ice crystals
@@ -116,9 +155,15 @@ public final class WaterWhipVfx {
                 twist.add(path.get(i).add(side.scale(Math.cos(a) * r)).add(up.scale(Math.sin(a) * r)));
             }
             int cut = frozenTip ? split : path.size();
-            b.ribbon(WaterLook.ribbon(twist.subList(0, cut), w * 0.55f, 10, WaterPhase.LIQUID, 1.5f));
+            b.ribbon(WaterLook.ribbon(twist.subList(0, cut), w * 0.55f, life, WaterPhase.LIQUID, 1.5f));
         }
-        if (follow) return b.build();
+        if (follow) {
+            // The ice haul redraws only the rope; a liquid follow is the lash still growing out of the hand,
+            // with its scythe hook on the travelling tip (a short-lived ribbon, so it moves with the tip).
+            if (!frozenTip) hook(b, path, 0.17f, 2);
+            return b.build();
+        }
+        if (!frozenTip) hook(b, path, 0.17f, 7);
         Vec3 tip = path.get(last);
         Vec3 heading = unit(tip.subtract(path.get(path.size() - 2)), new Vec3(0, 0, 1));
         WaterPhase tipPhase = frozenTip ? WaterPhase.ICE : WaterPhase.LIQUID;
@@ -150,6 +195,44 @@ public final class WaterWhipVfx {
     }
 
     /**
+     * White spray and a little mist at the hook points of the flip's ropes: the water biting in under the target's
+     * two sides as it lifts.
+     */
+    public static VfxSpec hookSpray(Vec3 first, Vec3 second, float heft) {
+        float h = clampHeft(heft);
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (Vec3 at : new Vec3[] {first, second}) {
+            b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(at, 0.3f + 0.1f * h), VfxRamp.WATER, WaterLook.SPRAY_SCALE * 1.3f)
+                    .count(n(14 + 6 * h)).speed(0.18f).lifetime(18));
+            b.emitter(WaterLook.mist(VfxSpec.Emitter.sphere(at, 0.4f), WaterLook.MIST_SCALE).count(4).speed(0.03f).lifetime(20));
+        }
+        return b.build();
+    }
+
+    /**
+     * The scythe hook on the tip of the lash: the last half block curls up and back on itself, a thick water
+     * ribbon with a thin bright white leading edge. Lives {@code life} ticks.
+     */
+    static void hook(VfxSpec.Builder b, List<Vec3> path, float width, int life) {
+        int last = path.size() - 1;
+        Vec3 tip = path.get(last);
+        Vec3 heading = unit(tip.subtract(path.get(last - 1)), new Vec3(0, 0, 1));
+        Vec3 up = new Vec3(0, 1, 0);
+        List<Vec3> pts = new ArrayList<>(9);
+        List<Vec3> edge = new ArrayList<>(9);
+        pts.add(path.get(last - 1));
+        for (int i = 0; i <= 7; i++) {
+            double a = Math.PI * 0.95 * i / 7.0;
+            Vec3 p = tip.add(heading.scale(0.3 * Math.sin(a) - 0.1 * (1.0 - Math.cos(a))))
+                    .add(up.scale(0.28 * (1.0 - Math.cos(a))));
+            pts.add(p);
+            edge.add(p.add(up.scale(width * 0.3)));
+        }
+        b.ribbon(WaterLook.ribbon(pts, width, life, WaterPhase.LIQUID, 1.3f));
+        b.ribbon(WaterLook.ribbon(edge, width * 0.35f, life, WaterPhase.ICE, 2.6f));
+    }
+
+    /**
      * The crack of a lashed whip: the rope's last stretch snaps back on itself in a small tight
      * curl past the tip, a bright flash and a thin shock ring open at the very end, and a fine
      * spray flicks forward. Small on purpose: a crisp snap, not a splash.
@@ -165,11 +248,11 @@ public final class WaterWhipVfx {
         for (int i = 0; i < 8; i++) {
             double f = i / 7.0;
             double a = f * 4.4;
-            double r = 0.55 * (1.0 - 0.45 * f);
+            double r = 0.3 * (1.0 - 0.45 * f);
             curl.add(tip.add(heading.scale(0.1 + 0.35 * Math.sin(a * 0.5) + 0.12 * f))
                     .add(lift.scale(Math.sin(a) * r)).add(side.scale((1.0 - Math.cos(a)) * r * 0.6)));
         }
-        b.ribbon(WaterLook.ribbon(curl, 0.07f, 10, WaterPhase.LIQUID, 2.0f));
+        b.ribbon(WaterLook.ribbon(curl, 0.15f, 10, WaterPhase.LIQUID, 2.0f));
         b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius(0.75f + 0.35f * Math.max(0f, Math.min(1f, power))).lifetime(5)
                 .ramp(VfxRamp.ICE).intensity(2.4f));
         b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, tip).axis(heading).radius(0.9f).length(0.2f).lifetime(5)
@@ -209,7 +292,7 @@ public final class WaterWhipVfx {
                         .count(n(5 + h)).speed(0.2f).lifetime(16));
             }
         }
-        WaterLook.splash(b, groundEnd, new Vec3(0, 1, 0).add(dir.scale(-0.5)), 0.4f, false);
+        WaterLook.cleanSplash(b, groundEnd, new Vec3(0, 1, 0).add(dir.scale(-0.5)), 0.4f, false);
         return b.build();
     }
 

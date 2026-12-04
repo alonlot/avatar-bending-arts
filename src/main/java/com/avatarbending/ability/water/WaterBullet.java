@@ -2,6 +2,7 @@ package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.water.BigWaterRules;
 import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.core.water.WaterBulletRules;
 import com.avatarbending.core.water.WaterPhase;
@@ -68,6 +69,12 @@ public final class WaterBullet extends WaterAbility {
         if (variant() == AbilityVariant.MODIFIER) {
             WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.8f); // spec 7: every R press
         }
+        // Where the water comes from (not for the snowball, a held mass or a spent ring): the draw runs through the
+        // windup and reaches the hands on the strike beat. The charged blast next to a lake draws from it as well.
+        if (variant() != AbilityVariant.SHIFT && WaterConstructs.heldMass(player) == null
+                && !WaterRings.isFiringPlatform(player, "water_bullet", 0f)) {
+            WaterSourceDraw.playFor(this, player);
+        }
         // The palms draw in and press out: the shot leaves on the clip's strike beat, not at the key
         // press (ruling T9-5 applied to the bullet).
         WaterStrikes.onStrike(player, id(), () -> shoot(ctx, power), refundOnDrop(ctx));
@@ -86,23 +93,59 @@ public final class WaterBullet extends WaterAbility {
                 held(ctx));
 
         float heldSize = Float.NaN;
+        WaterMassReturn.Taken taken = null;
         Vec3 hands = WaterProjectileConstruct.muzzle(player, player.getLookAngle());
         if (shot != WaterBulletRules.Shot.SNOWBALL) {
             if (held != null) {
                 heldSize = held.size();
-                held.discard(); // compressed into the shot
+                taken = WaterMassReturn.take(held); // compressed into the shot; it coils back after the strike
             } else if (!spendRing(player)) { // #12: a ring of water is a firing platform - no source drawn
                 BlockPos source = WaterSources.nearestDrawable(player, WaterSources.DRAW_RADIUS);
-                if (source != null && WaterWorldEdit.drawSource(level, player, source,
-                        StreamTheWater.faceToward(player, source), WaterWorldEdit.budget(1))) {
-                    ctx.vfx().play(StreamTheWaterVfx.draw(Vec3.atCenterOf(source), hands, 0.6f));
+                if (source != null) { // the ribbon from it was drawn during the windup (WaterSourceDraw)
+                    WaterWorldEdit.drawSource(level, player, source, StreamTheWater.faceToward(player, source),
+                            WaterWorldEdit.budget(1));
                 }
             }
         }
         float size = WaterBulletRules.size(shot, heldSize, power.scale());
         WaterPhase phase = shot.ice() ? WaterPhase.ICE : WaterPhase.LIQUID;
-        WaterProjectileConstruct p = fire(player, ctx.abilityId(), kindOf(shot), phase, size, power);
-        ctx.vfx().play(WaterProjectileVfx.muzzle(hands, p.velocity(), phase, size));
+        // Round-2 items 02 / 15: the charged blast next to a LARGE source is a foam-crested ground wave that climbs
+        // steps (it replaces the torrent there; a torrent is kept everywhere else).
+        WaterProjectileConstruct p = shot == WaterBulletRules.Shot.BLAST && phase == WaterPhase.LIQUID
+                && WaterSources.isLargeSource(level, player.blockPosition())
+                ? fireGroundWave(player, ctx.abilityId(), WaterCast.aim(player, power.spreadDegrees()), size,
+                        power.damage(Kind.GROUND_WAVE.baseDamage()) * WaterBulletRules.massFactor(size))
+                : fire(player, ctx.abilityId(), kindOf(shot), phase, size, power);
+        // (the ground wave is its own body: no muzzle ribbon left hanging at the hands)
+        if (p.kind() != Kind.GROUND_WAVE) ctx.vfx().play(WaterProjectileVfx.muzzle(hands, p.velocity(), phase, size));
+        // Fight feel 2.2: a plain bullet takes the held mass and the water coils back to the hands after the
+        // strike. Not when it left as ice (slug, frozen) or was spent in the big blast / ground wave.
+        boolean spent = shot == WaterBulletRules.Shot.BLAST || shot.ice() || p.kind() == Kind.GROUND_WAVE;
+        WaterMassReturn.afterProjectile(ctx, player, p, taken, spent, ctx.abilityId());
+    }
+
+    /**
+     * Sends a ground wave from the bender's feet along {@code aim} flattened to the floor: {@code size} sets its width
+     * ({@link BigWaterRules#waveWidth}), {@code damage} 0 makes it a harmless flood that only shoves. Used by the big-source
+     * blast and by the water curtain's crash.
+     */
+    public static WaterProjectileConstruct fireGroundWave(ServerPlayer player, ResourceLocation abilityId, Vec3 aim,
+                                                          float size, float damage) {
+        ServerLevel level = player.serverLevel();
+        Vec3 flat = new Vec3(aim.x, 0, aim.z);
+        Vec3 dir = flat.lengthSqr() < 1e-9 ? Vec3.directionFromRotation(0, player.getYRot()) : flat.normalize();
+        return fireGroundWave(player, abilityId, player.position().add(dir.scale(1.4)), dir, size, damage);
+    }
+
+    /** {@link #fireGroundWave(ServerPlayer, ResourceLocation, Vec3, float, float)} from an explicit foot point. */
+    public static WaterProjectileConstruct fireGroundWave(ServerPlayer player, ResourceLocation abilityId, Vec3 from,
+                                                          Vec3 dir, float size, float damage) {
+        ServerLevel level = player.serverLevel();
+        WaterProjectileConstruct p = WaterConstruct.spawnFor(level, WaterEntities.WATER_PROJECTILE.get(), player,
+                abilityId, from, WaterProjectileConstruct.LIFE_TICKS, WaterPhase.LIQUID, size);
+        p.launch(Kind.GROUND_WAVE, dir, damage);
+        WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", 1f);
+        return p;
     }
 
     /** Water Rings (#12) "a firing platform": the bullet spends one of the bender's rings as its water. */

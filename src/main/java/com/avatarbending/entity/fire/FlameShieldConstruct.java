@@ -3,7 +3,9 @@ package com.avatarbending.entity.fire;
 import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.ability.fire.BlazingRingMath;
+import com.avatarbending.ability.fire.FireRedirectMath;
 import com.avatarbending.ability.fire.FlameShieldMath;
+import com.avatarbending.core.fire.FireRedirect;
 import com.avatarbending.ability.fire.FlameShieldVfx;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.sound.Beat;
@@ -227,7 +229,7 @@ public class FlameShieldConstruct extends BendingConstruct {
     private VfxSpec spec() {
         return switch (mode) {
             case DEFLECT -> FlameShieldVfx.deflect(axis, ramp);
-            case WALL -> FlameShieldVfx.wall(normalX, normalZ, ramp);
+            case WALL -> FlameShieldVfx.wall(normalX, normalZ, ramp, lifeTicks());
             case SPHERE -> FlameShieldVfx.sphere(ramp);
         };
     }
@@ -237,6 +239,8 @@ public class FlameShieldConstruct extends BendingConstruct {
         if (effect == null) {
             effect = vfx().startAnchored(spec());
             sentAxis = mode == Mode.DEFLECT ? axis : null;
+        } else if (mode == Mode.WALL && lifeTicks() <= FlameShieldVfx.WALL_GROW_TICKS && lifeTicks() % 2 == 0) {
+            effect.update(spec()); // the visible sheet grows from the floor; the hit volume is full from the start
         } else if (mode == Mode.DEFLECT && sentAxis != null && axis.dot(sentAxis) < RESEND_COS) {
             effect.update(spec());
             sentAxis = axis;
@@ -258,6 +262,9 @@ public class FlameShieldConstruct extends BendingConstruct {
         return new AABB(getX() - r, getY() - r, getZ() - r, getX() + r, getY() + r, getZ() + r);
     }
 
+    /** Whether this shield has already parried a projectile (one catch per shield; not saved). */
+    private boolean parried;
+
     private void intercept(ServerLevel level, @Nullable ServerPlayer owner) {
         AABB box = searchBox(FlameShieldMath.SEARCH_MARGIN);
         int budget = FlameShieldMath.MAX_INTERCEPTS_PER_TICK;
@@ -273,7 +280,16 @@ public class FlameShieldConstruct extends BendingConstruct {
             Vec3 normal = faceNormal(fire.position(), v);
             if (normal == null) continue;
             budget--;
+            // The parry (flame redirection, Iroh): a shield that has only just been raised CATCHES the fireball
+            // with the open palm and sends it back bigger instead of swallowing it. One catch per shield.
+            if (owner != null && !parried && mode == Mode.DEFLECT && FireRedirectMath.inParryWindow(tickCount)
+                    && FireRedirect.parryable(fire)) {
+                parried = true;
+                FireRedirect.parry(owner, fire);
+                continue;
+            }
             vfx().play(FlameShieldVfx.flare(fire.position(), normal, ramp));
+            splitAround(fire.position(), normal);
             FireCues.playBeat(level, fire.position(), abilityId().toString(), Beat.ABSORB);
             fire.absorb();
         }
@@ -287,6 +303,7 @@ public class FlameShieldConstruct extends BendingConstruct {
             if (normal == null) continue;
             budget--;
             vfx().play(FlameShieldVfx.flare(projectile.position(), normal, ramp));
+            if (absorbs(projectile)) splitAround(projectile.position(), normal);
             if (absorbs(projectile)) {
                 FireCues.playBeat(level, projectile.position(), abilityId().toString(), Beat.ABSORB);
                 projectile.discard();
@@ -317,6 +334,12 @@ public class FlameShieldConstruct extends BendingConstruct {
      */
     static boolean absorbsConstruct(FireProjectileConstruct p) {
         return !(p instanceof LightningBoltConstruct);
+    }
+
+    /** A blocked fire attack parts round the caster: two flame ribbons from the impact round each shoulder. */
+    private void splitAround(Vec3 impact, Vec3 normal) {
+        if (mode != Mode.DEFLECT) return;
+        vfx().play(FlameShieldVfx.split(impact, position(), normal, ramp));
     }
 
     /** Fire and energy projectiles are swallowed; everything else is knocked away. */

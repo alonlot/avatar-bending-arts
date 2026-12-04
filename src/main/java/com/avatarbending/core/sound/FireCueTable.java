@@ -162,6 +162,17 @@ public final class FireCueTable {
                 l(BURN, 0.5f, 1.3f),
                 l(LAVA_POP, 0.3f, 1.6f));
 
+        variant("fire_stream_pillar", "fire_stream");
+        cue("fire_stream_pillar.cast",                 // a column erupting from the ground: the jet's release, deep, over a lava pop
+                l(fx("fire_stream_release"), 1.0f, 1.0f),
+                l(LAVA_POP, 0.5f, 0.6f));
+        cue("fire_stream_pillar.loop",                 // the column standing: a low roar (one shot per second of its life)
+                l(LAVA_AMBIENT, 0.7f, 0.7f),
+                l(FIRE_AMBIENT, 0.8f, 0.6f));
+        cue("fire_stream_pillar.impact",               // the ground rumbling before a column erupts
+                l(LAVA_AMBIENT, 0.6f, 0.6f),
+                l(BURN, 0.4f, 0.7f));
+
         // ---- Fireball Barrage: the whole volley sounds once at the cast; each jab adds its own pop.
         cue("fireball_barrage.cast",
                 l(fx("fireball_barrage_volley"), 1.0f, 1.0f));
@@ -194,10 +205,16 @@ public final class FireCueTable {
                 l(CAMPFIRE, 0.25f, 1.0f, 2));
 
         // ---- Blazing Ring. Spec: entity.blaze.shoot at 0.7 pitch layered with block.fire.ambient (kept for the sustain).
+        cue("blazing_ring.charge",                     // the hold: a slow draw of breath
+                l(FIRE_AMBIENT, 0.4f, 0.7f),
+                l(LAVA_AMBIENT, 0.3f, 0.9f));
         cue("blazing_ring.cast",
                 l(fx("blazing_ring_sweep"), 1.0f, 1.0f));
         cue("blazing_ring.loop",
                 l(FIRE_AMBIENT, 0.8f, 0.9f));
+        cue("blazing_ring.charged_cast",               // the full hold: the camp ring rising, a deep ceremonial breath
+                l(fx("blazing_ring_sun_warrior_release"), 1.0f, 1.0f),
+                l(FIRE_AMBIENT, 0.5f, 0.7f));
         variant("blazing_ring_sun_warrior", "blazing_ring");
         cue("blazing_ring_sun_warrior.cast",           // the Sun Warrior circle: a deep ceremonial breath
                 l(fx("blazing_ring_sun_warrior_release"), 1.0f, 1.0f));

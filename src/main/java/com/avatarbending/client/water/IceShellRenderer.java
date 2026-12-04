@@ -1,5 +1,7 @@
 package com.avatarbending.client.water;
 
+import com.avatarbending.core.water.IceNeedleRules;
+import com.avatarbending.core.water.IcePrisonRules;
 import com.avatarbending.entity.water.IceShellConstruct;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -25,9 +27,8 @@ import org.joml.Matrix4f;
  *   <li><b>Dome</b>: a translucent water envelope (a smooth hemisphere shell) rises around the target and closes over
  *       it; then the freeze climbs from the bottom up, turning the same shell into glassy pale-blue ice, with a
  *       bright frost band riding the freezing edge and a flash when the freeze begins. It fades as the blocks melt.</li>
- *   <li><b>Encasement</b>: a fitted, faceted ice shell (an octagonal, slightly twisting column rounded over the head,
- *       flaring at the feet) climbs the body from feet to head, with a crown of ice crystals at its rising edge and
- *       crystals standing off the finished shell.</li>
+ *   <li><b>Encasement</b>: a sheaf of tall tapered ice needles leaning out round the body, taller than the head,
+ *       opaque white-blue (see {@link IceNeedleRules}); they shoot up from the floor in the first ticks.</li>
  * </ul>
  */
 public class IceShellRenderer extends EntityRenderer<IceShellConstruct> {
@@ -38,10 +39,6 @@ public class IceShellRenderer extends EntityRenderer<IceShellConstruct> {
 
     private static final float[] WATER_RGB = {0.16f, 0.46f, 1.0f};
     private static final float[] ICE_RGB = {0.62f, 0.9f, 1.0f};
-
-    private static final WaterMeshes.Mesh[] CROWN = {
-            WaterMeshes.crystal(71, 5, 1.0f, 0.15f, 0.2f, 0.2f), WaterMeshes.crystal(72, 5, 1.0f, 0.15f, 0.17f, 0.17f),
-            WaterMeshes.crystal(73, 4, 1.0f, 0.15f, 0.22f, 0.22f)};
 
     public IceShellRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -285,118 +282,87 @@ public class IceShellRenderer extends EntityRenderer<IceShellConstruct> {
         shine(g, pose, buffers, cam, glow, 0.85f, 0.7f, fade);
     }
 
-    /** A fitted faceted ice shell climbing the body from the feet, a crown of crystals riding its edge. */
+    /**
+     * The ice-spike prison: a sheaf of tall tapered needles ({@link IceNeedleRules}) standing round the body and leaning
+     * out, taller than the head, with a low ice collar at the feet. Opaque white-blue, faces shaded between the show's
+     * face colour and line colour. Every needle grows from the floor in the first ticks.
+     */
     private void renderEncase(IceShellConstruct e, float t, float fade, Vec3 cam, PoseStack pose, MultiBufferSource buffers,
                               int light) {
-        float rx = e.shellRadius(), ry = e.shellHeight();
-        float prog = Math.max(0f, Math.min(1f, t / e.riseTicks()));
-        float yf = ry * smooth(prog);
-        if (yf < 0.05f) return;
-        int rows = 20, cols = 8;
-        Grid g = new Grid(rows, cols, true);
-        float[] glow = new float[rows * cols];
-        float done = Math.max(0f, Math.min(1f, (t - e.riseTicks()) / 5f));
-        float flash = prog >= 1f ? Math.max(0f, 1f - (t - e.riseTicks()) / 7f) : 0f;
-        for (int i = 0; i < rows; i++) {
-            float y = yf * i / (rows - 1);
-            float r = profile(y, rx, ry);
-            // The rim of the open top is ragged and narrower than the body until it closes.
-            if (i == rows - 1 && prog < 1f) r *= 0.82f;
-            for (int j = 0; j < cols; j++) {
-                float ph = (float) (j * 2 * Math.PI / cols + y * 0.9 + 0.39);
-                int v = i * cols + j;
-                g.p[v * 3] = (float) (r * Math.cos(ph));
-                g.p[v * 3 + 1] = y;
-                g.p[v * 3 + 2] = (float) (r * Math.sin(ph));
-                g.ice[v] = 1f;
-                float edge = Math.max(0f, 1f - Math.abs(y - yf) / 0.35f);
-                glow[v] = (prog < 1f ? edge * 0.8f : 0f) + flash * 0.7f;
+        double halfWidth = Math.max(0.2, e.shellRadius() - 0.34), bodyHeight = Math.max(0.8, e.shellHeight() - 0.2);
+        java.util.List<IceNeedleRules.Needle> needles = IceNeedleRules.needles(halfWidth, bodyHeight);
+        float alpha = IceNeedleRules.ALPHA * fade;
+        PoseStack.Pose last = pose.last();
+        Matrix4f m = last.pose();
+        Matrix3f nm = last.normal();
+        TextureAtlasSprite sp = sprite(WHITE);
+        float u = sp.getU(8), v = sp.getV(8);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(InventoryMenu.BLOCK_ATLAS));
+        // the collar: a low frosted ring that closes the gaps at the feet
+        double collar = Math.min(1.0, IceNeedleRules.growth(needles.get(0), t, IcePrisonRules.ENCASE_RISE_TICKS));
+        if (collar > 0.02) {
+            int sides = 10;
+            double r0 = halfWidth + 0.34, r1 = halfWidth + 0.14, hh = 0.26 * collar;
+            for (int k = 0; k < sides; k++) {
+                double a0 = k * 2 * Math.PI / sides, a1 = (k + 1) * 2 * Math.PI / sides;
+                double[][] q = {{r0 * Math.cos(a0), 0, r0 * Math.sin(a0)}, {r0 * Math.cos(a1), 0, r0 * Math.sin(a1)},
+                        {r1 * Math.cos(a1), hh, r1 * Math.sin(a1)}, {r1 * Math.cos(a0), hh, r1 * Math.sin(a0)}};
+                double am = (a0 + a1) * 0.5;
+                needleFace(vc, m, nm, q, new double[] {Math.cos(am), 0.5, Math.sin(am)}, alpha, u, v);
             }
         }
-        // Flat facet normals, pointing out from the axis.
-        for (int i = 0; i < rows - 1; i++) {
-            for (int j = 0; j < cols; j++) {
-                int a = i * cols + j, b = i * cols + (j + 1) % cols, c = (i + 1) * cols + j;
-                float ux = g.p[b * 3] - g.p[a * 3], uy = g.p[b * 3 + 1] - g.p[a * 3 + 1], uz = g.p[b * 3 + 2] - g.p[a * 3 + 2];
-                float wx = g.p[c * 3] - g.p[a * 3], wy = g.p[c * 3 + 1] - g.p[a * 3 + 1], wz = g.p[c * 3 + 2] - g.p[a * 3 + 2];
-                float nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
-                float mx = g.p[a * 3] + g.p[b * 3], mz = g.p[a * 3 + 2] + g.p[b * 3 + 2];
-                if (nx * mx + nz * mz < 0) { nx = -nx; ny = -ny; nz = -nz; }
-                float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-                if (len < 1e-8f) { nx = 0; ny = 1; nz = 0; len = 1; }
-                // every vertex of the flat grid keeps the normal of the facet it starts; the draw reads the first
-                g.n[a * 3] = nx / len;
-                g.n[a * 3 + 1] = ny / len;
-                g.n[a * 3 + 2] = nz / len;
+        for (int i = 0; i < needles.size(); i++) {
+            IceNeedleRules.Needle n = needles.get(i);
+            double g = IceNeedleRules.growth(n, t, IcePrisonRules.ENCASE_RISE_TICKS);
+            if (g < 0.02) continue;
+            double h = n.height() * g;
+            double ca = Math.cos(n.azimuth()), sa = Math.sin(n.azimuth());
+            double lean = Math.tan(Math.toRadians(n.leanDeg()));
+            double hw = n.width() * 0.5;
+            double[][] base = new double[4][];
+            double[] sx = {-1, 1, 1, -1}, sr = {-1, -1, 1, 1};
+            for (int k = 0; k < 4; k++) {
+                // corners of the square base: along the radial (r) and tangent (-sa, ca) directions
+                double rr = n.baseRadius() + sr[k] * hw, tt = sx[k] * hw;
+                base[k] = new double[] {ca * rr - sa * tt, 0, sa * rr + ca * tt};
             }
-        }
-        for (int j = 0; j < cols; j++) { // last row: copy the row below
-            int a = (rows - 1) * cols + j, b = (rows - 2) * cols + j;
-            g.n[a * 3] = g.n[b * 3]; g.n[a * 3 + 1] = g.n[b * 3 + 1]; g.n[a * 3 + 2] = g.n[b * 3 + 2];
-        }
-        shadeFacets(g, cam, fade);
-        draw(g, pose, buffers, light, cam, 3f, 3f, true);
-        shine(g, pose, buffers, cam, glow, 1.0f, 1.0f, fade);
-        crystals(e, t, prog, yf, rx, ry, fade, cam, pose, buffers, light);
-    }
-
-    /** Facet shading: each facet its own value, so the shell reads cut like crystal. */
-    private static void shadeFacets(Grid g, Vec3 cam, float fade) {
-        for (int i = 0; i < g.rows; i++) {
-            for (int j = 0; j < g.cols; j++) {
-                int v = i * g.cols + j;
-                int own = Math.min(i, g.rows - 2) * g.cols + j;
-                float nx = g.n[own * 3], ny = g.n[own * 3 + 1], nz = g.n[own * 3 + 2];
-                float ndl = Math.max(0f, (float) (nx * LIGHT.x + ny * LIGHT.y + nz * LIGHT.z));
-                long h = (own * 2654435761L) >>> 7 & 255;
-                float facet = 0.82f + 0.36f * (h / 255f);
-                g.c[v * 4] = Math.min(1f, iceTone(0, ndl) * facet);
-                g.c[v * 4 + 1] = Math.min(1f, iceTone(1, ndl) * facet);
-                g.c[v * 4 + 2] = Math.min(1f, iceTone(2, ndl) * facet);
-                g.c[v * 4 + 3] = 0.8f * fade;
+            double tipR = n.baseRadius() + h * lean;
+            double[] tip = {ca * tipR, h, sa * tipR};
+            for (int k = 0; k < 4; k++) {
+                double[] p0 = base[k], p1 = base[(k + 1) % 4];
+                double[][] q = {p0, p1, tip, tip};
+                double[] out = {(p0[0] + p1[0]) * 0.5 - ca * n.baseRadius(), 0.15, (p0[2] + p1[2]) * 0.5 - sa * n.baseRadius()};
+                needleFace(vc, m, nm, q, out, alpha, u, v);
             }
         }
     }
 
-    /** Radius of the body-hugging shell at height {@code y}: a frost flare at the feet, a crystalline swell, a rounded top. */
-    private static float profile(float y, float rx, float ry) {
-        float r = rx * (1f + 0.07f * (float) Math.sin(y * 6.5));
-        if (y < 0.35f) {
-            float k = 1f - y / 0.35f;
-            r += rx * 0.4f * k * k;
+    private static final float SPRITE_GAIN = 1.22f;
+    private static final Vec3 NEEDLE_LIGHT = new Vec3(0.4, 0.8, 0.35).normalize();
+
+    /** One lit quad of the needle sheaf, its normal flipped to face {@code outHint}; colour from the face / line pair. */
+    private static void needleFace(VertexConsumer vc, Matrix4f m, Matrix3f nm, double[][] q, double[] outHint, float alpha,
+                                   float u, float v) {
+        double ux = q[1][0] - q[0][0], uy = q[1][1] - q[0][1], uz = q[1][2] - q[0][2];
+        double wx = q[2][0] - q[0][0], wy = q[2][1] - q[0][1], wz = q[2][2] - q[0][2];
+        double nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+        double len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len < 1e-9) return;
+        nx /= len; ny /= len; nz /= len;
+        if (nx * outHint[0] + ny * outHint[1] + nz * outHint[2] < 0) { nx = -nx; ny = -ny; nz = -nz; }
+        double l = 0.5 + 0.5 * (nx * NEEDLE_LIGHT.x + ny * NEEDLE_LIGHT.y + nz * NEEDLE_LIGHT.z);
+        float k = 0.3f + 0.7f * smooth((float) ((l - 0.2) / 0.55));
+        int face = IceNeedleRules.FACE_RGB, line = IceNeedleRules.LINE_RGB;
+        // the white-concrete sprite is itself about 0.82 bright: lift the colours so the faces land on the target values
+        float r = Math.min(1f, SPRITE_GAIN * mix(line >> 16 & 255, face >> 16 & 255, k)),
+                g = Math.min(1f, SPRITE_GAIN * mix(line >> 8 & 255, face >> 8 & 255, k)),
+                b = Math.min(1f, SPRITE_GAIN * mix(line & 255, face & 255, k));
+        for (double[] p : q) {
+            vc.vertex(m, (float) p[0], (float) p[1], (float) p[2]).color(r, g, b, alpha).uv(u, v)
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0)
+                    .normal(nm, (float) nx, (float) ny, (float) nz).endVertex();
         }
-        float capStart = ry - rx * 1.0f;
-        if (y > capStart) {
-            float u = (y - capStart) / (rx * 1.0f);
-            r *= (float) Math.sqrt(Math.max(0f, 1f - u * u));
-        }
-        return r;
     }
 
-    /** A ring of crystals leaning out at the rising edge, and a few left standing off the finished shell. */
-    private void crystals(IceShellConstruct e, float t, float prog, float yf, float rx, float ry, float fade, Vec3 cam,
-                          PoseStack pose, MultiBufferSource buffers, int light) {
-        if (fade < 0.5f) return;
-        float scale = 0.45f + 0.1f * ry;
-        if (prog < 1f) {
-            for (int k = 0; k < 6; k++) {
-                double a = k * Math.PI / 3 + yf * 0.9 + 0.2;
-                Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
-                Vec3 at = out.scale(profile(yf, rx, ry) * 0.95).add(0, yf, 0);
-                WaterBodyRenderer.ice(pose, buffers, light, at.add(out.scale(0.08)), CROWN[k % 3], scale * (0.7f + 0.15f * (k % 3)),
-                        out.scale(0.7).add(0, 0.8, 0), k * 0.9f, cam);
-            }
-        }
-        float grow = smooth((t - e.riseTicks() * 0.4f) / 6f);
-        if (grow <= 0f) return;
-        for (int k = 0; k < 7; k++) {
-            float y = ry * (0.16f + 0.78f * ((k * 0.382f) % 1f));
-            if (y > yf) continue;
-            double a = k * 2.399 + 0.5;
-            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
-            Vec3 at = out.scale(profile(y, rx, ry) * 0.92).add(0, y, 0);
-            WaterBodyRenderer.ice(pose, buffers, light, at, CROWN[k % 3], scale * 0.85f * grow,
-                    out.scale(1.0).add(0, 0.35 + 0.3 * (k % 2), 0), k * 1.3f, cam);
-        }
-    }
+    private static float mix(int a, int b, float k) { return (a + (b - a) * k) / 255f; }
 }

@@ -301,6 +301,10 @@ public class BadgermoleTrialGameTests {
         h.assertTrue(outside.hasEffect(MobEffects.NIGHT_VISION), "the gallery is outside the dark zone");
         h.assertBlockNotPresent(Blocks.TORCH, torch);
         h.assertItemEntityPresent(Items.TORCH, torch, 2.0D);
+        // The snuffed torch is a real drop: it would sit in the shared world for minutes and trip other
+        // suites' "no drops" checks near this plot (an air test failed once on it), so take it away.
+        h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(h.absolutePos(torch)).inflate(3.0D)).forEach(net.minecraft.world.entity.Entity::discard);
         h.succeed();
     }
 

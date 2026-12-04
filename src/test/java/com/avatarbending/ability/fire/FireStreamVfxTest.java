@@ -131,8 +131,10 @@ class FireStreamVfxTest {
         VfxSpec full = FireStreamVfx.beam(MUZZLE, END, VfxRamp.FIRE, 1f, false);
         var tapCone = tap.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE).findFirst().orElseThrow();
         var fullCone = full.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE).findFirst().orElseThrow();
-        assertTrue(fullCone.radius() >= 2.5f * tapCone.radius(), "the flame volume is 2.5x wider: " + tapCone.radius() + " -> " + fullCone.radius());
-        assertTrue(full.ribbons().get(0).width() >= 2.5f * tap.ribbons().get(0).width(), "and so is the core ribbon");
+        assertTrue(fullCone.radius() > tapCone.radius(), "the flame volume is wider: " + tapCone.radius() + " -> " + fullCone.radius());
+        assertTrue(fullCone.radius() * 2f <= 1.5f, "but a full stream stays about 1.2-1.5 blocks across so the targets stay readable");
+        assertTrue(full.ribbons().get(0).width() > tap.ribbons().get(0).width(), "and so is the core ribbon");
+        assertTrue(full.ribbons().get(0).width() <= 0.5f, "a thin hot core, 0.3-0.5 block");
     }
 
     @Test

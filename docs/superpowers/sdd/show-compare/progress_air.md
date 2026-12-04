@@ -54,3 +54,20 @@ Commits: e1e37f63 (code), 3f00fc01 (tests, clips), then the blast GameTest windo
 3. Ground gust V: DONE e1e37f63 (AirVfx.groundV, 2 beige ribbons + puffs, 16 ticks, 28 degrees each side): kick sweep trail, sustained push, blast impact. Seen in air_blast_modifier_tap.jpg: beige dust at the kicker's feet; the V along the path reads only faintly on the sheet (thin on the floor). Concussive wake and other gusts NOT changed.
 4. Rock split: DONE e1e37f63. EarthBlockConstruct.splitAcross: 2-4 thrown slab pieces (EarthLookMath.splitSlabs by size, splitVelocities fly apart left and right, existing chunk tumble code) plus a small 3 puff beige dust (AirVfx.rockSplit) instead of 12 billows. Chunks are not split again. Seen in air_blades_primary_tap.jpg and its strip: dark chips fly apart with a small dust puff. Pieces are small cubes, not flat slabs.
 5. Faster: DONE e1e37f63 / 3f00fc01. Air Blades cooldown 24 -> 5 t (both rows; chi per crescent unchanged 9 and 10). Counters strike 3 t after input (redirect, stance, catch: strike 0.15 s). Twelve light release clips are now 0.8-0.95 s (blast 0.9, kick 0.9, ball 0.95, swipe 0.95, redirect 0.8, pull 0.95, augment 0.9, stance 0.8, acu 0.9, catch 0.8, blades 0.8, staff 0.95), retimed by build_scripts/air/retime_light_releases.py with the strike key kept; blast strikes at 3 t, kick 4 t. Signature, channel and heavy releases keep their length. TODO hook: the shared timing table / cancel point / input buffer (SPEC 1.1, lane-combat-core) is not built; AirClips.LIGHT_RELEASES and STRIKES are where an air ability would register its timing.
+
+## Fight feel 2.5 big moves
+
+Branch lane-show-air-bigmoves. Code: com.avatarbending.avatar.AvatarBigMoves (pure rules), AvatarBigMoveControl (server session), AvatarBigMoveVfx, SAvatarMovePosePacket; clips by build_scripts/air/gen_avatar_move_clips.py; scenes avatar_bigmove_water / _earth / _air in showcase/NpcScenes.
+
+1. Moves (Avatar State only, look target up to 16 blocks, cooldown 100 t after the move ends): water carry = windup 25 t, carry 5.5 blocks in 58 t at walking height then set down; stone pin = windup 30 t, held 50 t, one white ground ring at pin start; air dome = windup 40 t, dome radius 2.5 holds 34 t. Fire: no move, action bar says so.
+2. Input: action 2 of CAvatarActionPacket, key "Avatar move", default B (no other binding of this mod or vanilla 1.20.1 uses it; mod keys are V, R, Left Alt, G, K, X and unbound). Element = the ability bar's element, BenderState.effectiveBarElement() (lane-ability-ui's bar element; switched with their Alt+scroll).
+3. Control: mobs and NPCs get noAi (and noGravity for the carry); players get slowness plus being put back on the spot (pin, dome) or teleported along the carry path. Every exit (timeout, state end, caster death or logout, target death or leaving the level, server stop) restores gravity, AI and movement.
+4. Ramps WATER_WHITE 41, RING_WHITE 42, DOME_GLASS 43. Sounds: existing mod cues (stream_the_water, slab_shackles, air_bomb); no new ElevenLabs cue was generated.
+5. Evidence: docs/superpowers/evidence/air/avatar_bigmove_{water,earth,air}.jpg and _strip10fps.jpg. Rounds used: water 3, earth 3, air 2.
+6. Weak: water, the third camera (narrower) loses the target off the right edge for the last ~12 ticks of the carry; the caster is small and the arm sweep is not readable at that size. Earth, the camera behind the Avatar puts the target next to him and the existing Avatar State aura ribbons cross it; pin rocks are small. Air reads best (sphere ribbon, one slam stroke, translucent dome with the target visible, crouched). Targets that are not NPC benders (plain mobs) hold still but show no pose clip.
+
+## Status after READY 772e422b
+- The coordinator received it; merge waits for batch 59 (earth).
+- Stone pin: logged NOT FIXED after 3 rounds. Stop work on it.
+- No more per-test terrain patches from this lane. lane-test-world moves GameTests to a flat world.
+- Next: SPEC 1.1 timing table after lane-combat-core merges. No other 2.4/2.5 item remains that does not need it. Lane is idle until then.

@@ -45,8 +45,12 @@ public final class WaterChargeTicker {
         ResourceLocation id = ResourceLocation.tryParse(start.abilityId());
         if (id == null) return false;
         float charge = WaterChargeVisual.charge(held, ChargeClock.MAX_CHARGE_TICKS);
-        new ServerVfxEmitter(player, id).playFollowUp(
-                WaterChargeVfx.hold(WaterWhip.leadPalm(player), player.getLookAngle(), charge, held));
+        new ServerVfxEmitter(player, id).playFollowUp(WaterChargeVisual.twinWhips(start.abilityId())
+                ? WaterChargeVfx.twinWhips(player.getEyePosition(), charge, held)
+                : WaterChargeVisual.twinLoops(start.abilityId())
+                ? WaterChargeVfx.twinLoops(player.getEyePosition(), player.getLookAngle(),
+                        WaterWhip.rightOf(player), charge, held)
+                : WaterChargeVfx.hold(WaterWhip.leadPalm(player), player.getLookAngle(), charge, held));
         return true;
     }
 }

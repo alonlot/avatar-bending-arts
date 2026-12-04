@@ -4,8 +4,14 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.fire.LightningCurve;
 import com.avatarbending.ability.fire.LightningVfx;
+import com.avatarbending.ability.fire.WristGrabMath;
+import com.avatarbending.sound.FireCues;
+import com.avatarbending.entity.fire.FireProjectileConstruct;
+import net.minecraft.server.level.ServerLevel;
 import com.avatarbending.entity.fire.LightningBoltConstruct;
+import com.avatarbending.network.AnimationSync;
 import com.avatarbending.network.ServerVfxEmitter;
+import com.avatarbending.primitive.AnimationPhase;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -19,7 +25,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -41,6 +49,10 @@ import java.util.UUID;
  * lightning. The fire a vanilla bolt sets on the BLOCKS around its strike point is vanilla's and is
  * not undone: the stance protects the bender, not the landscape.
  *
+ * <p><b>Flow.</b> The caught charge is held in the body for {@link LightningCurve#REDIRECT_DELAY_TICKS} ticks:
+ * a bright arc runs from the catching hand through the stomach to the out-hand ({@code LightningVfx.arcHead}),
+ * then the new bolt leaves the out-hand along the bender's look at that moment.
+ *
  * <p><b>Bounds.</b> Server-authoritative, a fixed number of ticks and a fixed number of absorbed
  * strikes (both set by the ability from {@code LightningCurve}); the stance ends on expiry, on
  * its last absorb (after a short grace that swallows the same bolt's repeat strikes), on death, on
@@ -57,14 +69,64 @@ public final class LightningRedirectHandler {
     private static final LightningRedirectLedger LEDGER = new LightningRedirectLedger();
     /** The running sustained effect of each stance, stopped whenever the stance ends. */
     private static final Map<UUID, VfxHandle> EFFECTS = new HashMap<>();
-    /** Body arcs still crackling after a turned-away strike: ticks left and pulses drawn. */
-    private record Arc(int ticksLeft, int pulses) {}
-    private static final Map<UUID, Arc> ARCS = new HashMap<>();
+    /**
+     * A caught charge on its way through the body: the new bolt leaves the out-hand
+     * {@link LightningCurve#REDIRECT_DELAY_TICKS} ticks after the catch. Kept apart from the stance (a bolt
+     * caught on the stance's last tick still goes out) and ticked by the SERVER tick, so it does not depend
+     * on the player's own tick.
+     */
+    private record Release(ServerPlayer player, long caughtAt, float damage, int generation) {}
+    private static final List<Release> RELEASES = new ArrayList<>();
     /** Stamped on the effects the stance emits (it is the redirect variant's id). */
     private static final ResourceLocation REDIRECT_ID =
             new ResourceLocation(AvatarBending.MODID, "lightning_redirect");
 
+    /** Stances that have already used their wrist grab (cleared when the stance starts or ends). */
+    private static final java.util.Set<UUID> GRABBED = new java.util.HashSet<>();
+
     private LightningRedirectHandler() {}
+
+    /**
+     * The wrist grab (Iroh vs Azula, show part4_2 8:17-8:21): called as {@code caster} starts a bolt with
+     * {@code params}. If a bender in the redirection stance within {@link WristGrabMath#REACH} blocks is the
+     * one it is aimed at, they seize the caster's wrist and force the arm up: the bolt leaves
+     * {@link WristGrabMath#DEFLECT_DEGREES} degrees upward instead of at them (no damage to the stance user,
+     * no redirect bolt: it is a melee counter). Once per stance. Returns the params the bolt must use.
+     */
+    public static Grab wristGrab(ServerPlayer caster, FireProjectileConstruct.Params params) {
+        if (!(caster.level() instanceof ServerLevel level) || !caster.isAlive()) return new Grab(params, null);
+        Vec3 eye = caster.getEyePosition();
+        double[] dir = {params.direction().x, params.direction().y, params.direction().z};
+        for (ServerPlayer user : level.players()) {
+            if (user == caster || !user.isAlive() || user.isSpectator()) continue;
+            if (user.distanceToSqr(caster) > WristGrabMath.REACH * WristGrabMath.REACH) continue;
+            if (!isActive(user) || GRABBED.contains(user.getUUID())) continue;
+            Vec3 chest = user.position().add(0, user.getBbHeight() * 0.6, 0);
+            if (!WristGrabMath.aimedAt(dir, new double[] {eye.x, eye.y, eye.z}, new double[] {chest.x, chest.y, chest.z})) continue;
+            GRABBED.add(user.getUUID());
+            double[] up = WristGrabMath.raise(dir, WristGrabMath.DEFLECT_DEGREES);
+            Vec3 newDir = new Vec3(up[0], up[1], up[2]);
+            Vec3 wrist = eye.add(params.direction().scale(0.5)).add(0, -0.3, 0);
+            new ServerVfxEmitter(user, REDIRECT_ID).play(LightningVfx.wristGrab(wrist, newDir));
+            AnimationSync.broadcastPhase(user, REDIRECT_ID.toString(), AnimationPhase.MODIFIER);
+            FireCues.play(level, wrist, "lightning_redirect.cast");
+            return new Grab(new FireProjectileConstruct.Params(newDir, params.speed(), params.range(), params.hitRadius(),
+                    params.damage(), params.igniteSeconds(), params.blockIgniteRadius(), params.blockBudget(),
+                    params.ramp(), params.power()), user.getUUID());
+        }
+        return new Grab(params, null);
+    }
+
+    /** The outcome of {@link #wristGrab}: the params the bolt must use and, if grabbed, the stance user the bolt must never touch. */
+    public record Grab(FireProjectileConstruct.Params params, @Nullable UUID grabber) {}
+
+    /** Caught charges still running through {@code player}'s body (for GameTests). */
+    public static int pendingReleases(ServerPlayer player) {
+        return (int) RELEASES.stream().filter(r -> r.player() == player).count();
+    }
+
+    /** Whether the stance's wrist grab has been used (for GameTests). */
+    public static boolean grabUsed(ServerPlayer player) { return GRABBED.contains(player.getUUID()); }
 
     /**
      * Puts {@code player} into the stance (replacing any running one).
@@ -76,6 +138,7 @@ public final class LightningRedirectHandler {
     public static void activate(ServerPlayer player, int durationTicks, int absorbs, float scaledDamage,
                                 @Nullable VfxHandle effect) {
         endStance(player.getUUID()); // replaces a running stance and stops its effect
+        GRABBED.remove(player.getUUID());
         LEDGER.activate(player.getUUID(), gameTime(player), durationTicks, absorbs, scaledDamage);
         if (effect != null) EFFECTS.put(player.getUUID(), effect);
     }
@@ -118,12 +181,13 @@ public final class LightningRedirectHandler {
                 return true;
             }
             case ABSORBED_NEW -> {
-                LightningBoltConstruct.reflect(defender, REDIRECT_ID, outcome.damage(), generation);
                 Vec3 look = defender.getLookAngle();
                 Vec3 in = incoming != null && incoming.lengthSqr() > 1e-9 ? incoming : look.scale(-1.0);
                 new ServerVfxEmitter(defender, REDIRECT_ID)
-                        .play(LightningVfx.absorb(defender.position(), defender.getYRot(), in, look));
-                ARCS.put(id, new Arc(LightningCurve.ARC_TICKS, 0));
+                        .play(LightningVfx.absorb(defender.position(), defender.getYRot(), in));
+                // The caught charge runs through the body; the new bolt leaves the out-hand after the delay.
+                RELEASES.add(new Release(defender, now, outcome.damage(), generation));
+                AnimationSync.broadcastPhase(defender, REDIRECT_ID.toString(), AnimationPhase.MODIFIER);
                 if (!LEDGER.isActive(id, now)) stopEffect(id); // spent: the glow ends now, the grace only swallows repeats
                 return true;
             }
@@ -152,52 +216,74 @@ public final class LightningRedirectHandler {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         UUID id = player.getUUID();
-        Arc arc = ARCS.get(id);
-        if (arc != null) {
-            if (!player.isAlive()) {
-                ARCS.remove(id);
-            } else {
-                // The bright head travels the body path once over ARC_TICKS ticks.
-                double progress = (arc.pulses() + 1) / (double) LightningCurve.ARC_TICKS;
-                new ServerVfxEmitter(player, REDIRECT_ID).play(
-                        LightningVfx.arcHead(player.position(), player.getYRot(), progress, arc.pulses()));
-                if (arc.pulses() + 1 >= LightningCurve.ARC_TICKS) ARCS.remove(id);
-                else ARCS.put(id, new Arc(arc.ticksLeft() - 1, arc.pulses() + 1));
-            }
-        }
         if (LEDGER.isOver(id, gameTime(player))) {
             LEDGER.expire(id); // stops protecting; keeps the absorbed bolts' ids for their later flashes
             stopEffect(id);
         }
     }
 
+    /**
+     * Runs every caught charge: draws its arc through the body each tick and, on the delay's last tick,
+     * sends the new bolt out of the out-hand along the bender's look at that moment. A bender who died,
+     * left or is gone by then sends nothing.
+     */
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || RELEASES.isEmpty()) return;
+        RELEASES.removeIf(r -> {
+            ServerPlayer p = r.player();
+            if (!p.isAlive() || p.isRemoved() || p.isSpectator()) return true;
+            int elapsed = (int) (gameTime(p) - r.caughtAt());
+            if (elapsed >= LightningCurve.REDIRECT_DELAY_TICKS) {
+                LightningBoltConstruct.reflect(p, REDIRECT_ID, r.damage(), r.generation());
+                new ServerVfxEmitter(p, REDIRECT_ID).play(LightningVfx.release(
+                        LightningVfx.outTip(p.position(), p.getYRot()), p.getLookAngle()));
+                return true;
+            }
+            if (elapsed >= 0) {
+                new ServerVfxEmitter(p, REDIRECT_ID).play(LightningVfx.arcHead(p.position(), p.getYRot(), elapsed));
+            }
+            return false;
+        });
+    }
+
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) endStance(player.getUUID());
+        if (event.getEntity() instanceof ServerPlayer player) {
+            endStance(player.getUUID());
+            RELEASES.removeIf(r -> r.player() == player);
+        }
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) endStance(player.getUUID());
+        if (event.getEntity() instanceof ServerPlayer player) {
+            endStance(player.getUUID());
+            RELEASES.removeIf(r -> r.player() == player);
+        }
     }
 
     @SubscribeEvent
     public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) endStance(player.getUUID());
+        if (event.getEntity() instanceof ServerPlayer player) {
+            endStance(player.getUUID());
+            RELEASES.removeIf(r -> r.player() == player);
+        }
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         for (VfxHandle fx : EFFECTS.values()) fx.stop();
         EFFECTS.clear();
-        ARCS.clear();
+        RELEASES.clear();
         LEDGER.clear();
+        GRABBED.clear();
     }
 
     // ---- internals ---------------------------------------------------------------------------
 
     private static void endStance(UUID player) {
-        ARCS.remove(player);
+        GRABBED.remove(player);
         LEDGER.end(player);
         stopEffect(player);
     }

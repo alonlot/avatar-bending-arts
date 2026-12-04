@@ -21,9 +21,14 @@ public final class ConstructRenderers {
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(FireEntities.FIRE_PROJECTILE.get(), ConstructVfxRenderer::new);
         event.registerEntityRenderer(FireEntities.FIRE_BLADE_DISC.get(), ConstructVfxRenderer::new);
+        event.registerEntityRenderer(FireEntities.FIRE_KICK_WAVE.get(), ConstructVfxRenderer::new);
+        event.registerEntityRenderer(FireEntities.FIRE_CRESCENT.get(), ConstructVfxRenderer::new);
         event.registerEntityRenderer(FireEntities.BLAZING_RING_CONSTRUCT.get(), ConstructVfxRenderer::new);
         event.registerEntityRenderer(FireEntities.BLAZING_RING_FLAMES.get(), ConstructVfxRenderer::new);
+        event.registerEntityRenderer(FireEntities.FIRE_PILLAR_CONSTRUCT.get(), ConstructVfxRenderer::new);
+        event.registerEntityRenderer(FireEntities.CAMP_RING_CONSTRUCT.get(), ConstructVfxRenderer::new);
         event.registerEntityRenderer(FireEntities.FIRE_DART.get(), ConstructVfxRenderer::new);
+        event.registerEntityRenderer(FireEntities.FIRE_REDIRECT_BLAST.get(), ConstructVfxRenderer::new);
         event.registerEntityRenderer(FireEntities.FIRE_VOLLEY.get(), ConstructVfxRenderer::new);
         event.registerEntityRenderer(FireEntities.FIRE_WHIP.get(), ConstructVfxRenderer::new);
         event.registerEntityRenderer(FireEntities.FLAME_SHIELD_CONSTRUCT.get(), ConstructVfxRenderer::new);

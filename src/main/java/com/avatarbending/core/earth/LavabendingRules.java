@@ -36,7 +36,13 @@ public final class LavabendingRules {
     }
 
     // ---- disc
-    public static final double DISC_SPEED = 1.4;
+    public static final double DISC_SPEED = 1.3;
+    /** The glob falls: blocks per tick squared taken off its vertical speed each tick (a heavy lob, not a bolt). */
+    public static final double GLOB_GRAVITY = 0.02;
+    /** Height of the glob above its launch line after {@code ticks} ticks of flight: it only falls, so this is negative. */
+    public static double globRise(int ticks) {
+        return -0.5 * GLOB_GRAVITY * ticks * (double) ticks;
+    }
     public static final double DISC_RANGE = 24.0;
     public static final float DISC_DAMAGE = 6f;
     public static final int DISC_FIRE_SECONDS = 4;

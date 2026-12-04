@@ -80,6 +80,8 @@ public final class PhaseChange extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
+        // Phase Change re-phases water the bender already holds; it only draws from a source when it holds none.
+        if (WaterConstructs.ownedBy(player, WaterConstruct.class).isEmpty()) WaterSourceDraw.playFor(this, player);
         switch (variant()) {
             case PRIMARY -> WaterStrikes.onStrike(player, id(), () -> rephaseAll(ctx, power), refundOnDrop(ctx));
             case MODIFIER -> {
