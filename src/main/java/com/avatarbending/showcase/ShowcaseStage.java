@@ -912,13 +912,13 @@ public final class ShowcaseStage {
         }
     }
 
-    /** The mud surge's pool: a 7 x 5 pool of slurry (over packed mud) under and just ahead of the caster. */
+    /** The mud surge's pool: a 7 x 5 pool of thick mud (it has a floor, so the caster stands still in it) round the caster. */
     private static void mudPool(ServerLevel level, int y0) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = CASTER_X - 3; x <= CASTER_X + 3; x++) {
             for (int z = CASTER_Z - 2; z <= CASTER_Z + 2; z++) {
                 set(level, p.set(x, y0 - 1, z), Blocks.MUD.defaultBlockState());
-                set(level, p.set(x, y0, z), com.avatarbending.registry.EarthBlocks.QUICKSAND.get().defaultBlockState());
+                set(level, p.set(x, y0, z), com.avatarbending.registry.EarthBlocks.THICK_MUD.get().defaultBlockState());
             }
         }
     }

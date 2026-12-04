@@ -146,9 +146,10 @@ final class MireMudSurge {
             this.blocks = blocks;
             this.floorY = start.y;
             BlockState mud = Blocks.MUD.defaultBlockState();
-            BlockState slurry = EarthBlocks.QUICKSAND.get().defaultBlockState();
+            BlockState slurry = EarthBlocks.THICK_MUD.get().defaultBlockState();
             for (MudSurge.Cube c : layout) {
-                BlockState look = (c.layer() == 1 && c.side() != 0) ? slurry : mud;
+                // the brown slurry of the pool, with dark wet mud low at the sides
+                BlockState look = (c.layer() == 0 && c.side() != 0) ? mud : slurry;
                 EarthBlockConstruct cube = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
                         place(c, 0, start.y, 1.0), look, abilityId, LIFE);
                 cube.phantom().rise(1, 0.0).delayRise(100000).drawScale((float) c.size());
@@ -164,8 +165,8 @@ final class MireMudSurge {
             Vec3 f = front(dist);
             double wob = 0.05 * Math.sin(dist * 3.1 + c.side() * 1.7);
             double h = c.y() * slump;
-            return new Vec3(f.x + dir.x * c.forward() + side.x * c.side() * 0.95,
-                    y + h + wob - HALF_BOX, f.z + dir.z * c.forward() + side.z * c.side() * 0.95);
+            return new Vec3(f.x + dir.x * c.forward() + side.x * c.side() * 1.05,
+                    y + h + wob - HALF_BOX, f.z + dir.z * c.forward() + side.z * c.side() * 1.05);
         }
 
         AABB box(Vec3 f, double halfDepth, double top) {

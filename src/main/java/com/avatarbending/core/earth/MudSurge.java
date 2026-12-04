@@ -91,13 +91,13 @@ public final class MudSurge {
      */
     public static List<Cube> layout() {
         double[] lead = {-0.35, 0.0, -0.2};
-        double[] bump = {1.12, 1.22, 1.16};
+        double[] bump = {1.3, 1.45, 1.35};
         List<Cube> out = new ArrayList<>();
         for (int layer = 0; layer < HEIGHT; layer++) {
             for (int col = 0; col < WIDTH; col++) {
-                double size = bump[col] - (layer == 1 ? 0.1 : 0.0);
+                double size = bump[col] - (layer == 1 ? 0.15 : 0.0);
                 double back = layer == 1 ? -0.25 : 0.0;
-                out.add(new Cube(col - 1, lead[col] + back, 0.5 + layer * 0.85, size, layer));
+                out.add(new Cube(col - 1, lead[col] + back, 0.65 + layer * 1.0, size, layer));
             }
         }
         return out;
