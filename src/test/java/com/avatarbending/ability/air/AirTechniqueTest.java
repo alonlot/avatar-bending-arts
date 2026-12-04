@@ -46,10 +46,10 @@ class AirTechniqueTest {
         assertEquals("avatarbending:air_blast_kick_release",
                 animations.clipFor("avatarbending:air_blast_kick", AnimationPhase.RELEASE).orElseThrow(),
                 "the variant's release clip is keyed by the variant's id (R4B-ANIM)");
-        // R-AIR-STRIKE (overrides R4B-STRIKE0): 0.35 s into air_blast_kick_release = 7 ticks.
-        assertEquals(7, animations.strikeTicks("avatarbending:air_blast_kick"));
+        // R-AIR-STRIKE (overrides R4B-STRIKE0): 0.2 s into air_blast_kick_release = 4 ticks (fight feel 2.4).
+        assertEquals(4, animations.strikeTicks("avatarbending:air_blast_kick"));
         assertEquals(kick.strikeTicks(), animations.strikeTicks("avatarbending:air_blast_kick"));
-        assertEquals(6, animations.strikeTicks("avatarbending:air_blast"));
+        assertEquals(3, animations.strikeTicks("avatarbending:air_blast"));
     }
 
     @Test

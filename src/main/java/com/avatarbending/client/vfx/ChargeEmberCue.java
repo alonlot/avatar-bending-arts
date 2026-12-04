@@ -169,6 +169,8 @@ public final class ChargeEmberCue {
 
     /** One client tick of the cue for {@code player}, who has been charging for {@code heldTicks}. */
     public static void emit(ClientLevel level, AbstractClientPlayer player, String abilityId, int heldTicks) {
+        // Combustion gathers at the forehead (CombustionVfx.charge, sent by the server): no hand or chest glow.
+        if (abilityId.startsWith("avatarbending:combustion")) return;
         IntFunction<FistAnchor.ArmPose> pose = HOLD_POSES.get(new ResourceLocation(abilityId));
         // The gathering sits at the right hand held in front of the body (a fixed body-relative
         // point: robust for every hold pose). Recorder evidence showed the pose-derived fist landing
