@@ -7,7 +7,7 @@ Put only ONE of these jars in `mods`:
 
 | File | What it is |
 |---|---|
-| `avatarbending-0.1.0-DEV-b07a7e90.jar` | **Newest.** The `dev` branch: merged and fully tested. Has the new ability selection (see below), combustion bending, and the air show and fight-feel fixes. |
+| `avatarbending-0.1.0-DEV-8e578367.jar` | **Newest (2026-12-04).** The `dev` branch: merged and fully tested. Has the new ability selection, combustion bending, and the earth, air and fire show fixes (see below). |
 | `avatarbending-0.1.0-PLAYTEST-4851980b.jar` | Older. Unfinished fire/water/earth show fixes from 2026-12-03. Does NOT have the new ability selection. |
 
 ## New ability selection
@@ -19,13 +19,27 @@ Put only ONE of these jars in `mods`:
 | G | Bending stance on/off: plain 1..5 and the mouse wheel select bending slots instead of items |
 | R (hold) | Icon wheel: aim at an icon and release R to put it in the active slot |
 | K | Loadout screen: drag an ability onto a slot, or click it and then a slot; right-click a slot to clear it |
+| H | Enter the Avatar State (the Avatar only, after mastering all four elements) |
+| B | Avatar: the big move of the element in the active slot |
 
 In the Avatar State, Left Alt + mouse wheel switches the element. Keys can be changed in Options > Controls.
 Settings: `config/avatarbending-ui-client.toml`.
 
 Not tested yet with a real keyboard and mouse: please report any key that does not work.
 
-## Combustion bending (DEV-b07a7e90)
+## What is new in DEV-8e578367
+
+- **Key fix:** the Avatar State key was V, the same key as Bend. Each bend press also tried to enter the Avatar State
+  (most players saw "You do not command the Avatar State."). It is now H. If you changed the key before, your choice stays.
+- **Earth:** earth fists pull the rock out of the ground first; a flying island (Rock Column, ground shift); mud surge;
+  sand spout sail.
+- **Air:** air swipe is one crescent as wide as its hit; air scooter, air bomb with flat dust puffs, Air Blades split
+  rock; Avatar State element rings; big Avatar moves on B.
+- **Fire:** Flame Shield tap is a parry; fire pillar; lightning redirect grab; blue fire versions.
+- Not in this build yet: the water source-draw animation and the new fight timing (faster attacks, hit reactions,
+  clashes, dodges). They come in the next build.
+
+## Combustion bending
 
 A Master fire skill. Only the master Vessa Kaitan in Caldera Town teaches it (or the combustion scroll). Hold V to charge
 (the forehead glows), release to fire a streak that explodes at the target. Left Alt + V: a quick small spark. If you are
@@ -34,10 +48,11 @@ mobGriefing game rule is on.
 
 ## Verification
 
-DEV-b07a7e90: 2935 unit tests and 1612 in-game tests pass; it started on a real Forge 1.20.1-47.4.28 dedicated server
+DEV-8e578367: 3067 unit tests and 1666 in-game tests pass; it started on a real Forge 1.20.1-47.4.28 dedicated server
 with GeckoLib 4.8.4 without errors. PLAYTEST-4851980b: 1591 in-game tests pass; it also started on that server. The
 client side of both was not tested in a real launcher.
 
 The first builds (DEV-909a3766, PLAYTEST-ca85dfb2) crashed a real client (not reobfuscated). They are removed.
+DEV-b07a7e90 is replaced by DEV-8e578367 (it had the V key clash).
 
 To download: click the jar name, then click the download button (arrow) at the top right of the file view.
