@@ -33,6 +33,7 @@ class ChargeUsageTest {
                 "avatarbending:earth_wave",    // EarthWaveRules.rideTicks/topSpeed/crestScale: hold = longer, faster, higher ride
                 "avatarbending:slab_shackles", // hold = earth sinking (pit, collar height, hold length)
                 "avatarbending:earthquake_stomp", // EarthRules.held / fissureLength: hold = a fissure instead of the stomp
+                "avatarbending:blazing_ring",  // BlazingRingCampMath: a full hold raises the camp ring, radius by charge
                 "avatarbending:fire_breathing", // FireBreathCurve: the cone's width ("hold: wider")
                 "avatarbending:fire_fists",    // FireFistsCurve: speed, size, damage, ignite
                 "avatarbending:fire_stream",   // FireStreamCurve: reach, width, damage, targets
