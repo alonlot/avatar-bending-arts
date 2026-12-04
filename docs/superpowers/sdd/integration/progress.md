@@ -582,3 +582,17 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   AirProjectileGameTests.aBladeCutsTimberWithinItsBudgetAndStopsAtMetal (natural-terrain rails outside the plot). Coordinator
   did not make the change either. Owner decision requested (approve the narrower scope, move GameTests to a flat world, or
   merge with the known failure).
+
+## Batch 60: lane-test-world, GameTests in a flat world (2026-12-04 ~05:50Z)
+- Cause: GameTests ran on natural terrain with a fixed seed; every added test moved other plots onto caves, gravel and
+  mineshafts (proven tonight: falling gravel in the lion/lemur/door tests, mineshaft rails in the air blade "no drops" test,
+  gravel from a neighbour area in the curled-lion test). Earth batch 59 failed the blade test twice in a row on this cause.
+- Owner decision was requested at ~03:20Z (narrow the blade assertion / flat world / merge with the failure). No answer by
+  05:00Z and three lanes blocked, so the coordinator chose the flat world as an engineering decision: no assertion narrowed.
+  The owner can overrule.
+- Merged lane-test-world 0646e37d (session_01RfGAouqxLY4RqN353TRJPW), fast-forward. runGameTestServer = superflat with a
+  stone roof at y 60..63 (tests were written for plots under rock; open sky failed daylight/rain/burning checks), no caves,
+  ores, fluids, features or structures. runGameTestServerWorldgen = the old normal terrain, only for @WorldgenGameTest tests
+  (FireWorldGameTests 35, WaterWorldgenGameTests 3). gameTestAll runs both. GameTestWorldSplit stops the run on a bad marker.
+- Tests: unit 2935, 0 failures; flat 1575/1575; worldgen 38/38; 1575 + 38 = 1613 registered (same as before). Flat run ~4 min.
+- New rule for all lanes: "test + gameTestAll green"; a test that needs natural terrain carries @WorldgenGameTest("why").
