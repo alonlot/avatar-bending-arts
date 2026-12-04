@@ -76,6 +76,12 @@ public final class WaterMasterStaging {
             // Round-2 item 15: the caster is in the Avatar State (the taller spout, the travelling tornado).
             com.avatarbending.core.BenderData.of(player).ifPresent(d -> d.state().avatar().setStateTicks(2400));
         }
+        if (take.abilityId().equals("avatarbending:water_rings") && take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY
+                && take.holdTicks() <= ShowcaseRoster.TAP_TICKS) {
+            crescentStage(level, player, y0);
+        }
+        if (crashWave() && take.abilityId().equals("avatarbending:water_shield_sphere")) crashWave(level, player, y0);
+        if (tendril() && take.abilityId().equals("avatarbending:water_shield_sphere")) tendril(level, player, y0);
         switch (family) {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
@@ -91,6 +97,77 @@ public final class WaterMasterStaging {
             default -> { }
         }
         if (take.abilityId().equals("avatarbending:water_rings_suspend_rain")) suspendRain(level, player, y0);
+        if (boatJet() && take.abilityId().equals("avatarbending:ice_sled")) boatJet(level, player, y0);
+        if (jointFreeze() && take.abilityId().equals("avatarbending:ice_prison_encase")) jointFreeze(level, player, y0);
+    }
+
+    /** Whether the recorder stages the boat take of Ice Sled (env {@code AVATARBENDING_SHOWCASE_BOATJET=1}). */
+    public static boolean boatJet() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_BOATJET")); }
+
+    /** Whether the recorder stages the joint flash-freeze take of Ice Prison encase (env {@code AVATARBENDING_SHOWCASE_JOINTFREEZE=1}). */
+    public static boolean jointFreeze() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_JOINTFREEZE")); }
+
+    /**
+     * Ice Sled L from a boat (show: vessels surging on white wake jets): a dark channel of water runs 30 blocks ahead of
+     * the caster, who sits in a boat on it; the stage's dummies and walls are out of the way, so the boat runs the whole take.
+     */
+    private static void boatJet(ServerLevel level, ServerPlayer player, int y0) {
+        clearDummies(level, y0);
+        for (net.minecraft.world.entity.vehicle.Boat old : level.getEntitiesOfClass(net.minecraft.world.entity.vehicle.Boat.class, stageBox(y0))) old.discard();
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 34; z++) {
+                set(level, rel(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
+                for (int y = 1; y <= 4; y++) set(level, rel(x, y0 + y, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        net.minecraft.world.entity.vehicle.Boat boat = EntityType.BOAT.create(level);
+        if (boat == null) return;
+        boat.moveTo(player.getX(), y0 + 1.0, player.getZ(), player.getYRot(), 0f);
+        level.addFreshEntity(boat);
+        player.startRiding(boat, true);
+    }
+
+    /**
+     * Ice Prison R as a joint flash-freeze (show: Katara frozen with Azula): the caster stands in a shallow pool and the
+     * first dummy stands one block ahead of her in it, hardy enough to hold the whole take.
+     */
+    private static void jointFreeze(ServerLevel level, ServerPlayer player, int y0) {
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -2; z <= 4; z++) {
+                set(level, rel(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
+            }
+        }
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, stageBox(y0))) {
+            if (mob.getCustomName() == null || !"dummy 1".equals(mob.getCustomName().getString())) mob.discard();
+        }
+        stand(level, y0, "dummy 1", 0, 2, true);
+    }
+
+    /**
+     * Water Rings tap (round-1 item 03, the crescent water blade): the bender already has three rings up (the tap
+     * throws one), and two curtains of leaves hang across the line of fire (5 and 9 blocks ahead) and the first dummy stands 13 blocks
+     * ahead, so the blade is seen in flight, cutting through them on its way.
+     */
+    private static void crescentStage(ServerLevel level, ServerPlayer player, int y0) {
+        com.avatarbending.entity.water.WaterWardConstruct rings = WaterConstruct.spawnFor(level, WaterEntities.WATER_WARD.get(),
+                player, new ResourceLocation("avatarbending:water_rings"), player.position().add(0, 1.1, 0),
+                com.avatarbending.ability.water.WaterRings.RING_TICKS, WaterPhase.LIQUID, 1f);
+        rings.setup(com.avatarbending.entity.water.WaterWardConstruct.Kind.RINGS, 1f, 1);
+        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (int z : new int[]{5, 9}) {
+            for (int x = -2; x <= 2; x++) {
+                for (int y = 1; y <= 3; y++) set(level, rel(x, y0 + y, z), leaves);
+            }
+        }
+        // The first dummy steps back to 13 blocks so the blade is in the air for several frames.
+        for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(player.blockPosition()).inflate(24),
+                e -> e.hasCustomName() && "dummy 1".equals(e.getCustomName().getString()))) {
+            Vec3 at = Vec3.atBottomCenterOf(rel(0, y0 + 1, 13));
+            m.moveTo(at.x, at.y, at.z, 180f, 0f);
+        }
     }
 
     /**
@@ -173,6 +250,85 @@ public final class WaterMasterStaging {
         level.addFreshEntity(golem);
     }
 
+    /** Whether the recorder stages the sphere release take (env {@code AVATARBENDING_SHOWCASE_CRASHWAVE=1}). */
+    public static boolean crashWave() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_CRASHWAVE")); }
+
+    /**
+     * Round-2 item 09: five hardy dummies stand round the caster at 4-6 blocks (three of the stage's, two more), and
+     * once the sphere has stood a dozen ticks the caster taps again, so the sphere drops into the ring wave.
+     */
+    private static void crashWave(ServerLevel level, ServerPlayer player, int y0) {
+        stand(level, y0, "dummy 1", 0, 5, true);
+        stand(level, y0, "dummy 2", 4, 2, true);
+        stand(level, y0, "dummy 3", -4, 2, true);
+        int n = 4;
+        for (int[] spot : new int[][] {{-3, 5}, {3, 5}}) {
+            Mob mob = EntityType.HUSK.create(level);
+            if (mob == null) continue;
+            BlockPos at = rel(spot[0], y0 + 1, spot[1]);
+            mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
+            mob.setPersistenceRequired();
+            mob.setSilent(true);
+            mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+            mob.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(0.0);
+            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+            mob.setHealth(400f);
+            mob.setCustomName(net.minecraft.network.chat.Component.literal("dummy " + n++));
+            mob.setCustomNameVisible(false);
+            level.addFreshEntity(mob);
+        }
+        crashWaveTap(level, player, 0);
+    }
+
+    private static void crashWaveTap(ServerLevel level, ServerPlayer player, int waited) {
+        if (waited > 200 || !player.isAlive()) return;
+        boolean ready = false;
+        for (var w : com.avatarbending.entity.water.WaterConstructs.ownedBy(player,
+                com.avatarbending.entity.water.WaterWardConstruct.class)) {
+            if (w.kind() == com.avatarbending.entity.water.WaterWardConstruct.Kind.SPHERE
+                    && w.tickCount >= com.avatarbending.ability.water.WaterShield.RELEASE_MIN_AGE + 8) ready = true;
+        }
+        if (!ready) {
+            com.avatarbending.ability.water.StrikeTimer.schedule(level, 1, () -> crashWaveTap(level, player, waited + 1));
+            return;
+        }
+        com.avatarbending.core.BenderData.of(player).resolve().ifPresent(d ->
+                com.avatarbending.server.AbilityCaster.tryCast(player, d.state(), "avatarbending:water_shield_sphere", 0f));
+    }
+
+    /** Whether the recorder stages the Ocean Spirit tendril event (env {@code AVATARBENDING_SHOWCASE_TENDRIL=1}). */
+    public static boolean tendril() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_TENDRIL")); }
+
+    /**
+     * Round-2 item 16: a canal two deep, 5 to 9 blocks ahead of the caster, with a spirit koi swimming over it. After a
+     * beat (the sphere cast of the take has faded) the caster strikes the koi (the real {@code SpiritKoi.hurt} path), so the eclipse falls and the tendril
+     * rises from the canal to wrap and drag the caster in. The recorder drops the Darkness effect at once (it blanks the
+     * frame); everything else is the rite as it runs in the world.
+     */
+    private static void tendril(ServerLevel level, ServerPlayer player, int y0) {
+        clearDummies(level, y0);
+        for (int x = -4; x <= 4; x++) {
+            for (int z = 5; z <= 9; z++) {
+                set(level, rel(x, y0 - 3, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0 - 2, z), Blocks.WATER.defaultBlockState());
+                set(level, rel(x, y0 - 1, z), Blocks.WATER.defaultBlockState());
+                set(level, rel(x, y0, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        com.avatarbending.entity.water.SpiritKoi koi = com.avatarbending.registry.WaterWorldEntities.SPIRIT_KOI.get().create(level);
+        if (koi == null) return;
+        BlockPos at = rel(0, y0, 7);
+        koi.moveTo(at.getX() + 0.5, at.getY() - 0.3, at.getZ() + 0.5, 0f, 0f);
+        koi.setCircle(1.6f, 0f);
+        level.addFreshEntity(koi);
+        com.avatarbending.ability.water.StrikeTimer.schedule(level, 60, () -> {
+            if (!player.isAlive() || koi.isRemoved()) return;
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // the tendril never grabs a creative player
+            koi.hurt(level.damageSources().playerAttack(player), 4f);
+            player.removeEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
+        });
+    }
+
     /** Whether the recorder stages the large-source takes of Water Bullet and Water Shield (env {@code AVATARBENDING_SHOWCASE_BIGWATER=1}). */
     public static boolean bigWater() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_BIGWATER")); }
 
@@ -209,6 +365,7 @@ public final class WaterMasterStaging {
     /** True when this take lays its own water, so the stage's standard pool must not be built (it would be boiled first). */
     public static boolean ownsPool(ShowcaseRoster.Take take) {
         return "avatarbending:ice_breath_steam".equals(take.abilityId())
+                || (tendril() && "avatarbending:water_shield_sphere".equals(take.abilityId()))
                 || WaterSourceDrawStaging.active(); // source-draw evidence: the water is staged ahead, not beside the caster
     }
 

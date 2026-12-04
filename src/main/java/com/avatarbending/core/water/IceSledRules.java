@@ -23,6 +23,15 @@ public final class IceSledRules {
     /** Each mist step's ice lasts this long, then melts away. */
     public static final int MIST_ICE_TICKS = 40;
 
+    /** Blocks per tick a vessel is pushed at when the cast finds the bender in a boat: the sled's own speed (show: a submarine surging on water jets). */
+    public static final double BOAT_SPEED = SLED_SPEED;
+    /** The push lasts this long (5 s), unless the bender leaves the boat or the boat runs into something. */
+    public static final int BOAT_JET_TICKS = 100;
+    /** The wake jet throws this many times the sled's spray count (white, behind the hull). */
+    public static final double BOAT_SPRAY_FACTOR = 2.0;
+    /** Where behind the boat's centre the jet leaves, in blocks (about the stern of a vanilla boat). */
+    public static final double BOAT_STERN = 1.1;
+
     /** The sled's speed this tick: faster over ice. */
     public static double speed(boolean onIce) { return onIce ? ICE_SPEED : SLED_SPEED; }
 
@@ -57,5 +66,24 @@ public final class IceSledRules {
         up = 1 - (1 - up) * (1 - up);
         double down = Math.min(1.0, Math.max(0.0, (MIST_ICE_TICKS - age) / PILLAR_MELT_TICKS));
         return Math.min(up, down);
+    }
+
+    /** Spray strength 0.3..1.2 from the speed (the sled's spray scales with how fast it runs). */
+    public static double sprayStrength(double speed) { return Math.max(0.3, Math.min(1.2, speed)); }
+
+    /** Droplets of the sled's water spray at {@code speed}; {@code factor} 1 is the sled, {@link #BOAT_SPRAY_FACTOR} the boat's jet. */
+    public static int waterSprayCount(double speed, double factor) {
+        return (int) Math.round((10 + 14 * sprayStrength(speed)) * Math.max(0, factor));
+    }
+
+    /** Droplets of the sled's ice-chip spray at {@code speed} (see {@link #waterSprayCount}). */
+    public static int chipSprayCount(double speed, double factor) {
+        return (int) Math.round((5 + 8 * sprayStrength(speed)) * Math.max(0, factor));
+    }
+
+    /** One tick of a pushed vessel: {@code speed} blocks along the flat heading given as a yaw in degrees (Minecraft yaw: 0 = +z). Returns {dx, dz}. */
+    public static double[] boatStep(double yawDegrees, double speed) {
+        double r = Math.toRadians(yawDegrees);
+        return new double[] {-Math.sin(r) * speed, Math.cos(r) * speed};
     }
 }

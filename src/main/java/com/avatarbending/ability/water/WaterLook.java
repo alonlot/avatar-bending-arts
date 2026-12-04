@@ -238,13 +238,17 @@ public final class WaterLook {
             return b.emitter(mist(VfxSpec.Emitter.sphere(center, radius * 1.1f), MIST_SCALE)
                     .count(n(1 + s)).speed(0.015f).lifetime(18));
         }
-        return b.emitter(spray(VfxSpec.Emitter.sphere(center, radius * 1.1f), VfxRamp.WATER, SPRAY_SCALE)
-                        .count(n(0.5f + 0.6f * s)).speed(0.03f).lifetime(10))
-                .emitter(spray(VfxSpec.Emitter.ring(center, normal, radius * 1.15f), VfxRamp.WATER, SPRAY_SCALE * 1.1f)
-                        .count(1).speed(0.07f).lifetime(12))
-                .emitter(spray(VfxSpec.Emitter.cone(center.add(0, -radius * 0.9, 0), new Vec3(0, -1, 0), 25f),
-                        VfxRamp.WATER, SPRAY_SCALE).count(1).speed(0.04f).lifetime(18));
+        // Liquid (fight-feel 1.7, CF3): a few bold blobs, never a spray. The mass is re-sent every 2 ticks, so one blob
+        // every 4 ticks with a 10 tick life keeps two or three in the air at a time; none falls to the floor.
+        if ((tick / 2) % 2 == 0) {
+            b.emitter(blob(VfxSpec.Emitter.sphere(center, radius * 1.1f), 2.4f + 0.3f * Math.min(s, 3f))
+                    .count(1).speed(0.035f).lifetime(HELD_BLOB_LIFE_TICKS));
+        }
+        return b;
     }
+
+    /** Life of a blob shed off a held mass: short, so it fades in the air long before it can land. */
+    public static final int HELD_BLOB_LIFE_TICKS = 9;
 
     /**
      * The spray a thrown body leaves: shed off the skin, a trail densest right behind it (smeared
@@ -264,15 +268,13 @@ public final class WaterLook {
             return b.emitter(mist(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.2f * s), MIST_SCALE * 1.2f)
                     .count(n(3 + s)).speed(0.02f).lifetime(22));
         }
-        return b.emitter(spray(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.3f * s), VfxRamp.WATER, SPRAY_SCALE)
-                        .count(n(4 + 2 * s)).speed(0.03f).lifetime(10))
-                .emitter(spray(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.14f * s), VfxRamp.WATER, SPRAY_SCALE * 0.9f)
-                        .count(n(7 + 3 * s)).speed(0.03f).lifetime(14))
-                .emitter(mist(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.22f * s), MIST_SCALE)
-                        .count(1).speed(0.012f).lifetime(10))
-                .emitter(spray(VfxSpec.Emitter.cone(new Vec3(0, -0.2 * s, 0), new Vec3(0, -1, 0), 35f), VfxRamp.WATER,
-                        SPRAY_SCALE).count(n(1 + s)).speed(0.06f).lifetime(18));
+        // Clean look (fight-feel 1.7, CF1): the body and its ribbon are the shape; a few big blobs shed off the skin that fade
+        // in the air within a few ticks (no spray cloud, no mist, no downward drip that could land on the floor).
+        return b.emitter(blob(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.3f * s), 2.8f).count(1).speed(0.03f).lifetime(FLIGHT_BLOB_LIFE_TICKS));
     }
+
+    /** Life of a blob shed by a thrown body: gone in the air, far inside the 14 tick rule. */
+    public static final int FLIGHT_BLOB_LIFE_TICKS = 6;
 
     // ------------------------------------------------------------------ marks
 

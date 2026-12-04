@@ -156,6 +156,7 @@ public final class ShowcaseDirector {
             ShowcaseCamera.frame(new double[]{6.0, 2.2, -0.2, 0.0, 0.9, -1.5, 58.0});
         } else if (com.avatarbending.showcase.WaterScenes.owns(roster.get(index).profile())) { // water lane
             ShowcaseCamera.frame(com.avatarbending.showcase.WaterScenes.camera(roster.get(index)));
+            if (com.avatarbending.showcase.WaterScenes.tracksFighters(roster.get(index))) ShowcaseCamera.trackFighters();
         } else if (gearSpec != null) ShowcaseCamera.frame(gearSpec.camera());
         else if (ShowcaseRoster.PROFILE_WALL_TOUCH.equals(roster.get(index).profile())) {
             // Behind the caster's right shoulder: the wall face the hand touches is turned to the camera.
@@ -296,7 +297,11 @@ public final class ShowcaseDirector {
             else ShowcaseCamera.frame(AirTakeCameras.of(roster.get(index)).get());
         } else if (WaterTakeCameras.of(roster.get(index)).isPresent()) {
             ShowcaseCamera.defaultFraming();
-            ShowcaseCamera.frame(WaterTakeCameras.of(roster.get(index)).get());
+            if (com.avatarbending.showcase.WaterMasterStaging.tendril() && "avatarbending:water_shield_sphere".equals(roster.get(index).abilityId())) {
+                ShowcaseCamera.frameFixed(WaterTakeCameras.of(roster.get(index)).get()); // the offender is dragged across the frame
+            } else {
+                ShowcaseCamera.frame(WaterTakeCameras.of(roster.get(index)).get());
+            }
         } else if (WaterLookCameras.of(roster.get(index)).isPresent()) { // water look takes
             ShowcaseCamera.defaultFraming();
             ShowcaseCamera.frame(WaterLookCameras.of(roster.get(index)).get());

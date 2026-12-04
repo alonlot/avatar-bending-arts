@@ -14,6 +14,7 @@ import com.avatarbending.core.combat.ReactionPolicy;
 import com.avatarbending.core.combat.ReactionTimeline;
 import com.avatarbending.network.CCancelChargePacket;
 import com.avatarbending.network.Net;
+import com.avatarbending.network.combat.SHitFlashPacket;
 import com.avatarbending.network.combat.SImpactFlashPacket;
 import com.avatarbending.network.combat.SReactionPacket;
 import com.avatarbending.npc.NpcBenderEntity;
@@ -124,6 +125,18 @@ public final class HitReactions {
     /** Holds {@code target} in place for {@code ticks} (clamped to 60-120), then a 12-tick break-out burst. */
     public static boolean trap(LivingEntity target, int ticks) {
         return start(target, HitReaction.TRAP, null, Element.NONE, ticks);
+    }
+
+    /**
+     * Ends a trap held by {@link #trap} now (the binding broke or ran out): the body is released and the
+     * 12-tick break-out burst plays. No effect when {@code target} is not trapped.
+     */
+    public static boolean untrap(LivingEntity target) {
+        if (target.level().isClientSide) return false;
+        State s = STATES.get(target.getId());
+        if (s == null || s.entity != target || !s.timeline.endTrap()) return false;
+        enterPhase(s);
+        return true;
     }
 
     /** Forces the reaction of the next bending hit {@code target} takes (within one second). */
@@ -332,17 +345,19 @@ public final class HitReactions {
         if (heavy || damage >= ImpactFlash.HARD_HIT_DAMAGE) screenFlashes(target, element, damage, heavy);
     }
 
+    /** Players within this many blocks get the screen-flash candidate; their client decides by the camera. */
+    private static final double SCREEN_FLASH_CANDIDATE_RANGE = 32.0;
+
     private static void screenFlashes(LivingEntity target, Element element, float damage, boolean heavy) {
         if (!(target.level() instanceof ServerLevel level)) return;
         int rgb = ImpactFlash.colorFor(element);
         int ticks = ImpactFlash.screenTicks(damage);
+        Vec3 at = target.position().add(0, target.getBbHeight() * 0.5, 0);
+        double r2 = SCREEN_FLASH_CANDIDATE_RANGE * SCREEN_FLASH_CANDIDATE_RANGE;
         for (ServerPlayer viewer : level.players()) {
             if (viewer.connection == null) continue;
-            boolean self = viewer == target;
-            double distance = viewer.distanceTo(target);
-            if (ImpactFlash.screenFlashFor(heavy, distance, self, damage)) {
-                ScreenFlashes.send(viewer, rgb, ticks, 1.0f);
-            }
+            if (viewer != target && viewer.distanceToSqr(at) > r2) continue;
+            Net.sendToClient(viewer, new SHitFlashPacket(at.x, at.y, at.z, rgb, ticks, heavy, damage, viewer == target));
         }
     }
 

@@ -46,6 +46,8 @@ public class IceShellConstruct extends WaterConstruct {
             SynchedEntityData.defineId(IceShellConstruct.class, EntityDataSerializers.INT);
 
     @Nullable private UUID heldTarget;
+    /** Joint flash-freeze: the held creature is the caster, who breaks out of the shell at this age (0 = a normal encasement). */
+    private int breakOutAt;
 
     public IceShellConstruct(EntityType<? extends IceShellConstruct> type, Level level) {
         super(type, level);
@@ -91,11 +93,24 @@ public class IceShellConstruct extends WaterConstruct {
     /** The encased creature: the shell rides it and ends early when its binding ends, it burns or it dies. */
     public void holdTarget(LivingEntity target) { this.heldTarget = target.getUUID(); }
 
+    /** The held creature is the caster of a joint freeze: at {@code age} ticks she breaks out (binding lifted, steam puff) and the shell goes. */
+    public void breakOutAt(int age) { this.breakOutAt = age; }
+
     @Override
     protected void waterTick(@Nullable ServerPlayer owner) {
         if (kind() != Kind.ENCASE) return;
         if (heldTarget != null && level() instanceof net.minecraft.server.level.ServerLevel server) {
-            net.minecraft.world.entity.Entity found = server.getEntity(heldTarget);
+            net.minecraft.world.entity.Entity found = owner != null && owner.getUUID().equals(heldTarget) ? owner : server.getEntity(heldTarget);
+            if (breakOutAt > 0 && tickCount >= breakOutAt && found instanceof LivingEntity free) {
+                ArmBinding.release(free);
+                free.removeEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+                free.removeEffect(net.minecraft.world.effect.MobEffects.JUMP);
+                WaterSoundCues.play(server, position(), WaterSoundCues.Cue.ICE_SHATTER, 0.9f);
+                WaterSoundCues.play(server, position(), WaterSoundCues.Cue.STEAM, 0.8f);
+                vfx().play(IcePrisonVfx.breakOutSteam(position().add(0, shellHeight() * 0.5, 0)));
+                discard();
+                return;
+            }
             boolean over = !(found instanceof LivingEntity t) || !t.isAlive() || t.isOnFire()
                     || (tickCount > 2 && !ArmBinding.isBound(t));
             if (over) {
@@ -123,12 +138,14 @@ public class IceShellConstruct extends WaterConstruct {
         tag.putInt("ShellRise", riseTicks());
         tag.putInt("ShellTotal", totalTicks());
         if (heldTarget != null) tag.putUUID("ShellTarget", heldTarget);
+        if (breakOutAt > 0) tag.putInt("ShellBreakOut", breakOutAt);
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         heldTarget = tag.hasUUID("ShellTarget") ? tag.getUUID("ShellTarget") : null;
+        breakOutAt = tag.getInt("ShellBreakOut");
         if (!tag.contains("ShellKind")) return;
         setup(tag.getInt("ShellKind") == 1 ? Kind.ENCASE : Kind.DOME, tag.getFloat("ShellRx"), tag.getFloat("ShellRy"),
                 tag.getInt("ShellWater"), tag.getInt("ShellRise"), tag.getInt("ShellTotal"));

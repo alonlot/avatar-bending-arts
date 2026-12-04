@@ -341,4 +341,154 @@ public class PrisonAndSledGameTests {
             h.assertTrue(inTest(h, IceSledConstruct.class).isEmpty(), "and shatter at the wall");
         });
     }
+
+    // ------------------------------------------------------------------ #9 variant: water-jet propulsion of a boat
+
+    private static net.minecraft.world.entity.vehicle.Boat boatWith(GameTestHelper h, ServerPlayer rider, int x, int y, int z) {
+        net.minecraft.world.entity.vehicle.Boat boat = EntityType.BOAT.create(h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(x + 0.5, y, z + 0.5));
+        boat.moveTo(at.x, at.y, at.z, 0f, 0f);
+        h.getLevel().addFreshEntity(boat);
+        rider.startRiding(boat, true);
+        return boat;
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void iceSledPushesABoatAtSledSpeedWithTheCasterAboard(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 8, 1, 9, 2); // the bender needs water nearby; the caster stands well clear of it
+        ServerPlayer caster = caster(h, 2, 1, 1, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_sled");
+        net.minecraft.world.entity.vehicle.Boat boat = boatWith(h, caster, 2, 1, 1);
+        h.assertTrue(caster.getVehicle() == boat, "setup: the caster sits in the boat");
+        h.assertTrue(cast(caster, state, "ice_sled", 0f), "L must be accepted");
+        h.assertTrue(caster.getVehicle() == boat, "no board is formed: the caster stays in the boat");
+        h.assertTrue(inTest(h, IceSledConstruct.class).stream().noneMatch(c -> c.kind() == IceSledConstruct.Kind.SLED),
+                "no sled is formed");
+        h.assertTrue(inTest(h, IceSledConstruct.class).stream().anyMatch(c -> c.kind() == IceSledConstruct.Kind.BOAT_JET),
+                "the water jet is on");
+        double[] z0 = {boat.getZ()};
+        h.runAfterDelay(10, () -> {
+            double moved = boat.getZ() - z0[0];
+            double expect = 10 * com.avatarbending.core.water.IceSledRules.BOAT_SPEED;
+            h.assertTrue(Math.abs(moved - expect) < 0.12 * expect, "the boat ran " + moved + " blocks in 10 ticks, expected about " + expect);
+            h.assertTrue(Math.abs(boat.getX() - h.absoluteVec(new Vec3(2.5, 1, 1.5)).x) < 0.05, "straight ahead");
+            h.assertTrue(caster.getVehicle() == boat, "the caster is still aboard");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void theBoatJetEndsWhenTheCasterLeavesTheBoat(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 8, 1, 9, 2); // the bender needs water nearby; the caster stands well clear of it
+        ServerPlayer caster = caster(h, 2, 1, 1, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_sled");
+        net.minecraft.world.entity.vehicle.Boat boat = boatWith(h, caster, 2, 1, 1);
+        h.assertTrue(cast(caster, state, "ice_sled", 0f), "L must be accepted");
+        h.runAfterDelay(4, () -> {
+            caster.stopRiding();
+            double[] z = {boat.getZ()};
+            h.runAfterDelay(6, () -> {
+                h.assertTrue(inTest(h, IceSledConstruct.class).isEmpty(), "the jet ends with the ride");
+                h.assertTrue(Math.abs(boat.getZ() - z[0]) < 0.3, "and the empty boat is no longer pushed");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void theIceSledOnFootIsStillTheBoard(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 8, 1, 9, 2); // the bender needs water nearby; the caster stands well clear of it
+        ServerPlayer caster = caster(h, 2, 1, 1, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_sled");
+        h.assertTrue(cast(caster, state, "ice_sled", 0f), "L must be accepted");
+        h.assertTrue(caster.getVehicle() instanceof IceSledConstruct sled && sled.kind() == IceSledConstruct.Kind.SLED,
+                "out of a boat the sled forms as before");
+        h.assertTrue(inTest(h, IceSledConstruct.class).stream().noneMatch(c -> c.kind() == IceSledConstruct.Kind.BOAT_JET),
+                "and no boat jet");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ #8 variant: joint flash-freeze
+
+    private static Zombie hardyZombie(GameTestHelper h, int x, int y, int z) {
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(x, y, z));
+        zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+        return zombie;
+    }
+
+    private static long encaseShells(GameTestHelper h) {
+        return inTest(h, IceShellConstruct.class).stream().filter(c -> c.kind() == IceShellConstruct.Kind.ENCASE).count();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void aJointFreezeBindsBothThenTheCasterBreaksOutAfterOneAndAHalfSecondsAndTheTargetStaysBound(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 1, 1, 3, 3);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
+        Zombie zombie = hardyZombie(h, 2, 1, 3);
+        h.assertTrue(cast(caster, state, "ice_prison_encase", 0f), "R must be accepted");
+        int strike = WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_prison_encase"));
+        h.runAfterDelay(strike + 2, () -> {
+            DelayedCasts.runAllPendingNow(caster);
+            h.assertTrue(ArmBinding.isBound(zombie), "the target is bound");
+            h.assertTrue(ArmBinding.isBound(caster), "so is the caster");
+            h.assertTrue(encaseShells(h) == 2, "two shells: " + encaseShells(h));
+            h.assertTrue(caster.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "the caster cannot walk while frozen");
+            h.runAfterDelay(IcePrisonRules.JOINT_CASTER_FREE_TICKS - 6, () -> {
+                h.assertTrue(ArmBinding.isBound(caster), "still frozen just before 1.5 s");
+                h.runAfterDelay(12, () -> {
+                    h.assertTrue(!ArmBinding.isBound(caster), "the caster is free after 1.5 s");
+                    h.assertTrue(!caster.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "and can walk");
+                    h.assertTrue(ArmBinding.isBound(zombie), "the target is still bound");
+                    h.assertTrue(zombie.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "and held");
+                    h.assertTrue(encaseShells(h) == 1, "only the target's shell remains: " + encaseShells(h));
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void anEncaseOutOfWaterKeepsTheNormalSingleFreeze(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 8, 1, 9, 2); // the bender needs water nearby; the caster stands well clear of it
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
+        Zombie zombie = hardyZombie(h, 2, 1, 3);
+        h.assertTrue(cast(caster, state, "ice_prison_encase", 0f), "R must be accepted");
+        h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_prison_encase")) + 2, () -> {
+            DelayedCasts.runAllPendingNow(caster);
+            h.assertTrue(ArmBinding.isBound(zombie), "the target is bound");
+            h.assertTrue(!ArmBinding.isBound(caster), "the caster is not");
+            h.assertTrue(encaseShells(h) == 1, "one shell only: " + encaseShells(h));
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void anEncaseOnATargetBeyondTwoBlocksKeepsTheNormalSingleFreezeEvenInWater(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 2, 2, 2, 2);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
+        Zombie zombie = hardyZombie(h, 2, 1, 6);
+        h.assertTrue(cast(caster, state, "ice_prison_encase", 0f), "R must be accepted");
+        h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_prison_encase")) + 2, () -> {
+            DelayedCasts.runAllPendingNow(caster);
+            h.assertTrue(ArmBinding.isBound(zombie), "the target is bound");
+            h.assertTrue(!ArmBinding.isBound(caster), "the caster is not");
+            h.assertTrue(encaseShells(h) == 1, "one shell only: " + encaseShells(h));
+            h.succeed();
+        });
+    }
 }

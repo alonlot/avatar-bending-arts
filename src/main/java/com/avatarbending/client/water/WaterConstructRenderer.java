@@ -12,6 +12,7 @@ import com.avatarbending.entity.water.WaterCloakConstruct;
 import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterMassConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct;
+import com.avatarbending.entity.water.WaterSnareConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct.Kind;
 import com.avatarbending.entity.water.WaterSpoutConstruct;
 import com.avatarbending.entity.water.WaterWardConstruct;
@@ -101,10 +102,12 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         // Also the big ones: a tall spout, a wide maelstrom and the rain field reach far outside their small box.
         return entity instanceof WaterMassConstruct || entity instanceof WaterSpoutConstruct
                 || entity instanceof SuspendedRainConstruct || entity instanceof WaterCloakConstruct
-                || entity instanceof IceGauntletConstruct || entity instanceof IceSledConstruct
+                || entity instanceof IceGauntletConstruct || entity instanceof IceSledConstruct || entity instanceof WaterSnareConstruct
+                || entity instanceof com.avatarbending.entity.water.SpiritTendrilConstruct
                 || entity instanceof com.avatarbending.entity.water.IceWhipConstruct
-                || (entity instanceof WaterProjectileConstruct shot && (shot.syncedKind() == Kind.BLAST || shot.syncedKind() == Kind.GROUND_WAVE))
-                || (entity instanceof WaterWardConstruct curtain && curtain.kind() == WaterWardConstruct.Kind.CURTAIN)
+                || (entity instanceof WaterProjectileConstruct shot && (shot.syncedKind() == Kind.BLAST || shot.syncedKind() == Kind.GROUND_WAVE || shot.syncedKind() == Kind.CRESCENT))
+                || (entity instanceof WaterWardConstruct curtain && (curtain.kind() == WaterWardConstruct.Kind.CURTAIN || curtain.kind() == WaterWardConstruct.Kind.CRASH
+                        || (curtain.kind() == WaterWardConstruct.Kind.DISC && curtain.phase() == WaterPhase.LIQUID)))
                 || super.shouldRender(entity, frustum, x, y, z);
     }
 
@@ -119,6 +122,13 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 renderHeld(mass, phase, partialTicks, time, origin, cam, pose, buffers, light);
             } else if (entity instanceof WaterProjectileConstruct shot) {
                 renderShot(shot, phase, partialTicks, time, cam, pose, buffers, light);
+            } else if (entity instanceof WaterSnareConstruct snare) {
+                double[] n = com.avatarbending.core.water.WaterSnareRules.normalAt(snare.tickCount + partialTicks);
+                WaterBodyRenderer.snareRing(pose, buffers, light, (float) snare.radiusNow(partialTicks),
+                        new Vec3(n[0], n[1], n[2]), time, cam);
+            } else if (entity instanceof com.avatarbending.entity.water.SpiritTendrilConstruct tendril) {
+                WaterBodyRenderer.spiritTendril(pose, buffers, light, tendril.toTarget(), tendril.tickCount + partialTicks,
+                        time, cam, tendril.getId());
             } else if (entity instanceof WaterSpoutConstruct spout) {
                 switch (spout.kind()) {
                     case SPOUT -> WaterBodyRenderer.column(pose, buffers, light, spout.columnHeight(), time, cam, spout.getId());
@@ -135,6 +145,10 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             } else if (entity instanceof WaterWardConstruct ward) {
                 if (ward.kind() == WaterWardConstruct.Kind.RINGS) renderRings(ward, time, cam, pose, buffers, light);
                 else if (ward.kind() == WaterWardConstruct.Kind.CURTAIN) renderCurtain(ward, partialTicks, time, cam, pose, buffers, light);
+                else if (ward.kind() == WaterWardConstruct.Kind.CRASH) renderCrash(ward, partialTicks, time, cam, pose, buffers);
+                else if (ward.kind() == WaterWardConstruct.Kind.DISC && phase == WaterPhase.LIQUID) {
+                    WaterBodyRenderer.shieldDisc(pose, buffers, light, ward.getViewVector(partialTicks), (float) ward.radius(), time, cam, ward.getId());
+                }
             } else if (entity instanceof com.avatarbending.entity.water.IceWhipConstruct whip) {
                 renderIceWhip(whip, partialTicks, cam, pose, buffers, light);
             } else if (entity instanceof SuspendedRainConstruct) {
@@ -360,6 +374,10 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         if (heading.lengthSqr() < 1e-6) heading = shot.getDeltaMovement();
         long seed = shot.getId();
         Vec3 c = Vec3.ZERO;
+        if (kind == Kind.CRESCENT) {
+            if (heading.lengthSqr() > 1e-6) WaterBodyRenderer.crescent(pose, buffers, light, heading, cam);
+            return;
+        }
         if (kind == Kind.SNOWBALL) {
             WaterBodyRenderer.snow(pose, buffers, light, c, 0.7f * size, seed); // a fist-sized clump, readable at range
             return;
@@ -446,6 +464,31 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         int lit = net.minecraft.client.renderer.LevelRenderer.getLightColor(shot.level(),
                 net.minecraft.core.BlockPos.containing(at.x, at.y + 0.8, at.z));
         WaterBodyRenderer.groundWave(pose, buffers, lit, heading, width, height, lift, time, cam, shot.getId());
+    }
+
+    /** The crash wave (round-2 item 09): a tube ring that hugs the floor out to where each sector broke. */
+    private void renderCrash(WaterWardConstruct wave, float partial, float time, Vec3 cam, PoseStack pose,
+                             MultiBufferSource buffers) {
+        int ticks = wave.crashTicks();
+        if (ticks < 0) return;
+        float t = ticks + partial;
+        var front = wave.crashFront(partial);
+        double rNow = com.avatarbending.core.water.CrashWaveRules.radius(t);
+        int n = com.avatarbending.core.water.CrashWaveRules.SECTORS;
+        double[] radii = new double[n], lift = new double[n];
+        Vec3 at = wave.getPosition(partial);
+        for (int k = 0; k < n; k++) {
+            radii[k] = Math.min(rNow, front.broken(k) ? front.radius(k) : rNow);
+            double a = com.avatarbending.core.water.CrashWaveRules.angleOf(k);
+            double floor = WaterProjectileConstruct.floorAt(wave.level(), at.x + Math.cos(a) * radii[k], front.floor(k) + 0.3,
+                    at.z + Math.sin(a) * radii[k]);
+            lift[k] = Math.max(-1.0, Math.min(1.2, (Double.isFinite(floor) ? floor : front.floor(k)) - at.y));
+        }
+        int lit = net.minecraft.client.renderer.LevelRenderer.getLightColor(wave.level(),
+                net.minecraft.core.BlockPos.containing(at.x, at.y + 0.8, at.z));
+        WaterBodyRenderer.crashRing(pose, buffers, lit, radii, lift,
+                (float) com.avatarbending.core.water.CrashWaveRules.height(t),
+                com.avatarbending.core.water.CrashWaveRules.fade(t), time, cam, wave.getId());
     }
 
     /** The water curtain: rises out of the ground, stands, leans and falls; fades as the fallen water spreads. */

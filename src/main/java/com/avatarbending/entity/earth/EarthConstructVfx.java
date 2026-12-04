@@ -108,7 +108,7 @@ public final class EarthConstructVfx {
             MetalbendingVfx.strike(level, centre.subtract(0, 0.4, 0), new Vec3(0, 1, 0), ground, Math.max(0.6f, radius / 3f));
             return;
         }
-        EarthLook.puffRing(level, centre.subtract(0, 0.4, 0).add(0, 0.2, 0), Math.max(1.0, radius * 0.7), 4, 2.8f, 30);
+        EarthLook.puffRing(level, centre.subtract(0, 0.4, 0).add(0, 0.2, 0), Math.max(1.0, radius * 0.7), 3, 2.0f, 22);
         EarthLook.impact(level, centre.subtract(0, 0.4, 0), new Vec3(0, 1, 0), ground, Math.max(0.6f, radius / 3f));
     }
 }

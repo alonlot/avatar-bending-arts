@@ -3,6 +3,7 @@ package com.avatarbending.ability.water;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.water.BigWaterRules;
+import com.avatarbending.core.water.CrashWaveRules;
 import com.avatarbending.core.water.ShieldMath;
 import com.avatarbending.core.water.WaterPhase;
 import com.avatarbending.entity.water.WaterConstruct;
@@ -37,7 +38,9 @@ import java.util.List;
  *       three blocks ahead, across the line of sight. Each block is a budgeted world edit with a
  *       place event, never inside a creature, and melts on the D2 timer (fast in the desert).
  *       The freeze is audible on every press (spec 7).</li>
- *   <li>shift: the water sphere shield enclosing the bender, turning attacks from every side.</li>
+ *   <li>shift: the water sphere shield enclosing the bender, turning attacks from every side. A second tap while it
+ *       stands lets it go (round-2 item 09): the bands drop and a ring wave runs out to 8 blocks, shoving everyone it
+ *       passes outward once ({@link CrashWaveRules}); allies and the caster are spared.</li>
  * </ul>
  * Water is not used up: the shield is pulled from the source in reach (the gate requires one).
  *
@@ -75,12 +78,13 @@ public final class WaterShield extends WaterAbility {
     protected void run(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
+        boolean release = variant() == AbilityVariant.SHIFT && releasable(player);
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
         // Spec 7: the freeze is audible on every R press.
         if (variant() == AbilityVariant.MODIFIER) WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 1f);
         // Where the shield's water comes from: the disc (and the curtain next to a lake) and the sphere draw it during
         // the windup, to the hands, arriving on the strike beat. A second cast that topples a curtain draws nothing.
-        if (variant() == AbilityVariant.SHIFT || (variant() == AbilityVariant.PRIMARY && !toppling(player))) {
+        if ((variant() == AbilityVariant.SHIFT && !release) || (variant() == AbilityVariant.PRIMARY && !toppling(player))) {
             WaterSourceDraw.playFor(this, player);
         }
         // The ward rises (or the wall sets) on the Ward-off's strike beat, not before the arm moves.
@@ -88,10 +92,29 @@ public final class WaterShield extends WaterAbility {
             switch (variant()) {
                 case PRIMARY -> disc(ctx, power);
                 case MODIFIER -> iceWall(ctx, power);
-                case SHIFT -> sphere(ctx, power);
+                case SHIFT -> { if (release) releaseSphere(ctx, power); else sphere(ctx, power); }
             }
         }, refundOnDrop(ctx));
     }
+
+    /**
+     * Round-2 item 09: a standing sphere is released by a second tap, which costs nothing and ignores the cooldown (the
+     * caster treats it like a toggle-off). A sphere that has only just formed is not released by the press that made it.
+     */
+    @Override
+    public boolean isToggleOff(ServerPlayer player) {
+        return variant() == AbilityVariant.SHIFT && releasable(player);
+    }
+
+    static boolean releasable(ServerPlayer player) {
+        for (WaterWardConstruct w : WaterConstructs.ownedBy(player, WaterWardConstruct.class)) {
+            if (w.kind() == WaterWardConstruct.Kind.SPHERE && w.tickCount >= RELEASE_MIN_AGE) return true;
+        }
+        return false;
+    }
+
+    /** The sphere must have stood this many ticks before a second tap releases it. */
+    public static final int RELEASE_MIN_AGE = 10;
 
     private static boolean toppling(ServerPlayer player) {
         for (WaterWardConstruct w : WaterConstructs.ownedBy(player, WaterWardConstruct.class)) {
@@ -147,6 +170,28 @@ public final class WaterShield extends WaterAbility {
         wall.face(dir);
         WaterSoundCues.playFamily(level, base, FAMILY, "release", 1f);
         ctx.vfx().play(WaterWardVfx.forming(base.add(0, 1.5, 0), 2.5, WaterPhase.LIQUID));
+    }
+
+    /**
+     * Round-2 item 09: the second tap lets the sphere go. Its bands drop and a ring wave runs out along the ground
+     * ({@link WaterWardConstruct.Kind#CRASH}); returns false when no sphere stands.
+     */
+    private static boolean releaseSphere(AbilityContext ctx, WaterCast.Power power) {
+        ServerPlayer player = ctx.player();
+        ServerLevel level = player.serverLevel();
+        WaterWardConstruct standing = null;
+        for (WaterWardConstruct w : WaterConstructs.ownedBy(player, WaterWardConstruct.class)) {
+            if (w.kind() == WaterWardConstruct.Kind.SPHERE && w.tickCount >= RELEASE_MIN_AGE) standing = w;
+        }
+        if (standing == null) return false;
+        Vec3 centre = standing.position();
+        standing.discard();
+        WaterWardConstruct wave = WaterConstruct.spawnFor(level, WaterEntities.WATER_WARD.get(), player, ctx.abilityId(),
+                player.position(), CrashWaveRules.DURATION_TICKS + 12, WaterPhase.LIQUID, power.scale());
+        wave.setup(WaterWardConstruct.Kind.CRASH, 1f, 1);
+        wave.startCrash();
+        ctx.vfx().play(WaterWardVfx.bandsDrop(centre, ShieldMath.SPHERE_RADIUS));
+        return true;
     }
 
     private static void sphere(AbilityContext ctx, WaterCast.Power power) {

@@ -29,6 +29,8 @@ public final class WaterConstructRenderers {
         event.registerEntityRenderer(WaterEntities.ICE_SLED.get(), WaterConstructRenderer::new);
         event.registerEntityRenderer(WaterEntities.HEALING.get(), WaterConstructRenderer::new);
         event.registerEntityRenderer(WaterEntities.VINE_BIND.get(), WaterConstructRenderer::new);
+        event.registerEntityRenderer(WaterEntities.WATER_SNARE.get(), WaterConstructRenderer::new);
+        event.registerEntityRenderer(WaterEntities.SPIRIT_TENDRIL.get(), WaterConstructRenderer::new);
         event.registerEntityRenderer(WaterEntities.HUU_VINE.get(), HuuVineRenderer::new);
         event.registerEntityRenderer(WaterEntities.BLOOD_HOLD.get(), WaterConstructRenderer::new);
     }

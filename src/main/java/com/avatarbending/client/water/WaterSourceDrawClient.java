@@ -122,89 +122,95 @@ public final class WaterSourceDrawClient {
 
     private static void particles(ClientLevel level, Entity who, Draw d) {
         Vec3 hand = hands(who, 1f);
-        int a = d.age;
+        if (d.kind == SourceKind.PLANT && d.age < d.travel) {
+            for (int i = 0; i < d.extra.size(); i++) {
+                if ((d.age + i) % 3 != 0) continue;
+                Vec3 p = d.extra.get(i);
+                BlockState st = level.getBlockState(BlockPos.containing(p));
+                if (!st.isAir()) {
+                    level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, st), p.x, p.y, p.z, 0, 0.02, 0);
+                }
+            }
+        }
+        VfxSpec spec = drawSpec(d.kind, d.age, d.travel, surface(d), pouch(who, 1f), hand, who.position(), d.extra, d.seed);
+        if (!spec.emitters().isEmpty() || !spec.meshes().isEmpty()) ClientVfxHandler.play(d.entityId, ABILITY, spec, false);
+    }
+
+    /** Most blobs one tick of a draw may emit: a few bold ones, never a cloud. */
+    public static final int MAX_BLOBS_PER_TICK = 6;
+
+    /**
+     * What a draw throws at tick {@code a} (clean rule, fight-feel spec 1.7): a few big short-lived blobs
+     * ({@link WaterLook#blob}) every second or third tick, no spray, no mist, nothing on the floor. The ribbons that
+     * carry the draw to the hands are drawn per frame and are not part of this. Pure: no level access.
+     */
+    public static VfxSpec drawSpec(SourceKind kind, int a, int travel, Vec3 surface, Vec3 mouth, Vec3 hand, Vec3 body,
+                                   List<Vec3> extra, long seed) {
         VfxSpec.Builder b = VfxSpec.builder();
-        switch (d.kind) {
+        Vec3 up = new Vec3(0, 1, 0);
+        switch (kind) {
             case WATER_SOURCE, FLOWING_WATER, CAULDRON -> {
-                Vec3 s = surface(d);
-                if (a < SourceDrawRules.PRELUDE_TICKS + 2) {
-                    b.emitter(WaterLook.spray(VfxSpec.Emitter.cone(s, new Vec3(0, 1, 0), 30f)).count(5).speed(0.2f).lifetime(14));
+                if (a < SourceDrawRules.PRELUDE_TICKS + 2 && (a & 1) == 0) {
+                    b.emitter(WaterLook.blob(VfxSpec.Emitter.cone(surface, up, 30f), 3.2f).count(2).speed(0.2f));
                 }
                 if (a == 0) {
-                    b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, s.add(0, 0.08, 0)).radius(0.42f).lifetime(SourceDrawRules.PRELUDE_TICKS + 3).ramp(VfxRamp.WATER))
-                            .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, s.add(0, 0.04, 0)).axis(new Vec3(0, 1, 0))
+                    b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, surface.add(0, 0.08, 0)).radius(0.42f).lifetime(SourceDrawRules.PRELUDE_TICKS + 3).ramp(VfxRamp.WATER))
+                            .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, surface.add(0, 0.04, 0)).axis(up)
                                     .radius(0.9f).length(0.4f).lifetime(9).ramp(VfxRamp.WATER));
                 }
             }
             case ICE, SNOW -> {
-                Vec3 s = surface(d);
-                if (a < SourceDrawRules.PRELUDE_TICKS + 3) {
-                    b.emitter(WaterLook.chips(VfxSpec.Emitter.sphere(s, 0.45f), WaterLook.CHIP_SCALE * 0.7f).count(4).speed(0.08f).lifetime(14))
-                            .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(s, 0.5f), WaterLook.MIST_SCALE * 0.8f).count(2).speed(0.04f).lifetime(18))
-                            .emitter(WaterLook.spray(VfxSpec.Emitter.cone(s, new Vec3(0, 1, 0), 35f), VfxRamp.ICE, WaterLook.SPRAY_SCALE)
-                                    .count(4).speed(0.18f).lifetime(14));
-                }
-                if (a >= 1 && a < d.travel) {
-                    b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(s.add(0, 0.3, 0), 0.35f)).count(3).speed(0.12f).lifetime(12));
+                if (a < SourceDrawRules.PRELUDE_TICKS + 3 && (a & 1) == 0) {
+                    b.emitter(WaterLook.chips(VfxSpec.Emitter.sphere(surface, 0.45f), WaterLook.CHIP_SCALE * 0.9f).count(2).speed(0.08f).lifetime(10))
+                            .emitter(WaterLook.blob(VfxSpec.Emitter.cone(surface, up, 35f), 3.0f).count(2).speed(0.18f));
                 }
                 if (a == 0) {
-                    b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, s.add(0, 0.04, 0)).axis(new Vec3(0, 1, 0))
+                    b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, surface.add(0, 0.04, 0)).axis(up)
                             .radius(0.8f).length(0.35f).lifetime(10).ramp(VfxRamp.ICE));
                 }
             }
             case WATER_SKIN -> {
-                Vec3 m = pouch(who, 1f);
-                if (a < d.travel) {
-                    b.emitter(WaterLook.spray(VfxSpec.Emitter.cone(m, new Vec3(0, 1, 0), 25f)).count(3).speed(0.12f).lifetime(10));
+                if (a < travel && a % 3 == 0) {
+                    b.emitter(WaterLook.blob(VfxSpec.Emitter.cone(mouth, up, 25f), 2.8f).count(2).speed(0.12f));
                 }
                 if (a == 0) {
-                    b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, m).radius(0.14f).lifetime(SourceDrawRules.PRELUDE_TICKS + 4).ramp(VfxRamp.WATER));
+                    b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, mouth).radius(0.14f).lifetime(SourceDrawRules.PRELUDE_TICKS + 4).ramp(VfxRamp.WATER));
                 }
             }
             case PLANT -> {
-                if (a < d.travel) {
-                    for (int i = 0; i < d.extra.size(); i++) {
-                        if (((a + i) & 1) != 0) continue;
-                        Vec3 p = d.extra.get(i);
-                        BlockState st = level.getBlockState(BlockPos.containing(p));
-                        if (!st.isAir()) {
-                            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, st), p.x, p.y, p.z, 0, 0.02, 0);
-                        }
-                        b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(p, 0.3f), VfxRamp.WATER, WaterLook.SPRAY_SCALE * 0.8f)
-                                .count(2).speed(0.06f).lifetime(10));
+                if (a < travel) {
+                    for (int i = 0; i < extra.size(); i++) {
+                        if ((a + i) % 4 != 0) continue;
+                        b.emitter(WaterLook.blob(VfxSpec.Emitter.sphere(extra.get(i), 0.3f), 2.6f).count(1).speed(0.06f));
                     }
                 }
             }
             case RAIN -> {
-                if (a < d.travel) {
-                    Random r = new Random(d.seed + a);
-                    for (int j = 0; j < 3; j++) {
+                if (a < travel && (a & 1) == 0) {
+                    Random r = new Random(seed + a);
+                    for (int j = 0; j < 2; j++) {
                         double ang = r.nextDouble() * Math.PI * 2, rad = 0.6 + r.nextDouble() * 1.4;
-                        Vec3 p = who.position().add(Math.cos(ang) * rad, 1.2 + r.nextDouble() * 1.8, Math.sin(ang) * rad);
-                        Vec3 toHand = hand.subtract(p).normalize();
-                        b.emitter(WaterLook.spray(VfxSpec.Emitter.point(p), VfxRamp.WATER, WaterLook.SPRAY_SCALE)
-                                .count(2).speed(0.28f).axis(toHand).lifetime(7));
+                        Vec3 p = body.add(Math.cos(ang) * rad, 1.2 + r.nextDouble() * 1.8, Math.sin(ang) * rad);
+                        b.emitter(WaterLook.blob(VfxSpec.Emitter.point(p), 2.8f).count(1).speed(0.28f)
+                                .axis(hand.subtract(p).normalize()).lifetime(7));
                     }
                 }
             }
             case CONDENSATION -> {
-                float grow = Math.min(1f, (a + 1f) / d.travel);
-                if (a < d.travel) {
-                    b.emitter(WaterLook.mist(VfxSpec.Emitter.sphere(hand, 1.3f - 0.8f * grow), WaterLook.MIST_SCALE * 0.7f)
-                            .count(3).speed(-0.06f).lifetime(10));
+                float grow = Math.min(1f, (a + 1f) / travel);
+                if (a < travel && (a & 1) == 0) {
+                    b.emitter(WaterLook.blob(VfxSpec.Emitter.sphere(hand, 1.3f - 0.8f * grow), 2.6f).count(2).speed(-0.06f));
                 }
                 if (a == 0) {
-                    b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, hand).radius(0.2f).lifetime(d.travel + 2).ramp(VfxRamp.VAPOR));
+                    b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, hand).radius(0.2f).lifetime(travel + 2).ramp(VfxRamp.VAPOR));
                 }
             }
         }
-        if (d.kind != SourceKind.CONDENSATION && a == d.travel) {
+        if (kind != SourceKind.CONDENSATION && a == travel) {
             // The water reaches the hands: it gathers into the palms.
-            b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(hand, 0.45f), VfxRamp.WATER, WaterLook.SPRAY_SCALE)
-                    .count(10).speed(-0.05f).lifetime(8));
+            b.emitter(WaterLook.blob(VfxSpec.Emitter.sphere(hand, 0.45f), 3.0f).count(4).speed(-0.05f).lifetime(8));
         }
-        VfxSpec spec = b.build();
-        if (!spec.emitters().isEmpty() || !spec.meshes().isEmpty()) ClientVfxHandler.play(d.entityId, ABILITY, spec, false);
+        return b.build();
     }
 
     // ------------------------------------------------------------------ frame: ribbons

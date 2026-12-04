@@ -195,6 +195,11 @@ public final class WaterScenes {
         return DEFS.get(take.profile().substring(NpcScenes.PREFIX.length()));
     }
 
+    /** Whether the camera of this take follows the midpoint of the two NPC fighters (duels whose knockdowns throw a body out of frame). */
+    public static boolean tracksFighters(ShowcaseRoster.Take take) {
+        return owns(take.profile()) && "duel_agni_kai".equals(take.profile().substring(NpcScenes.PREFIX.length()));
+    }
+
     /** Client ticks to settle before capture starts (a large build needs its chunks meshed). */
     public static int settleTicks(ShowcaseRoster.Take take) { return owns(take.profile()) ? def(take).settle() : 0; }
 

@@ -30,7 +30,7 @@ public final class EarthChargeTicker {
 
     /** One tick for one player (the tick handler; GameTests drive detached players with it). */
     public static void tick(ServerPlayer player) {
-        if (player.isRemoved() || !AbilityCaster.canAct(player)) return;
+        if (player.isRemoved() || !AbilityCaster.canAct(player, com.avatarbending.core.Element.EARTH)) return;
         BenderState state = BenderData.of(player).resolve().map(BenderData::state).orElse(null);
         if (state == null) return;
         ChargeClock.Start start = state.chargeStart();
