@@ -4,7 +4,6 @@ import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.ability.water.WaterLook;
 import com.avatarbending.core.water.WaterPhase;
 import com.avatarbending.network.ServerVfxEmitter;
-import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -74,9 +73,9 @@ final class NpcWaterWindupVisual {
             }
             if (pts.size() < 2) continue;
             b.ribbon(WaterLook.ribbon(pts, 0.3f, RIBBON_LIFETIME, WaterPhase.LIQUID, 1.15f));
-            for (int i = 0; i + 1 < pts.size(); i += 2) {
-                b.emitter(WaterLook.spray(VfxSpec.Emitter.line(pts.get(i), pts.get(i + 1)).radius(0.05f), VfxRamp.WATER, 1.6f)
-                        .count(2).speed(0.01f).lifetime(10));
+            // A bold blob now and then off the hand's end of the band (clean rule: no cloud of droplets).
+            if (elapsed % 3 == 0) {
+                b.emitter(WaterLook.blob(VfxSpec.Emitter.sphere(pts.get(pts.size() - 1), 0.1f), 2.6f).count(1).speed(0.04f));
             }
         }
         ServerVfxEmitter.forEntity(npc, WHIP_ID).play(b.build());

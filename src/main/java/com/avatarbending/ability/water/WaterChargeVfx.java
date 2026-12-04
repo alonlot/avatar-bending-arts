@@ -53,11 +53,10 @@ public final class WaterChargeVfx {
             b.ribbon(WaterLook.ribbon(pts, width, LIFE + 1, WaterPhase.LIQUID, 1.3f));
         }
         int drops = WaterChargeVisual.drops(charge);
-        // Drips falling off the orb and droplets thrown out with the spin.
-        b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(centre.add(0, -radius * 0.6, 0), 0.12f), VfxRamp.WATER,
-                WaterLook.SPRAY_SCALE).count(drops).speed(0.01f).lifetime(14));
-        b.emitter(WaterLook.spray(VfxSpec.Emitter.ring(centre, axis, (float) radius), VfxRamp.WATER,
-                WaterLook.SPRAY_SCALE * 0.9f).count(Math.max(1, drops - 1)).speed(0.08f).lifetime(10));
+        // A bold blob shed off the orb every third tick (clean rule: no cloud of droplets).
+        if (held % 3 == 0) {
+            b.emitter(WaterLook.blob(VfxSpec.Emitter.ring(centre, axis, (float) radius), 2.6f).count(1).speed(0.05f));
+        }
         if (held % 8 == 0) {
             b.emitter(WaterLook.glints(VfxSpec.Emitter.sphere(centre, (float) radius), 1.2f).count(3 + drops)
                     .speed(0.02f).lifetime(8));
@@ -109,8 +108,9 @@ public final class WaterChargeVfx {
                 b.ribbon(band == 0 ? new VfxSpec.Ribbon(pts, 0.09f, LIFE + 1, VfxRamp.VAPOR, 1.7f)
                         : WaterLook.ribbon(pts, 0.12f, LIFE + 1, WaterPhase.LIQUID, 1.4f));
             }
-            b.emitter(WaterLook.spray(VfxSpec.Emitter.ring(hand, axis, (float) radius), VfxRamp.WATER,
-                    WaterLook.SPRAY_SCALE * 0.7f).count(1).speed(0.03f).lifetime(8));
+            if (held % 4 == (k == 0 ? 0 : 2)) {
+                b.emitter(WaterLook.blob(VfxSpec.Emitter.ring(hand, axis, (float) radius), 2.4f).count(1).speed(0.03f));
+            }
             if (held % 6 == 0) {
                 b.emitter(WaterLook.glints(VfxSpec.Emitter.ring(hand, axis, (float) radius), 1.2f).count(3)
                         .speed(0.02f).lifetime(8));
@@ -148,8 +148,9 @@ public final class WaterChargeVfx {
             b.ribbon(WaterLook.ribbon(pts, width, LIFE + 1, WaterPhase.LIQUID, 1.3f));
             b.ribbon(new VfxSpec.Ribbon(pts.subList(WHIP_POINTS / 3, WHIP_POINTS), width * 0.3f, LIFE + 1, VfxRamp.VAPOR, 1.7f));
             Vec3 tip = pts.get(WHIP_POINTS - 1);
-            b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(tip, 0.1f), VfxRamp.WATER, WaterLook.SPRAY_SCALE * 0.8f)
-                    .count(1 + Math.round(2 * charge)).speed(0.05f).lifetime(8));
+            if (held % 4 == k * 2) {
+                b.emitter(WaterLook.blob(VfxSpec.Emitter.sphere(tip, 0.1f), 2.6f).count(1).speed(0.05f).lifetime(8));
+            }
             if (held % 6 == k * 3) {
                 b.emitter(WaterLook.glints(VfxSpec.Emitter.sphere(tip, 0.25f), 1.2f).count(2).speed(0.02f).lifetime(8));
             }
