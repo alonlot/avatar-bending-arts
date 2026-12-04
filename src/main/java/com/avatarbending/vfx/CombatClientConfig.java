@@ -66,10 +66,23 @@ public final class CombatClientConfig {
 
     /** 0-3; 0 when the config has not loaded yet. */
     public static int hitStopTicks() {
+        Integer forced = showcaseHitStop();
+        if (forced != null) return forced;
         try {
             return clampHitStop(HIT_STOP_TICKS.get());
         } catch (IllegalStateException notLoadedYet) {
             return 0;
+        }
+    }
+
+    /** The recorder's override ({@code -Davatarbending.showcase.hitStop}, set only by runShowcase), else null. */
+    private static Integer showcaseHitStop() {
+        String v = System.getProperty("avatarbending.showcase.hitStop");
+        if (v == null || v.isBlank()) return null;
+        try {
+            return clampHitStop(Integer.parseInt(v.trim()));
+        } catch (NumberFormatException bad) {
+            return null;
         }
     }
 

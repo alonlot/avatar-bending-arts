@@ -2,7 +2,9 @@ package com.avatarbending.gametest.earth;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.combat.ReactionPhase;
 import com.avatarbending.core.earth.SlabShacklesRules;
+import com.avatarbending.server.combat.HitReactions;
 import com.avatarbending.entity.earth.RockBindingConstruct;
 import com.avatarbending.world.earth.EarthBindings;
 import net.minecraft.core.BlockPos;
@@ -192,14 +194,17 @@ public class SlabShacklesGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 40)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 60)
     public static void slabShacklesCloseOnACuffedTargetAndSettleBack(GameTestHelper h) {
         java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
-        h.runAtTickTime(3, () -> {
+        // The two casts aim by an entity query: the husk must be in an entity-ticking chunk when they run, or the
+        // query can miss it and neither cast binds (the old flake: "a cuffed target can be shackled").
+        EarthTestSupport.whenArenaHeld(h, () -> {
+            long t0 = h.getTick();
             EarthTestSupport.cast(caster, "slab_shackles", 0f);
             EarthTestSupport.cast(caster, "slab_shackles_slab_shackles", 0f);
             h.assertTrue(EarthBindings.kind(husk) == EarthBindings.Kind.SLAB_SHACKLES, "a cuffed target can be shackled");
@@ -208,13 +213,13 @@ public class SlabShacklesGameTests {
                     "the two slabs are torn out of the real ground on either side of the target");
             h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES).size() == 1, "the slabs are a visible construct");
             h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES_FAIL).isEmpty(), "a landed cast shows no failing slabs");
-            h.runAtTickTime(12, () -> {
+            h.runAtTickTime(t0 + 9, () -> {
                 var slabs = bindings(h, RockBindingConstruct.Shape.SHACKLES);
                 h.assertTrue(slabs.size() == 1 && slabs.get(0).targetEntityId() == husk.getId()
                         && slabs.get(0).distanceTo(husk) < 0.5, "the slabs stay locked on the target while it is held");
             });
-            h.runAtTickTime(15, () -> EarthBindings.release(husk));
-            h.runAtTickTime(20, () -> {
+            h.runAtTickTime(t0 + 12, () -> EarthBindings.release(husk));
+            h.runAtTickTime(t0 + 17, () -> {
                 h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES).isEmpty(), "released: the slabs let go");
                 h.assertTrue(EarthTestSupport.at(h, 7, 4, 9).is(Blocks.STONE) && EarthTestSupport.at(h, 9, 4, 9).is(Blocks.STONE),
                         "and settle back into their holes");
@@ -273,5 +278,37 @@ public class SlabShacklesGameTests {
         h.assertTrue(fromShackled.isCanceled(), "a shackled creature's attack must be cancelled");
         h.assertFalse(fromFree.isCanceled(), "control: a free creature's attack goes through");
         h.succeed();
+    }
+
+    // Red if a shackled or sunk target is not trapped while bound, or stays trapped once the binding ends or breaks.
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 160)
+    public static void aBindingTrapsTheTargetOnlyWhileItHolds(GameTestHelper h) {
+        arena(h);
+        ServerPlayer owner = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
+        LivingEntity expiring = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 8));
+        LivingEntity broken = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(12, 5, 8));
+        LivingEntity sunk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(10, 5, 12));
+        h.runAtTickTime(2, () -> {
+            EarthBindings.bind(expiring, EarthBindings.Kind.SLAB_SHACKLES, 30, owner);
+            EarthBindings.bind(broken, EarthBindings.Kind.ROCK_CUFFS, 100, owner);
+            EarthBindings.bind(sunk, EarthBindings.Kind.EARTH_SINKING, 100, owner);
+            h.assertTrue(HitReactions.isTrapped(expiring) && HitReactions.isTrapped(broken) && HitReactions.isTrapped(sunk),
+                    "shackled, cuffed and sunk targets are trapped on bind");
+        });
+        h.runAtTickTime(20, () -> {
+            h.assertTrue(HitReactions.isTrapped(expiring) && EarthBindings.isBound(expiring), "trapped while bound");
+            EarthBindings.release(broken);
+            h.assertFalse(HitReactions.isTrapped(broken), "a broken binding frees the trap at once");
+            h.assertTrue(HitReactions.phase(broken) == ReactionPhase.BREAKOUT, "and the break-out burst plays");
+            h.assertTrue(HitReactions.isTrapped(sunk), "the other bindings keep their trap");
+        });
+        h.runAtTickTime(40, () -> {
+            h.assertFalse(EarthBindings.isBound(expiring), "the shackles ran out");
+            h.assertFalse(HitReactions.isTrapped(expiring), "so the trap is gone");
+            h.assertTrue(HitReactions.isTrapped(sunk) && EarthBindings.isBound(sunk), "control: the sinking still holds");
+            EarthBindings.release(sunk);
+            h.assertFalse(HitReactions.isTrapped(sunk), "released sinking frees the trap");
+            h.succeed();
+        });
     }
 }

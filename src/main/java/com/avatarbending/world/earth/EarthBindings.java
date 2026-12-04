@@ -1,6 +1,8 @@
 package com.avatarbending.world.earth;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.core.combat.ReactionTimeline;
+import com.avatarbending.server.combat.HitReactions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -51,6 +53,8 @@ public final class EarthBindings {
         Vec3 v = target.getDeltaMovement();
         target.setDeltaMovement(0, Math.min(0, v.y), 0);
         target.hurtMarked = true;
+        // The held pose and white break-out burst of the shared trap reaction (fight-feel SPEC 1.3).
+        HitReactions.trap(target, ReactionTimeline.TRAP_MAX);
     }
 
     public static boolean isBound(LivingEntity e) {
@@ -75,6 +79,7 @@ public final class EarthBindings {
         Binding b = BOUND.remove(e.getUUID());
         if (b == null) return false;
         e.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        HitReactions.untrap(e);
         if (b.kind() == Kind.SLAB_SHACKLES) {
             e.removeEffect(MobEffects.WEAKNESS);
             e.removeEffect(MobEffects.DIG_SLOWDOWN);

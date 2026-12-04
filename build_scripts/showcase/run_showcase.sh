@@ -20,6 +20,7 @@
 #   SHOWCASE_LOCKSTEP     true (default) | false (wall-clock capture, for measuring)
 #   SHOWCASE_FPT          frames rendered per game tick under lockstep (default 3)
 #   SHOWCASE_CAMERA       camera override "rx,uy,fz,lookRx,lookUy,lookFz,vfov" (caster frame)
+#   SHOWCASE_HITSTOP      hit-stop ticks 0-3 for the run (default 2 when the target names a duel, else the player config)
 #   SHOWCASE_SKIP_MEDIA   1 to skip make_media.py
 #   SHOWCASE_RENDER_DISTANCE  client render distance in chunks (default 6); simulationDistance follows as
 #                         min(it, 12) when it is above 6, else stays 5 (scenes may still raise it themselves)
@@ -102,6 +103,10 @@ GRADLE=(./gradlew runShowcase "-Pshowcase=$TARGET" "-PshowcaseWidth=$WIDTH" "-Ps
         --console=plain --max-workers=2)
 if [ -n "${SHOWCASE_CAMERA:-}" ]; then GRADLE+=("-PshowcaseCamera=$SHOWCASE_CAMERA"); fi
 if [ -n "${SHOWCASE_ONLY:-}" ]; then GRADLE+=("-PshowcaseOnly=$SHOWCASE_ONLY"); fi # e.g. air_blades/primary_tap,breath_of_wind/primary_full
+# Hit-stop (client config hitStopTicks, default 0 for players) is 2 ticks for duel recordings only; SHOWCASE_HITSTOP overrides.
+HITSTOP="${SHOWCASE_HITSTOP:-}"
+if [ -z "$HITSTOP" ]; then case "$TARGET" in *duel*) HITSTOP=2 ;; esac; fi
+if [ -n "$HITSTOP" ]; then GRADLE+=("-PshowcaseHitStop=$HITSTOP"); fi
 if [ -n "${SHOWCASE_GRADLE_LOCK:-}" ]; then GRADLE=(flock "$SHOWCASE_GRADLE_LOCK" "${GRADLE[@]}"); fi
 
 say "target=$TARGET display=$DISP window=${WIDTH}x$HEIGHT log=$LOG"

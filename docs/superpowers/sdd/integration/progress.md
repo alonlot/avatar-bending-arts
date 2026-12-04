@@ -752,3 +752,29 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Flaky: SlabShacklesGameTests.slabShacklesCloseOnACuffedTargetAndSettleBack failed once ("a cuffed target can be shackled";
   two casts in the same tick, the second did not bind); passed on a full rerun with no change. Sent to the earth lane.
 - Tests: unit 3351, 0 failures; run 1 flat 1717/1718 (the flake); run 2 flat 1718/1718, worldgen 38/38.
+
+## Batch 74: lane-combat-core owner short round (2026-12-04 ~10:48Z)
+- Merged lane-combat-core 0d32d9a1 (merge tree equals the lane tree). Clash destroys a fire projectile quietly (no fizzle
+  smoke, the clash burst is the only effect); hit screen flash is decided on the client by the camera (SHitFlashPacket,
+  FlashCountdown, ScreenFlash); close duel framing in the showcase camera.
+- Coordinator checked duel_agni_kai_1 and duel_agni_kai_knockdown_20fps_1: clash starburst ~8 t with no grey smoke, white
+  target flash, screen flash on the hard hit, close tracking camera: PASS (owner option "a", short round).
+- Flaky (run 1 only, passed on a full rerun with no change; batch 74 changed none of the code they check):
+  - AirCombatHookupGameTests.everyAirShotRegistersAClashBody: "air_blast_kick registered a clash body".
+  - DodgeGameTests.anNpcBenderDodgesThroughTheSameCall: "the NPC moved 0.60 blocks" (wants 0.7-1.1). Already reported flaky
+    by the earth lane.
+- Tests: unit 3358, 0 failures; run 1 flat 2 failed (above); run 2 flat 1718/1718, worldgen 38/38.
+
+## Batch 75: lane-show-water + lane-show-earth (2026-12-04 ~10:58Z)
+- Merged lane-show-water 55f7ece1 (READY cf8ea5bd; later commits are docs only) and lane-show-earth 005b8e57 (READY
+  ff799aa8; later commit is docs only). Both merges clean (auto-merged ShowcaseDirector and HitReactions).
+- Water: fixed snare ring (WEAK look: a hoop that swings round the target, not a closing ring), sphere to crash wave, joint
+  flash-freeze, Ocean Spirit tendril, CF1 bullet, CF2 shield lens, CF3 held sphere, CF4 whip spray, CF5 source-draw
+  droplets. NOT FIXED (look, round cap): crescent blade, boat jet. Coordinator checked 7 strips: crash wave and shield lens
+  PASS. OPEN: CF6, the whip draw shows no stream from the pool or the plants; sent back to the lane as top priority (owner
+  request), max 3 record rounds.
+- Earth: AbilityCaster.canAct(player, Element): an earth-bound bender may cast or charge EARTH abilities only; an unknown id
+  and every other trap or knockdown stay refused. New GameTest CastRefusalGameTests.aFirebenderHeldByAnEarthBindingCannotCast
+  UntilItEnds. Shackles flake: test now waits for the arena to be held (cause inferred, not reproduced, no assertion change).
+  Charged boulder camera NOT MET after 3 rounds.
+- Tests: unit 3403, 0 failures; flat 1745/1745, worldgen 38/38 (first run). VfxRamp ids: 47, no duplicates.

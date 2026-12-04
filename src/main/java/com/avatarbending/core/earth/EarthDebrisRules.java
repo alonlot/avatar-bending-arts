@@ -18,6 +18,9 @@ public final class EarthDebrisRules {
     public static final int PUFFS_MAX = 8;
     public static final int PUFF_LIFE_MIN = 10;
     public static final int PUFF_LIFE_MAX = 55;
+    /** Puffs of a hit on a creature are small and short so the struck body stays visible through its reaction. */
+    public static final float CREATURE_PUFF_SCALE = 1.4f;
+    public static final int CREATURE_PUFF_LIFE = 20;
     /** Mass (blocks-worth) from which a rock counts as a boulder and breaks into slabs. */
     public static final float SLAB_MASS = 0.9f;
     /** Chunks are gone by this many ticks (the sprite adds up to a third on top of its base life). */

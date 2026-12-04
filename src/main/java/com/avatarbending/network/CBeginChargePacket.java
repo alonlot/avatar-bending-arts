@@ -74,9 +74,9 @@ public record CBeginChargePacket(String abilityId) {
         LoopingSounds.stop(player, "charge");
 
         // A dead/dying player or a spectator cannot start charging (same rule as the cast itself).
-        if (!AbilityCaster.canAct(player)) return false;
-        if (!state.getElement().isBender()) return false;
         var maybe = Abilities.REGISTRY.get(abilityId);
+        if (!AbilityCaster.canAct(player, maybe.map(a -> a.element()).orElse(null))) return false;
+        if (!state.getElement().isBender()) return false;
         if (maybe.isEmpty()) return false;
         Ability ability = maybe.get();
         if (!state.hasLearned(abilityId)) return refuse(player, state, CastResult.refused(Refusal.NOT_LEARNED, ability));

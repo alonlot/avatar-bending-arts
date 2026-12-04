@@ -58,6 +58,13 @@ class EarthDebrisRulesTest {
     }
 
     @Test
+    void puffsOnAStruckCreatureAreSmallAndShort() {
+        assertTrue(EarthDebrisRules.CREATURE_PUFF_SCALE < EarthDebrisRules.puffScale(0f) * 0.7f);
+        assertTrue(EarthDebrisRules.CREATURE_PUFF_LIFE >= CleanVfx.PUFF_LIFE_MIN);
+        assertTrue(EarthDebrisRules.CREATURE_PUFF_LIFE * 4 / 3 < 30, "gone well inside 55 ticks");
+    }
+
+    @Test
     void capLifeKeepsEveryPuffInsideTheCleanRange() {
         assertEquals(10, EarthDebrisRules.capLife(1));
         assertEquals(10, EarthDebrisRules.capLife(8));

@@ -39,6 +39,13 @@ public final class WhiteVertexConsumer implements VertexConsumer {
     @Override
     public VertexConsumer uv2(int u, int v) { parent.uv2(FULL_LIGHT & 0xFFFF, FULL_LIGHT >> 16 & 0xFFFF); return this; }
 
+    /** The single-int paths (default methods that would otherwise forward the caller's overlay and light unchanged). */
+    @Override
+    public VertexConsumer overlayCoords(int packed) { parent.overlayCoords(WHITE_U, NO_HURT_V); return this; }
+
+    @Override
+    public VertexConsumer uv2(int packed) { parent.uv2(FULL_LIGHT & 0xFFFF, FULL_LIGHT >> 16 & 0xFFFF); return this; }
+
     @Override
     public VertexConsumer normal(float x, float y, float z) { parent.normal(x, y, z); return this; }
 

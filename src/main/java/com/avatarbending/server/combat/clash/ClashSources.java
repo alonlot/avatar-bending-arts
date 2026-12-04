@@ -121,7 +121,7 @@ public final class ClashSources {
     private static ClashRegistry.Callbacks callbacks(BendingConstruct c) {
         return new ClashRegistry.Callbacks() {
             @Override public void destroy() {
-                if (c instanceof FireProjectileConstruct fire) fire.absorb(); // its fizzle, then removal
+                if (c instanceof FireProjectileConstruct fire) fire.discardQuietly(); // the clash burst is its only effect: no fizzle smoke
                 else c.discard();
             }
 

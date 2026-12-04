@@ -156,6 +156,7 @@ public final class ShowcaseDirector {
             ShowcaseCamera.frame(new double[]{6.0, 2.2, -0.2, 0.0, 0.9, -1.5, 58.0});
         } else if (com.avatarbending.showcase.WaterScenes.owns(roster.get(index).profile())) { // water lane
             ShowcaseCamera.frame(com.avatarbending.showcase.WaterScenes.camera(roster.get(index)));
+            if (com.avatarbending.showcase.WaterScenes.tracksFighters(roster.get(index))) ShowcaseCamera.trackFighters();
         } else if (gearSpec != null) ShowcaseCamera.frame(gearSpec.camera());
         else if (ShowcaseRoster.PROFILE_WALL_TOUCH.equals(roster.get(index).profile())) {
             // Behind the caster's right shoulder: the wall face the hand touches is turned to the camera.
