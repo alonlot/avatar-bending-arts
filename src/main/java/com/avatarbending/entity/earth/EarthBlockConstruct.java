@@ -955,6 +955,9 @@ public class EarthBlockConstruct extends BendingConstruct {
 
     private void burst(ServerLevel level) {
         if (chunk) EarthConstructVfx.chunkBroke(level, centre(), carried());
+        // a small phantom (a hopping ripple rock, a floor lump) is a visual only: it sinks back without a burst of its own,
+        // so a ripple of 30 hops is not 30 breaks (fight feel 1.7: 3-8 puffs a burst)
+        else if (!resolves && mass() < 0.25f) return;
         else EarthConstructVfx.shattered(level, centre(), carried(), mass());
     }
 
