@@ -185,7 +185,7 @@ public final class LegFormsVfx {
                         .lifetime(7).ramp(ramp).intensity(1.3f))
                 .decal(centre.add(0, 0.01, 0), UP, (float) Math.min(4.0, LegFormsMath.BOMB_RADIUS * 0.8),
                         DecalKind.CHAR, FireLook.SCORCH_TICKS)
-                .shake(centre, 0.3f, 12f)
+                .shake(centre, 0.3f, 12f, VfxSpec.ShakeKind.EXPLOSION)
                 .emitter(VfxSpec.Emitter.ring(low, UP, r - 0.3f)
                         .count(24).speed(0.16f).scale(1.0f).lifetime(10).ramp(ramp))
                 .emitter(VfxSpec.Emitter.ring(low, UP, r * 0.5f).sprite(VfxSprite.SPARK.id())

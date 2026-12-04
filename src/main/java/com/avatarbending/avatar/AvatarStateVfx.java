@@ -60,7 +60,7 @@ public final class AvatarStateVfx {
                 .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, chest).radius(2.6f).lifetime(8).ramp(VfxRamp.LIGHTNING).intensity(2f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, player.position().add(0, 0.1, 0)).axis(UP).radius(6f)
                         .lifetime(16).ramp(VfxRamp.AIR).intensity(1.2f))
-                .shake(chest, 0.45f, 24f)
+                .shake(chest, 0.45f, 24f, VfxSpec.ShakeKind.EXPLOSION)
                 .build());
         stop(player);
         AURAS.put(player.getUUID(), emitter.startAnchored(aura(player, AIR_TRAIL_TICKS)));

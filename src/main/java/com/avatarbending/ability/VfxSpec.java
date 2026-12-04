@@ -369,13 +369,27 @@ public record VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSou
      * explosion. One-shot only: a sustained effect ignores it. Each viewer's own setting can turn
      * shake off, and spectators never shake.
      */
-    public record Shake(Vec3 position, float strength, float radius) {
+    public record Shake(Vec3 position, float strength, float radius, ShakeKind kind) {
         public Shake {
             requireFinite(position, "shake position");
             requireRange(strength, 0f, 1f, "shake strength");
             requireRange(radius, 0f, 64f, "shake radius");
+            if (kind == null) kind = ShakeKind.HIT;
+        }
+
+        /** A shake of the default kind {@link ShakeKind#HIT}, which the client filters out. */
+        public Shake(Vec3 position, float strength, float radius) {
+            this(position, strength, radius, ShakeKind.HIT);
         }
     }
+
+    /**
+     * What a camera shake stands for (fight-feel spec section 0: the camera only shakes for earthquakes, big
+     * landings and explosions close to it; every other hit uses a flash). {@link #HIT} is the default and is
+     * filtered out by {@code ShakePolicy}; only the three event kinds are set, at their call sites.
+     * The wire id is the ordinal: append new kinds, never reorder.
+     */
+    public enum ShakeKind { HIT, EARTHQUAKE, LANDING, EXPLOSION }
 
     /**
      * A mark left on the block face at {@code position} whose outward normal is {@code normal}
@@ -409,7 +423,10 @@ public record VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSou
         public Builder mesh(Mesh m) { meshes.add(m); return this; }
         public Builder mesh(Mesh.Builder m) { return mesh(m.build()); }
         public Builder shake(Vec3 position, float strength, float radius) {
-            shakes.add(new Shake(position, strength, radius));
+            return shake(position, strength, radius, ShakeKind.HIT);
+        }
+        public Builder shake(Vec3 position, float strength, float radius, ShakeKind kind) {
+            shakes.add(new Shake(position, strength, radius, kind));
             return this;
         }
         public Builder decal(Vec3 position, Vec3 normal, float halfSize, DecalKind kind, int lifetimeTicks) {

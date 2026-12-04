@@ -40,6 +40,12 @@ public final class NpcAnimDriver {
         });
     }
 
+    /** The NPC's animation layer, or null when it has no track yet (hit-stop holds it). */
+    static ModifierLayer<IAnimation> layerOf(int entityId) {
+        Track track = TRACKS.get(entityId);
+        return track == null ? null : track.layer();
+    }
+
     /** Starts {@code clipId} on the NPC (cross-fading); an empty or unknown id fades to neutral. */
     public static void play(int entityId, String clipId) {
         Track track = track(entityId);
