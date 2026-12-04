@@ -167,6 +167,16 @@ public final class ShowcaseDirector {
             // Almost straight down over the line between the caster and the dummy 27 degrees to its left: the
             // missile leaves along the look and the bend onto the target is seen from above, not end-on.
             ShowcaseCamera.frame(new double[]{1.5, 9.5, -0.5, -2.4, 0.0, 4.0, 64.0});
+        } else if ("avatarbending:fire_stream_pillar".equals(roster.get(index).abilityId())) {
+            // Wide side 3/4 from the caster's right and a little ahead: the caster at the left edge, the 8-block
+            // columns standing on the dummy 7 blocks ahead and their two smaller neighbours, the whole height in frame.
+            ShowcaseCamera.frame(new double[]{10.0, 4.5, 3.0, 0.0, 3.4, 7.0, 62.0});
+        } else if ("avatarbending:blazing_ring".equals(roster.get(index).abilityId())
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.PRIMARY
+                && roster.get(index).holdTicks() > ShowcaseRoster.TAP_TICKS) {
+            // High 3/4 from in front of the dummies, looking back at the caster: the 8-block ring and the dummy
+            // crossing it are in frame, seen from above so the ring reads as a ring and not an edge-on line.
+            ShowcaseCamera.frame(new double[]{5.0, 11.0, 13.5, 0.0, 0.3, 0.0, 64.0});
         } else if ("avatarbending:blazing_ring".equals(roster.get(index).abilityId())
                 && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.PRIMARY) {
             // High 3/4 front from the caster's right: the ring is seen from above, so the band rolling out to 5 blocks
