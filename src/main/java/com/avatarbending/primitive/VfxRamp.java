@@ -81,6 +81,10 @@ public enum VfxRamp {
     AIR_LENS(39, com.avatarbending.primitive.air.AirRamps.AIR_LENS),
     /** Wire id 40: flat two-tone beige dust (fight feel 1.7): air dust puffs and billow plumes; 52-55 stay reserved for combat-core. */
     AIR_BEIGE(40, com.avatarbending.primitive.air.AirRamps.AIR_BEIGE),
+    /** Wire ids 41-43: the Avatar State's big moves (fight feel 2.5): white water, the white stroke / ground ring, the translucent dome. */
+    WATER_WHITE(41, com.avatarbending.primitive.avatar.BigMoveRamps.WATER_WHITE),
+    RING_WHITE(42, com.avatarbending.primitive.avatar.BigMoveRamps.RING_WHITE),
+    DOME_GLASS(43, com.avatarbending.primitive.avatar.BigMoveRamps.DOME_GLASS),
 
     // Plan 2D water (Task 15): plantbending swamp ramp.
     SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),

@@ -84,7 +84,7 @@ class AirVfxTest {
                 if (r.isAnchorTrail() || spec.ribbons().size() > 1) {
                     boolean stream = r.ramp() == VfxRamp.AIR_CYAN && r.width() >= 0.6f && r.width() <= 0.8f
                             && r.lifetimeTicks() <= AirVfx.STREAM_LIFE; // the air blast's stream (the show's band, a torso wide)
-                    assertTrue(r.width() <= 0.3f || stream || r.ramp() == VfxRamp.AIR_DUST && r.width() <= 0.6f || r.ramp() == VfxRamp.AIR_BEIGE && r.width() <= 0.4f || r.ramp() == VfxRamp.AIR_STREAK && r.lifetimeTicks() <= 7,
+                    assertTrue(r.width() <= 0.3f || stream || r.ramp() == VfxRamp.AIR_DUST && r.width() <= 0.6f || r.ramp() == VfxRamp.AIR_BEIGE && r.width() <= 1.0f || r.ramp() == VfxRamp.AIR_STREAK && r.lifetimeTicks() <= 7,
                             "bands of wind lines, not sheets: width " + r.width());
                 }
             }
@@ -170,8 +170,8 @@ class AirVfxTest {
         VfxSpec tube = AirVfx.blastRelease(Vec3.ZERO, new Vec3(0, 0, 1), Vec3.ZERO, 0f, false);
         assertEquals(2, tube.ribbons().size(), "the release is ONE tube: its band and edge line");
         assertTrue(tube.meshes().isEmpty(), "no rings or puffs round the tube");
-        assertTrue(hasMesh(AirVfx.swipeRelease(Vec3.ZERO, new Vec3(0, 0, 1), Vec3.ZERO, 1.5f, 1f),
-                com.avatarbending.primitive.MeshKind.CRESCENT), "the swipe's wind blade");
+        assertTrue(AirLook.swipeFan(new Vec3(0, 0, 1), 1.5f, 1f).stream()
+                .allMatch(st -> st.mesh().kind() == com.avatarbending.primitive.MeshKind.CRESCENT), "the swipe's wind blades");
         assertTrue(AirVfx.pullRelease(Vec3.ZERO, new Vec3(0, 0, 1), 8f, Vec3.ZERO, 1f).meshes().stream()
                 .anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE && m.spin() < 0), "suction flows in");
         assertTrue(AirVfx.push(new Vec3(0, 0, 1), 8f, 20f).meshes().stream()

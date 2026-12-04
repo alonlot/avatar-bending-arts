@@ -88,11 +88,7 @@ class AirSwipeDefinitionTest {
     void theReleaseLeavesACrescentRibbonAndDust() {
         VfxSpec r = AirVfx.swipeRelease(new Vec3(0, 1.3, -0.5), NORTH, Vec3.ZERO, 3f, 1f);
         assertAir(r);
-        assertTrue(r.ribbons().size() >= 1, "the crescent is seen leaving the hand");
-        List<Vec3> pts = r.ribbons().get(0).points();
-        double span = pts.stream().mapToDouble(v -> v.x).max().orElse(0) - pts.stream().mapToDouble(v -> v.x).min().orElse(0);
-        assertTrue(span >= 0.9 - 1e-3 && span <= 1.3 + 1e-3, "fight feel 2.4: a crescent 0.9-1.3 blocks long, " + span);
-        assertEquals(1, r.ribbons().size(), "one edge stroke");
+        assertTrue(r.ribbons().isEmpty() && r.meshes().isEmpty(), "the strokes are the flying fan; the release adds no ghost");
         assertTrue(r.emitters().stream().noneMatch(e -> AirVfx.STREAK.equals(e.sprite())), "no streak fans");
         assertTrue(r.emitters().stream().anyMatch(e -> AirVfx.CLOUD.equals(e.sprite()) && e.ramp() == com.avatarbending.primitive.VfxRamp.AIR_BEIGE), "flat beige dust from the discus turn");
     }
@@ -101,10 +97,8 @@ class AirSwipeDefinitionTest {
     void theFlyingCrescentIsAHeldBladeNotAPacket() {
         VfxSpec f = AirVfx.swipeFlight(3f, NORTH, 1f);
         assertAir(f);
-        assertTrue(!f.hasAnchorTrail(), "no streak trail clouding the lens band");
-        assertTrue(f.ribbons().stream().anyMatch(rb -> rb.ramp() == com.avatarbending.primitive.VfxRamp.AIR_LENS), "the solid lens band");
-        assertEquals(2, f.ribbons().size(), "two strokes: the lens band and its white core line");
-        assertTrue(f.ribbons().stream().allMatch(rb -> rb.lifetimeTicks() >= 3 && rb.lifetimeTicks() <= 5), "lives 3-5 ticks");
+        assertTrue(!f.hasAnchorTrail(), "no streak trail clouding the fan");
+        assertTrue(f.ribbons().isEmpty() && f.meshes().isEmpty(), "nothing but the drawn fan (painted by the entity body)");
         for (VfxSpec.Emitter e : f.emitters()) {
             assertTrue(e.baseCount() >= 1 && e.baseCount() <= 6, "sustained per-tick counts stay small");
         }

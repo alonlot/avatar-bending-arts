@@ -67,13 +67,19 @@ public final class Energybending {
 
     private Energybending() {}
 
-    public static void startOnLookTarget(ServerPlayer caster, boolean remove) {
+    /** The living entity {@code caster} looks at within {@code reach} blocks (the first one on the look ray), or null. */
+    public static LivingEntity lookTarget(ServerPlayer caster, double reach) {
         Vec3 eye = caster.getEyePosition();
-        Vec3 end = eye.add(caster.getLookAngle().scale(REACH));
+        Vec3 end = eye.add(caster.getLookAngle().scale(reach));
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(caster, eye, end,
-                caster.getBoundingBox().expandTowards(caster.getLookAngle().scale(REACH)).inflate(1),
-                e -> e instanceof LivingEntity && e != caster, REACH * REACH);
-        if (hit == null || !(hit.getEntity() instanceof LivingEntity target)) {
+                caster.getBoundingBox().expandTowards(caster.getLookAngle().scale(reach)).inflate(1),
+                e -> e instanceof LivingEntity && e != caster, reach * reach);
+        return hit != null && hit.getEntity() instanceof LivingEntity target ? target : null;
+    }
+
+    public static void startOnLookTarget(ServerPlayer caster, boolean remove) {
+        LivingEntity target = lookTarget(caster, REACH);
+        if (target == null) {
             caster.displayClientMessage(Component.translatable("message.avatarbending.energy.no_target"), true);
             return;
         }
