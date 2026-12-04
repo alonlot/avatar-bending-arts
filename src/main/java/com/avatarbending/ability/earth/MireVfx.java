@@ -10,6 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.server.level.ServerLevel;
 import com.avatarbending.registry.EarthBlocks;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -197,5 +198,45 @@ public final class MireVfx {
     /** Nothing that can turn to mire in reach: a little dust at the feet. */
     static void fizzle(ServerLevel level, Vec3 feet, BlockState ground) {
         EarthParticles.dust(level, feet.add(0, 0.1, 0), ground, 4, 0.3);
+    }
+
+    /** The shoved wall of mud: slurry sheeting off the lumps, drips falling, clods slapped up at the front. */
+    static void surgeTrail(ServerLevel level, Vec3 front, Vec3 dir, int tick) {
+        Vec3 side = new Vec3(-dir.z, 0, dir.x);
+        for (int i = -1; i <= 1; i++) {
+            Vec3 p = front.add(side.scale(i * 1.0)).add(0, 1.6 + 0.2 * ((tick + i) & 1), 0);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, mud()), p.x, p.y, p.z,
+                    2, 0.25, 0.1, 0.25, 0.0);
+        }
+        level.sendParticles(ParticleTypes.FALLING_WATER, front.x, front.y + 1.9, front.z, 2, 0.9, 0.05, 0.4, 0.0);
+        if ((tick & 1) == 0) {
+            EarthParticles.chips(level, front.add(dir.scale(0.7)).add(0, 0.5, 0), mud(), 3, 0.12);
+            EarthParticles.chips(level, front.subtract(dir.scale(0.8)).add(0, 0.1, 0), Blocks.MUD.defaultBlockState(), 2, 0.05);
+        }
+        if (tick % 5 == 0) EarthParticles.ring(level, front.add(0, 0.1, 0), mud(), 1.6, 10);
+    }
+
+    /** The wall running out: the lumps slump and spread, a wet splat on the ground. */
+    static void surgeSlump(ServerLevel level, Vec3 front, Vec3 dir, int tick) {
+        EarthParticles.chips(level, front.add(0, 0.6, 0), mud(), 6, 0.18);
+        EarthParticles.dust(level, front.add(0, 0.4, 0), mud(), 3, 0.9);
+        if (tick == 0) {
+            EarthParticles.ring(level, front.add(0, 0.1, 0), mud(), 2.0, 14);
+            EarthParticles.crumble(level, front.add(0, 0.6, 0), Blocks.MUD.defaultBlockState(), 14);
+        }
+    }
+
+    /** The mud heaving up under the bender: a ring of slurry at the base and clods thrown off the rim. */
+    static void mesaHeave(ServerLevel level, Vec3 base, int tick) {
+        EarthParticles.ring(level, base.add(0, 0.2 + 0.2 * tick, 0), mud(), 1.8, 14);
+        EarthParticles.chips(level, base.add(0, 0.3, 0), mud(), 4, 0.2);
+        level.sendParticles(ParticleTypes.FALLING_WATER, base.x, base.y + 0.6 + 0.2 * tick, base.z, 3, 1.3, 0.05, 1.3, 0.0);
+    }
+
+    /** The mesa slumping back into the pool. */
+    static void mesaSlump(ServerLevel level, Vec3 base) {
+        EarthParticles.crumble(level, base.add(0, 1.0, 0), Blocks.MUD.defaultBlockState(), 20);
+        EarthParticles.chips(level, base.add(0, 1.4, 0), mud(), 20, 0.28);
+        EarthParticles.ring(level, base.add(0, 0.2, 0), mud(), 2.2, 16);
     }
 }

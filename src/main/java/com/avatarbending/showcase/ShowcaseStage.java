@@ -135,6 +135,7 @@ public final class ShowcaseStage {
                 || ShowcaseRoster.PROFILE_SAND_RUN.equals(take.profile()) ? OPEN_LANE_DUMMIES
                 : AirStaging.clearLane(take.profile()) ? CLEAR_LANE_DUMMIES : DUMMIES);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
+        if (ShowcaseRoster.PROFILE_MUD_SURGE.equals(take.profile())) mudPool(level, y0);
         if (take.abilityId().equals("avatarbending:mire_thick_mud")) thickMudWalker(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
         if (ShowcaseRoster.PROFILE_SAND_RUN.equals(take.profile())) sandRun(level, y0);
@@ -157,11 +158,13 @@ public final class ShowcaseStage {
         }
         if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
                 || ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(take.profile())) placement = writingNote(player, placement);
-        if (ShowcaseRoster.PROFILE_JING_FULL.equals(take.profile()) || ShowcaseRoster.PROFILE_ISLAND.equals(take.profile())) { // neutral jing at full: the Jing-full release
+        if (ShowcaseRoster.PROFILE_JING_FULL.equals(take.profile()) || ShowcaseRoster.PROFILE_ISLAND.equals(take.profile())
+                || ShowcaseRoster.PROFILE_MUD_SURGE.equals(take.profile())) { // neutral jing at full: the Jing-full release
             com.avatarbending.core.earth.JingMeter jing = com.avatarbending.world.earth.EarthPlayerTracker.jing(player);
             for (int i = 0; i < com.avatarbending.core.earth.JingMeter.TICKS_TO_FULL; i++) jing.tick(true, false);
         }
-        else if (take.abilityId().endsWith("earth_wave_outward_surge") || take.abilityId().endsWith("rock_column_ground_shift")) {
+        else if (take.abilityId().endsWith("earth_wave_outward_surge") || take.abilityId().endsWith("rock_column_ground_shift")
+                || take.abilityId().endsWith("mire_mudbending")) {
             com.avatarbending.world.earth.EarthPlayerTracker.jing(player).interrupt(); // a plain tap: no Jing carried over
         }
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
@@ -905,6 +908,17 @@ public final class ShowcaseStage {
             for (int z = CASTER_Z - 2; z <= CASTER_Z + 12; z++) {
                 set(level, p.set(x, y0, z), Blocks.GRASS_BLOCK.defaultBlockState());
                 set(level, p.set(x, y0 - 1, z), Blocks.DIRT.defaultBlockState());
+            }
+        }
+    }
+
+    /** The mud surge's pool: a 7 x 5 pool of slurry (over packed mud) under and just ahead of the caster. */
+    private static void mudPool(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 3; x <= CASTER_X + 3; x++) {
+            for (int z = CASTER_Z - 2; z <= CASTER_Z + 2; z++) {
+                set(level, p.set(x, y0 - 1, z), Blocks.MUD.defaultBlockState());
+                set(level, p.set(x, y0, z), com.avatarbending.registry.EarthBlocks.QUICKSAND.get().defaultBlockState());
             }
         }
     }

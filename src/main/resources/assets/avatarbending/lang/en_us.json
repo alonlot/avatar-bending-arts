@@ -1167,7 +1167,7 @@
   "ability.avatarbending.mire_thick_mud": "Mire: Thick Mud",
   "ability.avatarbending.mire_thick_mud.desc": "Thick mud: turn the ground into sticky mud that slows and grips rather than swallows.",
   "ability.avatarbending.mire_mudbending": "Mire: Mudbending",
-  "ability.avatarbending.mire_mudbending.desc": "Mudbending: churn a bolus of mud out of the ground and throw it; it blinds and slows whoever it hits.",
+  "ability.avatarbending.mire_mudbending.desc": "Mudbending: churn a bolus of mud out of the ground and throw it; it blinds and slows whoever it hits. At full Jing: the mud surge, a wall of mud shoved ahead that carries creatures with it and heaves a mesa up under you if you stand in the pool.",
   "hint.avatarbending.mire": "turn the ground to quicksand",
   "hint.avatarbending.mire.charged": "a wider quicksand patch",
   "hint.avatarbending.mire_thick_mud": "sticky, slowing mud",

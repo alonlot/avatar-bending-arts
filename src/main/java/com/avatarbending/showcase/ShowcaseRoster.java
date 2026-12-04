@@ -274,6 +274,12 @@ public final class ShowcaseRoster {
      */
     public static final String PROFILE_ISLAND = "island";
 
+    /**
+     * Mire's mud surge (mudbending on a Jing-full release): the neutral-jing meter staged full and the caster standing
+     * knee-deep in a pool of slurry on the soil patch, the dummies ahead on the dirt.
+     */
+    public static final String PROFILE_MUD_SURGE = "mud_surge";
+
     /** A gravel floor round the caster and ahead (a loose source: Earth Wave's crest is a sheet of block particles). */
     public static final String PROFILE_GRAVEL_FLOOR = "gravel_floor";
 
@@ -287,6 +293,7 @@ public final class ShowcaseRoster {
             "avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD},
             "avatarbending:earth_wave_outward_surge", new String[]{"tap_jing", PROFILE_JING_FULL},
             "avatarbending:rock_column_ground_shift", new String[]{"tap_island", PROFILE_ISLAND},
+            "avatarbending:mire_mudbending", new String[]{"tap_surge", PROFILE_MUD_SURGE},
             "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
             "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE},
             "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH});

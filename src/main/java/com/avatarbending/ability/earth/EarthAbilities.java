@@ -43,6 +43,9 @@ public final class EarthAbilities {
                 MireThickMud.CLIP, null), MireThickMud.STRIKE_SECONDS);
         animations.register(mudbending.id(), new AnimationClipSet(Mire.WINDUP_CLIP, null,
                 MireMudbending.CLIP, null), MireMudbending.STRIKE_SECONDS);
+        // The mud surge (mudbending on a Jing-full release): an animation-only binding the ability starts on the cast.
+        animations.register(MireMudSurge.BINDING, new AnimationClipSet(Mire.WINDUP_CLIP, null,
+                MireMudSurge.CLIP, null), MireMudSurge.STRIKE_SECONDS);
         // Sand Spout (#11): spout (hold: ridden spout), compaction (R), sail (shift). Not Hung Gar: circular sandbending clips.
         SandSpout spout = new SandSpout();
         SandSpoutCompaction compaction = new SandSpoutCompaction();
