@@ -635,7 +635,8 @@ public class LegFormsGameTests {
         ServerPlayer stander = standingCaster(helper, 10, 6, 0f);
         helper.assertTrue(cast(stander, adept(), ROOT, 0f), "setup: the standing cast must be accepted");
         double[] step = LegFormsMath.kickStep(stander.getYRot());
-        helper.assertTrue(stander.getDeltaMovement().equals(new Vec3(step[0], 0.0, step[2])),
+        Vec3 moved = stander.getDeltaMovement();
+        helper.assertTrue(Math.abs(moved.x - step[0]) < 1e-6 && Math.abs(moved.y) < 1e-6 && Math.abs(moved.z - step[2]) < 1e-6,
                 "the standing kick steps forward " + LegFormsMath.KICK_STEP_SPEED + " b/t and does not hop the caster, got "
                         + stander.getDeltaMovement());
         helper.assertTrue(waves(helper, stander).size() == 1, "the standing cast sends the wave");
