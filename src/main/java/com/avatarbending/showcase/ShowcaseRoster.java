@@ -268,6 +268,12 @@ public final class ShowcaseRoster {
      */
     public static final String PROFILE_JING_FULL = "jing_full";
 
+    /**
+     * Rock Column's flying island: the neutral-jing meter staged full (as {@link #PROFILE_JING_FULL}) and five guards
+     * standing close together ahead on the ground; the camera stands off to the side and back to see the plate rise and travel.
+     */
+    public static final String PROFILE_ISLAND = "island";
+
     /** A gravel floor round the caster and ahead (a loose source: Earth Wave's crest is a sheet of block particles). */
     public static final String PROFILE_GRAVEL_FLOOR = "gravel_floor";
 
@@ -280,6 +286,7 @@ public final class ShowcaseRoster {
             "avatarbending:earth_gauntlet_earth_writing", new String[]{"tap_topdown", PROFILE_WRITING_TOPDOWN},
             "avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD},
             "avatarbending:earth_wave_outward_surge", new String[]{"tap_jing", PROFILE_JING_FULL},
+            "avatarbending:rock_column_ground_shift", new String[]{"tap_island", PROFILE_ISLAND},
             "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
             "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE},
             "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH});

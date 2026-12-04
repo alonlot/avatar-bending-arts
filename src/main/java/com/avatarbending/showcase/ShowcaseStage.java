@@ -70,6 +70,8 @@ public final class ShowcaseStage {
     /** Dummies, relative to the caster block: (lateral x, forward z). +x is the caster's left. */
     private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
     /** Open-lane dummies: well off to the caster's left (+X), clear of a long flight or walk straight ahead. */
+    /** The flying island take: five guards standing together on the patch the plate is cut under. */
+    private static final int[][] ISLAND_GUARDS = {{0, 7}, {-1, 7}, {1, 7}, {0, 8}, {1, 6}};
     private static final int[][] OPEN_LANE_DUMMIES = {{7, 12}, {9, 15}, {6, 17}};
     /** Air takes with a staged subject on the lane (levitation, stance, thrown volley): the dummies stand far down it, off to the left, out of the subject's line from the camera. */
     private static final int[][] CLEAR_LANE_DUMMIES = {{3, 16}, {6, 18}, {0, 18}};
@@ -128,7 +130,8 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
-        spawnDummies(level, y0, ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile())
+        spawnDummies(level, y0, ShowcaseRoster.PROFILE_ISLAND.equals(take.profile()) ? ISLAND_GUARDS
+                : ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile())
                 || ShowcaseRoster.PROFILE_SAND_RUN.equals(take.profile()) ? OPEN_LANE_DUMMIES
                 : AirStaging.clearLane(take.profile()) ? CLEAR_LANE_DUMMIES : DUMMIES);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
@@ -154,11 +157,11 @@ public final class ShowcaseStage {
         }
         if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
                 || ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(take.profile())) placement = writingNote(player, placement);
-        if (ShowcaseRoster.PROFILE_JING_FULL.equals(take.profile())) { // neutral jing at full: the Jing-full release
+        if (ShowcaseRoster.PROFILE_JING_FULL.equals(take.profile()) || ShowcaseRoster.PROFILE_ISLAND.equals(take.profile())) { // neutral jing at full: the Jing-full release
             com.avatarbending.core.earth.JingMeter jing = com.avatarbending.world.earth.EarthPlayerTracker.jing(player);
             for (int i = 0; i < com.avatarbending.core.earth.JingMeter.TICKS_TO_FULL; i++) jing.tick(true, false);
         }
-        else if (take.abilityId().endsWith("earth_wave_outward_surge")) {
+        else if (take.abilityId().endsWith("earth_wave_outward_surge") || take.abilityId().endsWith("rock_column_ground_shift")) {
             com.avatarbending.world.earth.EarthPlayerTracker.jing(player).interrupt(); // a plain tap: no Jing carried over
         }
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)

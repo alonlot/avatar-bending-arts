@@ -110,6 +110,8 @@ public class RockColumn extends EarthAbility {
                 CHARGE_LOOP_CLIP, RELEASE_CLIP, RockColumnGroundShift.SHIFT_CLIP), STRIKE_SECONDS);
         animations.register(shift.id(), new AnimationClipSet(WINDUP_CLIP, null,
                 RockColumnGroundShift.SHIFT_CLIP, null), RockColumnGroundShift.STRIKE_SECONDS);
+        animations.register(RockColumnGroundShift.ISLAND_BINDING, new AnimationClipSet(WINDUP_CLIP, null,
+                RockColumnGroundShift.ISLAND_CLIP, null), RockColumnGroundShift.ISLAND_STRIKE_SECONDS);
         animations.registerChargedRelease(root.id(), STREAM_CLIP, EarthRules.HOLD_THRESHOLD);
     }
 

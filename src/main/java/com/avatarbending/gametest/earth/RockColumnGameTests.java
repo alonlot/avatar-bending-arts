@@ -284,6 +284,61 @@ public class RockColumnGameTests {
         });
     }
 
+    /** Jing full (the modifier's "held" path): the cut plate carries a husk standing on it up 3 blocks and 10+ blocks along the aim. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 160)
+    public static void rockColumnGroundShiftJingFullFliesAnIslandWithItsRider(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 2.5, 5, 2.5, -45f, 0f); // looks toward +X +Z: the long way across the plot
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "rock_column");
+        for (int i = 0; i < com.avatarbending.core.earth.JingMeter.TICKS_TO_FULL; i++) {
+            com.avatarbending.world.earth.EarthPlayerTracker.jing(caster).tick(true, false);
+        }
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(5, 5, 5));
+        net.minecraft.world.phys.Vec3 start = husk.position();
+        float health = husk.getMaxHealth();
+
+        h.assertTrue(EarthTestSupport.cast(caster, "rock_column_ground_shift", 0f), "cast accepted");
+
+        h.runAtTickTime(30, () -> { // lifted (8 + 10 ticks) and under way
+            h.assertTrue(h.relativeVec(husk.position()).y >= 7.5,
+                    "the husk rides the plate at least 2.5 blocks up: y=" + h.relativeVec(husk.position()).y);
+            h.assertTrue(EarthTestSupport.at(h, 5, 4, 5).isAir(), "a 3x3 hole shows where the heap was cut");
+            h.assertTrue(EarthTestSupport.at(h, 4, 4, 4).isAir() && EarthTestSupport.at(h, 6, 4, 6).isAir(), "all nine cells are taken");
+            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).size() == 14, "nine top cubes and a five-cube cone: "
+                    + EarthTestSupport.entities(h, EarthBlockConstruct.class).size());
+            h.assertTrue(husk.isAlive(), "the rider is alive");
+        });
+        h.runAtTickTime(66, () -> {
+            double moved = Math.hypot(husk.getX() - start.x, husk.getZ() - start.z);
+            h.assertTrue(moved >= 10.0, "carried at least 10 blocks along the aim, moved " + moved);
+            h.assertTrue(h.relativeVec(husk.position()).y >= 7.5, "still held up at the end of the carry");
+            h.assertTrue(husk.getX() > start.x && husk.getZ() > start.z, "along the horizontal aim");
+        });
+        h.runAtTickTime(120, () -> {
+            h.assertTrue(husk.isAlive(), "the rider is alive after the drop");
+            h.assertTrue(h.relativeVec(husk.position()).y <= 5.1, "the rider ends on the ground: y=" + h.relativeVec(husk.position()).y);
+            h.assertTrue(husk.getHealth() >= health - 4f, "at most a modest landing hit: " + husk.getHealth() + "/" + health);
+            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "the island has broken: no loose rock");
+            h.assertTrue(EarthTestSupport.at(h, 5, 4, 5).is(Blocks.STONE), "the cut ground is put back");
+            h.succeed();
+        });
+    }
+
+    /** A plain tap keeps today's slide: no island, nothing lifted. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 60)
+    public static void rockColumnGroundShiftTapIsNotAnIsland(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 6));
+        EarthTestSupport.cast(caster, "rock_column_ground_shift", 0f);
+        h.runAtTickTime(30, () -> {
+            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).stream()
+                    .noneMatch(c -> c.mode() == EarthBlockConstruct.Mode.PLATFORM), "no island plate on a tap");
+            h.assertTrue(h.relativeVec(husk.position()).y < 5.5, "nothing is lifted: y=" + h.relativeVec(husk.position()).y);
+            h.succeed();
+        });
+    }
+
     /** The strip slides near to far over ticks (the ground is seen moving), not all at once. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 40)
     public static void rockColumnGroundShiftSweepsOutward(GameTestHelper h) {

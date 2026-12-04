@@ -126,6 +126,27 @@ clip("rock_column_ground_shift", 1.1, [
     (1.1, NEUTRAL, None)], strike=0.4)
 
 
+# ------------------------------------------------------------------ R at full Jing: the flying island
+# One arm raised overhead to lift the heap (the weight sunk in a horse stance), then the same arm sweeps down and
+# forward along the aim in a deep bow: the island is pushed away. Animation-only binding (see RockColumnIsland).
+HEAVE = NEUTRAL.but(rf=HORSE_R, lf=HORSE_L, hip=(0.0, 0.0), lean=-4, sink=1.8, tyaw=0,
+                    ra=(-30, 4, 16), la=(24, 6, 14), head=(-8, 0, 0))
+RAISED = HEAVE.but(sink=1.2, lean=-8, ra=(-168, 6, 24), head=(-24, 0, 0))
+PUSH = NEUTRAL.but(rf=R_FRONT, lf=L_BACK, hip=(-0.2, 0.6), lean=18, sink=1.5, tyaw=6,
+                   ra=(-94, 2, 8), la=(26, 4, 12), head=(10, 0, 0))
+clip("rock_column_island", 1.6, [
+    (0.0, NEUTRAL, "easeInOutQuad"),
+    # the gather (0.3 s): weight sinks into a horse stance, the right hand drops low beside the thigh
+    (0.2, HEAVE, "easeOutBack"),
+    # the lift (0.4 s, the beat): the arm is thrown straight up overhead, chest open, gaze following the heap up
+    (0.4, RAISED, "easeOutSine"),
+    (0.6, RAISED.but(ra=(-164, 6, 26), head=(-20, 0, 0)), "easeInOutCubic"),
+    # the push: the raised arm sweeps down and forward in a deep bow, the island sent along the aim
+    (0.9, PUSH, "easeOutCubic"),
+    (1.2, PUSH.but(ra=(-86, 2, 8), lean=20, hip=(-0.2, 0.8)), "easeInOutCubic"),
+    (1.6, NEUTRAL, None)], strike=0.4)
+
+
 # ------------------------------------------------------------------ writer (water_clips' solver contract)
 
 def shifted_ticks(ticks, offset, end):

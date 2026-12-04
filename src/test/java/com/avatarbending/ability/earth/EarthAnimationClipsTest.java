@@ -80,6 +80,8 @@ class EarthAnimationClipsTest {
         Abilities.ANIMATIONS.get(EarthquakeStomp.HAMMER_BINDING).ifPresent(set -> put(set.release(), false));
         // Earth Fists' low kick: its own animation-only binding, started by the ability on a downward look.
         Abilities.ANIMATIONS.get(EarthFists.KICK_BINDING).ifPresent(set -> put(set.release(), false));
+        // Rock Column's flying island: its own animation-only binding, started by the ground shift on a Jing-full release.
+        Abilities.ANIMATIONS.get(RockColumnGroundShift.ISLAND_BINDING).ifPresent(set -> put(set.release(), false));
         // Charged release clips (a hold's own release, e.g. Rock Column's rut stream).
         Abilities.ANIMATIONS.forEachChargedRelease((id, clip) -> {
             if (id.startsWith(NS) && Abilities.REGISTRY.get(id).map(x -> x.element() == Element.EARTH).orElse(false)) {
