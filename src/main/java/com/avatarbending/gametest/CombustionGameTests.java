@@ -208,13 +208,19 @@ public class CombustionGameTests {
         cell(h);
         ServerPlayer p = bender(h, 0f, 0f);
         h.getLevel().addFreshEntity(p);
-        stampCharge(p, 8);
-        h.assertTrue(CombustionCharge.heldTicks(p) >= 0, "setup: the caster is charging");
-        float hp = p.getHealth();
-        h.assertTrue(CombustionCharge.misfire(p), "the misfire ran");
-        float lost = hp - p.getHealth();
-        h.assertTrue(lost >= CombustionRules.MISFIRE_DAMAGE * 0.5f && lost <= CombustionRules.MISFIRE_DAMAGE + 0.01f,
-                "the caster lost about the misfire damage (" + CombustionRules.MISFIRE_DAMAGE + "): " + lost);
+        // The player must leave the level again in every path: a test player left in the level's player list
+        // changes what other tests' NPCs target (water NPC fight/heal tests stopped casting).
+        try {
+            stampCharge(p, 8);
+            h.assertTrue(CombustionCharge.heldTicks(p) >= 0, "setup: the caster is charging");
+            float hp = p.getHealth();
+            h.assertTrue(CombustionCharge.misfire(p), "the misfire ran");
+            float lost = hp - p.getHealth();
+            h.assertTrue(lost >= CombustionRules.MISFIRE_DAMAGE * 0.5f && lost <= CombustionRules.MISFIRE_DAMAGE + 0.01f,
+                    "the caster lost about the misfire damage (" + CombustionRules.MISFIRE_DAMAGE + "): " + lost);
+        } finally {
+            h.getLevel().removePlayerImmediately(p, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        }
         h.succeed();
     }
 
