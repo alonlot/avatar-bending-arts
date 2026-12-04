@@ -37,7 +37,9 @@ public final class FirePillarMath {
     /** Number of columns per cast: the aimed one and two that follow it at the sides. */
     public static final int COLUMNS = 3;
     /** Ticks between one column appearing and the next. */
-    public static final int STAGGER_TICKS = 10;
+    public static final int STAGGER_TICKS = 6;
+    /** Ticks a column's precursor (ground glow, sparks, rumble) shows before it erupts. */
+    public static final int PRECURSOR_TICKS = 4;
     /** Distance of a satellite column from the aimed one, blocks. */
     public static final double SATELLITE_DISTANCE = 3.2;
     /** Height of a satellite column relative to the aimed one. */

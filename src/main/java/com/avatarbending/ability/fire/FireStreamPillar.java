@@ -37,7 +37,7 @@ public class FireStreamPillar implements ServerAbility {
     public static final String RELEASE_CLIP = "avatarbending:fire_stream_pillar_release";
 
     /** Seconds into the clip of the downward sweep, when the first column erupts. Must match the clip's key. */
-    public static final float STRIKE_SECONDS = 0.7f;
+    public static final float STRIKE_SECONDS = 0.25f;
     public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
 
     @Override public String id() { return ID; }
@@ -56,17 +56,25 @@ public class FireStreamPillar implements ServerAbility {
         float damage = FireDamage.scale(player, ctx.state(), FirePillarMath.DAMAGE);
         float satelliteDamage = FireDamage.scale(player, ctx.state(), FirePillarMath.SATELLITE_DAMAGE);
 
+        // The aim is read at the cast: a precursor (ground glow, a few sparks, a rumble) shows at the spot from the
+        // release tick, and the first column erupts there on the slam (STRIKE_TICKS later).
+        Vec3 target = aimPoint(level, player);
+        Vec3 look = player.getLookAngle();
         DelayedCasts.schedule(player.server, STRIKE_TICKS, player, () -> {
             if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
-            Vec3 target = aimPoint(level, player);
-            Vec3 look = player.getLookAngle();
             FirePillarConstruct.spawnColumn(player, ctx.abilityId(), target, damage, FirePillarMath.HEIGHT, ramp);
             for (int i = 1; i < FirePillarMath.COLUMNS; i++) {
                 double[] off = FirePillarMath.satelliteOffset(i, look.x, look.z);
                 int index = i;
-                DelayedCasts.schedule(player.server, FirePillarMath.STAGGER_TICKS * index, player, () -> {
+                Vec3 at = groundAt(level, target.x + off[0], target.y, target.z + off[1]);
+                // each side column shows its own precursor for PRECURSOR_TICKS before it erupts
+                DelayedCasts.schedule(player.server, STRIKE_TICKS + FirePillarMath.STAGGER_TICKS * index
+                        - FirePillarMath.PRECURSOR_TICKS, player, () -> {
                     if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
-                    Vec3 at = groundAt(level, target.x + off[0], target.y, target.z + off[1]);
+                    precursor(ctx, level, at, ramp);
+                });
+                DelayedCasts.schedule(player.server, STRIKE_TICKS + FirePillarMath.STAGGER_TICKS * index, player, () -> {
+                    if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
                     FirePillarConstruct.spawnColumn(player, ctx.abilityId(), at, satelliteDamage,
                             FirePillarMath.HEIGHT * FirePillarMath.SATELLITE_HEIGHT_FACTOR, ramp);
                 });
@@ -76,6 +84,13 @@ public class FireStreamPillar implements ServerAbility {
         // The cast-time play is the cast start (R29): it carries the pillar clip to every viewer.
         Vec3 eye = player.getEyePosition();
         ctx.vfx().play(FirePillarVfx.cast(eye.add(player.getLookAngle().scale(0.6)).add(0, -0.5, 0), ramp));
+        precursor(ctx, level, target, ramp); // after the cast play (which starts the clip), from the release tick
+    }
+
+    /** The warning at a spot a column is about to erupt from: a glow ring and sparks, and a ground rumble. */
+    private static void precursor(AbilityContext ctx, ServerLevel level, Vec3 at, VfxRamp ramp) {
+        new com.avatarbending.network.ServerVfxEmitter(ctx.player(), ctx.abilityId()).playFollowUp(FirePillarVfx.precursor(at, ramp));
+        com.avatarbending.sound.FireCues.play(level, at, "fire_stream_pillar.impact");
     }
 
     /**

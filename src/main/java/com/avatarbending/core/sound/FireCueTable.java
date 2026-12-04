@@ -169,8 +169,9 @@ public final class FireCueTable {
         cue("fire_stream_pillar.loop",                 // the column standing: a low roar (one shot per second of its life)
                 l(LAVA_AMBIENT, 0.7f, 0.7f),
                 l(FIRE_AMBIENT, 0.8f, 0.6f));
-        cue("fire_stream_pillar.impact",
-                l(BURN, 0.5f, 0.7f));
+        cue("fire_stream_pillar.impact",               // the ground rumbling before a column erupts
+                l(LAVA_AMBIENT, 0.6f, 0.6f),
+                l(BURN, 0.4f, 0.7f));
 
         // ---- Fireball Barrage: the whole volley sounds once at the cast; each jab adds its own pop.
         cue("fireball_barrage.cast",

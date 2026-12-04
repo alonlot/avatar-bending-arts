@@ -53,6 +53,18 @@ public final class FirePillarVfx {
         return b.build();
     }
 
+    /** The warning at the foot of a column about to erupt: an amber glow ring on the ground and a few rising sparks. */
+    public static VfxSpec precursor(Vec3 base, VfxRamp ramp) {
+        Vec3 low = base.add(0, 0.12, 0);
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius((float) FirePillarMath.RADIUS + 0.4f)
+                        .length(0.6f).lifetime(FirePillarMath.PRECURSOR_TICKS + 2).ramp(body(ramp)).intensity(0.9f))
+                .emitter(VfxSpec.Emitter.ring(low, UP, (float) FirePillarMath.RADIUS * 0.7f).sprite(VfxSprite.SPARK.id())
+                        .count(5).speed(0.1f).scale(0.5f).lifetime(10).ramp(body(ramp)))
+                .heat(low, 0.3f)
+                .build();
+    }
+
     /** The eruption: a flash and a shock ring on the ground, sparks thrown up and a little shake. */
     public static VfxSpec eruption(Vec3 base, VfxRamp ramp) {
         Vec3 low = base.add(0, 0.2, 0);
