@@ -7,6 +7,8 @@ import com.avatarbending.ability.CastRules;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.ChargeClock;
+import com.avatarbending.core.combat.timing.CastBuffer;
+import com.avatarbending.server.combat.timing.CastGate;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.primitive.CastAnimationRules;
 import com.avatarbending.server.AbilityCaster;
@@ -69,16 +71,36 @@ public record CUseAbilityPacket(String abilityId, float charge) {
         // id sent at release may be a MODIFIER/SHIFT variant of it (F5, R-INPUT): the registry
         // measures the charge against the family root so a variant cast keeps the charge it was
         // held for (AbilityRegistry.chargeAt, unit-tested).
-        String chargeId = Abilities.REGISTRY.chargeId(abilityId);
         float charge = Abilities.REGISTRY.chargeAt(state.chargeStart(), abilityId, player.server.getTickCount());
         state.clearChargeStart();
         LoopingSounds.stop(player, "charge"); // the hold is over: its sustained sound ends with it
+
+        // Fight-feel cast lock (spec 1.1): only this player input path is gated, never AbilityCaster.cast,
+        // so NPCs and tests that call the caster keep their behaviour. A queued press fires later through
+        // CastGate's tick handler, with the charge measured here.
+        CastBuffer.Result gate = CastGate.onPress(player, abilityId, charge);
+        if (gate != CastBuffer.Result.FIRE) {
+            return new Release(false, charge, CastResult.refused(CastRules.Refusal.CANNOT_ACT, ""));
+        }
+        return perform(player, abilityId, charge, clientCharge);
+    }
+
+    /**
+     * The cast half of a release: the press half (charge measurement, the cast lock) has already happened.
+     * Also what {@link CastGate} runs for a queued press on its cancel tick. Records the lock when it fires.
+     */
+    public static Release perform(ServerPlayer player, String abilityId, float charge, float clientCharge) {
+        BenderData data = BenderData.of(player).resolve().orElse(null);
+        if (data == null) return new Release(false, 0f);
+        BenderState state = data.state();
+        String chargeId = Abilities.REGISTRY.chargeId(abilityId);
 
         int emittedBefore = AnimationSync.vfxEmissions(player);
         // The single server cast path (R-CAST): validation, chi, cooldown, execute, sync. It also
         // clamps the (already server-computed, always finite) charge.
         CastResult result = AbilityCaster.cast(player, state, abilityId, charge);
         boolean fired = result.fired();
+        if (fired) CastGate.onFired(player, abilityId);
         // A refused cast the player asked for says why, on the action bar (throttled per player).
         if (!fired) CastFeedback.notifyRefusal(player, state, result);
         boolean emittedVfx = AnimationSync.vfxEmissions(player) != emittedBefore;

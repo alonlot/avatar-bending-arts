@@ -320,6 +320,11 @@ public class NpcBenderEntity extends PathfinderMob {
 
     public boolean isStaggered() { return staggerTicks > 0; }
 
+    /** A hit reaction cancels the pending windup (fight-feel combat core); nothing was spent. */
+    public void interruptCast() {
+        if (bendGoal != null) bendGoal.interrupt();
+    }
+
     /** The kill is the victory bark's moment (the voice catalog has a victory line for some ranks). */
     @Override
     public boolean killedEntity(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.LivingEntity victim) {

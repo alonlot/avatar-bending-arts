@@ -213,4 +213,15 @@ class LegFormsMathTest {
         assertTrue(LegFormsMath.MAX_LUNGE_SPEED >= LegFormsMath.LUNGE_SPEED);
         assertTrue(LegFormsMath.MIN_DIVE_DEGREES < LegFormsMath.MAX_DIVE_DEGREES);
     }
+
+    @Test
+    void theKickStepCarriesAboutThreeQuartersOfABlockForwardAndNeverUp() {
+        double[] s0 = LegFormsMath.kickStep(0.0);
+        assertEquals(LegFormsMath.KICK_STEP_SPEED, s0[2], 1e-9, "yaw 0 faces +Z");
+        assertEquals(0.0, s0[1], 0.0);
+        assertEquals(LegFormsMath.KICK_STEP_SPEED, LegFormsMath.kickStep(90.0)[0] * -1, 1e-9, "yaw 90 faces -X");
+        double blocks = LegFormsMath.KICK_STEP_SPEED / (1 - 0.6 * 0.91);
+        assertTrue(blocks >= 0.5 && blocks <= 1.0, "a step of 0.5-1 block per kick, was " + blocks);
+        assertEquals(0.0, LegFormsMath.kickStep(Double.NaN)[2], 0.0);
+    }
 }

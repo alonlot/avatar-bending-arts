@@ -270,8 +270,37 @@ public final class ChargeEmberCue {
         HOLD_POSES.put(abilityId, poseAtHeldTick);
     }
 
+    /** The last charge a player held, kept so the gather glow carries through the release's cock-back to the strike tick. */
+    private record Tail(String abilityId, int heldTicks, int remaining) {}
+    private static final Map<Integer, Tail> TAILS = new HashMap<>();
+
+    /**
+     * Ticks the glow outlives the charge: the ability's strike beat (the release clip's full-extension
+     * key, where the fire or bolt appears) plus one, so no tick between the pose and the fire shows nothing.
+     */
+    public static int afterglowTicks(String abilityId) {
+        return Abilities.ANIMATIONS.strikeTicks(abilityId) + 1;
+    }
+
+    /** One client tick for a player who is NOT charging: keeps the last gathering lit until its strike beat. */
+    public static void emitAfterglow(ClientLevel level, AbstractClientPlayer player) {
+        Tail t = TAILS.get(player.getId());
+        if (t == null) return;
+        if (t.remaining() <= 0) {
+            TAILS.remove(player.getId());
+            return;
+        }
+        TAILS.put(player.getId(), new Tail(t.abilityId(), t.heldTicks(), t.remaining() - 1));
+        emitNow(level, player, t.abilityId(), t.heldTicks());
+    }
+
     /** One client tick of the cue for {@code player}, who has been charging for {@code heldTicks}. */
     public static void emit(ClientLevel level, AbstractClientPlayer player, String abilityId, int heldTicks) {
+        TAILS.put(player.getId(), new Tail(abilityId, heldTicks, afterglowTicks(abilityId)));
+        emitNow(level, player, abilityId, heldTicks);
+    }
+
+    private static void emitNow(ClientLevel level, AbstractClientPlayer player, String abilityId, int heldTicks) {
         // Combustion gathers at the forehead (CombustionVfx.charge, sent by the server): no hand or chest glow.
         if (abilityId.startsWith("avatarbending:combustion")) return;
         IntFunction<FistAnchor.ArmPose> pose = HOLD_POSES.get(new ResourceLocation(abilityId));

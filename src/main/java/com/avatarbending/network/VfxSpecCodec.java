@@ -90,6 +90,7 @@ public final class VfxSpecCodec {
             writeVec3(buf, k.position());
             buf.writeFloat(k.strength());
             buf.writeFloat(k.radius());
+            buf.writeByte(k.kind().ordinal());
         }
         buf.writeVarInt(spec.decals().size());
         for (VfxSpec.Decal d : spec.decals()) {
@@ -168,7 +169,7 @@ public final class VfxSpecCodec {
             int shakeCount = readCount(buf, VfxSpec.MAX_SHAKES, "shake");
             List<VfxSpec.Shake> shakes = new ArrayList<>(shakeCount);
             for (int i = 0; i < shakeCount; i++) {
-                shakes.add(new VfxSpec.Shake(readVec3(buf), readFinite(buf), readFinite(buf)));
+                shakes.add(new VfxSpec.Shake(readVec3(buf), readFinite(buf), readFinite(buf), readShakeKind(buf)));
             }
 
             int decalCount = readCount(buf, VfxSpec.MAX_DECALS, "decal");
@@ -195,6 +196,13 @@ public final class VfxSpecCodec {
             throw new DecoderException(what + " count " + n + " exceeds the cap of " + max);
         }
         return n;
+    }
+
+    /** An unknown kind id reads as {@link VfxSpec.ShakeKind#HIT}, which the client filters out. */
+    private static VfxSpec.ShakeKind readShakeKind(FriendlyByteBuf buf) {
+        int id = buf.readUnsignedByte();
+        VfxSpec.ShakeKind[] kinds = VfxSpec.ShakeKind.values();
+        return id < kinds.length ? kinds[id] : VfxSpec.ShakeKind.HIT;
     }
 
     private static VfxRamp readRamp(FriendlyByteBuf buf) {

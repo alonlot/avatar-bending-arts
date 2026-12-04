@@ -141,15 +141,18 @@ public class ChargeAuthorityGameTests {
             helper.assertTrue(first.fired() && first.charge() == 1f,
                     "the held release must fire fully charged, got " + first);
             clearCooldown(player);
-            float chiBeforeSecond = state(player).chi().get();
+            // The player cast lock (spec 1.1) holds a light cast for 5 ticks: the second release waits it out.
+            helper.runAfterDelay(6, () -> {
+                float chiBeforeSecond = state(player).chi().get();
 
-            var second = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 1.0f);
-            helper.assertTrue(second.fired(), "the second release must fire (cooldown was cleared)");
-            helper.assertTrue(second.charge() == 0f,
-                    "a release must consume the start; the next one charges 0, got " + second.charge());
-            float spent = chiBeforeSecond - state(player).chi().get();
-            helper.assertTrue(spent == BASE_CHI, "the second release must cost base chi, spent " + spent);
-            helper.succeed();
+                var second = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 1.0f);
+                helper.assertTrue(second.fired(), "the second release must fire (cooldown was cleared)");
+                helper.assertTrue(second.charge() == 0f,
+                        "a release must consume the start; the next one charges 0, got " + second.charge());
+                float spent = chiBeforeSecond - state(player).chi().get();
+                helper.assertTrue(spent == BASE_CHI, "the second release must cost base chi, spent " + spent);
+                helper.succeed();
+            });
         });
     }
 

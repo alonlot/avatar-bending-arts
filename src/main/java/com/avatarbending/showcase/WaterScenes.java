@@ -148,6 +148,7 @@ public final class WaterScenes {
     static {
         TrailerScenes.register();
         StoryScenes.register();
+        DuelScenes.register();
     }
 
     public static final Set<String> NAMES = Set.copyOf(DEFS.keySet());
@@ -234,6 +235,20 @@ public final class WaterScenes {
         for (Entity e : level.getEntities((Entity) null, new AABB(-40, y0 - 4, -40, 40, y0 + 40, 40), x -> !(x instanceof Player))) {
             e.discard();
         }
+        boolean bare = d.template().isEmpty(); // the duel arenas: no template, the scene builds its own floor
+        BlockPos origin;
+        if (bare) {
+            origin = new BlockPos(0, y0, 0);
+            lastBox = new Box(-26, y0, -26, 26, y0 + 34, 26);
+            // the arena's props (landmark pillars, back wall) go; the scene's floor is laid by its hook
+            BlockState none = Blocks.AIR.defaultBlockState();
+            int rr = ShowcaseStage.HALF + 6;
+            for (int x = -rr; x < rr; x++) {
+                for (int z = -rr; z < rr; z++) {
+                    for (int y = y0 + 1; y <= y0 + 34; y++) set(level, new BlockPos(x, y, z), none);
+                }
+            }
+        } else {
         StructureTemplate template = level.getStructureManager().get(new ResourceLocation(AvatarBending.MODID, d.template()))
                 .orElse(null);
         if (template == null) {
@@ -241,7 +256,7 @@ public final class WaterScenes {
             return at;
         }
         var size = template.getSize();
-        BlockPos origin = new BlockPos(-(size.getX() / 2), y0 + d.originDy(), -(size.getZ() / 2));
+        origin = new BlockPos(-(size.getX() / 2), y0 + d.originDy(), -(size.getZ() / 2));
         Box box = new Box(origin.getX(), origin.getY(), origin.getZ(), origin.getX() + size.getX(),
                 origin.getY() + size.getY(), origin.getZ() + size.getZ());
         lastBox = box;
@@ -268,6 +283,8 @@ public final class WaterScenes {
         AvatarBending.LOGGER.info("[showcase] scene {}: placed {} at {} ({}x{}x{}) -> {} in {} ms",
                 take.profile(), d.template(), origin, size.getX(), size.getY(), size.getZ(), placed,
                 (System.nanoTime() - t0) / 1_000_000);
+        }
+        Box box = lastBox;
 
         Map<String, Integer> kinds = new java.util.TreeMap<>();
         for (Entity e : level.getEntities((Entity) null, new AABB(box.x0(), box.y0(), box.z0(), box.x1(), box.y1(), box.z1()),

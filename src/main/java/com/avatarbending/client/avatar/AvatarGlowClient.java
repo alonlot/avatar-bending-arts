@@ -26,7 +26,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -43,13 +42,15 @@ public final class AvatarGlowClient {
     private static final ResourceLocation FULL = new ResourceLocation(AvatarBending.MODID, "textures/entity/npc/avatar_glow.png");
 
     public static final KeyMapping AVATAR_STATE = new KeyMapping("key.avatarbending.avatar_state",
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.avatarbending");
+            InputConstants.Type.KEYSYM, com.avatarbending.primitive.BendingKeyDefaults.AVATAR_STATE,
+            "key.categories.avatarbending");
     public static final KeyMapping ENERGYBEND = new KeyMapping("key.avatarbending.energybend",
             InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.categories.avatarbending");
 
     /** The big move of the bar's element (fight feel 2.5), default B: no other binding of this mod or of vanilla 1.20.1 uses it. */
     public static final KeyMapping AVATAR_MOVE = new KeyMapping("key.avatarbending.avatar_move",
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.avatarbending");
+            InputConstants.Type.KEYSYM, com.avatarbending.primitive.BendingKeyDefaults.AVATAR_MOVE,
+            "key.categories.avatarbending");
 
     /** entity id -> tattoos (true) or eyes only (false), for every glowing Avatar. */
     private static final Map<Integer, Boolean> GLOWING = new HashMap<>();

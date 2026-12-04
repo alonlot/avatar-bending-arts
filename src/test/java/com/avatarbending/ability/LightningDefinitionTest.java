@@ -104,7 +104,7 @@ class LightningDefinitionTest {
                 "the catch plays its own clip (server phase MODIFIER)");
         assertEquals(com.avatarbending.ability.fire.Lightning.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks(BOLT),
                 "the bolt leaves on the release clip's strike beat, after the gathering cock");
-        assertEquals(8, com.avatarbending.ability.fire.Lightning.STRIKE_TICKS, "0.4 s: a 0.3 s cock then the point");
+        assertEquals(4, com.avatarbending.ability.fire.Lightning.STRIKE_TICKS, "0.2 s: a 0.1 s cock then the point; the bolt is out within 2-4 t of the push-out pose (was 8 t)");
         assertEquals(0, Abilities.ANIMATIONS.strikeTicks(REDIRECT),
                 "the redirect stance is an instant guard (a bolt may already be in flight): never delayed");
     }

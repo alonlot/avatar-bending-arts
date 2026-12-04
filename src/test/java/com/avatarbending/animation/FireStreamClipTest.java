@@ -228,28 +228,28 @@ class FireStreamClipTest {
         assertTrue(windup.last("right_leg", "rotation")[0] <= -25 && windup.last("left_leg", "rotation")[0] >= 25,
                 "lead leg forward, rear leg back: a deep lunge");
 
-        // The thrust: explosive (easeOutExpo, 2 ticks, after a 0.3 s cock-back) to the lead arm's full extension, the lunge deeper.
-        assertEquals("easeOutExpo", release.bones.get("right_arm").get("rotation").get(0.3).easing, "the thrust is explosive");
-        Key strike = release.bones.get("right_arm").get("rotation").get(0.4);
-        assertNotNull(strike, "the full-extension key sits on 0.4 s, the strike beat");
+        // The thrust: explosive (easeOutExpo, 2 ticks, after a 0.1 s cock-back) to the lead arm's full extension, the lunge deeper.
+        assertEquals("easeOutExpo", release.bones.get("right_arm").get("rotation").get(0.1).easing, "the thrust is explosive");
+        Key strike = release.bones.get("right_arm").get("rotation").get(0.2);
+        assertNotNull(strike, "the full-extension key sits on 0.2 s, the strike beat");
         assertSameVector(new double[] {-90, 0, 0}, strike.v, "lead palm fully extended");
-        assertTrue(release.bones.get("left_arm").get("rotation").get(0.4).v[1] >= 25, "the rear hand still supports");
-        assertTrue(release.bones.get("right_leg").get("rotation").get(0.4).v[0] < windup.last("right_leg", "rotation")[0],
+        assertTrue(release.bones.get("left_arm").get("rotation").get(0.2).v[1] >= 25, "the rear hand still supports");
+        assertTrue(release.bones.get("right_leg").get("rotation").get(0.2).v[0] < windup.last("right_leg", "rotation")[0],
                 "the lunge drives deeper");
-        assertTrue(release.bones.get("body").get("position").get(0.4).v[1] < windup.last("body", "position")[1], "and lower");
+        assertTrue(release.bones.get("body").get("position").get(0.2).v[1] < windup.last("body", "position")[1], "and lower");
         // Sized for the game camera: a full bow stance, a big hip turn and lean, a hard chin tuck
         // that snaps back with the recoil.
-        double[] lead = release.bones.get("right_leg").get("rotation").get(0.4).v;
-        double[] back = release.bones.get("left_leg").get("rotation").get(0.4).v;
+        double[] lead = release.bones.get("right_leg").get("rotation").get(0.2).v;
+        double[] back = release.bones.get("left_leg").get("rotation").get(0.2).v;
         assertTrue(lead[0] <= -40 && back[0] >= 35, "bow stance: lead -40, rear +35, got " + lead[0] + "/" + back[0]);
         assertTrue(lead[2] >= 12 && back[2] <= -12, "plus roll for width");
-        double[] torso = release.bones.get("torso").get("rotation").get(0.4).v;
+        double[] torso = release.bones.get("torso").get("rotation").get(0.2).v;
         assertTrue(torso[1] <= -35 && torso[0] >= 15, "the torso turns 35+ and leans 15+ into the thrust: " + torso[0] + "/" + torso[1]);
-        double chin = release.bones.get("head").get("rotation").get(0.4).v[0];
+        double chin = release.bones.get("head").get("rotation").get(0.2).v[0];
         assertTrue(chin >= 15, "chin tucked into the thrust, pitch " + chin);
-        assertTrue(chin - release.bones.get("head").get("rotation").get(0.5).v[0] >= 15, "the head snaps back on the recoil");
-        // "Steady forward pressure": the line is held (the recoil kicks it up by at most 15 deg) to 0.8 s.
-        for (double t : List.of(0.4, 0.5, 0.8)) {
+        assertTrue(chin - release.bones.get("head").get("rotation").get(0.3).v[0] >= 15, "the head snaps back on the recoil");
+        // "Steady forward pressure": the line is held (the recoil kicks it up by at most 15 deg) to 0.6 s.
+        for (double t : List.of(0.2, 0.3, 0.6)) {
             double pitch = release.bones.get("right_arm").get("rotation").get(t).v[0];
             assertEquals(-97.0, pitch, 8.0, "the line is held at t=" + t);
         }
@@ -259,12 +259,12 @@ class FireStreamClipTest {
     @Test
     void theReleaseCocksTheHandsBackBeforeTheStrikeBeat() throws Exception {
         Clip release = load(RELEASE);
-        // FireStream.STRIKE_SECONDS: the punch lands at 0.4 s; the 0.3 s before it is the cock-back,
+        // FireStream.STRIKE_SECONDS: the punch lands at 0.2 s; the 0.1 s before it is the cock-back,
         // the lead arm drawn from the extended hold back toward the hip.
-        assertEquals(0.4, com.avatarbending.ability.fire.FireStream.STRIKE_SECONDS, 1e-6);
-        assertNotNull(release.bones.get("right_arm").get("rotation").get(0.4), "the strike key sits on the strike beat");
+        assertEquals(0.2, com.avatarbending.ability.fire.FireStream.STRIKE_SECONDS, 1e-6);
+        assertNotNull(release.bones.get("right_arm").get("rotation").get(0.2), "the strike key sits on the strike beat");
         double hold = release.first("right_arm", "rotation")[0];
-        double cocked = release.bones.get("right_arm").get("rotation").get(0.3).v[0];
+        double cocked = release.bones.get("right_arm").get("rotation").get(0.1).v[0];
         assertTrue(cocked - hold >= 80, "the arm comes back by 80+ degrees (hold " + hold + ", cocked " + cocked + ")");
         assertTrue(cocked > 0, "cocked: the lead hand behind the hip line, not out front");
     }

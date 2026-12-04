@@ -273,21 +273,21 @@ class LegFormsClipTest {
     void theWaveKickChambersLowThenSnapsTheLegOutOnTheStrikeBeat() throws IOException {
         var wave = load(WAVE);
         double beat = seconds(LegForms.WAVE_STRIKE_SECONDS);
-        assertEquals(0.35, beat, 1e-9, "the chamber is 0.35 s");
+        assertEquals(0.3, beat, 1e-9, "the chamber is 0.3 s (6 ticks, light windup; was 0.35 with the leg out 3 ticks before the fire)");
         assertEquals(LegForms.WAVE_STRIKE_SECONDS * 20, LegForms.WAVE_DELAY_TICKS, 1e-9, "the server beat is whole ticks");
         assertTrue(wave.get("right_leg").get("rotation").containsKey(beat), "the strike beat is a keyframe of the kicking leg");
         assertTrue(wave.get("right_leg").get("rotation").get(beat)[0] <= -90.0,
                 "the kicking leg is straight out, level or higher, sole forward");
-        double[] chamber = wave.get("right_leg").get("rotation").get(0.15);
+        double[] chamber = wave.get("right_leg").get("rotation").get(0.1);
         assertTrue(chamber != null && chamber[0] > -70.0 && chamber[0] <= -45.0,
                 "at the chamber the knee is up but the leg is still tucked, got " + java.util.Arrays.toString(chamber));
-        assertTrue(wave.get("left_leg").get("rotation").get(0.15)[0] >= 25.0, "a low crouch on the standing leg");
+        assertTrue(wave.get("left_leg").get("rotation").get(0.1)[0] >= 25.0, "a low crouch on the standing leg");
         assertTrue(wave.get("torso").get("rotation").get(beat)[0] < 0, "the body leans back into the kick");
-        assertEquals("easeOutExpo", easingAt(WAVE, "right_leg", "rotation", 0.15), "the kick snaps out");
+        assertEquals("easeInOutCubic", easingAt(WAVE, "right_leg", "rotation", 0.1), "the leg arrives on the strike beat, not ticks before the fire");
         assertFalse(wave.get("body").get("rotation") != null
                         && wave.get("body").get("rotation").values().stream().anyMatch(v -> Math.abs(v[0]) > 1 || Math.abs(v[1]) > 1),
                 "a standing kick: the body never flips or spins");
-        assertTrue(length(WAVE) >= 0.9, "a long follow-through and recovery");
+        assertTrue(length(WAVE) >= 0.8 && length(WAVE) <= 0.95, "a light kick: the clip ends within 0.95 s (was 1.0)");
     }
 
     @Test
@@ -299,7 +299,7 @@ class LegFormsClipTest {
         assertTrue(apex >= 8.0, "the inverted body is lifted clear (the head stays over the ground), apex " + apex);
         assertTrue(flip.get("body").get("rotation").get(beat)[0] <= -45.0, "the flip is under way at the kick");
         assertEquals("easeOutExpo", easingAt(SOMERSAULT, "right_leg", "rotation", 0.0), "the kick snaps up");
-        assertTrue(length(SOMERSAULT) >= 1.0, "a long landing and recovery after the flip");
+        assertTrue(length(SOMERSAULT) >= 0.8 && length(SOMERSAULT) <= 0.95, "a light kick: the clip ends within 0.95 s (was 1.1)");
     }
 
     @Test
@@ -312,6 +312,7 @@ class LegFormsClipTest {
         assertTrue(Math.abs(spiral.get("torso").get("rotation").get(beat)[1]) >= 35.0, "and twists hard into the kick");
         assertTrue(spiral.get("right_leg").get("rotation").get(beat)[0] <= -90.0, "the kicking leg is level or higher");
         assertEquals("easeOutExpo", easingAt(SPIRAL, "right_leg", "rotation", 0.0), "the kick snaps out");
+        assertTrue(length(SPIRAL) <= 0.95, "a light kick: the clip ends within 0.95 s (was 1.1)");
     }
 
     @Test

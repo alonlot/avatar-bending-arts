@@ -47,8 +47,8 @@ class FireFistsAnimationTest {
     @Test
     void theTapReleaseOpensWithACockBackDrawnPastTheHeadWithTheOtherHandForward() {
         FireFistsAnimation.Pose hold = FireFistsAnimation.releasePoseAt(0f);
-        FireFistsAnimation.Pose cock = FireFistsAnimation.releasePoseAt(0.2f);
-        assertTrue(FireFistsAnimation.STRIKE_SECONDS >= 0.3f - 1e-6f, "the show's cock-back is about 0.3 s");
+        FireFistsAnimation.Pose cock = FireFistsAnimation.releasePoseAt(0.05f);
+        assertTrue(FireFistsAnimation.STRIKE_SECONDS <= 0.15f + 1e-6f, "light class: strike 2-3 ticks after the release starts");
         assertTrue(cock.rightArmPitch() >= 60f, "the striking arm is drawn well back, pitch " + cock.rightArmPitch());
         assertTrue(cock.rightArmPitch() > hold.rightArmPitch() + 25f, "further back than the chamber");
         assertTrue(cock.leftArmPitch() <= -45f, "the other hand is forward, pitch " + cock.leftArmPitch());
@@ -56,8 +56,8 @@ class FireFistsAnimationTest {
     }
 
     @Test
-    void releasePeaksAtFullExtensionOnTheSixthTick() {
-        assertEquals(0.3f, FireFistsAnimation.STRIKE_SECONDS, 0f, "a 0.2 s cock-back, then the snap");
+    void releasePeaksAtFullExtensionOnTheThirdTick() {
+        assertEquals(0.15f, FireFistsAnimation.STRIKE_SECONDS, 0f, "a 2 tick cock-back, then the snap");
         FireFistsAnimation.Pose peak = FireFistsAnimation.releasePoseAt(FireFistsAnimation.STRIKE_SECONDS);
         assertEquals(-90f, peak.rightArmPitch(), 0.01f, "full corkscrew extension");
         assertEquals(90f, peak.rightArmRoll(), 0.01f, "forearm rotates through the punch");
@@ -68,36 +68,33 @@ class FireFistsAnimationTest {
 
     @Test
     void hipRotationPeaksOneTickBeforeTheArmExtends() {
-        assertEquals(45f, FireFistsAnimation.releasePoseAt(0.25f).torsoYaw(), 0.01f, "hip fully rotated at 0.25 s");
+        assertEquals(45f, FireFistsAnimation.releasePoseAt(0.1f).torsoYaw(), 0.01f, "hip fully rotated at 0.1 s");
         float bestT = -1f;
         float best = -Float.MAX_VALUE;
         for (int tick = 0; tick <= 20; tick++) {
             float yaw = FireFistsAnimation.releasePoseAt(tick / 20f).torsoYaw();
             if (yaw > best) { best = yaw; bestT = tick / 20f; }
         }
-        assertEquals(0.25f, bestT, 1e-6f, "the hip leads: its peak is one tick before the arm's 0.3 s extension");
-        assertTrue(FireFistsAnimation.releasePoseAt(0.25f).rightArmPitch() > -90f + 1f,
+        assertEquals(0.1f, bestT, 1e-6f, "the hip leads: its peak is one tick before the arm's 0.15 s extension");
+        assertTrue(FireFistsAnimation.releasePoseAt(0.1f).rightArmPitch() > -90f + 1f,
                 "the arm is still extending when the hip peaks");
         assertTrue(best - FireFistsAnimation.releasePoseAt(0f).torsoYaw() >= 60f,
                 "a 65 deg hip turn from wound back to into the punch (pose doc 2.3 item 3)");
     }
 
     @Test
-    void releaseHoldsTheExtensionThenSnapsSharplyBackToTheChamberThenSettlesToNeutral() {
-        assertTrue(FireFistsAnimation.releasePoseAt(0.4f).rightArmPitch() < -80f, "still extended during the held beat");
-        assertTrue(FireFistsAnimation.releasePoseAt(0.55f).rightArmPitch() < -80f, "untwisted at full reach");
-        assertEquals(0f, FireFistsAnimation.releasePoseAt(0.55f).rightArmRoll(), 0.01f, "untwisted at full reach");
+    void releaseHoldsTheExtensionThenSnapsBackAndEndsInHalfASecond() {
+        assertTrue(FireFistsAnimation.releasePoseAt(0.3f).rightArmPitch() < -80f, "still extended during the held beat");
+        assertTrue(FireFistsAnimation.releasePoseAt(0.4f).rightArmPitch() < -80f, "untwisted at full reach");
+        assertEquals(0f, FireFistsAnimation.releasePoseAt(0.4f).rightArmRoll(), 0.01f, "untwisted at full reach");
+        assertEquals(Ease.EASE_OUT_BACK, keyAt(Clip.RELEASE, Channel.RIGHT_ARM_PITCH, 0.4f).ease());
 
-        // the snap-back: easeOutBack (overshooting the chamber) from 0.45 s, back at the chamber at 0.6 s
-        assertEquals(Ease.EASE_OUT_BACK, keyAt(Clip.RELEASE, Channel.RIGHT_ARM_PITCH, 0.55f).ease());
-        assertTrue(FireFistsAnimation.releasePoseAt(0.6f).rightArmPitch() > 0f,
-                "one tick after the snap starts the fist is already past hanging: " + FireFistsAnimation.releasePoseAt(0.6f).rightArmPitch());
-        FireFistsAnimation.Pose home = FireFistsAnimation.releasePoseAt(0.7f);
-        assertEquals(30f, home.rightArmPitch(), 0.01f, "the fist is back at the waist");
-        assertEquals(5f, home.rightArmRoll(), 0.01f);
-
-        // long follow-through: the stance is held to 0.6 s, the clip ends at the vanilla pose
-        assertTrue(FireFistsAnimation.RELEASE_SECONDS >= 0.9f, "a long settle after the snap");
+        // light class: strike 2-3 t, hold 4-6 t, the whole clip about 0.4-0.5 s (was 1.2 s)
+        assertTrue(FireFistsAnimation.RELEASE_SECONDS <= 0.5f + 1e-6f && FireFistsAnimation.RELEASE_SECONDS >= 0.4f,
+                "the tap release clip is 0.4-0.5 s, was " + FireFistsAnimation.RELEASE_SECONDS);
+        float holdSeconds = 0.4f - FireFistsAnimation.STRIKE_SECONDS;
+        assertTrue(holdSeconds >= 4f / 20f - 1e-6f && holdSeconds <= 6f / 20f + 1e-6f, "the fist stays out 4-6 ticks");
+        assertTrue(FireFistsAnimation.CHARGED_RELEASE_SECONDS <= 1.0f + 1e-6f, "the charged release is no longer 1.5 s");
         for (float c : channels(FireFistsAnimation.releasePoseAt(FireFistsAnimation.RELEASE_SECONDS))) {
             assertEquals(0f, c, 1e-4f, "the release ends at the vanilla pose");
         }
@@ -105,7 +102,7 @@ class FireFistsAnimationTest {
 
     @Test
     void offHandStaysChamberedAtTheRibsAndPullsBackAsThePunchGoesOut() {
-        for (float t = 0.25f; t <= 0.7f + 1e-6f; t += 0.05f) {
+        for (float t = 0.1f; t <= 0.4f + 1e-6f; t += 0.05f) {
             FireFistsAnimation.Pose p = FireFistsAnimation.releasePoseAt(t);
             assertTrue(p.leftArmPitch() >= 28f && p.leftArmPitch() <= 40f, "t=" + t + " chambered, got " + p.leftArmPitch());
             assertEquals(-5f, p.leftArmRoll(), 0.01f, "t=" + t);
@@ -137,11 +134,11 @@ class FireFistsAnimationTest {
 
     @Test
     void releaseStrikeIsAnExplosiveEaseOutExpoOutOfTheChamber() {
-        assertEquals(Ease.EASE_OUT_EXPO, keyAt(Clip.RELEASE, Channel.RIGHT_ARM_PITCH, 0.2f).ease());
-        // 70 -> -78 over 0.2..0.25 (ONE tick) with EASE_OUT_EXPO: half a tick in, 1 - 2^-5 = 96.9% there.
-        assertEquals(70f - 148f * (1f - (float) Math.pow(2, -5)), FireFistsAnimation.releasePoseAt(0.225f).rightArmPitch(), 0.01f);
-        assertEquals(-78f, FireFistsAnimation.releasePoseAt(0.25f).rightArmPitch(), 0.01f);
-        assertEquals(-90f, FireFistsAnimation.releasePoseAt(0.3f).rightArmPitch(), 0.01f);
+        assertEquals(Ease.EASE_OUT_EXPO, keyAt(Clip.RELEASE, Channel.RIGHT_ARM_PITCH, 0.05f).ease());
+        // 70 -> -78 over 0.05..0.1 (ONE tick) with EASE_OUT_EXPO: half a tick in, 1 - 2^-5 = 96.9% there.
+        assertEquals(70f - 148f * (1f - (float) Math.pow(2, -5)), FireFistsAnimation.releasePoseAt(0.075f).rightArmPitch(), 0.01f);
+        assertEquals(-78f, FireFistsAnimation.releasePoseAt(0.1f).rightArmPitch(), 0.01f);
+        assertEquals(-90f, FireFistsAnimation.releasePoseAt(0.15f).rightArmPitch(), 0.01f);
     }
 
     private static BoneKeyframe keyAt(Clip clip, Channel channel, float t) {
@@ -196,12 +193,10 @@ class FireFistsAnimationTest {
         FireFistsAnimation.Pose windupEnd = FireFistsAnimation.windupPoseAt(FireFistsAnimation.WINDUP_SECONDS);
         assertChambered(windupEnd.rightArmPitch(), windupEnd.rightArmRoll(), true, "windup striking arm");
         assertChambered(windupEnd.leftArmPitch(), windupEnd.leftArmRoll(), false, "windup off-hand");
-        for (float t = 0.25f; t <= 0.7f + 1e-6f; t += 0.05f) {   // after the cock-back, to the snap-back; then it settles to neutral
+        for (float t = 0.1f; t <= 0.4f + 1e-6f; t += 0.05f) {   // after the cock-back, to the snap-back; then it settles to neutral
             FireFistsAnimation.Pose p = FireFistsAnimation.releasePoseAt(t);
             assertChambered(p.leftArmPitch(), p.leftArmRoll(), false, "release off-hand t=" + t);
         }
-        FireFistsAnimation.Pose snappedBack = FireFistsAnimation.releasePoseAt(0.7f);
-        assertChambered(snappedBack.rightArmPitch(), snappedBack.rightArmRoll(), true, "release snap-back");
         for (float t = 0f; t <= FireFistsAnimation.CHARGE_LOOP_SECONDS + 1e-6f; t += 0.05f) {
             FireFistsAnimation.Pose p = FireFistsAnimation.chargeLoopPoseAt(t);
             assertChambered(p.rightArmPitch(), p.rightArmRoll(), true, "charge right t=" + t);
@@ -250,14 +245,14 @@ class FireFistsAnimationTest {
                 // The pivots are linear between whole-tick keys. The one exception is the 2-tick strike's
                 // first tick, where the hip whips 65 deg (wound -20 -> 45) inside one tick: there the
                 // chord of the shoulder circle is up to 0.6 px off the arc, for one tick only.
-                float tol = clip == Clip.RELEASE && t > 0.2f && t < 0.25f ? 1.2f : 0.3f;
+                float tol = clip == Clip.RELEASE && t > 0.05f && t < 0.1f ? 1.4f : 0.3f;
                 assertEquals(o[0], p.rightShoulderX(), tol, at + " right shoulder x between keys");
                 assertEquals(o[1], p.rightShoulderZ(), tol, at + " right shoulder z between keys");
                 assertEquals(-p.rightShoulderX(), p.leftShoulderX(), 1e-5f, at + " left mirrors right");
                 assertEquals(-p.rightShoulderZ(), p.leftShoulderZ(), 1e-5f, at + " left mirrors right");
             }
         }
-        assertTrue(FireFistsAnimation.releasePoseAt(0.25f).rightShoulderZ() < -1.5f,
+        assertTrue(FireFistsAnimation.releasePoseAt(0.1f).rightShoulderZ() < -1.5f,
                 "at the hip peak the right shoulder has been carried forward into the punch");
     }
 
@@ -316,16 +311,16 @@ class FireFistsAnimationTest {
         assertHorseStance(FireFistsAnimation.windupPoseAt(FireFistsAnimation.WINDUP_SECONDS), "windup end");
         assertHorseStance(FireFistsAnimation.releasePoseAt(0f), "release start");
         // the pivot: from the horse to the bow stance in 2 ticks (with the strike), held through the snap-back
-        for (float t = 0.3f; t <= 0.7f + 1e-6f; t += 0.05f) {
+        for (float t = 0.15f; t <= 0.4f + 1e-6f; t += 0.05f) {
             assertBowStance(FireFistsAnimation.releasePoseAt(t), "release t=" + t);
         }
-        assertEquals(Ease.EASE_OUT_EXPO, keyAt(Clip.RELEASE, Channel.LEFT_LEG_PITCH, 0.2f).ease(), "the stance switch snaps");
+        assertEquals(Ease.EASE_OUT_EXPO, keyAt(Clip.RELEASE, Channel.LEFT_LEG_PITCH, 0.05f).ease(), "the stance switch snaps");
     }
 
     // ---- the charged release: the spec's double-palm thrust from the deep horse stance ----
 
     @Test
-    void theChargedReleaseIsADoublePalmThrustFromTheHorseStanceAfterAThreeTenthsSecondCockBack() {
+    void theChargedReleaseIsADoublePalmThrustFromTheHorseStanceAfterAShortCockBack() {
         float[] hold = channels(FireFistsAnimation.windupPoseAt(FireFistsAnimation.WINDUP_SECONDS));
         float[] start = channels(FireFistsAnimation.chargedReleasePoseAt(0f));
         for (int i = 0; i < hold.length; i++) {
@@ -340,20 +335,20 @@ class FireFistsAnimationTest {
         assertHorseStance(strike, "charged strike");
         assertTrue(strike.rightLegRoll() > FireFistsAnimation.chargedReleasePoseAt(0f).rightLegRoll(),
                 "the horse stance sinks deeper into the thrust");
-        assertEquals(Ease.EASE_OUT_EXPO, keyAt(Clip.CHARGED_RELEASE, Channel.RIGHT_ARM_PITCH, 0.3f).ease(), "explosive out of the cock");
-        assertEquals(0.4f, FireFistsAnimation.CHARGED_STRIKE_SECONDS, 0f, "0.3 s cock-back + a 2-tick thrust");
-        FireFistsAnimation.Pose cock = FireFistsAnimation.chargedReleasePoseAt(0.3f), hold0 = FireFistsAnimation.chargedReleasePoseAt(0f);
+        assertEquals(Ease.EASE_OUT_EXPO, keyAt(Clip.CHARGED_RELEASE, Channel.RIGHT_ARM_PITCH, 0.1f).ease(), "explosive out of the cock");
+        assertEquals(0.2f, FireFistsAnimation.CHARGED_STRIKE_SECONDS, 0f, "2 t cock-back + a 2-tick thrust: heavy class strike 2-4 t");
+        FireFistsAnimation.Pose cock = FireFistsAnimation.chargedReleasePoseAt(0.1f), hold0 = FireFistsAnimation.chargedReleasePoseAt(0f);
         assertTrue(cock.rightArmPitch() > hold0.rightArmPitch() + 8f, "the fists draw further back at the cock");
         assertTrue(Math.abs(cock.torsoYaw()) > Math.abs(hold0.torsoYaw()) + 10f, "the hips wind further at the cock");
         assertTrue(cock.rightLegRoll() > hold0.rightLegRoll(), "the stance sinks deeper at the cock");
         // both arms move as one through the whole thrust and its recoil
-        for (float t = 0f; t <= 0.75f + 1e-6f; t += 0.01f) {
+        for (float t = 0f; t <= 0.5f + 1e-6f; t += 0.01f) {
             FireFistsAnimation.Pose p = FireFistsAnimation.chargedReleasePoseAt(t);
             assertEquals(p.rightArmPitch(), p.leftArmPitch(), 0.01f, "t=" + t + ": a DOUBLE-palm thrust");
         }
-        assertTrue(FireFistsAnimation.chargedReleasePoseAt(0.5f).rightArmPitch() < strike.rightArmPitch() - 10f,
+        assertTrue(FireFistsAnimation.chargedReleasePoseAt(0.3f).rightArmPitch() < strike.rightArmPitch() - 10f,
                 "the blast kicks both arms up");
-        FireFistsAnimation.Pose home = FireFistsAnimation.chargedReleasePoseAt(0.95f);
+        FireFistsAnimation.Pose home = FireFistsAnimation.chargedReleasePoseAt(0.7f);
         assertChambered(home.rightArmPitch(), home.rightArmRoll(), true, "charged snap-back right");
         assertChambered(home.leftArmPitch(), home.leftArmRoll(), false, "charged snap-back left");
         for (float c : channels(FireFistsAnimation.chargedReleasePoseAt(FireFistsAnimation.CHARGED_RELEASE_SECONDS))) {

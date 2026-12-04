@@ -20,8 +20,8 @@ public final class FireSheetMath {
     public static final double WAVE_WIDTH = 3.0;
     /** Height of the kick wave, blocks: a low sheet at the shins and knees. */
     public static final double WAVE_HEIGHT = 0.8;
-    /** Blocks per tick (1.2 = 24 blocks/s: the sheet is seen racing away, not teleporting). */
-    public static final double WAVE_SPEED = 1.2;
+    /** Blocks per tick (1.5 = 30 blocks/s, 12 blocks in 8 ticks: the sheet is seen racing away, not teleporting). */
+    public static final double WAVE_SPEED = FireTimings.SHEET_SPEED;
     /** How far the wave flies, blocks. */
     public static final double WAVE_RANGE = 12.0;
     /** Height of the wave's centre above the caster's feet (the shins and knees). */
@@ -39,7 +39,7 @@ public final class FireSheetMath {
     /** Width of the crescent, blocks (about two body widths and then some, as the show's). */
     public static final double CRESCENT_WIDTH = 2.4;
     public static final double CRESCENT_HEIGHT = 2.6;
-    public static final double CRESCENT_SPEED = 1.2;
+    public static final double CRESCENT_SPEED = FireTimings.SHEET_SPEED;
     public static final double CRESCENT_RANGE = 8.0;
     /** Height of the crescent's centre above the feet: the waist. */
     public static final double CRESCENT_RISE = 1.3;

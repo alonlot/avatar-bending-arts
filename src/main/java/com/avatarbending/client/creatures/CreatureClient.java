@@ -19,7 +19,6 @@ import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Client registration of every creature (creatures lane): layer definitions, renderers, the mount
@@ -49,7 +48,7 @@ public final class CreatureClient {
             new ModelLayerLocation(ResourceLocation.tryBuild(AvatarBending.MODID, "winged_lemur"), "main");
 
     public static final KeyMapping MOUNT_DESCEND = new KeyMapping("key.avatarbending.mount_descend",
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.avatarbending");
+            InputConstants.Type.KEYSYM, com.avatarbending.primitive.BendingKeyDefaults.MOUNT_DESCEND, "key.categories.avatarbending");
 
     private CreatureClient() {}
 

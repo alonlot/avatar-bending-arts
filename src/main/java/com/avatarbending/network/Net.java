@@ -178,6 +178,34 @@ public final class Net {
                 com.avatarbending.network.water.SWaterSourceDrawPacket::decode,
                 com.avatarbending.network.water.SWaterSourceDrawPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // Fight feel (combat core, hit reactions and flashes) - appended last. All pinned PLAY_TO_CLIENT:
+        // the handlers reach client-only classes.
+        CHANNEL.registerMessage(id++, com.avatarbending.network.combat.SReactionPacket.class,
+                com.avatarbending.network.combat.SReactionPacket::encode,
+                com.avatarbending.network.combat.SReactionPacket::decode,
+                com.avatarbending.network.combat.SReactionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, com.avatarbending.network.combat.SImpactFlashPacket.class,
+                com.avatarbending.network.combat.SImpactFlashPacket::encode,
+                com.avatarbending.network.combat.SImpactFlashPacket::decode,
+                com.avatarbending.network.combat.SImpactFlashPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, com.avatarbending.network.combat.SScreenFlashPacket.class,
+                com.avatarbending.network.combat.SScreenFlashPacket::encode,
+                com.avatarbending.network.combat.SScreenFlashPacket::decode,
+                com.avatarbending.network.combat.SScreenFlashPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // Fight feel, visible dodges (SPEC 1.6): the request goes to the server, the clip and puffs to the trackers.
+        CHANNEL.registerMessage(id++, com.avatarbending.network.combat.CDodgePacket.class,
+                com.avatarbending.network.combat.CDodgePacket::encode,
+                com.avatarbending.network.combat.CDodgePacket::decode,
+                com.avatarbending.network.combat.CDodgePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(id++, com.avatarbending.network.combat.SDodgePacket.class,
+                com.avatarbending.network.combat.SDodgePacket::encode,
+                com.avatarbending.network.combat.SDodgePacket::decode,
+                com.avatarbending.network.combat.SDodgePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {

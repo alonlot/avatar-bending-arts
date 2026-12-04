@@ -149,15 +149,17 @@ public class WingedLemurGameTests {
     @GameTest(template = "empty", batch = BATCH, timeoutTicks = 200)
     public static void aFallingLemurGlidesDownUnhurt(GameTestHelper helper) {
         AirTestSupport.buildFloor(helper, Blocks.GRASS_BLOCK);
-        // The glide runs about 9-10 blocks. Started at a corner, it lost 1 health on some plot positions (seen
-        // after other lanes added tests; the exact cause was not pinned down). Start at the centre and wall the
+        // The glide runs about 9-10 blocks. On some plot positions it lost 1 health: gravel falling blocks from a
+        // parallel earth test landed in the plot and pushed it into a wall (inWall). Start at the centre and wall the
         // plot's own edge cells with barriers, so the glide and landing stay on this plot's floor in any direction.
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 12; z++) {
                 if (x != 0 && x != 15 && z != 0 && z != 11) continue;
-                for (int y = 1; y <= 7; y++) helper.setBlock(x, y, z, Blocks.BARRIER);
+                for (int y = 1; y <= 8; y++) helper.setBlock(x, y, z, Blocks.BARRIER);
             }
         }
+        // Parallel neighbour plots (earth tests) drop gravel falling blocks from above: a roof keeps them out.
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 12; z++) helper.setBlock(x, 9, z, Blocks.BARRIER);
         WingedLemurEntity lemur = lemur(helper, 8, 7, 6, false);
         lemur.setNoAi(false);
         lemur.goalSelector.removeAllGoals(g -> true);

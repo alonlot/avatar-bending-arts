@@ -54,7 +54,7 @@ public final class FireStreamCurve {
     /** How far off the look vector (a cone half-angle, degrees) a target may be and still be locked. */
     public static final double LOCK_HALF_ANGLE_DEGREES = 30.0;
     public static final double LOCK_RANGE = 20.0;
-    public static final double TRACK_SPEED = 1.2;
+    public static final double TRACK_SPEED = FireTimings.TRACK_SPEED;
     public static final double TRACK_RANGE = 24.0;
     public static final double TRACK_TURN_DEGREES_PER_TICK = 15.0;
     public static final float TRACK_DAMAGE = 7.0f;

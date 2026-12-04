@@ -12,8 +12,8 @@ class FireFistsCurveTest {
 
     @Test
     void aTapIsFastAndAFullChargeIsSixtyPercentOfThat() {
-        assertEquals(1.2, FireFistsCurve.speed(0f), EPS);
-        assertEquals(1.2 * 0.6, FireFistsCurve.speed(1f), EPS);
+        assertEquals(1.5, FireFistsCurve.speed(0f), EPS);
+        assertEquals(1.5 * 0.8, FireFistsCurve.speed(1f), EPS);
     }
 
     @Test

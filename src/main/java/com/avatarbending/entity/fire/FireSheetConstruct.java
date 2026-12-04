@@ -65,6 +65,8 @@ public abstract class FireSheetConstruct extends FireProjectileConstruct {
         double up = Math.min(now.y + push[1], Math.max(lift(), 0.0));
         target.setDeltaMovement(now.x + push[0], up, now.z + push[2]);
         target.hurtMarked = true;
+        // The shove is a slide along the ground: a skid, never the central knockdown launch.
+        com.avatarbending.server.combat.HitReactions.overrideQueued(target, com.avatarbending.core.combat.HitReaction.SKID);
     }
 
     /** A wall just ends the sheet: no scorch decal needed on a flat flame. */
