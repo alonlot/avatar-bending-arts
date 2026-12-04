@@ -53,4 +53,7 @@
   - worldgen: `registered=1613, running=38, skipped=1575`, "All 38 required tests passed".
   - 1575 + 38 = 1613 = registered total. The split filters after registration, and this lane adds
     or removes no @GameTest (1614 `@GameTest` text hits on dev and on the branch; one is a javadoc).
+- Dev baseline (origin/dev 00290a4, run in a separate worktree): "1613 tests are now running",
+  "All 1613 required tests passed" (about 14 min of tests). Total before = 1613 = total after.
+- Run time: the flat run takes about 4 min of tests (no terrain to generate), the worldgen run 30 s.
 - Earlier flat run on the roofed world (commit e75708d): 1575/1575 passed as well.
