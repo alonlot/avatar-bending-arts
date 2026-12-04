@@ -80,6 +80,10 @@ public final class WaterMasterStaging {
                 && take.holdTicks() <= ShowcaseRoster.TAP_TICKS) {
             crescentStage(level, player, y0);
         }
+        if (plainRings() && take.abilityId().equals("avatarbending:water_rings") && take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY
+                && take.holdTicks() > ShowcaseRoster.TAP_TICKS) {
+            clearDummies(level, y0); // no creature in the aim: the hold raises the caster's own rings, not the snare round a target
+        }
         if (crashWave() && take.abilityId().equals("avatarbending:water_shield_sphere")) crashWave(level, player, y0);
         if (tendril() && take.abilityId().equals("avatarbending:water_shield_sphere")) tendril(level, player, y0);
         switch (family) {
@@ -100,6 +104,9 @@ public final class WaterMasterStaging {
         if (boatJet() && take.abilityId().equals("avatarbending:ice_sled")) boatJet(level, player, y0);
         if (jointFreeze() && take.abilityId().equals("avatarbending:ice_prison_encase")) jointFreeze(level, player, y0);
     }
+
+    /** Whether the full take of Water Rings is staged with no creature in the aim (env {@code AVATARBENDING_SHOWCASE_PLAINRINGS=1}). */
+    public static boolean plainRings() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_PLAINRINGS")); }
 
     /** Whether the recorder stages the boat take of Ice Sled (env {@code AVATARBENDING_SHOWCASE_BOATJET=1}). */
     public static boolean boatJet() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_BOATJET")); }
