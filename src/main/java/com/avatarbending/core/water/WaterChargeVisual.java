@@ -19,6 +19,15 @@ public final class WaterChargeVisual {
     public static final Set<String> DRAW_ON_HOLD = Set.of("water_whip", "water_bullet", "water_rings", "water_spout",
             "ice_prison", "ice_breath", "stream_the_water", "water_shield");
 
+    /**
+     * Draw-on-hold abilities that have no build-up of their own: once the drawn water reaches the hands a plain
+     * held water mass stays there until the cast starts (the same orb as the build-up, bullet-sized).
+     */
+    public static final Set<String> HELD_MASS = Set.of("water_rings", "water_spout", "ice_prison", "ice_breath",
+            "stream_the_water", "water_shield");
+    /** The held mass never grows past this charge (an orb about 0.6 block across), so it never hides the caster. */
+    public static final float HELD_MASS_MAX_CHARGE = 0.5f;
+
     /** Hold ticks before the build-up first shows (a tap never flashes it). */
     public static final int SHOW_AFTER = 2;
     /** Orb diameter in blocks at no charge and at full charge. */
@@ -94,6 +103,19 @@ public final class WaterChargeVisual {
         int colon = abilityId.indexOf(':');
         return OPT_IN.contains(colon >= 0 ? abilityId.substring(colon + 1) : abilityId);
     }
+
+    /** Whether the ability (full id or bare path) keeps a plain held water mass at the hands after its draw arrives. */
+    public static boolean heldMass(String abilityId) {
+        if (abilityId == null) return false;
+        int colon = abilityId.indexOf(':');
+        return HELD_MASS.contains(colon >= 0 ? abilityId.substring(colon + 1) : abilityId);
+    }
+
+    /** Whether the held mass is drawn on this hold tick: not before the held draw (taking {@code travel} ticks) has arrived. */
+    public static boolean massVisible(int heldTicks, int travel) { return travel > 0 && heldTicks >= SHOW_AFTER + travel; }
+
+    /** Charge used to size the held mass: the hold's charge, capped at {@link #HELD_MASS_MAX_CHARGE}. */
+    public static float massCharge(float charge) { return Math.min(HELD_MASS_MAX_CHARGE, clamp01(charge)); }
 
     /** Whether the build-up is drawn on this tick of the hold. */
     public static boolean visible(int heldTicks) { return heldTicks >= SHOW_AFTER; }

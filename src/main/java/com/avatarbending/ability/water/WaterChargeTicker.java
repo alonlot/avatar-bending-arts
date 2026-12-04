@@ -46,6 +46,7 @@ public final class WaterChargeTicker {
             // The hold has begun: the water the move will use rises from its source and flows to the hands now.
             WaterSourceDraw.playHeld(wa, player);
         }
+        if (WaterChargeVisual.heldMass(start.abilityId()) && wa.usesCharge()) return heldMass(player, wa, start.abilityId(), held);
         if (!WaterChargeVisual.optedIn(start.abilityId())) return false;
         if (!WaterChargeVisual.visible(held) || held > 20 * 30 || player.connection == null) return false;
         ResourceLocation id = ResourceLocation.tryParse(start.abilityId());
@@ -57,6 +58,18 @@ public final class WaterChargeTicker {
                 ? WaterChargeVfx.twinLoops(player.getEyePosition(), player.getLookAngle(),
                         WaterWhip.rightOf(player), charge, held)
                 : WaterChargeVfx.hold(WaterWhip.leadPalm(player), player.getLookAngle(), charge, held));
+        return true;
+    }
+
+    /** The held water mass at the hand from the draw's arrival until the cast starts; true when drawn. */
+    private static boolean heldMass(ServerPlayer player, WaterAbility wa, String abilityId, int held) {
+        if (!WaterChargeVisual.massVisible(held, WaterSourceDraw.heldDrawTravel(wa, player))) return false;
+        if (held > 20 * 30 || player.connection == null) return false;
+        ResourceLocation id = ResourceLocation.tryParse(abilityId);
+        if (id == null) return false;
+        float charge = WaterChargeVisual.massCharge(WaterChargeVisual.charge(held, ChargeClock.MAX_CHARGE_TICKS));
+        new ServerVfxEmitter(player, id).playFollowUp(
+                WaterChargeVfx.hold(WaterWhip.leadPalm(player), player.getLookAngle(), charge, held));
         return true;
     }
 }
