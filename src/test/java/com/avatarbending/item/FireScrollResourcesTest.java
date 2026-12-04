@@ -45,7 +45,7 @@ class FireScrollResourcesTest {
             SCROLLS.put(n, "novice");
         for (String n : new String[]{"fire_whip", "fire_blade", "flame_shield", "leg_forms", "flame_charge"})
             SCROLLS.put(n, "adept");
-        for (String n : new String[]{"fire_breathing", "jet_propulsion", "lightning"})
+        for (String n : new String[]{"fire_breathing", "jet_propulsion", "lightning", "combustion"})
             SCROLLS.put(n, "master");
     }
 
@@ -56,8 +56,8 @@ class FireScrollResourcesTest {
     }
 
     @Test
-    void thirteenScrollsAreDeclared() {
-        assertEquals(13, SCROLLS.size());
+    void fourteenScrollsAreDeclared() {
+        assertEquals(14, SCROLLS.size()); // 13 canon scrolls plus combustion
     }
 
     /**

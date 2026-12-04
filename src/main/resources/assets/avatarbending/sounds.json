@@ -2446,6 +2446,27 @@
       }
     ]
   },
+  "fire.combustion_charge": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/combustion_charge"
+      }
+    ]
+  },
+  "fire.combustion_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/combustion_release"
+      }
+    ]
+  },
+  "fire.combustion_explosion": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/combustion_explosion"
+      }
+    ]
+  },
   "fire_shout.lightning_low": {
     "subtitle": "subtitle.avatarbending.fire_shout",
     "sounds": [
