@@ -43,3 +43,4 @@ Batch A + B done. Next: Batch C (07, 11, 10, 05), then step 2 (02, 04, 09, 12), 
 - GameTest after merge: armadillo lion roll test failed (pig at 4.0) in 2 runs; dev alone passed 1612. Debug: a gravel floor left by an earth test 26 blocks above the lion's slot (grid shifted by the extra fire tests) falls at tick 1 and stops the roll; the lion then bites (6). Fix: buildFloor clears 40 high (92ddb24f, f36cd689). No assertion changed.
 - Tests at f36cd689: GameTests 1632/1632. Unit 2999/0 at 5e8dadfe (later commits touch only GameTest support code).
 - READY sent. Resume point: fight-feel 2.1, G1 timing brief (re-launch), then G2 palette + sparks + full fire re-record.
+- Coordinator 05:17: fadd4d91 ACCEPTED. Merge order: lane-test-world first (flat GameTest world; makes the buildFloor height patch unnecessary), then earth, air, fire, water. Coordinator says when another dev merge is needed. Rule: no more per-test terrain patches from this lane. Go on with 2.1.
