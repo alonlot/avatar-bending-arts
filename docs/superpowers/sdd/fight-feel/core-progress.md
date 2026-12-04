@@ -86,4 +86,4 @@ other fighter 340-383; heavy of the other fighter 400-430; CLASH 2 cast about 54
 - Reactions soften a knockdown to a skid for 30 ticks after any get-up or flinch recovery (scene beats are spaced for it).
 
 ### Unit tests
-`./gradlew test --max-workers=2 -q` green (exit 0) on the final tree.
+`./gradlew test --max-workers=2 -q` exit 0 on the final tree. The first run failed one test (`ShowcaseRosterTest.everyWaterSceneIsOneStagedTakeWithAFiniteCamera` listed the water scenes exactly); the test now also expects the four `duel_` scenes, each one staged take. Nothing else changed.

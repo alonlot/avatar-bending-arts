@@ -144,6 +144,12 @@ class ShowcaseRosterTest {
                 "story_defend_air", "story_avatar"), story);
         for (String name : story) assertOneStagedTake(name);
         registered.removeAll(story);
+        // Fight-feel duel scenes (DuelScenes) register through the same hook too.
+        Set<String> duels = new HashSet<>();
+        for (String n : registered) if (n.startsWith("duel_")) duels.add(n);
+        assertEquals(Set.of("duel_agni_kai", "duel_fire_water", "duel_earth_air", "duel_avatar_fire"), duels);
+        for (String name : duels) assertOneStagedTake(name);
+        registered.removeAll(duels);
         assertEquals(expected, registered);
         for (String name : expected) assertOneStagedTake(name);
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "scene:water_nope").isEmpty());
