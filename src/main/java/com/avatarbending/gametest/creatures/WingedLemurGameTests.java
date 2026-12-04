@@ -165,7 +165,7 @@ public class WingedLemurGameTests {
             helper.assertTrue(lemur.onGround(), "it lands");
             helper.assertTrue(glided[0], "it glided on the way down");
             helper.assertTrue(fastest[0] > -GlideModel.GLIDE_SINK - 0.1, "it sank slowly (fastest " + fastest[0] + ")");
-            helper.assertTrue(lemur.getHealth() >= health, "no fall damage");
+            helper.assertTrue(lemur.getHealth() >= health, "no fall damage (DIAG src=" + lemur.getLastDamageSource() + " pos=" + helper.relativePos(lemur.blockPosition()) + " hp=" + lemur.getHealth() + "/" + health + ")");
         });
     }
 
