@@ -50,3 +50,10 @@ Fight-feel 2.3 READY at 45ec5664 (merged origin/dev fbb9e29c; timing-table confl
 - Round-2 item 04 (rock shackles): KEEP OURS (coordinator decision).
 - Round-2 item 08 (disc boulders, upward launch for the earth bomb) was passed to batch C while it runs.
 - VfxRamp wire ids: earth uses 36+ (coordinator 19:43); tell the coordinator the id.
+
+## Shackles flake (coordinator 11:24)
+- Before: 1 failure in the field (fire lane run 79a7a793, with the first whenArenaHeld fix). In local repeats the cuffed test did not fail: 0/30 alone, about 0/368 in 4 full runs, 0/183 under 6 CPU-hog processes. Diagnostics never fired.
+- Under 8 CPU hogs, a sibling test (`slabShacklesConstructsBreakWhenTheBindingBreaks`) failed with the same symptom: the aimed cast at tick 3 found no husk, because the arena chunks were not yet entity-ticking.
+- Fix 20de6712: `whenArenaHeld` now waits until every arena chunk is entity-ticking (not a fixed 5 ticks). All 8 slab shackles tests that cast at tick 3 now go through it. No assertion changed and no retries were added. Only the timeouts are longer.
+- After: the full run with 30 temporary copies of the cuffed test gave 0/30 failed (flat 1775/1775, worldgen 38/38). A stressed full run gave 1805/1805. The harness was removed.
+- Open: the exact cause of the cuffed failure is not proven. Slow chunk promotion is the hypothesis, supported by the sibling repro. If it recurs, log the two CastResults and the ray target.
