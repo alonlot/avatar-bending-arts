@@ -173,8 +173,8 @@ public class BlazingRing implements ServerAbility {
                     radius, ramp, BlazingRingCampMath.LIFE_TICKS);
             FireCues.play(level, player, "blazing_ring.charged_cast");
         });
-        // The cast-time play carries the (charged) release clip; the ring itself draws from its construct.
-        ctx.vfx().play(BlazingRingCampVfx.gather(player.position(), ramp));
+        // No cast-time play on purpose: a cast that emits one would start the ROOT's release clip (the spin kick). With
+        // none, the server broadcasts the charged release phase, which plays the camp clip; the ring draws itself.
     }
 
     /** The kick's effect, on the strike beat: the hurt sweep, the ground flames, the cue and the kiai. */

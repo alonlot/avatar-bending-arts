@@ -170,7 +170,7 @@ public final class ShowcaseDirector {
         } else if ("avatarbending:fire_stream_pillar".equals(roster.get(index).abilityId())) {
             // Wide side 3/4 from the caster's right and a little ahead: the caster at the left edge, the 8-block
             // columns standing on the dummy 7 blocks ahead and their two smaller neighbours, the whole height in frame.
-            ShowcaseCamera.frame(new double[]{10.0, 4.5, 3.0, 0.0, 3.4, 7.0, 62.0});
+            ShowcaseCamera.frame(new double[]{13.0, 6.5, -2.0, 0.0, 4.2, 6.5, 66.0});
         } else if ("avatarbending:blazing_ring".equals(roster.get(index).abilityId())
                 && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.PRIMARY
                 && roster.get(index).holdTicks() > ShowcaseRoster.TAP_TICKS) {

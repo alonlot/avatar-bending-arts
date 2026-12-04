@@ -42,15 +42,6 @@ public final class BlazingRingCampVfx {
                 .build();
     }
 
-    /** The cast-time inhale: embers drawn inward round the caster's feet, before the ring appears. */
-    public static VfxSpec gather(Vec3 centre, VfxRamp ramp) {
-        return VfxSpec.builder()
-                .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.3, 0), UP, 2.6f).count(18).speed(-0.1f).scale(1.0f)
-                        .lifetime(14).ramp(outer(ramp)))
-                .heat(centre.add(0, 0.5, 0), 0.25f)
-                .build();
-    }
-
     /** The ring appearing: a flat shock ring out to {@code radius} and a low flash at the caster's feet. */
     public static VfxSpec ignite(Vec3 centre, double radius, VfxRamp ramp) {
         return VfxSpec.builder()
