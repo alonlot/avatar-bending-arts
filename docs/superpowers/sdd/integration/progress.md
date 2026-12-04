@@ -857,3 +857,14 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Weak (lane): shield blobs sit at the feet frames 16-27; spout close camera mass covers the chest; empty-hands windup beat
   on shield (3 frames) and spout (4 frames); ice breath and stream the water not recorded.
 - Tests: unit 3413, 0 failures; flat 1754/1754, worldgen 38/38 (first run).
+
+## Batch 83: lane-show-water CF9 rings take (2026-12-04 ~13:10Z)
+- Merged lane-show-water ea605312 (READY 0f0ee0b2). Staging only: AVATARBENDING_SHOWCASE_PLAINRINGS=1 clears the dummies
+  for the full rings take. No gameplay change.
+- CF9 answer (a), the scene: a held rings cast aimed at a creature within 12 blocks becomes the snare (f66b0fa4); the snare
+  ringed the dummy outside the close-up crop. Plain held rings are covered by ringsTurnAnArrowAndFeedTheBullet and
+  aHoldWithNoTargetKeepsTheOldRings. Spout: the column is at frame 31 in the cf8 strip (the cf7 strip stopped at 27).
+- Coordinator checked water_rings_full_cf9_10fps: three rings round the caster from frame 32: PASS. Weak: the rings are thick
+  and hide the caster in the close camera; empty-hands windup ~0.6 s.
+- Design question for the owner: the snare trigger (aim at a creature within 12 blocks) vs the modifier key.
+- Tests: unit 3413, 0 failures; flat 1754/1754, worldgen 38/38 (first run).
