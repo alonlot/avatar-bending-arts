@@ -778,3 +778,12 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   UntilItEnds. Shackles flake: test now waits for the arena to be held (cause inferred, not reproduced, no assertion change).
   Charged boulder camera NOT MET after 3 rounds.
 - Tests: unit 3403, 0 failures; flat 1745/1745, worldgen 38/38 (first run). VfxRamp ids: 47, no duplicates.
+
+## Batch 76: lane-show-water CF6 (2026-12-04 ~11:18Z)
+- Merged lane-show-water 085cf5fc (READY 50dfed3f; merge tree equals the lane tree). A held water whip plays its source draw
+  from hold tick 2 (13-16 t travel), not on release; release plays no second draw; the whip falls back to plants. Strike
+  timing unchanged. 3 new SourceDrawRulesTest cases.
+- Coordinator checked water_whip_primary_full_cf6_10fps and _plant_cf6_10fps: pool arc to the caster solid in frames 8-12,
+  plant arcs in frames 8-11: CF6 MET. Weak: blue blobs stay at the plants about 3 frames after the stream.
+- Next (CF7, sent to the lane): the same held-draw rule for every other held water ability that draws from a source.
+- Tests: unit 3406, 0 failures; flat 1745/1745, worldgen 38/38 (first run).
