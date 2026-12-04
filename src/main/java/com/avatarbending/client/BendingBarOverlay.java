@@ -76,7 +76,11 @@ public final class BendingBarOverlay {
         Minecraft mc = Minecraft.getInstance();
         if (visibleState(mc) == null || !BendingInput.stanceActive()) return;
         // The 182x22 hotbar, its selected-item frame (one px wider and taller) and the item counts.
+        // Items and their counts are drawn with a z offset, so lift the dim above them.
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
         g.fill(w / 2 - 92, h - 23, w / 2 + 92, h, STANCE_DIM);
+        g.pose().popPose();
     }
 
     private static ResourceLocation icon(String id) {

@@ -93,6 +93,16 @@ public final class UiShotDriver {
         }
     }
 
+    /** Learns every family root of the element except the one named (it stays a locked card). */
+    private static void learnExcept(Element e, String skipShortId, int limit) {
+        List<Ability> all = roots(e);
+        for (Ability a : all.subList(0, Math.min(limit, all.size()))) {
+            String id = com.avatarbending.ability.AbilityRegistry.shortId(a.id());
+            if (id.equals(skipShortId)) continue;
+            then(2, () -> cmd("bending learn " + id));
+        }
+    }
+
     private static void assignLocalAndSend(BenderState st, int slot, String id) {
         var r = com.avatarbending.core.LoadoutRules.assign(st, Element.FIRE, slot, id, true, Element.FIRE);
         if (r == com.avatarbending.core.LoadoutRules.AssignResult.OK) {
@@ -160,7 +170,7 @@ public final class UiShotDriver {
                 "give @s minecraft:oak_planks 64", "give @s minecraft:apple 5", "give @s minecraft:shield",
                 "give @s minecraft:bow", "tp @s 0 -60 0 0 12", "bending awaken fire");
         then(10, () -> {});
-        learn(Element.FIRE, Math.max(1, roots(Element.FIRE).size() - 2));
+        learnExcept(Element.FIRE, "fire_whip", Math.max(1, roots(Element.FIRE).size() - 2));
         then(30, () -> freshFrame());
 
 
@@ -185,7 +195,7 @@ public final class UiShotDriver {
 
         then(2, () -> {});
         // One fire family stays unlearned so loadout.jpg shows a locked card.
-        learn(Element.FIRE, roots(Element.FIRE).size() - 1);
+        learnExcept(Element.FIRE, "fire_whip", roots(Element.FIRE).size());
         then(30, () -> {});
         // a) real cast of the longest-cooldown learned fire ability, assigned to slot 0 when the bar has none >= 3 s
         then(2, () -> {
