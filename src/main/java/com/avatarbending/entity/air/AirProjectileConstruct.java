@@ -206,7 +206,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         Vec3 start = wall.getType() == HitResult.Type.MISS ? origin : eye;
         int life = ProjectileMath.lifeTicksFor(params.range(), params.speed(), LIFE_MARGIN);
         boolean paid = paysChi(owner);
-        return BendingConstruct.spawn(level, AirAbilityEntities.AIR_PROJECTILE.get(), owner, abilityId, start, life, e -> {
+        AirProjectileConstruct current = BendingConstruct.spawn(level, AirAbilityEntities.AIR_PROJECTILE.get(), owner, abilityId, start, life, e -> {
             e.params = params;
             e.paidChi = paid;
             e.remaining = params.range();
@@ -217,6 +217,8 @@ public class AirProjectileConstruct extends BendingConstruct {
             e.syncLook();
             e.face(params.direction());
         });
+        com.avatarbending.ability.air.AirClash.register(level, current);
+        return current;
     }
 
     /** Creative and Avatar State casters spend no chi, so what they throw carries none (review M3). */
@@ -436,6 +438,8 @@ public class AirProjectileConstruct extends BendingConstruct {
         if (!root.isAlive() || root.isSpectator() || isOwner(root)) return false;
         if (root instanceof BendingConstruct) {
             if (splitsRocks() && isThrownRock(root)) return true; // the show's beat: a crescent splits a thrown boulder
+            // A shot in flight is a clash body: the clash registry settles it by strength (swipe fan vs fire shot).
+            if (root instanceof BendingConstruct other && com.avatarbending.ability.air.AirClash.leavesToClash(other)) return false;
             return params.deflects() && (root instanceof AirProjectileConstruct || AirForce.absorbable(root));
         }
         if (carried != null && carried.equals(root.getUUID())) return false;
