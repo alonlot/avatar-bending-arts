@@ -39,6 +39,8 @@ class ChargeUsageTest {
                 "avatarbending:fire_whip",
                 "avatarbending:flame_shield",           // FlameShieldMath.deflectLifeTicks
                 "avatarbending:jet_propulsion",    // JetPropulsionMath.flightTicks    // FireWhipCurve: reach
+                "avatarbending:combustion",        // CombustionRules: hold under 12 ticks only fizzles
+                "avatarbending:combustion_spark",  // CombustionRules.SPARK_MIN_CHARGE_TICKS: the short windup
                 "avatarbending:lightning",         // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
                 "avatarbending:mire",              // EarthRules.held: hold = a wider 5x5 quicksand patch
                 "avatarbending:sand_spout",       // EarthRules.held: hold = the ridden spout; charge = its height and life

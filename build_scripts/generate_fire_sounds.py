@@ -1,7 +1,9 @@
 # NOTE (provenance only): run once per cue; do not re-run a cue that succeeded; credits are limited.
 # Fire generations, run 1 (phase 1E): 44 cues / 373 credits, 0 retries.
 # Run 2 (lane-fire): the 4 WORLD cues below (ran_shaw_roar, ran_shaw_rainbow_fire, awakening,
-# dancing_dragon_complete), merged into the same manifest; the manifest's "runs" list records each run. The audio it produced lives in
+# dancing_dragon_complete), merged into the same manifest;
+# Run 3 (lane-combustion): the 3 COMBUSTION cues (combustion_charge, combustion_release,
+# combustion_explosion), merged into the same manifest; the manifest's "runs" list records each run. The audio it produced lives in
 # src/main/resources/assets/avatarbending/sounds/fire/ and the manifest it wrote is
 # build_scripts/fire_sounds_manifest.json (also the test oracle for FireSoundAssetsTest).
 # This script reads the ElevenLabs key from the ELEVENLABS_API_KEY environment variable and never
@@ -236,6 +238,17 @@ CUES = {
         "An ancient stone pedestal grinding slowly upward in a temple chamber while a deep "
         "ceremonial swell of fire rises around it, a low gong-like resonance and a rush of flame "
         "blooming, triumphant and solemn." + WORLD_STYLE, 3.0),
+    # --- COMBUSTION (run 3, lane-combustion): focused energy charge, supersonic crack, fireball boom.
+    "combustion_charge": cue(["combustion"], "charge: rising focused energy whine",
+        "A thin, high-pitched focused energy whine rising steadily in pitch and building over "
+        "about a second, with faint electric crackle, a tight concentrated energy charge, no "
+        "voice, no music." + STYLE, 0.8),
+    "combustion_release": cue(["combustion"], "release: sharp crack",
+        "A very sharp, short crack and snap like a supersonic whip, a bright dry sonic crack with "
+        "a tiny fiery hiss, over almost instantly." + STYLE, 0.5),
+    "combustion_explosion": cue(["combustion"], "impact: huge fireball explosion",
+        "A huge deep fireball explosion, a massive low boom with a heavy shockwave thump and a long "
+        "rolling roar of flame that slowly fades away, no voice, no music." + STYLE, 2.0),
 }
 
 

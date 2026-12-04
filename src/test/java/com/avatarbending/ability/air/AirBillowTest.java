@@ -17,6 +17,10 @@ class AirBillowTest {
         return s.emitters().stream().filter(e -> AirVfx.CLOUD.equals(e.sprite()) && e.ramp() == VfxRamp.AIR_BILLOW).toList();
     }
 
+    private static List<VfxSpec.Emitter> beigePuffs(VfxSpec s) {
+        return s.emitters().stream().filter(e -> AirVfx.CLOUD.equals(e.sprite()) && e.ramp() == VfxRamp.AIR_BEIGE).toList();
+    }
+
     private static boolean noPixelDust(VfxSpec s) {
         return s.emitters().stream().noneMatch(e -> AirVfx.DUST.equals(e.sprite()));
     }
@@ -25,7 +29,7 @@ class AirBillowTest {
     void theBombLandsInBillowsRisingTwoBodyHeights() {
         VfxSpec blast = AirAreaVfx.bombBlast(Vec3.ZERO, 6f, 1f, false);
         assertTrue(noPixelDust(blast), "no brown pixel dust");
-        List<VfxSpec.Emitter> p = puffs(blast);
+        List<VfxSpec.Emitter> p = beigePuffs(blast);
         assertTrue(p.size() >= 2);
         assertTrue(blast.emitters().stream().anyMatch(e -> e.shape() == EmitterShape.RING && AirVfx.CLOUD.equals(e.sprite())), "the ring stays");
         for (VfxSpec.Emitter e : p) {
@@ -95,9 +99,11 @@ class AirBillowTest {
         assertEquals(AirProjectileConstruct.Shape.SWEEP, params.shape());
         assertTrue(params.halfHeight() + 0.3 >= 0.6, "the hit box still covers a standing body's legs and hips");
         VfxSpec flight = AirVfx.flight(AirProjectileConstruct.Shape.SWEEP, 0.5f, 0.3f, new Vec3(0, 0, 1));
-        assertTrue(flight.ribbons().stream().anyMatch(r -> r.isAnchorTrail() && r.ramp() == VfxRamp.AIR_DUST
-                && r.anchorTrailTicks() * params.speed() >= 2.0 && r.anchorTrailTicks() * params.speed() <= 4.0), "2-3 blocks of tan trail");
-        assertTrue(flight.emitters().stream().anyMatch(e -> e.ramp() == VfxRamp.AIR_DUST && e.baseCount() >= 1), "dust every tick");
+        var vee = flight.ribbons().stream().filter(r -> r.ramp() == VfxRamp.AIR_BEIGE).toList();
+        assertEquals(2, vee.size(), "a V of flat beige dust on both sides of the path");
+        assertTrue(vee.get(0).points().get(vee.get(0).points().size() - 1).x * vee.get(1).points().get(vee.get(1).points().size() - 1).x < 0, "both sides");
+        assertTrue(vee.stream().allMatch(r -> r.lifetimeTicks() >= 10 && r.lifetimeTicks() <= 20), "10-20 ticks");
+        assertTrue(flight.emitters().stream().anyMatch(e -> e.ramp() == VfxRamp.AIR_BEIGE && e.baseCount() >= 1), "beige dust every tick");
     }
 
     @Test
@@ -126,9 +132,9 @@ class AirBillowTest {
         Vec3 d = new Vec3(0, 0, 1);
         VfxSpec hit = AirVfx.impact(new Vec3(0, 1, 5), 0.5f, d);
         var fan = hit.ribbons().stream().filter(r -> r.ramp() == VfxRamp.AIR_STREAK).toList();
-        assertTrue(fan.size() >= 6 && fan.size() <= 8, "6-8 curls: " + fan.size());
+        assertTrue(fan.size() >= 1 && fan.size() <= 3, "1-3 strokes: " + fan.size());
         for (var r : fan) {
-            assertEquals(8, r.lifetimeTicks());
+            assertEquals(AirVfx.FAN_LIFE, r.lifetimeTicks());
             var pts = r.points();
             Vec3 span = pts.get(pts.size() - 1).subtract(pts.get(0));
             assertTrue(span.length() >= 0.7 && span.length() <= 1.3, "length " + span.length());

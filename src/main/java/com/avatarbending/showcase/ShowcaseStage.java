@@ -69,6 +69,8 @@ public final class ShowcaseStage {
 
     /** Dummies, relative to the caster block: (lateral x, forward z). +x is the caster's left. */
     private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
+    /** Combustion dummies: the first stands 15 blocks ahead; the others well to the sides and behind it, out of the blast. */
+    private static final int[][] COMBUSTION_DUMMIES = {{0, 15}, {9, 18}, {-9, 18}};
     /** Open-lane dummies: well off to the caster's left (+X), clear of a long flight or walk straight ahead. */
     private static final int[][] OPEN_LANE_DUMMIES = {{7, 12}, {9, 15}, {6, 17}};
     /** Air takes with a staged subject on the lane (levitation, stance, thrown volley): the dummies stand far down it, off to the left, out of the subject's line from the camera. */
@@ -131,7 +133,10 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
+        boolean combustion = ShowcaseRoster.PROFILE_COMBUSTION_FAR.equals(take.profile())
+                || ShowcaseRoster.PROFILE_COMBUSTION_MISFIRE.equals(take.profile());
         spawnDummies(level, y0, ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()) ? OPEN_LANE_DUMMIES
+                : combustion ? COMBUSTION_DUMMIES
                 : AirStaging.clearLane(take.profile()) ? CLEAR_LANE_DUMMIES : DUMMIES);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
         if (take.abilityId().equals("avatarbending:mire_thick_mud")) thickMudWalker(level, y0);
@@ -163,6 +168,7 @@ public final class ShowcaseStage {
                     new ItemStack(com.avatarbending.registry.EarthItems.WAR_HAMMER.get()));
         }
         if (ShowcaseRoster.PROFILE_LIGHTNING_INCOMING.equals(take.profile())) LightningStage.stage(player, level, placement); // fire lane
+        CombustionStage.arm(player, ShowcaseRoster.PROFILE_COMBUSTION_MISFIRE.equals(take.profile())); // fire lane
         if (WaterScenes.owns(take.profile())) return WaterScenes.apply(player, take, placement); // water lane
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane

@@ -149,7 +149,16 @@ public class WingedLemurGameTests {
     @GameTest(template = "empty", batch = BATCH, timeoutTicks = 200)
     public static void aFallingLemurGlidesDownUnhurt(GameTestHelper helper) {
         AirTestSupport.buildFloor(helper, Blocks.GRASS_BLOCK);
-        WingedLemurEntity lemur = lemur(helper, 3, 7, 3, false);
+        // The glide runs about 9-10 blocks. Started at a corner, it lost 1 health on some plot positions (seen
+        // after other lanes added tests; the exact cause was not pinned down). Start at the centre and wall the
+        // plot's own edge cells with barriers, so the glide and landing stay on this plot's floor in any direction.
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 12; z++) {
+                if (x != 0 && x != 15 && z != 0 && z != 11) continue;
+                for (int y = 1; y <= 7; y++) helper.setBlock(x, y, z, Blocks.BARRIER);
+            }
+        }
+        WingedLemurEntity lemur = lemur(helper, 8, 7, 6, false);
         lemur.setNoAi(false);
         lemur.goalSelector.removeAllGoals(g -> true);
         lemur.setYRot(-45f); // glides diagonally across the plot
@@ -157,15 +166,22 @@ public class WingedLemurGameTests {
         float health = lemur.getHealth();
         double[] fastest = {0};
         boolean[] glided = {false};
+        String[] firstHurt = {"none"};
         helper.onEachTick(() -> {
             fastest[0] = Math.min(fastest[0], lemur.getDeltaMovement().y);
             if (lemur.isGliding()) glided[0] = true;
+            if (lemur.getHealth() < health && "none".equals(firstHurt[0])) {
+                BlockPos o = helper.absolutePos(BlockPos.ZERO);
+                firstHurt[0] = "tick " + lemur.tickCount + " src " + lemur.getLastDamageSource() + " at "
+                        + (lemur.blockPosition().getX() - o.getX()) + "," + (lemur.blockPosition().getY() - o.getY()) + ","
+                        + (lemur.blockPosition().getZ() - o.getZ()) + " on " + lemur.getBlockStateOn();
+            }
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(lemur.onGround(), "it lands");
             helper.assertTrue(glided[0], "it glided on the way down");
             helper.assertTrue(fastest[0] > -GlideModel.GLIDE_SINK - 0.1, "it sank slowly (fastest " + fastest[0] + ")");
-            helper.assertTrue(lemur.getHealth() >= health, "no fall damage");
+            helper.assertTrue(lemur.getHealth() >= health, "no fall damage (first hurt: " + firstHurt[0] + ")");
         });
     }
 
