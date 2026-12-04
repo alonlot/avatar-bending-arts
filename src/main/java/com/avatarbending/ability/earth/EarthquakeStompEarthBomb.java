@@ -132,7 +132,7 @@ public class EarthquakeStompEarthBomb extends EarthAbility {
             EarthScheduler.schedule(level, t, () -> {
                 if (bomb.isRemoved() || player.isRemoved() || bomb.mode() == EarthBlockConstruct.Mode.BOMB) return;
                 Vec3 over = player.position().add(0, OVERHEAD_BOTTOM, 0);
-                Vec3 glide = bomb.position().add(over.subtract(bomb.position()).scale(0.4));
+                Vec3 glide = bomb.position().add(over.subtract(bomb.position()).scale(0.7)); // out of the ground and overhead in 2 ticks
                 bomb.hold(glide, BOMB_SCALE);
             });
         }
