@@ -103,12 +103,13 @@ public enum VfxRamp {
     /** Energybending: the Avatar's blue-white light, one hue end to end (additive glow). */
     ENERGY_BLUE(23, solid(0.38f, 0.78f, 0.93f)),
 
-    // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
-    // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.
-    WHIP_BODY(24, solid(0.95f, 0.62f, 0.12f)),
-    WHIP_OUTER(25, solid(0.84f, 0.38f, 0.0f)),
-    WHIP_LICKS(26, solid(0.92f, 0.5f, 0.05f)),
-    WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f)),
+    // Fire Whip rope layers (ids 24-27), flat like FIRE (fight feel 2.1): one palette tone each end to end -
+    // body #f8991a, outer = the dark rim #af2809 (the widest layer, so it shows as the edge), licks #f5d34b,
+    // core #fcf7af. Only fire uses them. FIRE's alpha envelope.
+    WHIP_BODY(24, solidHex(0xf8991a), true),
+    WHIP_OUTER(25, solidHex(0xaf2809), true),
+    WHIP_LICKS(26, solidHex(0xf5d34b), true),
+    WHIP_CORE(27, solidHex(0xfcf7af), true),
 
     /** Energybending's orange (the target's light), kept apart from the fire whip (the whip ramps were retuned). */
     ENERGY_ORANGE_BODY(32, solid(1.00f, 0.416f, 0.10f)),
@@ -175,6 +176,11 @@ public enum VfxRamp {
                 new ColorRamp.Stop(0.76f, d[0], d[1], d[2], 0.86f),
                 new ColorRamp.Stop(0.80f, r[0], r[1], r[2], 0.80f),
                 new ColorRamp.Stop(1.00f, r[0], r[1], r[2], 0.00f));
+    }
+
+    private static ColorRamp solidHex(int hex) {
+        float[] c = rgb(hex);
+        return solid(c[0], c[1], c[2]);
     }
 
     private static float[] rgb(int hex) {

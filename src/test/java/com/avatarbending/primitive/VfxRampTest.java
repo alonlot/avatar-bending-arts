@@ -40,9 +40,19 @@ class VfxRampTest {
     }
 
     @Test
+    void theWhipLayersAreFlatPaletteTones() {
+        assertTone(VfxRamp.WHIP_BODY, 0.5f, 0xf8991a);
+        assertTone(VfxRamp.WHIP_OUTER, 0.5f, 0xaf2809);
+        assertTone(VfxRamp.WHIP_LICKS, 0.5f, 0xf5d34b);
+        assertTone(VfxRamp.WHIP_CORE, 0.5f, 0xfcf7af);
+        assertEquals(24, VfxRamp.WHIP_BODY.wireId());
+        assertEquals(27, VfxRamp.WHIP_CORE.wireId());
+    }
+
+    @Test
     void otherElementsKeepTheirOldLookAndOnlyFireRampsAreFlat() {
         for (VfxRamp r : VfxRamp.values()) {
-            assertEquals(r == VfxRamp.FIRE || r == VfxRamp.BLUE_FIRE, r.flat(), r + " flat flag");
+            assertEquals(r == VfxRamp.FIRE || r == VfxRamp.BLUE_FIRE || r.name().startsWith("WHIP_"), r.flat(), r + " flat flag");
         }
         assertEquals(List.of(
                 new ColorRamp.Stop(0.00f, 1.00f, 0.95f, 0.55f, 0.00f),
