@@ -240,7 +240,14 @@ public final class WaterScenes {
         if (bare) {
             origin = new BlockPos(0, y0, 0);
             lastBox = new Box(-26, y0, -26, 26, y0 + 34, 26);
-            // the arena's props are cleared above; the scene's floor is laid by its hook
+            // the arena's props (landmark pillars, back wall) go; the scene's floor is laid by its hook
+            BlockState none = Blocks.AIR.defaultBlockState();
+            int rr = ShowcaseStage.HALF + 6;
+            for (int x = -rr; x < rr; x++) {
+                for (int z = -rr; z < rr; z++) {
+                    for (int y = y0 + 1; y <= y0 + 34; y++) set(level, new BlockPos(x, y, z), none);
+                }
+            }
         } else {
         StructureTemplate template = level.getStructureManager().get(new ResourceLocation(AvatarBending.MODID, d.template()))
                 .orElse(null);
