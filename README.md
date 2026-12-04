@@ -7,10 +7,10 @@ Put only ONE of these jars in `mods`:
 
 | File | What it is |
 |---|---|
-| `avatarbending-0.1.0-DEV-02a217d9.jar` | **Newest.** The `dev` branch: merged and fully tested. Has the new ability selection (see below) and the air show fixes. |
+| `avatarbending-0.1.0-DEV-b07a7e90.jar` | **Newest.** The `dev` branch: merged and fully tested. Has the new ability selection (see below), combustion bending, and the air show and fight-feel fixes. |
 | `avatarbending-0.1.0-PLAYTEST-4851980b.jar` | Older. Unfinished fire/water/earth show fixes from 2026-12-03. Does NOT have the new ability selection. |
 
-## New ability selection (DEV-02a217d9)
+## New ability selection
 
 | Key | What it does |
 |---|---|
@@ -25,9 +25,16 @@ Settings: `config/avatarbending-ui-client.toml`.
 
 Not tested yet with a real keyboard and mouse: please report any key that does not work.
 
+## Combustion bending (DEV-b07a7e90)
+
+A Master fire skill. Only the master Vessa Kaitan in Caldera Town teaches it (or the combustion scroll). Hold V to charge
+(the forehead glows), release to fire a streak that explodes at the target. Left Alt + V: a quick small spark. If you are
+hurt during the charge, or your head is in water, it misfires and explodes at your own head. Blocks break only when the
+mobGriefing game rule is on.
+
 ## Verification
 
-DEV-02a217d9: 2904 unit tests and 1597 in-game tests pass; it started on a real Forge 1.20.1-47.4.28 dedicated server
+DEV-b07a7e90: 2935 unit tests and 1612 in-game tests pass; it started on a real Forge 1.20.1-47.4.28 dedicated server
 with GeckoLib 4.8.4 without errors. PLAYTEST-4851980b: 1591 in-game tests pass; it also started on that server. The
 client side of both was not tested in a real launcher.
 
