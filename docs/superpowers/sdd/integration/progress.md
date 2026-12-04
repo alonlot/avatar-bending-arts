@@ -614,3 +614,11 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   hits on all 3 targets. The swipe visual now matches its hit width (earlier finding closed).
 - Still open from the air lane: swipe lens NOT FIXED; fight-feel 2.4/2.5 timing waits on lane-combat-core.
 - Tests: unit 3001, 0 failures; flat 1608/1608; worldgen 38/38 (registered 1646).
+
+## Batch 63: lane-show-fire (2026-12-04 ~06:05Z)
+- Merged lane-show-fire fadd4d91 only (the sha the coordinator accepted; merge commit 51aff57b). The 78 newer fire commits
+  (fight-feel 2.1 timing pass, tip ade55570) are not reviewed and not merged.
+- Conflicts: ShowcaseRoster EXTRA_TAKES (earth/air entries vs fire flame_shield parry and lightning_redirect grab) and
+  ShowcaseStage spawnDummies (ISLAND_GUARDS/SAND_RUN vs TRACK_ASIDE_DUMMIES). Both sides kept, hunk by hunk; EXTRA_TAKES_2 kept.
+- VfxRamp: 39 ramps, no duplicate wire ids.
+- Tests: unit 3065, 0 failures; flat 1628/1628; worldgen 38/38 (registered 1666).
