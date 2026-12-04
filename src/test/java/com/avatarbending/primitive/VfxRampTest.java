@@ -75,6 +75,28 @@ class VfxRampTest {
     }
 
     @Test
+    void combatCoreRampsUseExactlyIds52To55AndAreFlat() {
+        assertEquals(52, VfxRamp.CLASH_FLASH.wireId());
+        assertEquals(53, VfxRamp.STEAM.wireId());
+        assertEquals(54, VfxRamp.DUST_LIGHT.wireId());
+        assertEquals(55, VfxRamp.DUST_DARK.wireId());
+        assertSame(VfxRamp.DUST_DARK, VfxRamp.byWireId(55));
+        float[] white = VfxRamp.CLASH_FLASH.ramp().sample(0.3f);
+        assertTrue(white[0] > 0.99f && white[1] > 0.99f && white[2] > 0.99f, "clash flash is white");
+        float[] steam = VfxRamp.STEAM.ramp().sample(0.3f);
+        assertTrue(steam[0] > 0.8f && Math.abs(steam[0] - steam[2]) < 0.1f, "steam is a flat white-grey");
+        float[] light = VfxRamp.DUST_LIGHT.ramp().sample(0.3f);
+        float[] dark = VfxRamp.DUST_DARK.ramp().sample(0.3f);
+        assertEquals(0xd9 / 255f, light[0], 0.01f);
+        assertEquals(0xc4 / 255f, light[1], 0.01f);
+        assertEquals(0x9a / 255f, light[2], 0.01f);
+        assertEquals(0x8a / 255f, dark[0], 0.01f);
+        assertEquals(0x6a / 255f, dark[1], 0.01f);
+        assertEquals(0x44 / 255f, dark[2], 0.01f);
+        assertTrue(light[0] > dark[0], "the rim is darker than the body");
+    }
+
+    @Test
     void wireIdsAreUniqueAndRoundTrip() {
         Set<Integer> seen = new HashSet<>();
         for (VfxRamp ramp : VfxRamp.values()) {

@@ -15,6 +15,10 @@ public final class NpcCaster {
     private NpcCaster() {}
 
     public static CastResult cast(NpcBenderEntity npc, String abilityId, float charge) {
+        // A knocked-down or trapped NPC cannot bend (fight-feel hit reactions).
+        if (com.avatarbending.server.combat.HitReactions.isIncapacitated(npc)) {
+            return CastResult.refused(com.avatarbending.ability.CastRules.Refusal.CANNOT_ACT, "");
+        }
         Ability ability = Abilities.REGISTRY.get(abilityId).orElse(null);
         if (ability != null && npc.state().hasLearned(ability.family())) npc.state().equip(ability.family());
 

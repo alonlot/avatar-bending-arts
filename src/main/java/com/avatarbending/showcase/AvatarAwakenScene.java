@@ -130,7 +130,7 @@ public final class AvatarAwakenScene {
             }
             b.ribbon(new VfxSpec.Ribbon(pts, 0.2f, 18, r, 1.4f));
         }
-        b.shake(c.add(0, 1, 0), 0.25f, 12f);
+        b.shake(c.add(0, 1, 0), 0.25f, 12f, VfxSpec.ShakeKind.EXPLOSION);
         new ServerVfxEmitter(p, ID).play(b.build());
         if (e != Element.FIRE) BenderData.of(p).ifPresent(d -> d.state().avatar().openElement(e));
         BenderCapability.sync(p);

@@ -1,0 +1,216 @@
+package com.avatarbending.core.combat.timing;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * One {@link AttackTiming} per ability id (all registered ids, unit-tested against the registry). The values are
+ * the CURRENT ones: the windup is the strike delay of the ability's release clip (0 in the source rows means no
+ * clip or no delay, so the class default is used and the entry is {@code estimated}); strike and hold are class
+ * defaults (the code has no such phases yet); recovery is the cooldown, except ultimates, where it is capped at
+ * {@link #ULTIMATE_RECOVERY_CAP} because an ultimate locks the caster for windup + strike + hold + recovery.
+ * The element lanes tune entries towards the spec ranges; {@link TimingValidator} lists what still deviates.
+ *
+ * <p>Classification: the ultimates are listed; HEAVY is a cooldown of 40 ticks or more, or a listed big move;
+ * everything else is LIGHT. Only offensive abilities are gated (see {@link AttackTiming#gated()}).
+ */
+public final class AttackTimingTable {
+    private AttackTimingTable() {}
+
+    public static final String NAMESPACE = "avatarbending:";
+    public static final int ULTIMATE_RECOVERY_CAP = 40;
+
+    private static final Map<String, AttackTiming> TABLE = build();
+
+    /** The entry of an ability id, empty for an id with no entry (never gated). */
+    public static Optional<AttackTiming> get(String abilityId) {
+        return Optional.ofNullable(TABLE.get(abilityId));
+    }
+
+    /** The entry for a gated ability, empty when the id has none or is not gated. */
+    public static Optional<AttackTiming> gatedFor(String abilityId) {
+        return get(abilityId).filter(AttackTiming::gated);
+    }
+
+    public static Map<String, AttackTiming> all() {
+        return TABLE;
+    }
+
+    private static void add(Map<String, AttackTiming> m, String path, AttackClass cls, int windup, int cooldown,
+                            boolean gated) {
+        int recovery = cls == AttackClass.ULTIMATE ? Math.min(cooldown, ULTIMATE_RECOVERY_CAP) : cooldown;
+        m.put(NAMESPACE + path, AttackTiming.of(cls, windup, recovery, gated));
+    }
+
+    private static Map<String, AttackTiming> build() {
+        Map<String, AttackTiming> m = new LinkedHashMap<>();
+        // add(map, id, class, current windup (0 = unknown), cooldown, gated)
+        add(m, "fire_fists", AttackClass.LIGHT, 2, 8, true);
+        add(m, "fire_stream", AttackClass.LIGHT, 8, 15, true);
+        add(m, "fire_stream_track", AttackClass.HEAVY, 0, 30, true);
+        add(m, "fire_stream_pillar", AttackClass.HEAVY, 5, 45, true);
+        add(m, "flame_knives", AttackClass.LIGHT, 2, 6, true);
+        add(m, "flame_knives_blowtorch", AttackClass.LIGHT, 0, 20, true);
+        add(m, "flame_knives_heat_touch", AttackClass.LIGHT, 0, 10, true);
+        add(m, "fire_blade", AttackClass.LIGHT, 3, 15, true);
+        add(m, "fire_blade_disc", AttackClass.HEAVY, 7, 35, true);
+        add(m, "blazing_ring", AttackClass.HEAVY, 9, 30, true);
+        add(m, "blazing_ring_sun_warrior", AttackClass.HEAVY, 6, 60, true);
+        add(m, "fireball_barrage", AttackClass.LIGHT, 0, 25, true);
+        add(m, "fireball_barrage_scatter", AttackClass.HEAVY, 6, 35, true);
+        add(m, "fire_whip", AttackClass.LIGHT, 8, 20, true);
+        add(m, "fire_whip_barrage", AttackClass.HEAVY, 6, 45, true);
+        add(m, "flame_shield", AttackClass.HEAVY, 0, 40, false);
+        add(m, "flame_shield_wall", AttackClass.HEAVY, 6, 60, false);
+        add(m, "flame_shield_sphere", AttackClass.HEAVY, 0, 100, false);
+        add(m, "leg_forms", AttackClass.LIGHT, 4, 25, true);
+        add(m, "leg_forms_dropkick", AttackClass.LIGHT, 3, 20, true);
+        add(m, "leg_forms_fire_bomb", AttackClass.HEAVY, 10, 45, true);
+        add(m, "flame_charge", AttackClass.HEAVY, 0, 40, true);
+        add(m, "flame_charge_recoil", AttackClass.LIGHT, 0, 30, true);
+        add(m, "jet_propulsion", AttackClass.LIGHT, 0, 30, false);
+        add(m, "jet_propulsion_air_walk", AttackClass.HEAVY, 0, 60, false);
+        add(m, "jet_propulsion_wall_run", AttackClass.HEAVY, 0, 40, false);
+        add(m, "fire_breathing", AttackClass.LIGHT, 0, 30, true);
+        add(m, "fire_breathing_wall", AttackClass.HEAVY, 0, 50, true);
+        add(m, "fire_breathing_smoke", AttackClass.HEAVY, 0, 70, false);
+        add(m, "lightning", AttackClass.ULTIMATE, 8, 200, true);
+        add(m, "lightning_redirect", AttackClass.HEAVY, 0, 120, true);
+        add(m, "stream_the_water", AttackClass.LIGHT, 13, 10, true);
+        add(m, "stream_the_water_freeze", AttackClass.LIGHT, 11, 10, true);
+        add(m, "stream_the_water_return", AttackClass.LIGHT, 15, 10, false);
+        add(m, "water_bullet", AttackClass.LIGHT, 11, 16, true);
+        add(m, "water_bullet_frozen", AttackClass.LIGHT, 10, 20, true);
+        add(m, "water_bullet_snowball", AttackClass.LIGHT, 14, 8, true);
+        add(m, "water_whip", AttackClass.LIGHT, 13, 14, true);
+        add(m, "water_whip_ice", AttackClass.LIGHT, 10, 30, true);
+        add(m, "water_whip_kick", AttackClass.LIGHT, 11, 20, true);
+        add(m, "water_shield", AttackClass.LIGHT, 9, 20, false);
+        add(m, "water_shield_ice_wall", AttackClass.HEAVY, 14, 60, false);
+        add(m, "water_shield_sphere", AttackClass.HEAVY, 20, 80, false);
+        add(m, "water_spout", AttackClass.HEAVY, 16, 60, false);
+        add(m, "water_spout_drill", AttackClass.HEAVY, 11, 60, false);
+        add(m, "water_spout_maelstrom", AttackClass.HEAVY, 16, 120, true);
+        add(m, "water_rings", AttackClass.LIGHT, 16, 20, true);
+        add(m, "water_rings_razor", AttackClass.HEAVY, 10, 60, true);
+        add(m, "water_rings_suspend_rain", AttackClass.HEAVY, 24, 200, false);
+        add(m, "ice_claws", AttackClass.LIGHT, 10, 10, true);
+        add(m, "ice_claws_darts", AttackClass.LIGHT, 11, 24, true);
+        add(m, "ice_claws_gauntlet", AttackClass.HEAVY, 12, 100, true);
+        add(m, "ice_breath", AttackClass.LIGHT, 11, 30, true);
+        add(m, "ice_breath_steam", AttackClass.HEAVY, 12, 80, true);
+        add(m, "ice_breath_condense", AttackClass.HEAVY, 16, 60, false);
+        add(m, "water_cloak", AttackClass.HEAVY, 10, 60, false);
+        add(m, "water_cloak_octopus", AttackClass.HEAVY, 12, 100, false);
+        add(m, "water_cloak_ice_spears", AttackClass.HEAVY, 11, 40, true);
+        add(m, "ice_spear", AttackClass.LIGHT, 8, 30, true);
+        add(m, "ice_spear_discs", AttackClass.HEAVY, 9, 40, true);
+        add(m, "ice_spear_anchor", AttackClass.LIGHT, 10, 20, false);
+        add(m, "ice_prison", AttackClass.HEAVY, 10, 40, true);
+        add(m, "ice_prison_encase", AttackClass.HEAVY, 24, 120, true);
+        add(m, "ice_prison_line", AttackClass.HEAVY, 15, 60, true);
+        add(m, "ice_sled", AttackClass.HEAVY, 9, 60, false);
+        add(m, "ice_sled_ramp", AttackClass.HEAVY, 14, 60, false);
+        add(m, "ice_sled_mist_step", AttackClass.HEAVY, 6, 80, false);
+        add(m, "phase_change", AttackClass.LIGHT, 16, 20, false);
+        add(m, "phase_change_counter", AttackClass.HEAVY, 23, 40, false);
+        add(m, "phase_change_tunnel", AttackClass.HEAVY, 13, 40, false);
+        add(m, "healing", AttackClass.HEAVY, 12, 40, false);
+        add(m, "healing_ally", AttackClass.HEAVY, 12, 60, false);
+        add(m, "healing_cleanse", AttackClass.HEAVY, 23, 80, false);
+        add(m, "plantbending", AttackClass.HEAVY, 12, 40, false);
+        add(m, "plantbending_drain", AttackClass.HEAVY, 18, 60, false);
+        add(m, "plantbending_liquids", AttackClass.LIGHT, 12, 20, false);
+        add(m, "bloodbending", AttackClass.ULTIMATE, 4, 180, false);
+        add(m, "bloodbending_marionette", AttackClass.ULTIMATE, 3, 190, false);
+        add(m, "earth_fists", AttackClass.LIGHT, 8, 10, true);
+        add(m, "earth_fists_earth_smash", AttackClass.HEAVY, 7, 20, true);
+        add(m, "mire", AttackClass.HEAVY, 5, 60, false);
+        add(m, "mire_thick_mud", AttackClass.HEAVY, 9, 60, false);
+        add(m, "mire_mudbending", AttackClass.LIGHT, 12, 30, false);
+        add(m, "sand_spout", AttackClass.HEAVY, 8, 60, false);
+        add(m, "sand_spout_compaction", AttackClass.HEAVY, 11, 40, false);
+        add(m, "sand_spout_sail", AttackClass.HEAVY, 6, 40, false);
+        add(m, "earth_wall", AttackClass.HEAVY, 8, 40, false);
+        add(m, "earth_wall_rock_shield", AttackClass.LIGHT, 9, 10, false);
+        add(m, "earth_wall_earth_shelter", AttackClass.HEAVY, 8, 100, false);
+        add(m, "rock_gloves", AttackClass.HEAVY, 9, 40, true);
+        add(m, "rock_gloves_rock_shoes", AttackClass.HEAVY, 0, 180, false);
+        add(m, "rock_gloves_magnetization", AttackClass.HEAVY, 0, 190, false);
+        add(m, "seismic_sense", AttackClass.LIGHT, 0, 10, false);
+        add(m, "seismic_sense_truth_seeing", AttackClass.HEAVY, 0, 40, false);
+        add(m, "seismic_sense_cavity_probe", AttackClass.HEAVY, 0, 60, false);
+        add(m, "dust_cloud", AttackClass.HEAVY, 5, 60, false);
+        add(m, "dust_cloud_summon_the_storm", AttackClass.HEAVY, 0, 200, false);
+        add(m, "dust_cloud_dust_stepping", AttackClass.HEAVY, 0, 200, false);
+        add(m, "rock_column", AttackClass.LIGHT, 9, 20, true);
+        add(m, "rock_column_ground_shift", AttackClass.HEAVY, 8, 40, true);
+        add(m, "earth_wave", AttackClass.HEAVY, 6, 80, true);
+        add(m, "earth_wave_outward_surge", AttackClass.HEAVY, 8, 80, true);
+        add(m, "earth_wave_earth_elevator", AttackClass.HEAVY, 8, 60, false);
+        add(m, "slab_shackles", AttackClass.HEAVY, 7, 60, true);
+        add(m, "slab_shackles_slab_shackles", AttackClass.HEAVY, 11, 80, true);
+        add(m, "earthquake_stomp", AttackClass.HEAVY, 10, 40, true);
+        add(m, "earthquake_stomp_earth_bomb", AttackClass.HEAVY, 14, 60, true);
+        add(m, "earth_gauntlet", AttackClass.LIGHT, 5, 16, true);
+        add(m, "earth_gauntlet_earth_etching", AttackClass.LIGHT, 0, 20, false);
+        add(m, "earth_gauntlet_earth_writing", AttackClass.HEAVY, 0, 40, false);
+        add(m, "metalbending", AttackClass.LIGHT, 11, 20, true);
+        add(m, "metalbending_creeping_metal", AttackClass.HEAVY, 14, 60, false);
+        add(m, "metalbending_metal_armor", AttackClass.HEAVY, 12, 200, false);
+        add(m, "earth_armor", AttackClass.ULTIMATE, 10, 300, false);
+        add(m, "earth_armor_earth_tunneling", AttackClass.HEAVY, 0, 200, false);
+        add(m, "earth_armor_meteor_fall", AttackClass.HEAVY, 0, 200, true);
+        add(m, "lavabending", AttackClass.HEAVY, 18, 60, true);
+        add(m, "lavabending_lava_moat", AttackClass.HEAVY, 20, 200, false);
+        add(m, "lavabending_cool_to_stone", AttackClass.HEAVY, 12, 60, false);
+        add(m, "air_blast", AttackClass.LIGHT, 6, 8, true);
+        add(m, "air_blast_kick", AttackClass.LIGHT, 7, 12, true);
+        add(m, "air_blast_push", AttackClass.HEAVY, 4, 40, true);
+        add(m, "air_ball", AttackClass.LIGHT, 9, 16, true);
+        add(m, "air_ball_levitate", AttackClass.LIGHT, 11, 30, false);
+        add(m, "air_shield", AttackClass.HEAVY, 3, 40, false);
+        add(m, "air_shield_stance", AttackClass.HEAVY, 9, 60, false);
+        add(m, "air_shield_cocoon", AttackClass.HEAVY, 10, 200, false);
+        add(m, "air_swipe", AttackClass.LIGHT, 8, 14, true);
+        add(m, "air_swipe_redirect", AttackClass.LIGHT, 11, 30, true);
+        add(m, "air_pull", AttackClass.LIGHT, 7, 12, false);
+        add(m, "air_pull_augment", AttackClass.LIGHT, 6, 20, false);
+        add(m, "air_pull_gather", AttackClass.HEAVY, 11, 40, false);
+        add(m, "wind_run", AttackClass.LIGHT, 1, 10, false);
+        add(m, "wind_run_wall", AttackClass.LIGHT, 1, 10, false);
+        add(m, "wind_run_water", AttackClass.LIGHT, 1, 20, false);
+        add(m, "aircupressure", AttackClass.LIGHT, 4, 20, false);
+        add(m, "aircupressure_catch", AttackClass.LIGHT, 4, 30, false);
+        add(m, "air_scooter", AttackClass.HEAVY, 1, 60, false);
+        add(m, "air_scooter_passenger", AttackClass.HEAVY, 1, 100, false);
+        add(m, "air_scooter_wheel", AttackClass.HEAVY, 3, 120, false);
+        add(m, "air_spout", AttackClass.HEAVY, 1, 100, false);
+        add(m, "air_spout_levitation", AttackClass.HEAVY, 2, 100, false);
+        add(m, "air_spout_cloud", AttackClass.HEAVY, 10, 300, false);
+        add(m, "air_blades", AttackClass.LIGHT, 3, 24, true);
+        add(m, "air_blades_staff", AttackClass.LIGHT, 8, 24, true);
+        add(m, "spiritual_projection", AttackClass.ULTIMATE, 1, 400, false);
+        add(m, "spiritual_projection_seek", AttackClass.ULTIMATE, 1, 400, false);
+        add(m, "yangchen_suffocation", AttackClass.ULTIMATE, 5, 600, true);
+        add(m, "air_bomb", AttackClass.HEAVY, 6, 60, true);
+        add(m, "air_bomb_shockwave", AttackClass.HEAVY, 14, 100, true);
+        add(m, "air_bomb_explosion", AttackClass.ULTIMATE, 15, 160, true);
+        add(m, "combustion", AttackClass.ULTIMATE, 3, 160, true);
+        add(m, "combustion_spark", AttackClass.LIGHT, 3, 30, true);
+        add(m, "breath_of_wind", AttackClass.LIGHT, 8, 30, false);
+        add(m, "breath_of_wind_amplify", AttackClass.HEAVY, 7, 100, false);
+        add(m, "breath_of_wind_twisting", AttackClass.HEAVY, 12, 120, false);
+        add(m, "directed_funnel", AttackClass.HEAVY, 7, 100, true);
+        add(m, "directed_funnel_aim", AttackClass.LIGHT, 6, 10, false);
+        add(m, "directed_funnel_returning", AttackClass.HEAVY, 6, 160, true);
+        add(m, "tornado", AttackClass.HEAVY, 19, 160, true);
+        add(m, "tornado_ride", AttackClass.HEAVY, 2, 160, false);
+        add(m, "tornado_merge", AttackClass.HEAVY, 19, 240, false);
+        add(m, "concussive_wake", AttackClass.HEAVY, 7, 80, true);
+        add(m, "concussive_wake_wide", AttackClass.HEAVY, 7, 80, true);
+        return Collections.unmodifiableMap(m);
+    }
+}
