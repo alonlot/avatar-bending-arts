@@ -55,9 +55,12 @@ public final class FireLook {
                 // Fight feel 1.7: 3-8 bold sparks (heavy hits at the top), no cloud of embers.
                 .emitter(VfxSpec.Emitter.sphere(point, 0.1f).sprite(VfxSprite.SPARK.id()).count(sparkCount(p))
                         .speed(0.3f + 0.1f * p).scale(1.8f + 0.6f * p).lifetime(10).ramp(ramp))
-                .emitter(VfxSpec.Emitter.sphere(point, 0.25f).sprite(VfxSprite.SMOKE.id()).count(2 + Math.round(4 * p))
-                        .speed(0.03f).scale(1f + 0.6f * p).lifetime(34).ramp(VfxRamp.SMOKE).emissive(0f))
                 .heat(point, 0.4f + 0.6f * p);
+        // Grey smoke only from heavy hits (fight feel 1.7); a light hit leaves no puff.
+        if (heavy) {
+            b.emitter(VfxSpec.Emitter.sphere(point, 0.25f).sprite(VfxSprite.SMOKE.id()).count(2 + Math.round(4 * p))
+                        .speed(0.03f).scale(1f + 0.6f * p).lifetime(34).ramp(VfxRamp.SMOKE).emissive(0f));
+        }
         if (heavy) b.shake(point, 0.18f + 0.3f * p, 10f + 10f * p);
         return b;
     }
