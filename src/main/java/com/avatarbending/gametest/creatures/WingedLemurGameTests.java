@@ -149,6 +149,19 @@ public class WingedLemurGameTests {
     @GameTest(template = "empty", batch = BATCH, timeoutTicks = 200)
     public static void aFallingLemurGlidesDownUnhurt(GameTestHelper helper) {
         AirTestSupport.buildFloor(helper, Blocks.GRASS_BLOCK);
+        // Plots run in parallel with neighbouring earth tests whose gravel debris (falling blocks) can
+        // drop into this one and push the gliding lemur into a wall (inWall damage). Cover the plot
+        // with a roof and wall its edges; the volume stays free for the glide.
+        int w = com.avatarbending.gametest.AbilityGameTestSupport.WIDTH;
+        int d = com.avatarbending.gametest.AbilityGameTestSupport.DEPTH;
+        for (int x = 0; x < w; x++) {
+            for (int z = 0; z < d; z++) {
+                helper.setBlock(x, 9, z, Blocks.STONE);
+                if (x == 0 || z == 0 || x == w - 1 || z == d - 1) {
+                    for (int y = 1; y <= 8; y++) helper.setBlock(x, y, z, Blocks.STONE);
+                }
+            }
+        }
         WingedLemurEntity lemur = lemur(helper, 3, 7, 3, false);
         lemur.setNoAi(false);
         lemur.goalSelector.removeAllGoals(g -> true);
