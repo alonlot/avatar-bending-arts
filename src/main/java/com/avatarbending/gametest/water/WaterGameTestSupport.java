@@ -134,6 +134,15 @@ public final class WaterGameTestSupport {
     // ---------------------------------------------------------------- terrain
 
     public static void floor(GameTestHelper h, Block block) {
+        // Blocks left in this slot by an earlier test (batches reuse the grid origin) must not pop items
+        // when the floor under them is replaced: clear the volume to air, no drops, no updates.
+        for (int x = 0; x < WIDTH; x++) for (int y = 0; y < 8; y++) for (int z = 0; z < DEPTH; z++) {
+            BlockPos p = h.absolutePos(new BlockPos(x, y, z));
+            if (!h.getLevel().getBlockState(p).isAir()) {
+                h.getLevel().setBlock(p, Blocks.AIR.defaultBlockState(),
+                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+            }
+        }
         for (int x = 0; x < WIDTH; x++) for (int z = 0; z < DEPTH; z++) h.setBlock(x, 0, z, block);
     }
 

@@ -148,6 +148,11 @@ public class WingedLemurGameTests {
 
     @GameTest(template = "empty", batch = BATCH, timeoutTicks = 200)
     public static void aFallingLemurGlidesDownUnhurt(GameTestHelper helper) {
+        // An earlier batch's earth edits (borrowed, journalled) restore on expiry into whatever test
+        // later sits in that plot, e.g. gravel into the lemur's glide path (inWall damage). Flush them
+        // now, before the volume is cleared, so no restore lands mid-test.
+        com.avatarbending.world.earth.EarthEditJournal.get(helper.getLevel())
+                .restoreLoadedReverting(helper.getLevel());
         AirTestSupport.buildFloor(helper, Blocks.GRASS_BLOCK);
         WingedLemurEntity lemur = lemur(helper, 3, 7, 3, false);
         lemur.setNoAi(false);
