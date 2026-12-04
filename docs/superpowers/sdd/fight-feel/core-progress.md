@@ -8,6 +8,10 @@ Brief: `core-brief.md`. Branch `lane-combat-core`.
   T5 clashes and T6 dodges dispatched in worktrees. Next: T9 duels, then visual check of flash/poses.
 - 2026-12-04: T6 (bf1b92b), T5 (1a56a7a), GameTest plot isolation fix (073d81a), T9 duels (8ab51e2) merged.
   Lead read all 28 duel sheets. Next: merge origin/dev, full unit + GameTest run, READY.
+- 2026-12-04: merged origin/dev 9abf8f6c (06df5148); timing entries for combustion, combustion_spark, fire_stream_pillar,
+  sand_spout_sail (164); kick wave hit forced to SKID via HitReactions.overrideQueued (10f75906). Unit 3317/0,
+  gameTestAll 1711 + 38 passed. One earlier run failed the lightning redirect stance test (0 bolts sent back); it
+  passed on the rerun with the same code. A lion roll failure was gravel from an earth test (pre flat world).
 
 ## Tasks
 | Task | State | Commit | Notes |
