@@ -13,14 +13,12 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Creature items: spawn eggs and the materials creatures drop or shed (creatures spec). The
- * "Creatures" creative tab lists every entry automatically. Registered once by
+ * "Spirits & Creatures" creative tab (ModCreativeTabs) lists every entry automatically. Registered once by
  * {@link CreatureRegistries}.
  */
 public final class CreatureItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, AvatarBending.MODID);
-    public static final DeferredRegister<CreativeModeTab> TABS =
-            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, AvatarBending.MODID);
 
     // --- flying bison (spec 3.1)
     /** Naturally shed bison fur (air spec: "naturally shed bison wool woven" into carpets). */
@@ -69,14 +67,6 @@ public final class CreatureItems {
             () -> new ForgeSpawnEggItem(CreatureEntities.ARMADILLO_LION, 0xD6B077, 0x847667, new Item.Properties()));
     public static final RegistryObject<Item> CAT_OWL_SPAWN_EGG = ITEMS.register("cat_owl_spawn_egg",
             () -> new ForgeSpawnEggItem(CreatureEntities.CAT_OWL, 0x8A7B68, 0xF6CC2C, new Item.Properties()));
-
-    public static final RegistryObject<CreativeModeTab> CREATURES_TAB = TABS.register("creatures",
-            () -> CreativeModeTab.builder()
-                    .title(Component.translatable("itemGroup.avatarbending.creatures"))
-                    .icon(() -> new ItemStack(BISON_FUR.get()))
-                    .displayItems((params, output) ->
-                            ITEMS.getEntries().forEach(item -> output.accept(item.get())))
-                    .build());
 
     private CreatureItems() {}
 }

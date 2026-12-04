@@ -34,9 +34,9 @@ public final class AirAreaVfx {
         float p = clamp(power);
         return VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.sphere(chest, 1.4f + 0.6f * p).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .count(14 + Math.round(10 * p)).speed(-0.09f).scale(0.9f).lifetime(14))
+                        .count(4 + Math.round(3 * p)).speed(-0.09f).scale(0.9f).lifetime(14))
                 .emitter(VfxSpec.Emitter.sphere(chest, 1.2f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .count(8).speed(-0.12f).scale(0.7f).lifetime(9))
+                        .count(3).speed(-0.12f).scale(0.7f).lifetime(9))
                 .mesh(VfxSpec.Mesh.of(MeshKind.ORB, chest).radius(0.22f + 0.1f * p).lifetime(10)
                         .ramp(VfxRamp.AIR).intensity(0.9f))
                 .build();
@@ -57,10 +57,19 @@ public final class AirAreaVfx {
         return AirVfx.swirlRing(b, chest, 0.42f + 0.1f * p, 1, 10).build();
     }
 
+    /** CONSTANTS: the landing's billow puffs: launch speed along each jet (60 degrees above the ground; it coasts about 7.7 times
+     *  that in 14 ticks, ~3.6 blocks up), scale, life (ticks), jet count, ring radius round the caster, horizontal part of the jet. */
+    static final float BOMB_PUFF_RISE = 0.55f;
+    static final float BOMB_PUFF_SCALE = 1.7f;
+    static final int BOMB_PUFF_LIFE = 14;
+    static final int BOMB_JETS = 6;
+    static final float BOMB_RING_R = 1.2f;
+    static final float BOMB_JET_OUT = 0.6f;
+
     /**
      * The landing blast: an outward current in ALL directions along the ground. A flat shockwave
      * ring races out to {@code radius}, a low dome of air bursts and fades, wind streaks fly
-     * outward, a ring of dust is thrown up, and the ground shakes. {@code dome} = a full sphere
+     * outward, a ring of opaque billow puffs is thrown up and out, and the ground shakes. {@code dome} = a full sphere
      * (the standing explosion) instead of a low dome. One-shot.
      */
     public static VfxSpec bombBlast(Vec3 centre, float radius, float power, boolean sphere) {
@@ -77,19 +86,20 @@ public final class AirAreaVfx {
                         .radius(sphere ? r * 0.4f : r * 0.35f).arc(sphere ? 180f : 70f).spin(2.5f)
                         .lifetime(5).ramp(VfxRamp.AIR_STREAK).intensity(0.22f))
                 .emitter(VfxSpec.Emitter.ring(ground.add(0, 0.3, 0), UP, 0.6f).sprite(AirVfx.STREAK)
-                        .ramp(VfxRamp.AIR_STREAK).count(30 + Math.round(20 * p)).speed(0.35f + 0.05f * r)
-                        .scale(1.3f + 0.5f * p).lifetime(12))
-                // Dust thrown up in a ring at the landing: a slanted fountain round the rim and a low skid cloud.
-                .emitter(VfxSpec.Emitter.ring(ground.add(0, 0.2, 0), UP, Math.min(r * 0.5f, 2.2f)).sprite(AirVfx.DUST)
-                        .ramp(VfxRamp.AIR_DUST).count(90 + Math.round(40 * p)).speed(0.45f + 0.04f * r)
-                        .scale(5.0f).lifetime(30))
-                .emitter(VfxSpec.Emitter.cone(ground.add(0, 0.1, 0), UP, 50f).sprite(AirVfx.DUST)
-                        .ramp(VfxRamp.AIR_DUST).radius(Math.min(r * 0.4f, 1.8f)).count(60).speed(0.4f + 0.03f * r)
-                        .scale(5.5f).lifetime(34))
-                .emitter(VfxSpec.Emitter.ring(ground.add(0, 0.4, 0), UP, 1.2f).sprite(AirVfx.DUST)
-                        .ramp(VfxRamp.AIR_DUST).count(40).speed(0.14f).scale(5.0f).lifetime(34))
-                .emitter(VfxSpec.Emitter.sphere(centre.add(0, 0.8, 0), 0.6f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .count(16 + Math.round(10 * p)).speed(0.18f + 0.03f * r).scale(1.4f).lifetime(14));
+                        .ramp(VfxRamp.AIR_STREAK).count(6 + Math.round(4 * p)).speed(0.35f + 0.05f * r)
+                        .scale(1.3f + 0.5f * p).lifetime(12));
+        // The show's thick billowing plumes: flat two-tone beige puffs (AIR_BEIGE, never grey smoke) on a ring, thrown up AND out, climbing about two
+        // body heights (3-4 blocks) in BOMB_PUFF_LIFE ticks, plus a low skid of puffs rolling out along the ground.
+        // About 10 puffs only: six slanted jets round a ring just outside the caster (so the bender stays visible inside it),
+        // each up and out, plus a low skid ring. All gone by BOMB_PUFF_LIFE ticks.
+        for (int k = 0; k < BOMB_JETS; k++) {
+            double ang = 2 * Math.PI * (k + 0.5) / BOMB_JETS;
+            Vec3 out = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+            Vec3 axis = out.scale(BOMB_JET_OUT).add(0, 1, 0);
+            AirVfx.beigeDust(b, ground.add(out.scale(BOMB_RING_R)).add(0, 0.4, 0), axis, 12f, 0.15f, 1, BOMB_PUFF_RISE,
+                    BOMB_PUFF_SCALE, BOMB_PUFF_LIFE);
+        }
+        AirVfx.beigeRing(b, ground.add(0, 0.5, 0), UP, BOMB_RING_R, 4, 0.3f, BOMB_PUFF_SCALE * 0.9f, BOMB_PUFF_LIFE);
         b.shake(centre, 0.2f + 0.3f * p + (sphere ? 0.15f : 0f), 8f + r);
         return b.build();
     }
@@ -327,10 +337,9 @@ public final class AirAreaVfx {
     // ------------------------------------------------------------------ vortex (Funnel returning wind, Tornado)
 
     /**
-     * The tornado: a large, plainly visible spinning funnel, ANCHORED (offsets from its foot) and
-     * sustained. A dense grey-white body (narrow foot, wide top, two spinning layers wound opposite
-     * ways), five bands wound up it at higher intensity, vortex arcs and streaks climbing it in a
-     * spiral, grit lifted up the column and a thick dust and debris skirt at the foot. The VISUAL
+     * The tornado: a tall, narrow, plainly visible spinning column (height:width >= 3:1), ANCHORED (offsets from its
+     * foot) and sustained. A dense neutral grey-white body (two spinning layers wound opposite ways), seven broad
+     * billow ribbons wound up it, vortex arcs and streaks climbing it, and billow puffs boiling at the foot. The VISUAL
      * funnel flares {@link #FUNNEL_FLARE} times taller than {@code height} (the physics height the
      * construct pushes entities within), so the top towers over what it can reach. Used by the
      * travelling tornado and the static air vortex; the ride keeps the lighter {@link #rideVortex}
@@ -341,84 +350,102 @@ public final class AirAreaVfx {
         float r = Math.max(0.4f, Math.min(8f, radius));
         float h = Math.max(1f, Math.min(16f, height));
         float vh = Math.min(16f, h * FUNNEL_FLARE);
-        float top = r * 1.75f;           // radius at the top of the visual funnel
-        float footFrac = 0.09f;           // foot radius as a fraction of the top
+        float top = columnRadius(r, vh);   // a tall narrow column: height:width >= 3:1
+        float footFrac = COLUMN_FOOT;
         VfxSpec.Builder b = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(vh).radius(top)
-                        .arc(360f * footFrac).spin(1.3f).lifetime(8).ramp(VfxRamp.AIR).intensity(1.7f + 0.4f * p))
+                        .arc(360f * footFrac).spin(1.3f).lifetime(8).ramp(VfxRamp.AIR_BILLOW).intensity(1.0f + 0.2f * p))
                 .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(vh * 0.94f).radius(top * 0.72f)
-                        .arc(360f * footFrac).spin(-1.8f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.5f + 0.4f * p));
+                        .arc(360f * footFrac).spin(1.8f).lifetime(8).ramp(VfxRamp.AIR_GREY).intensity(0.9f + 0.2f * p));
         float[] fs = {0.14f, 0.3f, 0.46f, 0.62f, 0.78f};
         for (int i = 0; i < fs.length; i++) {
             float f = fs[i];
             b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, vh * f + 0.05, 0)).axis(UP)
                     .radius(top * (footFrac + (1f - footFrac) * f) * 1.04f).length(0.3f + 0.35f * f)
-                    .spin((i % 2 == 0 ? 2.6f : -3.1f)).lifetime(8)
-                    .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(1.8f + 0.4f * p));
+                    .spin(2.6f + 0.2f * i).lifetime(8)
+                    .ramp(i % 2 == 0 ? VfxRamp.AIR_BILLOW : VfxRamp.AIR_GREY).intensity(0.9f + 0.2f * p));
         }
-        // Vortex arcs wound round the body at three heights, each on the funnel's own radius.
-        for (float f : new float[]{0.25f, 0.5f, 0.8f}) {
-            AirVfx.swirlRing(b, new Vec3(0, vh * f, 0), top * (footFrac + (1f - footFrac) * f), p > 0.5f ? 3 : 2, 16);
-        }
-        // Streaks climbing the funnel in a spiral and grit thrown up its core.
-        b.emitter(VfxSpec.Emitter.cone(new Vec3(0, 0.3, 0), UP, 14f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius(r * 0.6f).count(4).speed(0.3f).scale(2.2f).lifetime(18))
-                .emitter(VfxSpec.Emitter.ring(new Vec3(0, vh * 0.35f, 0), UP, top * 0.55f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .count(3).speed(0.2f).scale(2.0f).lifetime(12))
-                .emitter(VfxSpec.Emitter.ring(new Vec3(0, vh * 0.7f, 0), UP, top * 0.75f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .count(3).speed(0.25f).scale(2.2f).lifetime(12))
-                .emitter(VfxSpec.Emitter.cone(new Vec3(0, 0.2, 0), UP, 22f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
-                        .radius(r * 0.9f).count(5).speed(0.22f).scale(2.4f).lifetime(24))
-                .emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.25, 0), UP, r * 1.1f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
-                        .count(5).speed(0.1f).scale(3.0f).lifetime(24));
-        // The skirt: a thick ring of dust and debris dragged round the foot, thrown out low and wide.
-        b.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.12, 0), UP, r * 1.6f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
-                .count(6).speed(0.14f).scale(4.0f).lifetime(26));
-        return AirVfx.dustSwirl(b, new Vec3(0, 0.15, 0), r * 3.2f, 8).build();
+        // Broad spiral ribbons wound up the column (the show's thick grey-white bands), neutral and dense enough to hide
+        // what is behind them.
+        spiralBands(b, Vec3.ZERO, vh, top * footFrac, top, VORTEX_BANDS, Math.min(0.6f, Math.max(0.4f, top * 0.5f)));
+        // The base: soft billow puffs boiling up the foot and a low ring of them dragged round it (no pixel dust).
+        AirVfx.billowBurst(b, new Vec3(0, 0.3, 0), UP, 18f, top * 0.8f, 3, 0.14f, 1.5f, 20);
+        AirVfx.billowRing(b, new Vec3(0, 0.3, 0), UP, top * 1.3f, 3, 0.1f, 1.8f, 16);
+        return b.build();
     }
+
+    /** CONSTANTS: the tornado column. Foot radius as a fraction of the top (near a straight column), spiral ribbon count,
+     *  and the widest the column may be relative to its height (width <= height / this). */
+    static final float COLUMN_FOOT = 0.7f;
+    static final int VORTEX_BANDS = 7;   // x2 with the shaded set = 14 ribbons (the spec holds 16)
+    static final float COLUMN_MIN_RATIO = 3.2f;
+
+    /** The column's top radius: the physics radius scaled down, never wider than height / {@link #COLUMN_MIN_RATIO} (width = 2 radii). */
+    static float columnRadius(float radius, float visualHeight) {
+        return Math.max(0.3f, Math.min(radius * 0.6f, visualHeight / (2f * COLUMN_MIN_RATIO)));
+    }
+
+    /**
+     * Two sets of {@code n} broad ribbons winding up from {@code base} over {@code height}, radius {@code r0} to {@code r1},
+     * 1.4 turns, ALL wound the same way: the lit set in AIR_BILLOW and, offset half a step round and a little inside, the
+     * shaded set in AIR_GREY (the show's grey-white bands, darker on the shaded side). Static (offsets from the anchor);
+     * the spinning shell meshes (all one handedness) give the motion.
+     */
+    static void spiralBands(VfxSpec.Builder b, Vec3 base, float height, float r0, float r1, int n, float width) {
+        Vec3 to = base.add(0, height, 0);
+        for (int i = 0; i < n; i++) {
+            float ph = (float) (i * 2 * Math.PI / n);
+            b.ribbon(new VfxSpec.Ribbon(AirLook.helix(base, to, r0, r1, 1.4f, ph, 20), width, 8, VfxRamp.AIR_BILLOW, BAND_BRIGHTNESS));
+            b.ribbon(new VfxSpec.Ribbon(AirLook.helix(base, to, r0 * 0.9f, r1 * 0.9f, 1.4f, ph + (float) (Math.PI / n), 20),
+                    width, 8, VfxRamp.AIR_GREY, BAND_BRIGHTNESS));
+        }
+    }
+
+    /** CONSTANT: the spiral bands' ribbon brightness (below 1 so they read grey, not glowing white). */
+    static final float BAND_BRIGHTNESS = 0.8f;
 
     /** Visual height of the tornado funnel as a multiple of the height it pushes entities within. */
     static final float FUNNEL_FLARE = 1.3f;
 
     /**
      * The ride's funnel, ANCHORED (offsets from the rider's feet): the rider is held {@code Tornado.RIDE_HEIGHT}
-     * above the ground, so the whole funnel hangs BELOW them: a narrow foot on the ground widening to a
-     * spinning top just under the rider's feet, banded, with a dust skirt at the ground, and a light
-     * wind orbit round the rider. Scaled from the {@link #vortex} look. Sustained.
+     * above the ground, so the solid column hangs BELOW them (a narrow foot on the ground, a spinning top just under
+     * the rider's feet) and broad spiral bands climb on past the rider's head: tall and narrow (height:width >= 3:1),
+     * with billow puffs boiling at the foot. Scaled from the {@link #vortex} look. Sustained.
      */
     public static VfxSpec rideVortex(float radius, float height, float power) {
         float p = clamp(power);
         float r = Math.max(0.4f, Math.min(8f, radius));
-        float h = Math.max(1f, Math.min(16f, height));
         float drop = (float) Tornado.RIDE_HEIGHT;   // ground is this far below the feet
-        float vh = drop - 0.05f;
-        float top = r * 1.45f;
-        float footFrac = 0.1f;
+        float vh = drop - 0.05f;                    // the solid column under the rider
+        float total = drop + RIDE_BAND_ABOVE;       // the bands climb on past the rider's head
+        float top = columnRadius(r, total);         // total height : width >= 3 : 1
+        float footFrac = COLUMN_FOOT;
         Vec3 foot = new Vec3(0, -drop, 0);
         VfxSpec.Builder b = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(UP).length(vh).radius(top)
-                        .arc(360f * footFrac).spin(1.6f).lifetime(8).ramp(VfxRamp.AIR).intensity(1.8f + 0.3f * p))
+                        .arc(360f * footFrac).spin(1.6f).lifetime(8).ramp(VfxRamp.AIR_BILLOW).intensity(1.0f + 0.2f * p))
                 .mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(UP).length(vh * 0.94f).radius(top * 0.74f)
-                        .arc(360f * footFrac).spin(-2.2f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.6f + 0.3f * p));
+                        .arc(360f * footFrac).spin(2.2f).lifetime(8).ramp(VfxRamp.AIR_GREY).intensity(0.9f + 0.2f * p));
         float[] fs = {0.15f, 0.35f, 0.55f, 0.75f, 0.97f};
         for (int i = 0; i < fs.length; i++) {
             float f = fs[i];
             b.mesh(VfxSpec.Mesh.of(MeshKind.RING, foot.add(0, vh * f, 0)).axis(UP)
                     .radius(top * (footFrac + (1f - footFrac) * f) * 1.04f).length(0.25f + 0.2f * f)
-                    .spin(i % 2 == 0 ? 3.0f : -3.5f).lifetime(8)
-                    .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(1.9f + 0.3f * p));
+                    .spin(3.0f + 0.2f * i).lifetime(8)
+                    .ramp(i % 2 == 0 ? VfxRamp.AIR_BILLOW : VfxRamp.AIR_GREY).intensity(0.9f + 0.2f * p));
         }
-        // A light orbit round the rider's body, so the whole figure reads as carried by wind.
-        b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h * 0.2f, 0)).axis(UP).radius(r * 0.9f).length(h * 0.14f)
-                .spin(2.4f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.35f));
-        AirVfx.swirlRing(b, foot.add(0, vh * 0.55f, 0), top * 0.6f, 3, 14);
-        AirVfx.swirlRing(b, foot.add(0, vh * 0.9f, 0), top * 0.95f, 2, 14);
-        b.emitter(VfxSpec.Emitter.cone(foot.add(0, 0.1, 0), UP, 16f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius(r * 0.3f).count(4).speed(0.3f).scale(2.0f).lifetime(14))
-                .emitter(VfxSpec.Emitter.ring(foot.add(0, 0.12, 0), UP, r * 1.4f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
-                        .count(6).speed(0.14f).scale(3.6f).lifetime(24));
-        return AirVfx.dustSwirl(b, foot.add(0, 0.15, 0), r * 3.0f, 7).build();
+        // Broad spiral bands from the ground up past the rider (the rider stays visible between them).
+        spiralBands(b, foot, total, top * footFrac, top * 0.9f, RIDE_BANDS, 0.4f);
+        // billow puffs boiling at the foot instead of pixel dust
+        AirVfx.billowBurst(b, foot.add(0, 0.3, 0), UP, 18f, top * 0.8f, 3, 0.14f, 1.5f, 20);
+        AirVfx.billowRing(b, foot.add(0, 0.3, 0), UP, top * 1.3f, 3, 0.1f, 1.8f, 16);
+        return b.build();
     }
+
+    /** CONSTANTS: how far above the rider's feet the ride's spiral bands climb (blocks), and their count. */
+    static final float RIDE_BAND_ABOVE = 2.4f;
+    static final int RIDE_BANDS = 5;
 
     /**
      * Returning wind round the bender, ANCHORED (offsets from the feet): NO cone body, so the caster
@@ -471,24 +498,33 @@ public final class AirAreaVfx {
         Vec3 a = safe(axis);
         float l = Math.max(1f, Math.min(8f, length));
         Vec3 intake = a.scale(-l / 2), muzzle = a.scale(l / 2);
-        // A horizontal funnel on its side: narrow at the caster's end, wide toward the target, two dense
-        // layers wound opposite ways and five spinning bands that grow along it.
-        float wide = 1.15f, narrow = 0.22f;
+        // A horizontal funnel on its side, the show's coal cannon: narrow at the palms, wide toward the target. A FILLED,
+        // tinted translucent cone (cyan, about half opaque) with a few broad darker spiral stripes and a bright rim, not a
+        // cage of thin lines; the forearms sit inside its narrow end.
+        float wide = 1.0f, narrow = 0.22f;
         VfxSpec.Builder b = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.CONE, intake).axis(a).length(l).radius(wide)
-                        .arc(360f * narrow / wide).spin(1.5f).lifetime(8).ramp(VfxRamp.AIR).intensity(1.5f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, intake).axis(a).length(l * 0.95f).radius(wide * 0.72f)
-                        .arc(360f * narrow / wide).spin(-2.2f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.3f));
-        float[] fs = {0.12f, 0.3f, 0.5f, 0.7f, 0.9f};
+                        .arc(360f * narrow / wide).spin(1.5f).lifetime(8).ramp(VfxRamp.AIR_CYAN).intensity(1.0f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, intake).axis(a).length(l * 0.95f).radius(wide * 0.78f)
+                        .arc(360f * narrow / wide).spin(-2.2f).lifetime(8).ramp(VfxRamp.AIR_TEAL).intensity(0.9f));
+        // 3 broad darker stripes wound along the barrel (teal-grey), plus the 5 thin bands now only 2 and lighter.
+        for (int i = 0; i < 3; i++) {
+            float ph = (float) (i * 2 * Math.PI / 3);
+            b.ribbon(new VfxSpec.Ribbon(AirLook.helix(intake, muzzle, narrow * 1.05f, wide * 1.0f, 1.25f, ph, 20), 0.3f, 8,
+                    VfxRamp.AIR_GREY, 0.9f));
+        }
+        float[] fs = {0.35f, 0.75f};
         for (int i = 0; i < fs.length; i++) {
             float f = fs[i];
             b.mesh(VfxSpec.Mesh.of(MeshKind.RING, intake.add(a.scale(l * f))).axis(a)
-                    .radius((narrow + (wide - narrow) * f) * 1.05f).length(0.3f)
-                    .spin(i % 2 == 0 ? 3.2f : -3.8f).lifetime(8)
-                    .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(1.6f));
+                    .radius((narrow + (wide - narrow) * f) * 1.05f).length(0.25f)
+                    .spin(i % 2 == 0 ? 3.2f : -3.8f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.1f));
         }
+        // the white rim line at the mouth
+        b.mesh(VfxSpec.Mesh.of(MeshKind.RING, muzzle).axis(a).radius(wide * 1.03f).length(0.1f).spin(2.5f)
+                .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.3f));
         return b.emitter(VfxSpec.Emitter.line(intake, muzzle).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius(0.4f).count(5).speed(0.4f).scale(1.3f).lifetime(10))
+                        .radius(0.3f).count(3).speed(0.4f).scale(1.2f).lifetime(10))
                 .emitter(VfxSpec.Emitter.ring(muzzle, a, wide).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
                         .count(3).speed(0.1f).scale(1.0f).lifetime(10))
                 .build();

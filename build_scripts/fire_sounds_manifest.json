@@ -1102,6 +1102,75 @@
       },
       "success": true,
       "check": "ok"
+    },
+    {
+      "name": "combustion_charge",
+      "abilities": [
+        "combustion"
+      ],
+      "beat": "charge: rising focused energy whine",
+      "prompt": "A thin, high-pitched focused energy whine rising steadily in pitch and building over about a second, with faint electric crackle, a tight concentrated energy charge, no voice, no music. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/combustion_charge.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 13355,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "combustion_release",
+      "abilities": [
+        "combustion"
+      ],
+      "beat": "release: sharp crack",
+      "prompt": "A very sharp, short crack and snap like a supersonic whip, a bright dry sonic crack with a tiny fiery hiss, over almost instantly. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 0.5,
+      "loop": false,
+      "file": "sounds/combustion_release.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 10406,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "combustion_explosion",
+      "abilities": [
+        "combustion"
+      ],
+      "beat": "impact: huge fireball explosion",
+      "prompt": "A huge deep fireball explosion, a massive low boom with a heavy shockwave thump and a long rolling roar of flame that slowly fades away, no voice, no music. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/combustion_explosion.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 21615,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
     }
   ],
   "runs": [
@@ -1136,12 +1205,46 @@
         "dancing_dragon_complete"
       ],
       "note": "credits = sum of character-cost response headers for this run"
+    },
+    {
+      "stats": {
+        "requests": 1,
+        "retries_of_failures": 0,
+        "credits": 4
+      },
+      "cues": [
+        "combustion_charge"
+      ],
+      "note": "credits = sum of character-cost response headers for this run"
+    },
+    {
+      "stats": {
+        "requests": 2,
+        "retries_of_failures": 0,
+        "credits": 11
+      },
+      "cues": [
+        "combustion_release",
+        "combustion_explosion"
+      ],
+      "note": "credits = sum of character-cost response headers for this run"
+    },
+    {
+      "stats": {
+        "requests": 1,
+        "retries_of_failures": 0,
+        "credits": 3
+      },
+      "cues": [
+        "combustion_release"
+      ],
+      "note": "credits = sum of character-cost response headers for this run"
     }
   ],
   "stats": {
-    "requests": 48,
+    "requests": 52,
     "retries_of_failures": 0,
-    "credits": 443
+    "credits": 461
   },
   "note": "stats = totals over all runs; see runs for each run"
 }

@@ -45,8 +45,11 @@ class AirAreaVfxTest {
             assertTrue(cones >= 2, "the body itself, two counter-wound cones: " + cones);
             for (VfxSpec.Mesh m : spec.meshes()) {
                 if (m.kind() == MeshKind.CONE) {
-                    assertEquals(-h, m.origin().y, 0.1, "starts at the ground");
-                    assertTrue(m.length() >= h * 0.95f, "and reaches the feet");
+                    // a trumpet: the narrow end under the soles, opening downward to the ground (wide at the ground)
+                    assertEquals(0.0, m.origin().y, 0.1, "its narrow end is under the feet");
+                    assertTrue(m.axis().y < -0.9, "and it opens downward");
+                    assertTrue(m.length() >= h * 0.95f, "to the ground");
+                    assertTrue(m.arcDegrees() < 360f * 0.5f, "the foot is much narrower than the ground end");
                 }
             }
             long bands = spec.meshes().stream().filter(m -> m.kind() == MeshKind.RING && m.origin().y < -0.5).count();

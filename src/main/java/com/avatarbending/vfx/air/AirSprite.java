@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
  *       {@link #orbitSpeed(double) orbitSpeed(r)}, it turns that into a counter-clockwise (from above,
  *       the Air Nomad spiral) ORBIT of radius r around the ring's centre, and rises slowly.</li>
  *   <li>{@link #DUST} - grit kicked up at the feet: spirals outward counter-clockwise and settles.</li>
+ *   <li>{@link #CLOUD} - a soft, lumpy, nearly opaque billow puff (the show's cel-shaded gust body): drifts, grows, rises a little.</li>
  * </ul>
  */
 public enum AirSprite {
@@ -24,7 +25,8 @@ public enum AirSprite {
     WISP("air_wisp", 8, 0.07f, 0.0, true, false, 0.90f, -0.05f, 0.9f, 0.40f),
     STREAK("air_streak", 6, 0.0f, 0.0, false, true, 0.95f, 0.0f, 0.3f, 0.70f),
     SWIRL("air_swirl", 6, AirSprite.SWIRL_TURN, Math.PI / 2 + AirSprite.SWIRL_TURN / 2.0, false, true, 1.0f, -0.06f, 0.2f, 0.55f),
-    DUST("air_dust", 4, 0.06f, Math.toRadians(50), false, false, 0.92f, -0.03f, 0.5f, 0.16f);
+    DUST("air_dust", 4, 0.06f, Math.toRadians(50), false, false, 0.92f, -0.03f, 0.5f, 0.16f),
+    CLOUD("air_cloud", 4, 0.03f, 0.0, true, false, 0.90f, -0.015f, 0.55f, 0.50f);
 
     /** The swirl's turn per client tick (radians): one revolution in about 1.4 s. */
     public static final float SWIRL_TURN = 0.22f;

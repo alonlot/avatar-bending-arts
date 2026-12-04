@@ -80,6 +80,12 @@ public final class AirCast {
     /** The kicking foot at the strike: the front snap kick ends most of a block ahead at hip height (recorder-verified). */
     public Vec3 foot() { return player().position().add(horizontalLook().scale(0.8)).add(0, 0.85, 0); }
 
+    /** The ankle-high point ahead of the body where a ground sweep (the air kick) leaves: {@link #ANKLE_HEIGHT} above the feet. */
+    public Vec3 ankle() { return player().position().add(horizontalLook().scale(0.8)).add(0, ANKLE_HEIGHT, 0); }
+
+    /** CONSTANT: how far above the ground the kick's packet travels (blocks). */
+    public static final double ANKLE_HEIGHT = 0.3;
+
     /** The mouth (Breath of Wind). */
     public Vec3 mouth() { return eye().add(look().scale(0.3)).add(0, -0.1, 0); }
 

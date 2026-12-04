@@ -3,6 +3,9 @@ package com.avatarbending.ability.air;
 import com.avatarbending.ability.AbilityRegistry;
 import com.avatarbending.core.air.bending.AirLinks;
 import com.avatarbending.core.air.bending.ChannelRules;
+import com.avatarbending.core.air.bending.ScooterSeat;
+import com.avatarbending.network.AnimationSync;
+import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.entity.air.AirScooterConstruct;
 import com.avatarbending.primitive.AirWorldEdit;
 import com.avatarbending.primitive.AnimationBinding;
@@ -80,6 +83,11 @@ public final class AirScooter {
         AirAbilities.add(registry, animations, WHEEL, c -> ride(c, false, true));
     }
 
+    /** The seated pose hook (bound for animations only, never an ability): the sit clip for a still rider. */
+    static void registerPoses(AnimationBinding animations) {
+        animations.register(AirClips.SCOOTER_SIT_POSE, AirClips.of(AirClips.SCOOTER_SIT_POSE), 0f);
+    }
+
     // ------------------------------------------------------------------ numbers (pure)
 
     /** Which ball a cast rides: the wheel, the held levitation (still, charged), or the ride. */
@@ -150,6 +158,9 @@ public final class AirScooter {
         @Nullable private AirScooterConstruct ball;
         private final BlockEditBudget cuts = AirWorldEdit.budget(WHEEL_CUT_BUDGET);
         private final HitTracker bumped = new HitTracker();
+        /** Ticks the rider has been still (no input, the ball barely moving): at {@link ScooterSeat#STILL_TICKS} they sit. */
+        private int still;
+        private double lastX = Double.NaN, lastZ = Double.NaN;
 
         ScooterChannel(AirCast c, AirScooterConstruct.Mode mode, @Nullable Entity passenger) {
             this.mode = mode;
@@ -179,9 +190,29 @@ public final class AirScooter {
                 if (age % REAIM_TICKS == 0) ball.showLook(look(p));
             } else {
                 AirVfx.keepAlive(ball.look(), look(p), age);
+                seat(p);
             }
             p.resetFallDistance();
             return true;
+        }
+
+        /**
+         * The seat: a lone rider who has pushed no key and barely moved for a second sits cross-legged on the
+         * ball (lowered onto its top, the sit clip for every viewer); any key or motion stands them up again
+         * into the crouched ride pose.
+         */
+        private void seat(ServerPlayer p) {
+            if (ball == null || passenger != null || mode == AirScooterConstruct.Mode.WHEEL) return;
+            double speed = Double.isNaN(lastX) ? 0.0 : Math.hypot(ball.getX() - lastX, ball.getZ() - lastZ);
+            lastX = ball.getX();
+            lastZ = ball.getZ();
+            boolean input = p.xxa != 0f || p.zza != 0f;
+            still = ScooterSeat.next(still, input, speed);
+            boolean sit = ScooterSeat.seated(still);
+            if (sit != ball.seated()) {
+                ball.setSeated(sit);
+                AnimationSync.broadcastPhase(p, sit ? AirClips.SCOOTER_SIT_POSE : AirScooter.ID, AnimationPhase.LOOP);
+            }
         }
 
         private com.avatarbending.ability.VfxSpec look(ServerPlayer p) {
@@ -220,6 +251,9 @@ public final class AirScooter {
         @Override
         public void end(ServerPlayer p, ChannelRules.EndReason why) {
             if (ball != null && !ball.isRemoved()) {
+                // the ball bursts into a spray of streaks as the ride ends (every end path comes through here)
+                double centreY = mode == AirScooterConstruct.Mode.WHEEL ? 1.0 : AirMobilityVfx.BALL_RADIUS;
+                ball.flash(AirMobilityVfx.scooterDismount(ball.position().add(0, centreY, 0), p.getLookAngle()));
                 ball.release();
                 ball.ejectPassengers();
                 ball.discard();

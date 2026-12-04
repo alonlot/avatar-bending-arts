@@ -14,7 +14,6 @@ public final class CreatureRegistries {
     public static void register(IEventBus modBus) {
         CreatureEntities.ENTITIES.register(modBus);
         CreatureItems.ITEMS.register(modBus);
-        CreatureItems.TABS.register(modBus);
         CreatureSounds.SOUNDS.register(modBus);
         modBus.addListener(com.avatarbending.entity.creatures.CreatureSetup::attributes);
         modBus.addListener(com.avatarbending.entity.creatures.CreatureSetup::spawnPlacements);

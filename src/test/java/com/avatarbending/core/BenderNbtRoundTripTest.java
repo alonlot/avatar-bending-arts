@@ -131,4 +131,28 @@ class BenderNbtRoundTripTest {
         s.forceElement(Element.WATER);
         assertFalse(s.isBlueFireEnabled());
     }
+
+    @Test
+    void loadoutSurvivesAWriteReadCycle() {
+        BenderState original = new BenderState();
+        original.awaken(Element.FIRE);
+        original.loadout().set(Element.FIRE, 2, "avatarbending:fire_whip");
+        original.loadout().setActiveSlot(2);
+        original.loadout().setAckSeq(9);
+        BenderState restored = BenderCodec.read(BenderCodec.write(original));
+        assertEquals("avatarbending:fire_whip", restored.loadout().get(Element.FIRE, 2));
+        assertEquals(2, restored.loadout().activeSlot());
+        assertEquals(9, restored.loadout().ackSeq());
+    }
+
+    @Test
+    void legacyMapWithoutALoadoutLoadsDefaults() {
+        Map<String, Object> legacy = new HashMap<>();
+        legacy.put(BenderCodec.ELEMENT, "fire");
+        legacy.put(BenderCodec.EQUIPPED, "x");
+        BenderState restored = BenderCodec.read(legacy);
+        assertTrue(restored.loadout().isDefault());
+        assertFalse(BenderCodec.write(new BenderState()).containsKey(BenderCodec.LOADOUT));
+        assertEquals(Element.FIRE, restored.effectiveBarElement());
+    }
 }

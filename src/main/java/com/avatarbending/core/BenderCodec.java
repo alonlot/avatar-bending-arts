@@ -23,6 +23,9 @@ public final class BenderCodec {
     /** NPC/Avatar lane: the Avatar's data, written only when it differs from the default. */
     public static final String AVATAR    = "avatar";
 
+    /** Ability lane: the ability bar, written only when it differs from the default. */
+    public static final String LOADOUT   = "loadout";
+
     private BenderCodec() {}
 
     public static Map<String, Object> write(BenderState state) {
@@ -36,6 +39,7 @@ public final class BenderCodec {
         out.put(COOLDOWNS, state.cooldowns().snapshot());
         out.put(BLUE_FIRE, state.isBlueFireEnabled());
         if (!state.avatar().isDefault()) out.put(AVATAR, state.avatar().write());
+        if (!state.loadout().isDefault()) out.put(LOADOUT, state.loadout().write());
         return out;
     }
 
@@ -58,6 +62,9 @@ public final class BenderCodec {
         }
 
         state.restoreEquipped((String) in.getOrDefault(EQUIPPED, ""));
+
+        // Old saves have no loadout key: defaults (the server fills the bar before its next sync).
+        if (in.get(LOADOUT) instanceof Map<?, ?> lo) state.loadout().read(lo);
 
         Object chiMax = in.get(CHI_MAX);
         if (chiMax instanceof Number n) state.chi().setMax(n.floatValue());

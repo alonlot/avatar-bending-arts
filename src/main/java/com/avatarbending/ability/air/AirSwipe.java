@@ -47,6 +47,9 @@ public final class AirSwipe {
     /** CONSTANT: a projectile slower than this (blocks/tick) is lying still, not incoming. */
     static final double MIN_INCOMING_SPEED = 0.02;
 
+    /** CONSTANT: blocks per tick. Fight feel 2.4: the crescent lives 3-5 ticks, so its 14 block range is flown in 5 (14 / 2.9). */
+    static final double SWIPE_SPEED = 2.9;
+
     private AirSwipe() {}
 
     static void register(AbilityRegistry registry, AnimationBinding animations) {
@@ -65,7 +68,7 @@ public final class AirSwipe {
     static AirProjectileConstruct.Params crescent(Vec3 dir, float charge, float halfWidth, float rangeMul, float damageMul) {
         float p = clamp(charge);
         return AirProjectileConstruct.Params.builder(dir)
-                .speed(1.6).range(14f * rangeMul).hitRadius(0.3f).size(halfWidth, 1.0f)
+                .speed(SWIPE_SPEED).range(14f * rangeMul).hitRadius(0.3f).size(halfWidth, 1.0f)
                 .damage((2f + 2f * p) * damageMul).knockback(0.9f + 0.6f * p, 0.2f)
                 .pierce(true).deflects(true).shears(true).gusts(true).editBudget(8 + Math.round(8f * p))
                 .hit(AirLinks.Hit.GUST).shape(AirProjectileConstruct.Shape.CRESCENT).power(p)

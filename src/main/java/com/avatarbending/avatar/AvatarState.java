@@ -5,8 +5,10 @@ import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
+import com.avatarbending.ability.air.AirMotion;
+import com.avatarbending.core.air.bending.AirLinks;
+import com.avatarbending.core.air.bending.FloatGrants;
 import com.avatarbending.network.Net;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -15,6 +17,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -22,6 +25,8 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
+
+import java.util.HashMap;
 
 /**
  * The Avatar State (spec 3.2): triggers, the 20 s of amplified bending, the exit cost and the
@@ -46,10 +51,6 @@ public final class AvatarState {
         var shout = com.avatarbending.npc.NpcBarks.avatarStateShout();
         if (shout != null) player.level().playSound(null, player.blockPosition(), shout, SoundSource.PLAYERS, 1.4f, 0.85f);
         player.level().playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.6f, 0.5f);
-        if (player.serverLevel() != null) {
-            player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1, player.getZ(),
-                    60, 0.6, 1.0, 0.6, 0.25);
-        }
         broadcast(player, s);
         AvatarStateVfx.awaken(player);
         if (player.connection != null) BenderCapability.sync(player);
@@ -59,6 +60,8 @@ public final class AvatarState {
     /** Clears any Avatar State without the exhaustion (recorder scenes: no state or VFX leaks in from an earlier take). */
     public static void clearForShowcase(ServerPlayer player, BenderState s) {
         AvatarStateVfx.stop(player);
+        LAST_POS.remove(player.getUUID());
+        endFlight(player);
         s.avatar().setStateTicks(0);
         s.avatar().setStateReadyAt(0);
         player.removeEffect(MobEffects.WEAKNESS);
@@ -69,6 +72,8 @@ public final class AvatarState {
     }
 
     private static void exit(ServerPlayer player, BenderState s) {
+        LAST_POS.remove(player.getUUID());
+        endFlight(player);
         AvatarStateVfx.stop(player);
         s.avatar().setStateTicks(0);
         s.avatar().setStateReadyAt(player.level().getGameTime() + AvatarRules.DAY);
@@ -106,12 +111,129 @@ public final class AvatarState {
                 return;
             }
             s.chi().setAbsolute(s.chi().getMax());
+            fly(player, s);
+            hover(player, s);
+            AvatarStateVfx.orbit(player, s, left);
             if (left % 20 == 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 30, 1, false, false));
-                player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0,
-                        player.getZ(), 3, 1.2, 0.9, 1.2, 0.02); // few, wide: the caster stays visible
             }
         });
+    }
+
+    // ------------------------------------------------------------------ flight in the bubble
+
+    private static final java.util.Map<java.util.UUID, Float> SAVED_FLY_SPEED = new HashMap<>();
+    private static final java.util.Map<java.util.UUID, net.minecraft.world.phys.Vec3> LAST_FLY_POS = new HashMap<>();
+    private static final java.util.Map<java.util.UUID, Double> LAST_FLY_SPEED = new HashMap<>();
+    private static final java.util.Map<java.util.UUID, Long> LAST_IMPACT = new HashMap<>();
+    private static final java.util.Map<java.util.UUID, net.minecraft.world.phys.Vec3> LAST_FLY_DIR = new HashMap<>();
+
+    /** Whether the state's flight grant is on for {@code player} (GameTests). */
+    public static boolean flightGranted(ServerPlayer player) {
+        return AirMotion.hasFloat(player, FloatGrants.Reason.AVATAR_STATE);
+    }
+
+    /**
+     * Flight in the wind sphere: an Avatar in the state who bends air gets vanilla flight (mayfly) at
+     * {@link AvatarRules#FLY_SPEED}; the earlier flying speed comes back exactly on exit. Creative and
+     * spectator players already fly and are never touched. Also shows the trail length and the impact dome.
+     */
+    private static void fly(ServerPlayer player, BenderState s) {
+        boolean air = s.bends(Element.AIR);
+        if (!AvatarRules.shouldFly(true, air)) {
+            endFlight(player);
+            return;
+        }
+        if (player.isCreative() || player.isSpectator()) return;
+        var id = player.getUUID();
+        if (!flightGranted(player)) {
+            SAVED_FLY_SPEED.put(id, player.getAbilities().getFlyingSpeed());
+            AirMotion.grantFloat(player, FloatGrants.Reason.AVATAR_STATE);
+        }
+        if (player.getAbilities().getFlyingSpeed() != AvatarRules.FLY_SPEED) {
+            player.getAbilities().setFlyingSpeed(AvatarRules.FLY_SPEED);
+            player.onUpdateAbilities();
+        }
+        var pos = player.position();
+        var last = LAST_FLY_POS.put(id, pos);
+        double speed = last == null ? 0 : pos.distanceTo(last);
+        Double prev = LAST_FLY_SPEED.put(id, speed);
+        if (last != null && speed > 0.2) LAST_FLY_DIR.put(id, pos.subtract(last).normalize());
+        AvatarStateVfx.trail(player, speed);
+        long now = player.level().getGameTime();
+        if (last != null && prev != null && AvatarRules.isImpact(prev, speed)
+                && now - LAST_IMPACT.getOrDefault(id, -1000L) >= AvatarRules.IMPACT_COOLDOWN) {
+            LAST_IMPACT.put(id, now);
+            var dir = LAST_FLY_DIR.getOrDefault(id, net.minecraft.world.phys.Vec3.ZERO);
+            var normal = player.onGround() ? new net.minecraft.world.phys.Vec3(0, 1, 0)
+                    : new net.minecraft.world.phys.Vec3(-dir.x, -dir.y * 0.5, -dir.z);
+            if (normal.lengthSqr() < 1e-6) normal = new net.minecraft.world.phys.Vec3(0, 1, 0);
+            com.avatarbending.AvatarBending.LOGGER.info("[avatar] flight impact at {} speed {} -> {}", pos, prev, speed);
+            AvatarStateVfx.impact(player, pos.add(0, player.onGround() ? 0.1 : 1.0, 0).add(normal.normalize().scale(player.onGround() ? 0 : 0.5)), normal.normalize());
+            AirLinks.playCue(player.level(), pos, "avatarbending:air_bomb_shockwave", "air_bomb", AirLinks.Phase.IMPACT);
+        }
+    }
+
+    /** Takes the state's flight away and restores the flying speed exactly (exit, death, logout, dimension change, stop). */
+    public static void endFlight(ServerPlayer player) {
+        var id = player.getUUID();
+        LAST_FLY_POS.remove(id);
+        LAST_FLY_SPEED.remove(id);
+        LAST_IMPACT.remove(id);
+        LAST_FLY_DIR.remove(id);
+        AirMotion.revokeFloat(player, FloatGrants.Reason.AVATAR_STATE);
+        Float saved = SAVED_FLY_SPEED.remove(id);
+        if (saved != null) {
+            player.getAbilities().setFlyingSpeed(saved);
+            player.onUpdateAbilities();
+        }
+    }
+
+    @SubscribeEvent
+    public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) { endFlight(p); LAST_POS.remove(p.getUUID()); }
+    }
+
+    @SubscribeEvent
+    public static void dimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) endFlight(p);
+    }
+
+    @SubscribeEvent
+    public static void stopping(ServerStoppingEvent event) {
+        for (ServerPlayer p : new java.util.ArrayList<>(event.getServer().getPlayerList().getPlayers())) endFlight(p);
+    }
+
+    private static final java.util.Map<java.util.UUID, net.minecraft.world.phys.Vec3> LAST_POS = new java.util.HashMap<>();
+
+    /** The air Avatar's levitation: idle in the state, hold about one block above the ground with a gentle bob. */
+    private static void hover(ServerPlayer player, BenderState s) {
+        var last = LAST_POS.put(player.getUUID(), player.position());
+        boolean air = s.getElement() == Element.AIR || s.avatar().extraElements().containsKey(Element.AIR);
+        if (!air || last == null) return;
+        double speed = Math.hypot(player.getX() - last.x, player.getZ() - last.z);
+        var from = player.position().add(0, 0.1, 0);
+        var hit = player.level().clip(new net.minecraft.world.level.ClipContext(from, from.add(0, -2.0, 0),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+        double height = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? 99 : player.getY() - hit.getLocation().y;
+        if (!AvatarRules.shouldHover(true, true, speed, height)) return;
+        double vy = AvatarRules.hoverVelocityY(height, AvatarRules.hoverTarget(player.level().getGameTime()));
+        var v = player.getDeltaMovement();
+        player.setDeltaMovement(v.x, vy, v.z);
+        player.hurtMarked = true;
+        player.fallDistance = 0f;
+        keepFromFlyKick(player);
+    }
+
+    /** Vanilla kicks a survival player who floats over air for 80 ticks; the hover is intended, so reset that counter. */
+    private static void keepFromFlyKick(ServerPlayer player) {
+        if (player.connection == null) return;
+        try {
+            net.minecraftforge.fml.util.ObfuscationReflectionHelper.setPrivateValue(
+                    net.minecraft.server.network.ServerGamePacketListenerImpl.class, player.connection, 0, "f_9737_");
+        } catch (RuntimeException ignored) {
+            // field renamed: no reset, the hover still works (only the vanilla fly check could fire)
+        }
     }
 
     /** Tracking players learn the glow when they start seeing an Avatar mid-state. */
@@ -154,6 +276,7 @@ public final class AvatarState {
             BenderState s = d.state();
             if (!s.avatar().inAvatarState()) return;
             AvatarStateVfx.stop(player);
+            endFlight(player);
             s.avatar().setStateTicks(0);
             if (deathEndsCycle) {
                 s.avatar().setAvatar(false);

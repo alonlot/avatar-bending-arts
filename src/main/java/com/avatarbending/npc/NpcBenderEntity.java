@@ -175,6 +175,26 @@ public class NpcBenderEntity extends PathfinderMob {
         }
     }
 
+    // --- the combustion master ----------------------------------------------------------------
+
+    /** Lang key of the combustion master's name; the name doubles as the persistent mark of the role. */
+    public static final String COMBUSTION_MASTER_NAME = "npc.avatarbending.name.master_vessa_kaitan";
+
+    /** True for the one fire master (an original hermit-artisan of Caldera Town) who teaches combustion. */
+    public boolean isCombustionMaster() {
+        return nation == NpcNation.FIRE_NATION && COMBUSTION_MASTER_NAME.equals(getMasterName());
+    }
+
+    /**
+     * Makes this fire NPC the combustion master: marks it by name and teaches it combustion. Ordinary
+     * fire masters never get here (combustion has no NPC tactics row, so no pool picks it).
+     */
+    public void becomeCombustionMaster() {
+        setMasterName(COMBUSTION_MASTER_NAME);
+        setCustomName(net.minecraft.network.chat.Component.translatable(COMBUSTION_MASTER_NAME));
+        state().learn(com.avatarbending.core.fire.CombustionRules.FAMILY, nation.element(), MasteryTier.MASTER);
+    }
+
     // --- water supply ------------------------------------------------------------------------
 
     /**

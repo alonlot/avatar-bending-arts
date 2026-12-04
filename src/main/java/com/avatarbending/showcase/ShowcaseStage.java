@@ -56,8 +56,8 @@ public final class ShowcaseStage {
     /** Half-size of the platform (blocks): x and z in [-HALF, HALF). */
     public static final int HALF = 20;
     /** Extra cleared margin around the platform and clear height above the floor. */
-    private static final int MARGIN = 6;
-    private static final int CLEAR_HEIGHT = 34;
+    static final int MARGIN = 6;
+    static final int CLEAR_HEIGHT = 34;
 
     /** Caster block (x, z) relative to the origin; the caster faces +Z (yaw 0). */
     public static final int CASTER_X = 0;
@@ -69,6 +69,8 @@ public final class ShowcaseStage {
 
     /** Dummies, relative to the caster block: (lateral x, forward z). +x is the caster's left. */
     private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
+    /** Combustion dummies: the first stands 15 blocks ahead; the others well to the sides and behind it, out of the blast. */
+    private static final int[][] COMBUSTION_DUMMIES = {{0, 15}, {9, 18}, {-9, 18}};
     /** Open-lane dummies: well off to the caster's left (+X), clear of a long flight or walk straight ahead. */
     /** The flying island take: five guards standing together on the patch the plate is cut under. */
     private static final int[][] ISLAND_GUARDS = {{0, 7}, {-1, 7}, {1, 7}, {0, 8}, {1, 6}};
@@ -111,11 +113,13 @@ public final class ShowcaseStage {
         ShowcaseMobilityStage.resetCaster(player); // air mobility: no ride or hover carried into the next take
         NpcScenes.cleanup(level); // the air fight's darkened floor goes back before anything else is staged
         environment(level);
+        if (TrailerSets.enabled(take)) TrailerSets.environment(level, take); // trailer element set: its own light and weather
         lavaWorldRules(level, take);
         if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
         clearEntities(level, y0);
         CreatureStage.restoreOcean(level, y0); // a Lion Turtle take's sea
-        buildArena(level, y0, !ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile())
+        if (TrailerSets.enabled(take)) TrailerSets.build(level, y0, take.element()); // trailer element set (env SET=element)
+        else buildArena(level, y0, !ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile())
                 && !ShowcaseRoster.PROFILE_SAND_RUN.equals(take.profile()));
         // Creature takes (creatures lane): no dummies, the creature is the subject.
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
@@ -124,15 +128,19 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())
                 || ShowcaseRoster.PROFILE_WALL_TOUCH.equals(take.profile())
                 || ShowcaseRoster.PROFILE_WALL_SIDE.equals(take.profile())) wallAhead(level, y0);
+        if (ShowcaseRoster.PROFILE_WALL_SHAFT.equals(take.profile())) wallShaft(level, y0);
         if (ShowcaseRoster.PROFILE_DRILL_WALL.equals(take.profile())) drillWall(level, y0);
         if (ShowcaseRoster.PROFILE_ICE_WALL.equals(take.profile())) iceWall(level, y0);
         if (ShowcaseRoster.PROFILE_IRON_TORCH.equals(take.profile())) ironPlate(level, y0);
         if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
+        boolean combustion = ShowcaseRoster.PROFILE_COMBUSTION_FAR.equals(take.profile())
+                || ShowcaseRoster.PROFILE_COMBUSTION_MISFIRE.equals(take.profile());
         spawnDummies(level, y0, ShowcaseRoster.PROFILE_ISLAND.equals(take.profile()) ? ISLAND_GUARDS
                 : ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile())
                 || ShowcaseRoster.PROFILE_SAND_RUN.equals(take.profile()) ? OPEN_LANE_DUMMIES
+                : combustion ? COMBUSTION_DUMMIES
                 : AirStaging.clearLane(take.profile()) ? CLEAR_LANE_DUMMIES : DUMMIES);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
         if (ShowcaseRoster.PROFILE_MUD_SURGE.equals(take.profile())) mudPool(level, y0);
@@ -182,6 +190,7 @@ public final class ShowcaseStage {
                     new ItemStack(com.avatarbending.registry.EarthItems.WAR_HAMMER.get()));
         }
         if (ShowcaseRoster.PROFILE_LIGHTNING_INCOMING.equals(take.profile())) LightningStage.stage(player, level, placement); // fire lane
+        CombustionStage.arm(player, ShowcaseRoster.PROFILE_COMBUSTION_MISFIRE.equals(take.profile())); // fire lane
         if (WaterScenes.owns(take.profile())) return WaterScenes.apply(player, take, placement); // water lane
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
@@ -200,6 +209,7 @@ public final class ShowcaseStage {
         WaterScenes.cleanup(level); // water lane: restores the footprint of the last template
         clearEntities(level, y0);
         buildArena(level, y0, true);
+        TrailerSets.restore(level); // the water set's snowy biome goes back
         com.avatarbending.world.earth.EarthConfig.overrideWorldEdits(null); // the lava takes' staging override
     }
 
@@ -231,7 +241,7 @@ public final class ShowcaseStage {
         broadcastWeather(level, 0f);
     }
 
-    private static void broadcastWeather(ServerLevel level, float rain) {
+    static void broadcastWeather(ServerLevel level, float rain) {
         net.minecraft.server.level.ServerPlayer[] players = level.players().toArray(new net.minecraft.server.level.ServerPlayer[0]);
         for (net.minecraft.server.level.ServerPlayer p : players) {
             if (rain <= 0f) p.connection.send(new net.minecraft.network.protocol.game.ClientboundGameEventPacket(
@@ -380,6 +390,22 @@ public final class ShowcaseStage {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = -1; x <= 1; x++) {
             for (int y = 1; y <= 2; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + 3), Blocks.IRON_BLOCK.defaultBlockState());
+        }
+    }
+
+    /** Height of the two shaft walls (the runner zig-zags up about 1.8 blocks per kick). */
+    static final int SHAFT_HEIGHT = 16;
+
+    /**
+     * The wall run's wall-to-wall kicks: the wall ahead (as {@link #wallAhead}, but tall) and a second wall behind the
+     * caster, its face 2.2 blocks from the caster's back, both three blocks wide to the caster's left only so the side
+     * camera sees the gap between them.
+     */
+    private static void wallShaft(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = 0; x <= 2; x++) {
+            pillar(level, p, CASTER_X + x, CASTER_Z + 1, y0, SHAFT_HEIGHT, Blocks.STONE_BRICKS);
+            pillar(level, p, CASTER_X + x, CASTER_Z - 3, y0, SHAFT_HEIGHT, Blocks.POLISHED_ANDESITE);
         }
     }
 

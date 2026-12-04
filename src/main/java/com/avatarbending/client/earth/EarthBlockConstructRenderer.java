@@ -33,6 +33,9 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
     /** Degrees per tick a thrown rock turns over. Slow: heavy things tumble slowly. */
     private static final float TUMBLE_DEG_PER_TICK = 9f;
 
+    /** A cut slab is tipped this far about its heading axis and rocks +-20 degrees at this rate (radians per tick). */
+    private static final float SLAB_TIP_DEG = 50f, SLAB_ROCK_RATE = 0.25f;
+
     private final BlockRenderDispatcher blocks;
 
     public EarthBlockConstructRenderer(EntityRendererProvider.Context ctx) {
@@ -67,10 +70,19 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
             EarthBlockConstruct.Mode mode = entity.mode();
             pose.pushPose();
             pose.translate(0.0, h / 2.0, 0.0);
+            boolean slab = entity.slabThickness() > 0f;
             boolean wetBlob = state.is(EarthBlocks.QUICKSAND.get());
             boolean plate = entity.isPlate();
             RockShapes.Look look = entity.look();
-            if (plate) {
+            if (slab) {
+                // a cut slice: thin along the cut normal (local Z after the yaw)
+                pose.mulPose(Axis.YP.rotationDegrees(-Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
+                // Tipped about the heading axis (local X) and rocking slowly, so a viewer looking along the cut normal
+                // sees the slice's thickness instead of a bare square face; a slow swing keeps it from blurring in frames.
+                float side = (entity.getId() & 1) == 0 ? 1f : -1f;
+                float rock = Mth.sin((entity.tickCount + partialTick) * SLAB_ROCK_RATE + entity.getId()) * 20f;
+                pose.mulPose(Axis.XP.rotationDegrees(side * (SLAB_TIP_DEG + rock)));
+            } else if (plate) {
                 // A slab holds its face to where it travels: no tumble, turned about the vertical only.
                 pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot())));
             } else if (!wetBlob && (mode == EarthBlockConstruct.Mode.FLY || mode == EarthBlockConstruct.Mode.CONVERGE)) {
@@ -101,7 +113,12 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
                 pose.mulPose(Axis.XP.rotationDegrees(entity.getXRot()));
             }
             float bend = entity.bend();
-            if (wetBlob) {
+            if (slab) {
+                float t = w * entity.slabThickness();
+                pose.translate(-s / 2.0, -s / 2.0, -t / 2.0);
+                pose.scale(s, s, t);
+                blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+            } else if (wetBlob) {
                 renderMudBlob(entity, state, s, partialTick, pose, buffers, light);
             } else if (entity.isBall()) {
                 renderBall(state, s, pose, buffers, light);

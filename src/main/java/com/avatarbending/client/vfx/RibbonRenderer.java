@@ -255,6 +255,9 @@ public final class RibbonRenderer {
      * Air (AirLook): a band of parallel wind lines (the wind_strip texture), flowing from the
      * ribbon's FIRST point to its LAST, in the WIND style: no hot core, no bloom halo.
      */
+    /** CONSTANT: a billow / grey ribbon at least this half-width (blocks) is drawn as a solid band; thinner ones stay edge lines. */
+    private static final double SOLID_MIN_HALF_WIDTH = 0.14;
+
     private static void renderWind(RibbonTrail trail, int segments, float partialTick, View view, double time) {
         int n = segments + 1;
         double[] centers = trail.centers();
@@ -273,6 +276,16 @@ public final class RibbonRenderer {
         float scroll = (float) (-time * 2.6 + (trail.seed & 255) / 64.0);
         float a = Math.min(1f, life * trail.brightness);
         float[] c = WindPainter.tint(trail.rampKind);
+        double maxHalf = 0;
+        for (int i = 0; i < n; i++) maxHalf = Math.max(maxHalf, halfWidths[i]);
+        if ((trail.rampKind == VfxRamp.AIR_BILLOW || trail.rampKind == VfxRamp.AIR_GREY || trail.rampKind == VfxRamp.AIR_CYAN
+                || trail.rampKind == VfxRamp.AIR_SAND || trail.rampKind == VfxRamp.AIR_LENS || trail.rampKind == VfxRamp.AIR_BEIGE)
+                && (maxHalf >= SOLID_MIN_HALF_WIDTH || trail.rampKind == VfxRamp.AIR_LENS)) {
+            // a broad billow / grey ribbon is a FILLED band (the show's cel-shaded gust body), not parallel wind lines
+            StripMesh.build(VfxDrawQueue.sink(VfxTextures.WIND_FILL, Style.WIND), view, pts, hw, alpha, n,
+                    scroll * 0.25f, 0.2f, c[0], c[1], c[2], a);
+            return;
+        }
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.WIND_STRIP, Style.WIND), view, pts, hw, alpha, n,
                 scroll, 0.45f, c[0], c[1], c[2], a);
         for (int i = 0; i < n; i++) hw[i] *= 0.55;

@@ -91,18 +91,20 @@ class AirSwipeDefinitionTest {
         assertTrue(r.ribbons().size() >= 1, "the crescent is seen leaving the hand");
         List<Vec3> pts = r.ribbons().get(0).points();
         double span = pts.stream().mapToDouble(v -> v.x).max().orElse(0) - pts.stream().mapToDouble(v -> v.x).min().orElse(0);
-        assertTrue(span >= 5.5, "a wide crescent, " + span);
-        assertTrue(r.emitters().stream().anyMatch(e -> AirVfx.STREAK.equals(e.sprite()) && e.axis().normalize().z < -0.9),
-                "streaks flung forward off the crescent");
-        assertTrue(r.emitters().stream().anyMatch(e -> AirVfx.DUST.equals(e.sprite())), "grit from the discus turn");
+        assertTrue(span >= 0.9 - 1e-3 && span <= 1.3 + 1e-3, "fight feel 2.4: a crescent 0.9-1.3 blocks long, " + span);
+        assertEquals(1, r.ribbons().size(), "one edge stroke");
+        assertTrue(r.emitters().stream().noneMatch(e -> AirVfx.STREAK.equals(e.sprite())), "no streak fans");
+        assertTrue(r.emitters().stream().anyMatch(e -> AirVfx.CLOUD.equals(e.sprite()) && e.ramp() == com.avatarbending.primitive.VfxRamp.AIR_BEIGE), "flat beige dust from the discus turn");
     }
 
     @Test
     void theFlyingCrescentIsAHeldBladeNotAPacket() {
         VfxSpec f = AirVfx.swipeFlight(3f, NORTH, 1f);
         assertAir(f);
-        assertTrue(f.hasAnchorTrail(), "the current's streak trail");
-        assertTrue(f.ribbons().stream().anyMatch(rb -> !rb.isAnchorTrail() && rb.points().size() >= 9), "the crescent blade");
+        assertTrue(!f.hasAnchorTrail(), "no streak trail clouding the lens band");
+        assertTrue(f.ribbons().stream().anyMatch(rb -> rb.ramp() == com.avatarbending.primitive.VfxRamp.AIR_LENS), "the solid lens band");
+        assertEquals(2, f.ribbons().size(), "two strokes: the lens band and its white core line");
+        assertTrue(f.ribbons().stream().allMatch(rb -> rb.lifetimeTicks() >= 3 && rb.lifetimeTicks() <= 5), "lives 3-5 ticks");
         for (VfxSpec.Emitter e : f.emitters()) {
             assertTrue(e.baseCount() >= 1 && e.baseCount() <= 6, "sustained per-tick counts stay small");
         }
@@ -114,11 +116,12 @@ class AirSwipeDefinitionTest {
     void theRedirectCatchesOnThePalmAndSendsItBack() {
         VfxSpec r = AirVfx.redirectRelease(new Vec3(0, 1.3, -0.5), NORTH, Vec3.ZERO);
         assertAir(r);
-        assertTrue(r.emitters().stream().anyMatch(e -> AirVfx.WISP.equals(e.sprite()) && e.speed() < 0), "drawn into the palm");
-        assertTrue(r.emitters().stream().anyMatch(e -> AirVfx.SWIRL.equals(e.sprite())), "the catch's twist");
+        assertTrue(r.emitters().stream().noneMatch(e -> AirVfx.WISP.equals(e.sprite()) || AirVfx.SWIRL.equals(e.sprite())),
+                "fight feel 2.4: the counter is one crescent, no wisps or twists");
+        assertTrue(r.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CRESCENT).count() == 1, "ONE crescent");
         VfxSpec c = AirVfx.redirectCatch(new Vec3(0, 1, -2), new Vec3(0, 0, -1));
         assertAir(c);
-        assertTrue(c.emitters().stream().anyMatch(e -> AirVfx.STREAK.equals(e.sprite()) && e.axis().normalize().z < -0.9),
-                "streaks along the new heading");
+        assertTrue(c.ribbons().stream().anyMatch(rb -> rb.points().get(rb.points().size() - 1).z < rb.points().get(0).z - 2.5),
+                "one band along the new heading");
     }
 }

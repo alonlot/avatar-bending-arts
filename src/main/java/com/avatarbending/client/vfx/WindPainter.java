@@ -43,18 +43,39 @@ import net.minecraft.world.phys.Vec3;
 public final class WindPainter {
 
     private static final Surface SURFACE = new Surface();
-    private static final float[] AIR = {0.92f, 0.96f, 1.0f};
+    private static final float[] AIR = {0.83f, 0.91f, 0.91f};
+    private static final float[] CYAN = {0.62f, 0.82f, 0.88f};
     private static final float[] DUST = {0.80f, 0.71f, 0.55f};
+    private static final float[] TEAL = {0.51f, 0.75f, 0.75f};
+    private static final float[] BILLOW = {0.84f, 0.83f, 0.78f};
+    private static final float[] SAND = {0.847f, 0.694f, 0.435f};
+    private static final float[] LENS = {0.749f, 0.890f, 0.910f};
+    private static final float[] GREY = {0.576f, 0.639f, 0.643f};
+    private static final float[] BEIGE = {0.867f, 0.792f, 0.635f};
+    /** The ground shadow under a solid air body: near black, tinted warm. */
+    private static final float[] SHADOW = {0.07f, 0.07f, 0.06f};
 
     private WindPainter() {}
 
     /** Whether this ramp is drawn as wind. */
     public static boolean handles(VfxRamp ramp) {
-        return ramp == VfxRamp.AIR || ramp == VfxRamp.AIR_STREAK || ramp == VfxRamp.AIR_DUST;
+        return ramp == VfxRamp.AIR || ramp == VfxRamp.AIR_STREAK || ramp == VfxRamp.AIR_DUST
+                || ramp == VfxRamp.AIR_CYAN || ramp == VfxRamp.AIR_BILLOW || ramp == VfxRamp.AIR_TEAL || ramp == VfxRamp.AIR_GREY
+                || ramp == VfxRamp.AIR_SAND || ramp == VfxRamp.AIR_LENS || ramp == VfxRamp.AIR_BEIGE;
     }
 
     static float[] tint(VfxRamp ramp) {
-        return ramp == VfxRamp.AIR_DUST ? DUST : AIR;
+        return switch (ramp) {
+            case AIR_DUST -> DUST;
+            case AIR_TEAL -> TEAL;
+            case AIR_BILLOW -> BILLOW;
+            case AIR_GREY -> GREY;
+            case AIR_CYAN -> CYAN;
+            case AIR_SAND -> SAND;
+            case AIR_LENS -> LENS;
+            case AIR_BEIGE -> BEIGE;
+            default -> AIR;
+        };
     }
 
     /**
@@ -82,7 +103,10 @@ public final class WindPainter {
             }
             case FLASH -> puff(m, x, y, z, time, life, a, seed, view, c);
             case WALL -> wall(m, x, y, z, time, a, q, c);
-            case POOL -> slab(m, x, y, z, time, a, c);
+            case POOL -> {
+                if (m.ramp() == VfxRamp.AIR_GREY) shadow(m, x, y, z, a);
+                else slab(m, x, y, z, time, a, c);
+            }
             case BOLT -> { }
         }
     }
@@ -99,8 +123,12 @@ public final class WindPainter {
         int segs = q.scaleMeshDetail(24, 12);
         double r = m.radius();
         float vRep = (float) Math.max(1.0, 1.6 * cap / Math.PI * Math.max(1.0, r));
-        if (m.length() >= 1f) { // a solid puff (cumulus): opaque white, covers what is behind it
-            SURFACE.color(0.98f, 0.99f, 1.0f, 1.0f).fresnel(1f, 1f, 1f).uv(1f, 1f, 0f, 0f);
+        if (m.length() >= 1f) { // a solid body: a white cumulus puff, or (teal / billow ramps) a tinted ball
+            if (m.ramp() == VfxRamp.AIR_TEAL || m.ramp() == VfxRamp.AIR_BILLOW) {
+                SURFACE.color(c[0], c[1], c[2], 0.85f * Math.min(1f, a)).fresnel(1f, 1f, 1f).uv(1f, 1f, 0f, 0f); // even alpha: opaque body, no glass centre
+            } else {
+                SURFACE.color(0.98f, 0.99f, 1.0f, 1.0f).fresnel(1f, 1f, 1f).uv(1f, 1f, 0f, 0f);
+            }
             ShellMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), view, x, y, z, b, r, cap, 1.0, rings,
                     segs, 0.12, SURFACE);
             return;
@@ -239,25 +267,16 @@ public final class WindPainter {
         angle += time * m.spin() * Math.PI * 2;
         double arc = Math.toRadians(Math.max(10f, Math.min(359f, m.arcDegrees())));
         int segs = q.scaleMeshDetail(20, 10);
-        int ghosts = Math.abs(m.spin()) > 0.05f ? 2 : 0;
-        double dir = Math.signum(m.spin());
-        for (int g = ghosts; g >= 1; g--) {
-            CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.WIND_CRESCENT, Style.WIND_SOFT), x, y, z,
-                    b.rotated(angle - dir * 0.35 * g), m.radius(), m.length(), arc, 0.4, segs, c[0], c[1], c[2], 0.5f * a / g);
-        }
+        // ONE stroke per crescent (fight feel 2.4): no ghost copies and no inner echo, a hard edge on one tone.
         CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.WIND_CRESCENT, Style.WIND), x, y, z, b.rotated(angle),
                 m.radius(), m.length(), arc, 0.35, segs, c[0], c[1], c[2], a);
-        // A thinner echo just inside: the blade is a layered rush of air, not a solid sheet.
-        CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.WIND_CRESCENT, Style.WIND_SOFT), x, y, z, b.rotated(angle + 0.05),
-                m.radius() * 0.8, m.length() * 0.6, arc * 0.85, 0.35, segs, c[0], c[1], c[2], 0.65f * a);
     }
 
     // ---------------------------------------------------------------- BLADE: a bold flying crescent
 
     /**
-     * An air blade's bold body (a crescent from {@code AirLook.bladeBody}) drawn with its arc centre at (x, y, z): a soft blue
-     * glow, a short streak of fading echoes behind it, a pale-blue body and a white-hot core, so the
-     * crescent reads at recorder distance against the sky and the floor.
+     * An air blade's bold body (a crescent from {@code AirLook.bladeBody}) drawn with its arc centre at (x, y, z): ONE
+     * pale-blue body with a white-hot core edge, so the crescent reads at recorder distance against the sky and the floor.
      */
     public static void paintBlade(VfxSpec.Mesh m, double x, double y, double z, float fade) {
         if (fade <= 0.003f) return;
@@ -270,16 +289,7 @@ public final class WindPainter {
         double arc = Math.toRadians(m.arcDegrees());
         double r = m.radius(), t = m.length();
         int segs = q.scaleMeshDetail(28, 14);
-        // the short streak: echoes trailing back along the heading (the side axis points along it)
-        for (int k = 3; k >= 1; k--) {
-            double back = 0.45 * k;
-            CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.CRESCENT, Style.WIND_SOFT),
-                    cx - s.x * back, cy - s.y * back, cz - s.z * back, at, r * (1 - 0.05 * k), t * (1 - 0.18 * k), arc,
-                    0.35, segs, 0.62f, 0.82f, 1.0f, 0.55f * fade / k);
-        }
-        // glow halo, then the blue body and the white core
-        CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.CRESCENT, Style.GLOW), cx, cy, cz, at, r * 1.06, t * 2.4,
-                arc * 1.04, 0.35, segs, 0.45f, 0.72f, 1.0f, 0.5f * fade);
+        // one solid body and a white edge: no echoes, no glow halo (fight feel 2.4)
         CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.CRESCENT, Style.BODY), cx, cy, cz, at, r * 1.02, t * 1.15,
                 arc, 0.35, segs, 0.55f, 0.80f, 1.0f, 1.0f * fade);
         CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.CRESCENT, Style.BODY), cx, cy, cz, at, r, t * 0.6, arc,
@@ -329,6 +339,18 @@ public final class WindPainter {
      * {@code radius}, half-width {@code length} (0.3 when unset), 0.07 thick, pale blue-white, with a brighter
      * rim and a swirl of lighter streaks turning on its top.
      */
+    /** A round dark patch on the ground under a solid air body (the scooter ball's cast shadow). */
+    private static void shadow(VfxSpec.Mesh m, double x, double y, double z, float a) {
+        double r = Math.max(0.2, m.radius());
+        var sink = VfxDrawQueue.sink(VfxTextures.DECAL_WET, Style.DECAL);
+        float al = Math.min(1f, 0.6f * a);
+        double yy = y + 0.02;
+        sink.vertex(x - r, yy, z - r, 0f, 0f, SHADOW[0], SHADOW[1], SHADOW[2], al);
+        sink.vertex(x - r, yy, z + r, 0f, 1f, SHADOW[0], SHADOW[1], SHADOW[2], al);
+        sink.vertex(x + r, yy, z + r, 1f, 1f, SHADOW[0], SHADOW[1], SHADOW[2], al);
+        sink.vertex(x + r, yy, z - r, 1f, 0f, SHADOW[0], SHADOW[1], SHADOW[2], al);
+    }
+
     private static void slab(VfxSpec.Mesh m, double x, double y, double z, double time, float a, float[] c) {
         double fx = m.axis().x, fz = m.axis().z;
         double fl = Math.sqrt(fx * fx + fz * fz);
