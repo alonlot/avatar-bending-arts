@@ -3,6 +3,7 @@ build/
 run/
 run-data/
 run-gametest/
+run-gametest-worldgen/
 run-showcase/
 .idea/
 *.iml

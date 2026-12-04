@@ -111,8 +111,18 @@ minecraft {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             property 'forge.enabledGameTestNamespaces', mod_id
-            // Own directory: a fresh, seeded world every run (see the runGameTestServer doFirst below).
+            // Superflat world; runs every test NOT marked @WorldgenGameTest (GameTestWorldSplit).
+            property 'avatarbending.gametest.world', 'flat'
+            // Own directory: a fresh world every run (see the runGameTestServer* doFirst below).
             workingDirectory project.file('run-gametest')
+        }
+
+        // Second GameTest run: only the tests marked @WorldgenGameTest, on normal terrain with a
+        // fixed seed. Every test runs in exactly one of runGameTestServer / runGameTestServerWorldgen.
+        gameTestServerWorldgen {
+            parent runs.gameTestServer
+            property 'avatarbending.gametest.world', 'worldgen'
+            workingDirectory project.file('run-gametest-worldgen')
         }
 
         // Ability recorder, unattended (dev tooling; docs/superpowers/sdd/recorder/progress.md).
@@ -515,29 +525,52 @@ tasks.withType(JavaCompile).configureEach {
 
 // Belt-and-suspenders alongside the eager configuration-time patch call above:
 // explicitly order the run tasks after the patch task too.
-tasks.matching { it.name == 'runClient' || it.name == 'runServer' || it.name == 'runGameTestServer' || it.name == 'runShowcase' }.configureEach {
+tasks.matching { it.name == 'runClient' || it.name == 'runServer' || it.name == 'runGameTestServer' || it.name == 'runGameTestServerWorldgen' || it.name == 'runShowcase' }.configureEach {
     dependsOn patchPlayerAnimMixinCompat
 }
 
 // GameTests run in one shared world. A persistent world leaked state between runs (the clock left
-// on an eclipse night, structures placed by the worldgen tests) and a random seed put the plots
-// (near y=-60, under natural terrain) next to different aquifers and caves on every run, where
-// natural mob spawns wandered into tests. Every run therefore starts from a deleted world with a
-// fixed seed and no natural spawning. Terrain stays "normal": the fire worldgen tests sample the
-// real generator.
+// on an eclipse night, structures placed by the worldgen tests), so every run starts from a deleted
+// world with no natural spawning.
+// - runGameTestServer: superflat (bedrock, 2 dirt, grass: the same layers the GameTest framework
+//   writes under a cleared plot), plains, no features, lakes or structures. On normal terrain the
+//   plots (near y=-60) moved onto caves, gravel and mineshafts whenever a lane added tests; falling
+//   gravel and popped rails then broke unrelated tests.
+// - runGameTestServerWorldgen: normal terrain with a fixed seed, for the @WorldgenGameTest tests
+//   that sample the real generator, biome source or structures.
+def writeGameTestServerProperties = { String dirName, List<String> worldLines ->
+    def dir = project.file(dirName)
+    project.delete(new File(dir, 'world'))
+    dir.mkdirs()
+    new File(dir, 'server.properties').text = ([
+            'level-name=world',
+            'level-seed=avatarbending-gametest',
+            'spawn-animals=false',
+            'spawn-monsters=false',
+            'spawn-npcs=false',
+            'online-mode=false',
+    ] + worldLines).join('\n') + '\n'
+}
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     doFirst {
-        def dir = project.file('run-gametest')
-        project.delete(new File(dir, 'world'))
-        dir.mkdirs()
-        new File(dir, 'server.properties').text = [
-                'level-name=world',
-                'level-seed=avatarbending-gametest',
-                'level-type=minecraft\\:normal',
-                'spawn-animals=false',
-                'spawn-monsters=false',
-                'spawn-npcs=false',
-                'online-mode=false',
-        ].join('\n') + '\n'
+        writeGameTestServerProperties('run-gametest', [
+                'level-type=minecraft\\:flat',
+                'generator-settings={"layers"\\:[{"block"\\:"minecraft\\:bedrock","height"\\:1},{"block"\\:"minecraft\\:dirt","height"\\:2},{"block"\\:"minecraft\\:grass_block","height"\\:1}],"biome"\\:"minecraft\\:plains","features"\\:false,"lakes"\\:false,"structure_overrides"\\:[]}',
+        ])
     }
+}
+tasks.matching { it.name == 'runGameTestServerWorldgen' }.configureEach {
+    doFirst {
+        writeGameTestServerProperties('run-gametest-worldgen', ['level-type=minecraft\\:normal'])
+    }
+}
+
+// Both GameTest runs, one after the other: ./gradlew gameTestAll
+tasks.register('gameTestAll') {
+    group = 'verification'
+    description = 'Runs runGameTestServer (flat world) and runGameTestServerWorldgen (normal terrain).'
+    dependsOn 'runGameTestServer', 'runGameTestServerWorldgen'
+}
+tasks.matching { it.name == 'runGameTestServerWorldgen' }.configureEach {
+    mustRunAfter 'runGameTestServer'
 }
