@@ -140,7 +140,7 @@ public final class SandSailingBehaviour implements StatusBehaviour {
         java.util.Random rnd = new java.util.Random(player.tickCount * 31L);
         for (int i = 0; i < 14; i++) {
             double fan = (rnd.nextDouble() - 0.5) * 2.0; // -1..1 across the plume
-            double along = 0.5 + rnd.nextDouble() * 0.7;
+            double along = 0.3 + rnd.nextDouble() * 0.6;
             Vec3 origin = feet.add(back.scale(along)).add(side.scale(fan * 0.35)).add(0, 0.25 + rnd.nextDouble() * 0.5, 0);
             Vec3 v = back.scale(push).add(side.scale(fan * 0.22)).add(0, 0.12 + rnd.nextDouble() * 0.16, 0);
             level.sendParticles(grain, origin.x, origin.y, origin.z, 0, v.x, v.y, v.z, 1.0);

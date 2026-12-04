@@ -214,7 +214,7 @@ public final class ShowcaseDirector {
         } else if ("avatarbending:sand_spout_sail".equals(roster.get(index).abilityId())) {
             // The sail covers 20 blocks in 3 s: a chase camera behind and to the side, high enough to see the plume.
             ShowcaseCamera.defaultFraming();
-            ShowcaseCamera.frameChase(new double[]{3.2, 2.0, -6.0, 0.0, 0.9, 1.5, 60.0});
+            ShowcaseCamera.frameChase(new double[]{3.0, 1.7, -4.6, 0.0, 0.9, 1.2, 60.0});
         } else if ("avatarbending:sand_spout_compaction".equals(roster.get(index).abilityId())) {
             // The squeezed ball is half a block: close, from the front right, with the lifting hands in frame.
             ShowcaseCamera.defaultFraming();

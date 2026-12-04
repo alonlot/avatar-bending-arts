@@ -23,10 +23,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from generate_earth_fists_clips import NEUTRAL, OUT, ROOT, clip, horse  # noqa: E402
 
 
-def sail(push=0.0, lean=16.0, sink=1.6):
+def sail(push=0.0, lean=24.0, sink=2.4):
     """The sailing stance. `push` (0..1): how far back the arms are thrust (0 = just behind the hips)."""
     pitch = 38.0 + 30.0 * push
-    return horse(roll=30, knee=-14, spread=1.0, back=1.0, sink=sink, torso=(lean, 0), head=(-12, 0),
+    return horse(roll=34, knee=-16, spread=1.3, back=1.2, sink=sink, torso=(lean, 0), head=(-12, 0),
                  right_arm=(pitch, 14 + 8 * push), left_arm=(pitch, -14 - 8 * push),
                  right_arm_px=(0, 0, 0.8), left_arm_px=(0, 0, 0.8))
 
@@ -46,7 +46,7 @@ def cast():
 def loop():
     return clip("sand_spout_sail_loop", 0.6, [
         (0.0, sail(0.9), "easeInOutSine"),
-        (0.3, sail(0.2, lean=14.0), "easeInOutSine"),
+        (0.3, sail(0.2, lean=21.0), "easeInOutSine"),
         (0.6, sail(0.9), None),
     ], loop=True)
 
