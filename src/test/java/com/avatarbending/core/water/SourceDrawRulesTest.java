@@ -99,4 +99,36 @@ class SourceDrawRulesTest {
             assertTrue(t >= 0.3 - 1e-9 && t <= 0.5 + 1e-9, "thickness " + t + " at " + d);
         }
     }
+
+    @Test
+    void aHeldDrawIsAtLeastSixTicksLongAndLongerThanAnyCastDraw() {
+        for (double d = 0; d <= 8; d += 0.5) {
+            int t = SourceDrawRules.chargeTravelTicks(d);
+            assertTrue(t >= 6, "at least 0.3 s, got " + t);
+            assertTrue(t >= 8 && t <= 16, "0.4 to 0.8 s, got " + t);
+            assertTrue(SourceDrawRules.isHeldDraw(t), "a held draw is told apart from a cast draw");
+            assertTrue(t > SourceDrawRules.travelTicks(d));
+        }
+        assertFalse(SourceDrawRules.isHeldDraw(SourceDrawRules.travelTicks(8)));
+    }
+
+    @Test
+    void aHeldDrawStreamIsConnectedForSeveralFramesAndArrivesByTheEnd() {
+        int travel = SourceDrawRules.chargeTravelTicks(5);
+        int connectedTicks = 0;
+        for (int age = 1; age < travel; age++) {
+            if (SourceDrawRules.headFraction(age, travel) >= 0.999 && SourceDrawRules.tailFraction(age, travel) < 0.5) connectedTicks++;
+        }
+        assertTrue(connectedTicks >= 4, "a stream from source to hands for >= 4 ticks, got " + connectedTicks);
+        assertEquals(1.0, SourceDrawRules.tailFraction(travel, travel), 1e-9, "consumed into the hands on the last tick");
+        assertEquals(0.0, SourceDrawRules.fade(travel, travel), "nothing is left after it arrives");
+    }
+
+    @Test
+    void aHeldDrawRibbonIsThickerButACastDrawKeepsItsThickness() {
+        int held = SourceDrawRules.chargeTravelTicks(4);
+        assertEquals(SourceDrawRules.thickness(4), SourceDrawRules.thickness(4, 8), 1e-12);
+        assertTrue(SourceDrawRules.thickness(4, held) >= 0.5, "readable at strip scale");
+        assertTrue(SourceDrawRules.thickness(4, held) <= 0.8 + 1e-9);
+    }
 }

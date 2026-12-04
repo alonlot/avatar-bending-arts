@@ -34,7 +34,31 @@ public final class SourceDrawRules {
     public static final double MIN_THICKNESS = 0.3;
     public static final double MAX_THICKNESS = 0.5;
 
+    /**
+     * The held draw (a charge ability whose hold starts the stream, e.g. the whip): 0.65 s at the feet up to
+     * 0.8 s at the draw radius, so the stream is a body that spans several frames of a 10 fps strip and is
+     * long done before any strike.
+     */
+    public static final int CHARGE_MIN_TRAVEL_TICKS = 13;
+    public static final int CHARGE_MAX_TRAVEL_TICKS = 16;
+    /** A held draw's ribbon is this much thicker than a cast draw's (0.5 to 0.8 block), so it reads at strip scale. */
+    public static final double BOLD_SCALE = 1.6;
+
     private SourceDrawRules() {}
+
+    /** Ticks a held draw takes from the source to the hands (13 at the feet up to 16 at {@link #DRAW_RADIUS}). */
+    public static int chargeTravelTicks(double distance) {
+        double d = Double.isNaN(distance) ? DRAW_RADIUS : Math.max(0.0, Math.min(DRAW_RADIUS, distance));
+        return (int) Math.round(CHARGE_MIN_TRAVEL_TICKS + (CHARGE_MAX_TRAVEL_TICKS - CHARGE_MIN_TRAVEL_TICKS) * (d / DRAW_RADIUS));
+    }
+
+    /** Whether a draw of {@code travel} ticks is a held draw (longer than any cast draw), drawn bold. */
+    public static boolean isHeldDraw(int travel) { return travel > MAX_TRAVEL_TICKS; }
+
+    /** Full ribbon thickness: {@link #thickness} for a cast draw, {@link #BOLD_SCALE} times that for a held draw. */
+    public static double thickness(double distance, int travel) {
+        return thickness(distance) * (isHeldDraw(travel) ? BOLD_SCALE : 1.0);
+    }
 
     /** Ticks the water takes from the source to the hands: 6 at the feet up to 12 at {@link #DRAW_RADIUS}. */
     public static int travelTicks(double distance) {
