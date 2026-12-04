@@ -70,7 +70,8 @@ public class RockColumnGameTests {
             h.assertTrue(husk.getLastDamageSource().is(EarthDamage.EARTH_BENDING)
                     && !husk.getLastDamageSource().is(DamageTypeTags.IS_PROJECTILE), "a column is a blunt earth blow");
             h.assertTrue(husk.getY() >= y0 + 3.9, "the target is carried to the top of the column, y " + husk.getY());
-            h.assertTrue(husk.getDeltaMovement().y > 0.5, "and launched, got " + husk.getDeltaMovement());
+            // fight-feel 2.3: the launch is a knockdown reaction (was a raw 0.45+ upward velocity)
+            h.assertTrue(com.avatarbending.server.combat.HitReactions.isDown(husk), "and knocked down, got " + husk.getDeltaMovement());
             h.assertTrue(husk.getDeltaMovement().z > 0.4 && Math.abs(husk.getDeltaMovement().x) < 0.2,
                     "and thrown away from the caster along the lean (+z), got " + husk.getDeltaMovement());
         });

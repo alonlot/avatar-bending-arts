@@ -194,7 +194,8 @@ public class EarthFistsGameTests {
         h.assertTrue(inside.getDeltaMovement().z > 0.05, "shoved along the throw line, " + inside.getDeltaMovement());
         h.assertTrue(aside.getDeltaMovement().lengthSqr() < 1.0E-4, "outside the 3-block width: untouched");
         double z = inside.getDeltaMovement().z;
-        h.assertTrue(z < 0.6, "a small shove, not a second rock's blow: " + z);
+        // fight-feel 2.3: the shove is a skid reaction (about 0.9 blocks/tick start for 2 blocks), not a second rock's knockdown
+        h.assertTrue(z < 1.0, "a skid, not a second rock's blow: " + z);
         h.assertTrue(com.avatarbending.ability.earth.EarthFistsDustWall.shoveAll(h.getLevel(), caster, foot,
                 new Vec3(0, 0, 1), done) == 0, "never twice");
         h.succeed();
