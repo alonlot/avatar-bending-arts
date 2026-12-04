@@ -43,18 +43,21 @@ public final class BlazingRingCampVfx {
                 .build();
     }
 
+    /** Tongues per block of ring radius at rest and extra at the top of an exhale: few, large and flat (fight feel 1.7), not a cloud. */
+    static final double CAMP_TONGUES_REST = 0.9, CAMP_TONGUES_PEAK = 2.6;
+
     /**
      * One refresh of the breathing (world space): on top of the standing ring, tall tongues and embers whose
      * number and size follow {@code breath} (0 at rest, 1 at the top of an exhale), so the rim swells and settles.
      */
     public static VfxSpec breathe(Vec3 centre, double radius, double breath, VfxRamp ramp) {
         float r = (float) Math.max(0.3, radius);
-        int count = Math.max(6, (int) Math.round(radius * (2.0 + 9.0 * breath)));
+        int count = Math.max(6, (int) Math.round(radius * (CAMP_TONGUES_REST + CAMP_TONGUES_PEAK * breath)));
         return VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.3, 0), UP, r).count(count).speed((float) (0.02 + 0.1 * breath))
-                        .scale((float) (1.2 + 1.2 * breath)).turbulence(0.03f).lifetime(12).ramp(outer(ramp)))
+                        .scale((float) (1.9 + 1.6 * breath)).turbulence(0.03f).lifetime(12).ramp(outer(ramp)))
                 .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.8, 0), UP, r).sprite(VfxSprite.EMBER.id())
-                        .count(Math.max(2, count / 3)).speed(0.06f).scale(0.7f).lifetime(18).ramp(body(ramp)))
+                        .count(Math.max(2, count / 6)).speed(0.06f).scale(1.0f).lifetime(18).ramp(body(ramp)))
                 .build();
     }
 

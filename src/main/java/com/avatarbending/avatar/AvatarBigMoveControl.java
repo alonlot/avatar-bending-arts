@@ -131,6 +131,7 @@ public final class AvatarBigMoveControl {
         caster.displayClientMessage(Component.translatable(move.langKey()), true);
         pose(caster, CLIP + move.id().substring(0, move.id().indexOf('_')) + "_windup");
         cue(caster.level(), caster.position(), move, "windup");
+        AvatarStateVfx.bigMove(caster, true);
         return Refusal.OK;
     }
 
@@ -270,6 +271,7 @@ public final class AvatarBigMoveControl {
             pose(target, "");
         }
         pose(s.caster, "");
+        AvatarStateVfx.bigMove(s.caster, false);
         if (s.grabbed && s.age >= s.move.totalTicks()) {
             AvatarBigMoveVfx.release(s.caster, s.move, at);
             cue(s.level, at, s.move, "release");

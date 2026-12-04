@@ -670,3 +670,46 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Flaky (lane report): LightningGameTests stance test failed once (0 bolts sent back), passed on rerun. Same family as the
   batch 65 ping-pong flake. Open.
 - Tests: unit 3322, 0 failures; flat 1711/1711; worldgen 38/38 (registered 1749).
+
+## Batch 67: lane-show-fire look pass (2026-12-04 ~08:25Z)
+- Merged lane-show-fire 88a812cd (the lane had merged dev 40bd1013; merge tree equals the lane tree). VfxRamp: 47 ramps, no
+  duplicates (adds FIRE_GLOW 44, BLUE_GLOW 45, confirmed by the coordinator).
+- FIRE, BLUE_FIRE and WHIP_* are flat 4-tone ramps with a rim (new VFX_FLAT render type); the old additive look stays for
+  energybending, Avatar State and metalbending. FireLook.impact 3-8 sparks; grey smoke only on heavy hits; stream embers cut.
+- Coordinator checked: fire_whip_primary_full (flat crescent, yellow core, dark rim: PASS), leg_forms_primary_tap_strip10fps
+  (foot flame every tick to the sheet: PASS, closes the batch 65 kick finding), fire_stream_primary_full (flat beam with rim:
+  PASS; flames at the target read as a cloud t63-t101: NOT FIXED, as the lane reports). Charge orb still white-hot (minor).
+- Not re-recorded after the palette change: knives, pillar, ring, blue stream, blazing ring, jet propulsion (tests only).
+- Tests: unit 3329, 0 failures; flat 1711/1711; worldgen 38/38.
+
+## Batch 68: lane-show-air combat-core hookup (2026-12-04 ~08:44Z)
+- Merged lane-show-air cb581a02 (the lane had merged dev 14694ab7; merge tree equals the lane tree). VfxRamp: no duplicates.
+- Air timing rows in AttackTimingTable read AirClips.strikeTicks and AirTuning.cooldown (one source, AirTimingRowsTest);
+  stance moved to LIGHT (3 t counter). Air swipe fan is in the ClashRegistry (AirClash): the registry settles swipe vs
+  fire shot by strength (gameplay change: the fan no longer eats a fire shot by itself). Avatar State bar element switch
+  takes effect in the same server tick; the B key uses it (server path only; Alt+scroll client input not tested).
+- Coordinator checked: air_bomb_primary_full_strip10fps (landing ring, flat beige puffs ~16 t, targets thrown, no grey smoke:
+  PASS); avatar_bigmove_water_strip10fps (Avatar State flash, stream to the target in ~24 t, target held 40+ t: PASS for
+  timing; WEAK: the water reads as a thin white line, not blue water). Lane-reported weak: swipe scene camera cuts the
+  caster's legs; Avatar State rings cover the Avatar's body. Swipe lens not touched (no new method).
+- Tests: unit 3333, 0 failures; flat 1714/1714; worldgen 38/38 (registered 1752).
+
+## Batch 69: lane-show-air coordinator findings (2026-12-04 ~09:13Z)
+- Merged lane-show-air 832c2a4d (merge tree equals the lane tree).
+- Fixed: Avatar water carry is a blue water body with foam edges (VfxRamp.WATER), wraps legs and trunk; Avatar State aura is
+  thin and low during a big move; swipe scene camera shows the whole caster and yields to SHOWCASE_CAMERA; Alt+scroll element
+  switch in the Avatar State verified in a recorded client (UiShotDriver, real BendingInput.onScroll), not as a unit test.
+- Coordinator checked avatar_bigmove_water_strip10fps (PASS; weak: orbiting rocks and gold dots add clutter) and
+  air_swipe_primary_full_strip10fps (whole caster in frame, fan at t150, 3 targets thrown: PASS).
+- Tests: unit 3334, 0 failures; flat 1714/1714; worldgen 38/38.
+
+## Batch 70: lane-show-fire round G3 (2026-12-04 ~09:20Z)
+- Merged lane-show-fire 7cf229c3 on top of batch 69 (no conflicts). VfxRamp: 47 ramps, no duplicates.
+- Re-recorded only the moves whose look changed (knives, pillar, camp ring, blue stream, blazing ring, jet propulsion).
+  Heavy-hit smoke = flat DUST_LIGHT/DUST_DARK puffs; charge orb drawn on the flat ramp (no white heart); stream target
+  emitters cut (PARTLY FIXED: a flame mass stays at the target during the beam; the rest is vanilla fire).
+- Coordinator checked fire_stream_shift_tap_strip10fps (pillar: tall flat columns, no ember cloud: PASS) and
+  flame_knives_primary_tap_strip10fps (slash at the caster, gone in ~6 frames; WEAK: soft fuzzy halo, same as the whip crack).
+- Timing table hookup not done: the coordinator told the lane to follow the air pattern (row helper in AttackTimingTable
+  reading FireTimings windup and cooldown, pinned by a test).
+- Tests: unit 3334, 0 failures; flat 1714/1714; worldgen 38/38.

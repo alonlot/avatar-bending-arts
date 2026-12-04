@@ -1,5 +1,8 @@
 package com.avatarbending.core.combat.timing;
 
+import com.avatarbending.ability.air.AirClips;
+import com.avatarbending.ability.air.AirTuning;
+
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -53,6 +56,15 @@ public final class AttackTimingTable {
                               int hold, int recovery, boolean gated) {
         int cancel = cls == AttackClass.LIGHT ? AttackTiming.LIGHT_CANCEL : windup + strike + hold;
         m.put(NAMESPACE + path, new AttackTiming(windup, strike, hold, recovery, cancel, cls, gated, false));
+    }
+
+    /**
+     * An air row: the windup is the strike tick of the ability's release clip ({@link AirClips#strikeTicks}) and the
+     * recovery is its cooldown ({@link AirTuning}), so the clips and the tuning stay the one source of the numbers.
+     */
+    private static void air(Map<String, AttackTiming> m, String path, AttackClass cls, boolean gated) {
+        String id = NAMESPACE + path;
+        add(m, path, cls, AirClips.strikeTicks(id), AirTuning.of(id).cooldown(), gated);
     }
 
     private static Map<String, AttackTiming> build() {
@@ -177,51 +189,51 @@ public final class AttackTimingTable {
         add(m, "lavabending", AttackClass.HEAVY, 18, 60, true);
         add(m, "lavabending_lava_moat", AttackClass.HEAVY, 20, 200, false);
         add(m, "lavabending_cool_to_stone", AttackClass.HEAVY, 12, 60, false);
-        add(m, "air_blast", AttackClass.LIGHT, 6, 8, true);
-        add(m, "air_blast_kick", AttackClass.LIGHT, 7, 12, true);
-        add(m, "air_blast_push", AttackClass.HEAVY, 4, 40, true);
-        add(m, "air_ball", AttackClass.LIGHT, 9, 16, true);
-        add(m, "air_ball_levitate", AttackClass.LIGHT, 11, 30, false);
-        add(m, "air_shield", AttackClass.HEAVY, 3, 40, false);
-        add(m, "air_shield_stance", AttackClass.HEAVY, 9, 60, false);
-        add(m, "air_shield_cocoon", AttackClass.HEAVY, 10, 200, false);
-        add(m, "air_swipe", AttackClass.LIGHT, 8, 14, true);
-        add(m, "air_swipe_redirect", AttackClass.LIGHT, 11, 30, true);
-        add(m, "air_pull", AttackClass.LIGHT, 7, 12, false);
-        add(m, "air_pull_augment", AttackClass.LIGHT, 6, 20, false);
-        add(m, "air_pull_gather", AttackClass.HEAVY, 11, 40, false);
-        add(m, "wind_run", AttackClass.LIGHT, 1, 10, false);
-        add(m, "wind_run_wall", AttackClass.LIGHT, 1, 10, false);
-        add(m, "wind_run_water", AttackClass.LIGHT, 1, 20, false);
-        add(m, "aircupressure", AttackClass.LIGHT, 4, 20, false);
-        add(m, "aircupressure_catch", AttackClass.LIGHT, 4, 30, false);
-        add(m, "air_scooter", AttackClass.HEAVY, 1, 60, false);
-        add(m, "air_scooter_passenger", AttackClass.HEAVY, 1, 100, false);
-        add(m, "air_scooter_wheel", AttackClass.HEAVY, 3, 120, false);
-        add(m, "air_spout", AttackClass.HEAVY, 1, 100, false);
-        add(m, "air_spout_levitation", AttackClass.HEAVY, 2, 100, false);
-        add(m, "air_spout_cloud", AttackClass.HEAVY, 10, 300, false);
-        add(m, "air_blades", AttackClass.LIGHT, 3, 24, true);
-        add(m, "air_blades_staff", AttackClass.LIGHT, 8, 24, true);
-        add(m, "spiritual_projection", AttackClass.ULTIMATE, 1, 400, false);
-        add(m, "spiritual_projection_seek", AttackClass.ULTIMATE, 1, 400, false);
-        add(m, "yangchen_suffocation", AttackClass.ULTIMATE, 5, 600, true);
-        add(m, "air_bomb", AttackClass.HEAVY, 6, 60, true);
-        add(m, "air_bomb_shockwave", AttackClass.HEAVY, 14, 100, true);
-        add(m, "air_bomb_explosion", AttackClass.ULTIMATE, 15, 160, true);
+        air(m, "air_blast", AttackClass.LIGHT, true);
+        air(m, "air_blast_kick", AttackClass.LIGHT, true);
+        air(m, "air_blast_push", AttackClass.HEAVY, true);
+        air(m, "air_ball", AttackClass.LIGHT, true);
+        air(m, "air_ball_levitate", AttackClass.LIGHT, false);
+        air(m, "air_shield", AttackClass.HEAVY, false);
+        air(m, "air_shield_stance", AttackClass.LIGHT, false);
+        air(m, "air_shield_cocoon", AttackClass.HEAVY, false);
+        air(m, "air_swipe", AttackClass.LIGHT, true);
+        air(m, "air_swipe_redirect", AttackClass.LIGHT, true);
+        air(m, "air_pull", AttackClass.LIGHT, false);
+        air(m, "air_pull_augment", AttackClass.LIGHT, false);
+        air(m, "air_pull_gather", AttackClass.HEAVY, false);
+        air(m, "wind_run", AttackClass.LIGHT, false);
+        air(m, "wind_run_wall", AttackClass.LIGHT, false);
+        air(m, "wind_run_water", AttackClass.LIGHT, false);
+        air(m, "aircupressure", AttackClass.LIGHT, false);
+        air(m, "aircupressure_catch", AttackClass.LIGHT, false);
+        air(m, "air_scooter", AttackClass.HEAVY, false);
+        air(m, "air_scooter_passenger", AttackClass.HEAVY, false);
+        air(m, "air_scooter_wheel", AttackClass.HEAVY, false);
+        air(m, "air_spout", AttackClass.HEAVY, false);
+        air(m, "air_spout_levitation", AttackClass.HEAVY, false);
+        air(m, "air_spout_cloud", AttackClass.HEAVY, false);
+        air(m, "air_blades", AttackClass.LIGHT, true);
+        air(m, "air_blades_staff", AttackClass.LIGHT, true);
+        air(m, "spiritual_projection", AttackClass.ULTIMATE, false);
+        air(m, "spiritual_projection_seek", AttackClass.ULTIMATE, false);
+        air(m, "yangchen_suffocation", AttackClass.ULTIMATE, true);
+        air(m, "air_bomb", AttackClass.HEAVY, true);
+        air(m, "air_bomb_shockwave", AttackClass.HEAVY, true);
+        air(m, "air_bomb_explosion", AttackClass.ULTIMATE, true);
         add(m, "combustion", AttackClass.ULTIMATE, 3, 160, true);
         add(m, "combustion_spark", AttackClass.LIGHT, 3, 30, true);
-        add(m, "breath_of_wind", AttackClass.LIGHT, 8, 30, false);
-        add(m, "breath_of_wind_amplify", AttackClass.HEAVY, 7, 100, false);
-        add(m, "breath_of_wind_twisting", AttackClass.HEAVY, 12, 120, false);
-        add(m, "directed_funnel", AttackClass.HEAVY, 7, 100, true);
-        add(m, "directed_funnel_aim", AttackClass.LIGHT, 6, 10, false);
-        add(m, "directed_funnel_returning", AttackClass.HEAVY, 6, 160, true);
-        add(m, "tornado", AttackClass.HEAVY, 19, 160, true);
-        add(m, "tornado_ride", AttackClass.HEAVY, 2, 160, false);
-        add(m, "tornado_merge", AttackClass.HEAVY, 19, 240, false);
-        add(m, "concussive_wake", AttackClass.HEAVY, 7, 80, true);
-        add(m, "concussive_wake_wide", AttackClass.HEAVY, 7, 80, true);
+        air(m, "breath_of_wind", AttackClass.LIGHT, false);
+        air(m, "breath_of_wind_amplify", AttackClass.HEAVY, false);
+        air(m, "breath_of_wind_twisting", AttackClass.HEAVY, false);
+        air(m, "directed_funnel", AttackClass.HEAVY, true);
+        air(m, "directed_funnel_aim", AttackClass.LIGHT, false);
+        air(m, "directed_funnel_returning", AttackClass.HEAVY, true);
+        air(m, "tornado", AttackClass.HEAVY, true);
+        air(m, "tornado_ride", AttackClass.HEAVY, false);
+        air(m, "tornado_merge", AttackClass.HEAVY, false);
+        air(m, "concussive_wake", AttackClass.HEAVY, true);
+        air(m, "concussive_wake_wide", AttackClass.HEAVY, true);
         return Collections.unmodifiableMap(m);
     }
 }

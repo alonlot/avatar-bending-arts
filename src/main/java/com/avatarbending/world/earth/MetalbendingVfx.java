@@ -72,7 +72,7 @@ public final class MetalbendingVfx {
                 .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.55f + 0.35f * p).lifetime(3).ramp(VfxRamp.LIGHTNING))
                 .emitter(glints(at, 0.1f, 8 + Math.round(6 * p), 0.45f, 9))
                 .emitter(VfxSpec.Emitter.sphere(at, 0.1f).sprite(VfxSprite.SPARK.id()).count(6).speed(0.3f).lifetime(8)
-                        .ramp(VfxRamp.FIRE))
+                        .ramp(VfxRamp.FIRE_GLOW))
                 .emitter(flakes(at, 0.15f, 4, 0.18f));
         if (p >= EarthLook.MIN_SHAKE_MASS) b.shake(at, 0.12f + 0.15f * p, 9f);
         if (normal != null) b.decal(at.add(n.scale(0.01)), n, 0.25f + 0.2f * p, DecalKind.CRACK, 160);
@@ -133,7 +133,7 @@ public final class MetalbendingVfx {
                 .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.7f + 0.5f * power).lifetime(4).ramp(VfxRamp.LIGHTNING))
                 .emitter(glints(at, 0.15f, 12 + Math.round(10 * power), 0.4f, 12))
                 .emitter(VfxSpec.Emitter.sphere(at, 0.15f).sprite(VfxSprite.SPARK.id()).count(6).speed(0.3f).lifetime(10)
-                        .ramp(VfxRamp.FIRE))
+                        .ramp(VfxRamp.FIRE_GLOW))
                 .emitter(flakes(at, 0.3f, 8, 0.12f));
         if (heavy) b.shake(at, 0.15f + 0.2f * power, 10f);
         play(p, b.build());
@@ -190,7 +190,7 @@ public final class MetalbendingVfx {
         glint(p, at, 30, 0.3, 0.35);
         play(p, VfxSpec.builder().emitter(glints(at, 0.15f, 14, 0.3f, 10))
                 .emitter(VfxSpec.Emitter.sphere(at, 0.1f).sprite(VfxSprite.SPARK.id()).count(6).speed(0.2f).lifetime(8)
-                        .ramp(VfxRamp.FIRE)).build());
+                        .ramp(VfxRamp.FIRE_GLOW)).build());
     }
 
     /** One cell of the creeping-metal ripple, {@code i} cells along: glints, flakes and a rising lump. */
@@ -255,6 +255,6 @@ public final class MetalbendingVfx {
         Vec3 heel = p.position().subtract(dir.scale(0.8)).add(0, 0.05, 0);
         glint(p, heel, 6, 0.1, 0.25);
         play(p, VfxSpec.builder().emitter(VfxSpec.Emitter.cone(heel, dir.scale(-1), 30f).sprite(VfxSprite.SPARK.id())
-                .count(5).speed(0.25f).lifetime(8).ramp(VfxRamp.FIRE)).build());
+                .count(5).speed(0.25f).lifetime(8).ramp(VfxRamp.FIRE_GLOW)).build());
     }
 }

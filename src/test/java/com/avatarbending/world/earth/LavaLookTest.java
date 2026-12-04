@@ -51,7 +51,7 @@ class LavaLookTest {
         assertEquals(29, VfxRamp.LAVA_CRUST.wireId());
         for (VfxRamp r : VfxRamp.values()) {
             // ids 28+ are exceptions to the "below 28" rule: lava, water fog and sheet, and the later lanes' ramps
-            if (r != VfxRamp.LAVA && r != VfxRamp.LAVA_CRUST && r != VfxRamp.AIR_BEIGE && r != VfxRamp.AIR_LENS && r != VfxRamp.AIR_SAND && r != VfxRamp.COMBUSTION_BLAST && r != VfxRamp.COMBUSTION_CORE && r != VfxRamp.DOME_GLASS && r != VfxRamp.ENERGY_ORANGE_BODY && r != VfxRamp.ENERGY_ORANGE_CORE && r != VfxRamp.RING_WHITE && r != VfxRamp.VAPOR_FOG && r != VfxRamp.WATER_SHEET && r != VfxRamp.WATER_WHITE
+            if (r != VfxRamp.LAVA && r != VfxRamp.LAVA_CRUST && r != VfxRamp.FIRE_GLOW && r != VfxRamp.BLUE_GLOW && r != VfxRamp.AIR_BEIGE && r != VfxRamp.AIR_LENS && r != VfxRamp.AIR_SAND && r != VfxRamp.COMBUSTION_BLAST && r != VfxRamp.COMBUSTION_CORE && r != VfxRamp.DOME_GLASS && r != VfxRamp.ENERGY_ORANGE_BODY && r != VfxRamp.ENERGY_ORANGE_CORE && r != VfxRamp.RING_WHITE && r != VfxRamp.VAPOR_FOG && r != VfxRamp.WATER_SHEET && r != VfxRamp.WATER_WHITE
                     && r != VfxRamp.CLASH_FLASH && r != VfxRamp.STEAM && r != VfxRamp.DUST_LIGHT && r != VfxRamp.DUST_DARK) assertTrue(r.wireId() < 28, r + " id " + r.wireId());
         }
         assertSame(VfxRamp.LAVA, VfxRamp.byWireId(28));

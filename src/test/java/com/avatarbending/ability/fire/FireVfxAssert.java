@@ -17,6 +17,8 @@ final class FireVfxAssert {
         for (VfxSpec.Emitter e : spec.emitters()) {
             if (e.sprite().equals(VfxSprite.SMOKE.id())) {
                 assertEquals(VfxRamp.SMOKE, e.ramp(), "smoke stays grey");
+            } else if (e.sprite().equals(VfxSprite.DUST.id())) {
+                org.junit.jupiter.api.Assertions.assertTrue(e.ramp() == VfxRamp.DUST_LIGHT || e.ramp() == VfxRamp.DUST_DARK, "dust puffs are flat beige or brown");
             } else {
                 assertEquals(ramp, e.ramp(), "emitter " + e.sprite());
             }
@@ -36,6 +38,8 @@ final class FireVfxAssert {
         for (VfxSpec.Emitter e : spec.emitters()) {
             if (e.sprite().equals(VfxSprite.SMOKE.id())) {
                 assertEquals(VfxRamp.SMOKE, e.ramp(), "smoke stays grey");
+            } else if (e.sprite().equals(VfxSprite.DUST.id())) {
+                org.junit.jupiter.api.Assertions.assertTrue(e.ramp() == VfxRamp.DUST_LIGHT || e.ramp() == VfxRamp.DUST_DARK, "dust puffs are flat beige or brown");
             } else {
                 org.junit.jupiter.api.Assertions.assertTrue(ok.test(e.ramp()), "emitter " + e.sprite() + " " + e.ramp());
             }
