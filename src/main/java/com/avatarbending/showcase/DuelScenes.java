@@ -57,6 +57,8 @@ final class DuelScenes {
     private static final String NO_TEMPLATE = "";
     private static final int LENGTH = 595;
     private static final double GAP = 4.5;
+    /** The Agni Kai stands closer so both fighters fit the close side camera (eye 6.8 blocks from the line). */
+    private static final double AGNI_GAP = 3.5;
     /** Light attacks are cast at a low charge (a full charge of a fireball is a knockdown on its own). */
     private static final float LIGHT_CHARGE = 0.3f;
 
@@ -66,7 +68,10 @@ final class DuelScenes {
         // caster/camera are in arena coordinates; the recording player is the camera body and stands behind the camera
         // in the three NPC duels (unseen), and is the Avatar (visible, at the left mark) in the fourth.
         double[] eye = {0, 2.3, 16.0}, look = {0, 1.55, 0};
-        WaterScenes.addStory("duel_agni_kai", NO_TEMPLATE, new double[]{0, 1, 14.5}, 180f, eye, look, 56, 100, LENGTH, 8, DuelScenes::agniKai);
+        // Agni Kai: close side camera, 6.8 blocks from the line (frame about 7.2 high, 12.9 wide: a fighter is 1/4 of it);
+        // the recorder body stays at z 14.5, behind the camera and off the knockdown paths along x at z 0.
+        double[] agniEye = {0, 1.6, 6.8}, agniLook = {0, 1.1, 0};
+        WaterScenes.addStory("duel_agni_kai", NO_TEMPLATE, new double[]{0, 1, 14.5}, 180f, agniEye, agniLook, 56, 100, LENGTH, 8, DuelScenes::agniKai);
         WaterScenes.addStory("duel_fire_water", NO_TEMPLATE, new double[]{0, 1, 14.5}, 180f, eye, look, 56, 100, LENGTH, 8, DuelScenes::fireWater);
         WaterScenes.addStory("duel_earth_air", NO_TEMPLATE, new double[]{0, 1, 14.5}, 180f, eye, look, 56, 100, LENGTH, 8, DuelScenes::earthAir);
         WaterScenes.addStory("duel_avatar_fire", NO_TEMPLATE, new double[]{-GAP, 1, 0}, 270f, eye, look, 56, 100, LENGTH, 8, DuelScenes::avatarFire);
@@ -351,12 +356,12 @@ final class DuelScenes {
         floor(d, Blocks.STONE_BRICKS.defaultBlockState(), Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), 15, 7);
         stage(d, player, true);
         String[] fire = {"avatarbending:fire_fists", "avatarbending:fire_blade_disc", "avatarbending:flame_shield"};
-        F a = npc(d, level, StoryScenes::fire, "Kaen", -GAP, 270f, 0, NpcRole.WARRIOR, fire);
-        F b = npc(d, level, StoryScenes::fire, "Rhe", GAP, 90f, 1, NpcRole.WARRIOR, fire);
+        F a = npc(d, level, StoryScenes::fire, "Kaen", -AGNI_GAP, 270f, 0, NpcRole.WARRIOR, fire);
+        F b = npc(d, level, StoryScenes::fire, "Rhe", AGNI_GAP, 90f, 1, NpcRole.WARRIOR, fire);
         a.foe = b;
         b.foe = a;
         // blocker = Kaen (flame shield), the other = Rhe
-        clash(d, 52, a, "fire_fists", b, "fire_fists", 12, "CLASH 1");
+        clash(d, 24, a, "fire_fists", b, "fire_fists", 12, "CLASH 1");
         dodge(d, 80, a, DodgeKind.SIDESTEP_LEFT, 10.5, "DODGE");
         shoot(d, 95, b, "fire_fists", 12, "DODGE");
         block(d, 128, a, "flame_shield", 0, 10, "BLOCK");

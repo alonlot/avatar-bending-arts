@@ -38,6 +38,14 @@ Brief: `core-brief.md`. Branch `lane-combat-core`.
 
 ## T9 duels
 
+Batch 2 (agni kai, not yet recorded): fighters at x -3.5 and +3.5 (`AGNI_GAP`), camera eye {0, 1.6, 6.8}, look {0, 1.1, 0}, vfov 56
+(frame 7.2 x 12.9 blocks, a fighter is about 25% of the frame height); recorder body still at {0,1,14.5}. First clash meets at k 24
+(was 52), first windup about k 9. Duel recordings run with client hitStopTicks 2 (`run_showcase.sh` passes `-PshowcaseHitStop=2` when the
+target names a duel; `SHOWCASE_HITSTOP` overrides; players keep the config default 0). Sheet command for the close camera (crops to the
+fighters, about 2x larger):
+`python3 build_scripts/showcase/duel_sheets.py scene_duel_agni_kai <out_prefix> --cols 4 --tile 400 --per 44 --crop 0.1,0.2,0.9,0.8`
+A clash destroy of a fireball now removes it without fizzle smoke (`FireProjectileConstruct.discardQuietly`).
+
 Scenes `duel_agni_kai`, `duel_fire_water`, `duel_earth_air`, `duel_avatar_fire` (`showcase/DuelScenes.java`, registered from
 `WaterScenes` like `StoryScenes`; the arena is a bare floor, no template). Record one at a time:
 `flock <gradle.lock> build_scripts/showcase/run_showcase.sh scene:duel_agni_kai`. Sheets:

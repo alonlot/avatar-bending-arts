@@ -579,6 +579,16 @@ public class FireProjectileConstruct extends BendingConstruct {
         discard();
     }
 
+    /**
+     * A clash destroyed this projectile: the clash burst is the only effect, so the flight effect stops and
+     * the body is removed with no fizzle puffs.
+     */
+    public void discardQuietly() {
+        if (isRemoved()) return;
+        if (flight != null) flight.stop();
+        discard();
+    }
+
     @Override
     protected void onExpire() {
         // Out of range. Also reached for a fireball that lost its params, which has nothing to draw.

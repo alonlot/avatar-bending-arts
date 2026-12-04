@@ -141,6 +141,8 @@ minecraft {
             if (project.hasProperty('showcaseCamera')) {
                 property 'avatarbending.showcase.camera', project.property('showcaseCamera').toString()
             }
+            // Showcase-only hit-stop override (CombatClientConfig.hitStopTicks); players keep the config value.
+            if (project.hasProperty('showcaseHitStop')) property 'avatarbending.showcase.hitStop', project.property('showcaseHitStop').toString()
             property 'forge.logging.console.level', 'info'
             args '--width', (project.findProperty('showcaseWidth') ?: '1280').toString(),
                  '--height', (project.findProperty('showcaseHeight') ?: '720').toString()
