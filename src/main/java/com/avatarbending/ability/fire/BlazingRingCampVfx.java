@@ -23,22 +23,38 @@ public final class BlazingRingCampVfx {
     private static VfxRamp body(VfxRamp ramp) { return ramp == VfxRamp.BLUE_FIRE ? ramp : VfxRamp.WHIP_BODY; }
     private static VfxRamp outer(VfxRamp ramp) { return ramp == VfxRamp.BLUE_FIRE ? ramp : VfxRamp.WHIP_OUTER; }
 
-    /** One refresh of the ring round {@code centre} (a ground point) at {@code radius} with rim flames {@code height} tall. */
-    public static VfxSpec ring(Vec3 centre, double radius, double height, VfxRamp ramp) {
+    /**
+     * The standing ring, an ANCHORED sustained effect (offsets from the ring entity, which stands at the caster's feet):
+     * a band of flame {@link BlazingRingCampMath#REST_HEIGHT} tall at {@code radius}, a thinner hot band inside it and
+     * a burning line on the floor. (A one-shot ring mesh grows from a fraction of its radius over its life, so the
+     * ring is a sustained mesh and only the breathing is re-sent.)
+     */
+    public static VfxSpec standing(double radius, VfxRamp ramp) {
         float r = (float) Math.max(0.3, radius);
-        float h = (float) height;
-        // Rim emitters scale with the circumference so a big ring is as thick with flame as a small one.
-        int count = Math.max(10, (int) Math.round(radius * 5.0));
+        float h = (float) BlazingRingCampMath.REST_HEIGHT;
         return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre.add(0, h / 2.0, 0)).axis(UP).radius(r).length(h)
-                        .spin(0.1f).lifetime(LIFE_TICKS).ramp(outer(ramp)).intensity(1.5f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre.add(0, h * 0.3, 0)).axis(UP).radius(r - 0.25f)
-                        .length(h * 0.6f).spin(-0.15f).lifetime(LIFE_TICKS).ramp(body(ramp)).intensity(1.2f))
-                .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.2, 0), UP, r).count(count).speed(0.0f).scale(1.6f)
-                        .turbulence(0.03f).lifetime(10).ramp(outer(ramp)))
-                .emitter(VfxSpec.Emitter.ring(centre.add(0, h * 0.5, 0), UP, r).sprite(VfxSprite.EMBER.id())
-                        .count(Math.max(3, count / 3)).speed(0.05f).scale(0.7f).lifetime(18).ramp(body(ramp)))
-                .heat(centre.add(0, 0.5, 0), 0.4f)
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h / 2.0, 0)).axis(UP).radius(r).length(h)
+                        .spin(0.1f).lifetime(8).ramp(outer(ramp)).intensity(1.5f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h * 0.3, 0)).axis(UP).radius(r - 0.25f).length(h * 0.6f)
+                        .spin(-0.15f).lifetime(8).ramp(body(ramp)).intensity(1.2f))
+                .emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.2, 0), UP, r).count(Math.max(4, (int) Math.round(radius * 1.5)))
+                        .speed(0.0f).scale(1.4f).turbulence(0.03f).lifetime(10).ramp(outer(ramp)))
+                .heat(Vec3.ZERO.add(0, 0.5, 0), 0.4f)
+                .build();
+    }
+
+    /**
+     * One refresh of the breathing (world space): on top of the standing ring, tall tongues and embers whose
+     * number and size follow {@code breath} (0 at rest, 1 at the top of an exhale), so the rim swells and settles.
+     */
+    public static VfxSpec breathe(Vec3 centre, double radius, double breath, VfxRamp ramp) {
+        float r = (float) Math.max(0.3, radius);
+        int count = Math.max(6, (int) Math.round(radius * (2.0 + 9.0 * breath)));
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.3, 0), UP, r).count(count).speed((float) (0.02 + 0.1 * breath))
+                        .scale((float) (1.2 + 1.2 * breath)).turbulence(0.03f).lifetime(12).ramp(outer(ramp)))
+                .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.8, 0), UP, r).sprite(VfxSprite.EMBER.id())
+                        .count(Math.max(2, count / 3)).speed(0.06f).scale(0.7f).lifetime(18).ramp(body(ramp)))
                 .build();
     }
 

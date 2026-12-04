@@ -39,6 +39,7 @@ public class CampRingConstruct extends BendingConstruct {
     private double baseRadius = BlazingRingCampMath.MIN_RADIUS;
     private VfxRamp ramp = VfxRamp.FIRE;
     private final Map<UUID, Integer> lastHit = new HashMap<>();
+    @org.jetbrains.annotations.Nullable private com.avatarbending.ability.VfxHandle effect;
 
     public CampRingConstruct(EntityType<? extends CampRingConstruct> type, Level level) {
         super(type, level);
@@ -89,8 +90,9 @@ public class CampRingConstruct extends BendingConstruct {
         Vec3 centre = position();
         double radius = BlazingRingCampMath.radiusAt(baseRadius, age);
         if (age == 0) vfx().play(BlazingRingCampVfx.ignite(centre, baseRadius, ramp));
+        if (effect == null) effect = vfx().startAnchored(BlazingRingCampVfx.standing(baseRadius, ramp));
         if (age % BlazingRingCampVfx.REFRESH_TICKS == 0) {
-            vfx().play(BlazingRingCampVfx.ring(centre, radius, BlazingRingCampMath.flameHeight(age), ramp));
+            vfx().play(BlazingRingCampVfx.breathe(centre, radius, BlazingRingCampMath.breath(age), ramp));
         }
         if (BlazingRingCampMath.exhaleStart(age)) {
             Vec3 look = owner.getLookAngle();
@@ -127,6 +129,7 @@ public class CampRingConstruct extends BendingConstruct {
     @Override
     protected void onExpire() {
         if (damage < 0f) return;
+        if (effect != null) effect.stop();
         vfx().play(BlazingRingCampVfx.fizzle(position(), baseRadius, ramp));
     }
 
@@ -146,6 +149,7 @@ public class CampRingConstruct extends BendingConstruct {
         this.damage = -1f;
         this.ramp = VfxRamp.FIRE;
         this.lastHit.clear();
+        this.effect = null; // a reloaded ring restarts its sustained effect on its next tick
         if (!tag.contains("Damage", 99)) return;
         float saved = tag.getFloat("Damage");
         if (saved >= 0f && Float.isFinite(saved)) this.damage = saved;
