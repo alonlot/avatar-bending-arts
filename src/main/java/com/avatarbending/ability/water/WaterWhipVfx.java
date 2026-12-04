@@ -103,11 +103,13 @@ public final class WaterWhipVfx {
             if (ice) {
                 b.emitter(WaterLook.glints(VfxSpec.Emitter.line(path.get(i), path.get(i + 1)).radius(0.08f * h),
                         1.3f).count(n(2 + h)).speed(0.03f).lifetime(12));
-            } else {
-                b.emitter(WaterLook.spray(VfxSpec.Emitter.line(path.get(i), path.get(i + 1)).radius(0.04f * h * taper),
-                        VfxRamp.WATER, WaterLook.SPRAY_SCALE * 0.7f * taper)
-                        .count(n(2 + h)).speed(0.03f).lifetime(10));
             }
+        }
+        if (!frozenTip && !follow && segments >= 2) {
+            // Clean look (fight-feel 1.7, CF4): no droplet cloud along the rope; a few big blobs shed off its middle that
+            // fade in the air (blob life is far inside the 14 tick rule, nothing reaches the floor).
+            b.emitter(WaterLook.blob(VfxSpec.Emitter.line(path.get(segments / 3), path.get(segments - 1)).radius(0.1f * h),
+                    2.6f).count(2).speed(0.03f).lifetime(WaterLook.FLIGHT_BLOB_LIFE_TICKS));
         }
         // The rope: three ribbons, each thinner than the last, so it tapers from the palm to the tip.
         int split = frozenTip ? firstFrozenPoint(path.size()) : path.size();
@@ -172,14 +174,12 @@ public final class WaterWhipVfx {
         if (h > 1.35f) {
             // The water gathered in the hold lets go at the palm.
             Vec3 palm = path.get(0);
-            b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(palm, 0.35f), VfxRamp.WATER, WaterLook.SPRAY_SCALE)
-                    .count(n(14)).speed(0.12f).lifetime(14));
+            b.emitter(WaterLook.blob(VfxSpec.Emitter.sphere(palm, 0.35f), 3.0f).count(3).speed(0.12f)
+                    .lifetime(WaterLook.FLIGHT_BLOB_LIFE_TICKS));
         }
         if (struck && !frozenTip) {
-            b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(tip, 0.25f + 0.15f * h), VfxRamp.WATER,
-                    WaterLook.SPRAY_SCALE * 1.2f).count(n(16 + 10 * h)).speed(0.2f).lifetime(20))
-                    .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(tip, 0.4f), WaterLook.MIST_SCALE)
-                            .count(5).speed(0.03f).lifetime(24));
+            // The hit is the clean splash: 5-10 big blobs, a flat ring, nothing left on the floor.
+            WaterLook.cleanSplash(b, tip, new Vec3(0, 1, 0).add(heading.scale(-0.6)), Math.min(1f, 0.3f + 0.25f * h), false);
         }
         if (frozenTip) {
             // Frost locking round the target: a quick flash and a ring of glints closing in. No mist or spray is
@@ -202,9 +202,7 @@ public final class WaterWhipVfx {
         float h = clampHeft(heft);
         VfxSpec.Builder b = VfxSpec.builder();
         for (Vec3 at : new Vec3[] {first, second}) {
-            b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(at, 0.3f + 0.1f * h), VfxRamp.WATER, WaterLook.SPRAY_SCALE * 1.3f)
-                    .count(n(14 + 6 * h)).speed(0.18f).lifetime(18));
-            b.emitter(WaterLook.mist(VfxSpec.Emitter.sphere(at, 0.4f), WaterLook.MIST_SCALE).count(4).speed(0.03f).lifetime(20));
+            WaterLook.cleanSplash(b, at, new Vec3(0, 1, 0), Math.min(1f, 0.25f * h), false);
         }
         return b.build();
     }
@@ -258,8 +256,8 @@ public final class WaterWhipVfx {
         b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, tip).axis(heading).radius(0.9f).length(0.2f).lifetime(5)
                 .ramp(VfxRamp.WATER));
         b.emitter(WaterLook.glints(VfxSpec.Emitter.sphere(tip, 0.15f), 1.4f).count(14).speed(0.3f).lifetime(10));
-        b.emitter(WaterLook.spray(VfxSpec.Emitter.cone(tip, heading, 25f), VfxRamp.WATER, WaterLook.SPRAY_SCALE)
-                .count(12).speed(0.4f).lifetime(10));
+        b.emitter(WaterLook.blob(VfxSpec.Emitter.cone(tip, heading, 25f), 3.0f).count(4).speed(0.35f)
+                .lifetime(WaterLook.FLIGHT_BLOB_LIFE_TICKS));
     }
 
     /**
@@ -273,8 +271,8 @@ public final class WaterWhipVfx {
         VfxSpec.Builder b = VfxSpec.builder()
                 .ribbon(WaterLook.ribbon(arc, 0.32f + 0.1f * h, 12, WaterPhase.LIQUID, 1.2f));
         for (int i = 0; i < arc.size() - 1; i += 2) {
-            b.emitter(WaterLook.spray(VfxSpec.Emitter.line(arc.get(i), arc.get(i + 1)).radius(0.1f), VfxRamp.WATER, 1.8f)
-                    .count(n(3 + h)).speed(0.03f).lifetime(10));
+            if (i % 4 == 0) b.emitter(WaterLook.blob(VfxSpec.Emitter.line(arc.get(i), arc.get(i + 1)).radius(0.1f), 2.6f)
+                    .count(1).speed(0.03f).lifetime(WaterLook.FLIGHT_BLOB_LIFE_TICKS));
         }
         // The low stream: a thick flat ribbon skimming the ground, a spray wake every two blocks.
         Vec3 run = groundEnd.subtract(groundStart);
@@ -285,11 +283,9 @@ public final class WaterWhipVfx {
         b.ribbon(WaterLook.ribbon(low, 0.65f + 0.2f * h, 14, WaterPhase.LIQUID, 1.2f));
         Vec3 dir = unit(run, new Vec3(0, 0, 1));
         for (int i = 0; i < pieces; i++) {
-            b.emitter(WaterLook.spray(VfxSpec.Emitter.line(low.get(i), low.get(i + 1)).radius(0.2f), VfxRamp.WATER,
-                    WaterLook.SPRAY_SCALE * 0.9f).count(n(4 + h)).speed(0.08f).lifetime(12));
-            if (i % 2 == 1) {
-                b.emitter(WaterLook.spray(VfxSpec.Emitter.cone(low.get(i), new Vec3(0, 1, 0).add(dir.scale(0.4)), 35f))
-                        .count(n(5 + h)).speed(0.2f).lifetime(16));
+            if (i % 3 == 0) {
+                b.emitter(WaterLook.blob(VfxSpec.Emitter.line(low.get(i), low.get(i + 1)).radius(0.2f), 2.8f)
+                        .count(1).speed(0.08f).lifetime(WaterLook.FLIGHT_BLOB_LIFE_TICKS));
             }
         }
         WaterLook.cleanSplash(b, groundEnd, new Vec3(0, 1, 0).add(dir.scale(-0.5)), 0.4f, false);

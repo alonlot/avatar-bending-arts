@@ -1,7 +1,9 @@
 package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.water.WaterCrescentRules;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.core.water.WaterSplashRules;
 import com.avatarbending.core.water.WaterTorrentRules;
 import com.avatarbending.primitive.VfxRamp;
@@ -57,6 +59,35 @@ public final class WaterProjectileVfx {
                         .count(n(16)).speed(0.12f).lifetime(18))
                 .emitter(WaterLook.chips(VfxSpec.Emitter.cone(at, n, 60f), 2.0f).count(n(8)).speed(0.18f).lifetime(18))
                 .build();
+    }
+
+    /**
+     * The crescent water blade in flight (round-1 item 03), anchored to the projectile, which sits at the middle of the
+     * blade's leading edge; {@code heading} is the way it flies. The body (a ribbon of {@link WaterCrescentRules#POINTS}
+     * points on a 120 degree arc, 0.25 wide, pale cyan) is the mesh the renderer draws
+     * ({@code WaterBodyRenderer.crescent}); this adds the bright leading edge as a thin white crescent mesh in the same
+     * plane (it feeds the bloom) (no droplet clouds: the clean-VFX rule).
+     */
+    public static VfxSpec crescentFlight(Vec3 heading) {
+        double[][] fr = WaterCrescentRules.frame(heading == null ? 0 : heading.x, heading == null ? 0 : heading.y,
+                heading == null ? 1 : heading.z, WaterCrescentRules.TILT_DEGREES);
+        Vec3 f = new Vec3(fr[0][0], fr[0][1], fr[0][2]);
+        Vec3 normal = new Vec3(fr[2][0], fr[2][1], fr[2][2]);
+        double[][] arc = WaterCrescentRules.arcPoints(f.x, f.y, f.z);
+        Vec3 wingA = new Vec3(arc[0][0], arc[0][1], arc[0][2]);
+        Vec3 wingB = new Vec3(arc[arc.length - 1][0], arc[arc.length - 1][1], arc[arc.length - 1][2]);
+        Vec3 centre = f.scale(-WaterCrescentRules.RADIUS);
+        return VfxSpec.builder()
+                // The white leading edge: a thin full-brightness crescent riding the bulge of the arc.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, centre).axis(normal).side(f)
+                        .radius((float) WaterCrescentRules.RADIUS).length((float) WaterCrescentRules.EDGE_WIDTH)
+                        .arc((float) WaterCrescentRules.ARC_DEGREES).lifetime(4).ramp(VfxRamp.VAPOR).intensity(2.2f))
+                .build();
+    }
+
+    /** The crescent landing: the clean splash (5-10 big blobs, gone in 14 ticks, nothing left on the floor). */
+    public static VfxSpec crescentImpact(Vec3 at, Vec3 away) {
+        return WaterLook.cleanSplash(VfxSpec.builder(), at, unit(away), 0.6f, false).build();
     }
 
     /** The tap bullet's flight: {@link #flight} with a longer stretched streak of water behind the body. */
@@ -198,20 +229,23 @@ public final class WaterProjectileVfx {
         Vec3 d = unit(direction);
         WaterPhase p = phase == WaterPhase.ICE ? WaterPhase.ICE : WaterPhase.LIQUID;
         VfxRamp ramp = WaterVfx.ramp(p);
-        VfxSpec.Builder b = VfxSpec.builder()
-                // Water pulled in tight between the palms (negative speed: inward).
-                .emitter(p == WaterPhase.ICE
-                        ? WaterLook.glints(VfxSpec.Emitter.sphere(hands, 0.4f + 0.15f * s), 1.5f)
-                                .count(n(12 + 6 * s)).speed(-0.05f).lifetime(10)
-                        : WaterLook.spray(VfxSpec.Emitter.sphere(hands, 0.4f + 0.15f * s))
-                                .count(n(16 + 8 * s)).speed(-0.05f).lifetime(10))
-                // Driven out along the push.
-                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(hands, d, 16f), ramp, WaterLook.SPRAY_SCALE)
-                        .count(n(14 + 6 * s)).speed(0.45f).lifetime(12))
-                .emitter(WaterLook.mist(VfxSpec.Emitter.cone(hands, d, 25f), WaterLook.MIST_SCALE)
-                        .count(2).speed(0.14f).lifetime(10))
-                .ribbon(WaterLook.ribbon(VfxSpec.Ribbon.arc(hands, hands.add(d.scale(1.8)), 0.08, 5),
-                        0.3f + 0.15f * s, 6, p, 1.1f));
+        VfxSpec.Builder b = VfxSpec.builder();
+        if (p == WaterPhase.ICE) {
+            b.emitter(WaterLook.glints(VfxSpec.Emitter.sphere(hands, 0.4f + 0.15f * s), 1.5f)
+                            .count(n(12 + 6 * s)).speed(-0.05f).lifetime(10))
+                    .emitter(WaterLook.spray(VfxSpec.Emitter.cone(hands, d, 16f), ramp, WaterLook.SPRAY_SCALE)
+                            .count(n(14 + 6 * s)).speed(0.45f).lifetime(12))
+                    .emitter(WaterLook.mist(VfxSpec.Emitter.cone(hands, d, 25f), WaterLook.MIST_SCALE)
+                            .count(2).speed(0.14f).lifetime(10));
+        } else {
+            // Liquid (CF1): a few big blobs drawn in, a few driven out along the push, all gone in the air, nothing left to land.
+            b.emitter(WaterLook.blob(VfxSpec.Emitter.sphere(hands, 0.4f + 0.15f * s), 2.8f)
+                            .count(3).speed(-0.05f).lifetime(8))
+                    .emitter(WaterLook.blob(VfxSpec.Emitter.cone(hands, d, 16f), 3.2f)
+                            .count(n(4 + s)).speed(0.4f).lifetime(8));
+        }
+        b.ribbon(WaterLook.ribbon(VfxSpec.Ribbon.arc(hands, hands.add(d.scale(1.8)), 0.08, 5),
+                0.3f + 0.15f * s, 6, p, 1.1f));
         return b.build();
     }
 

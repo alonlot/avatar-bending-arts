@@ -53,6 +53,8 @@ spirit-oasis koi themselves (Tui and La as fish) were not in the clips; only La'
   - There is no tilt or gyroscope roll.
 - Suggested fix: make it a variant of water_rings, because it is the same ring construct, only centred on the target. On a hold of L aimed at a creature within 12 blocks (`WaterRings`, the hold path), spawn the ward centred on the target instead of the caster: radius 2.5-3, tube 0.45 (draw it as a tube like `WaterBodyRenderer.column`'s coil, not a ribbon), tilted 40 degrees and precessing once per 1.2 s. On release, contract to radius 0.6 over 0.4 s, apply slowness IV for 2 s and knockback. Reuse `water_rings_release.json` arm circles with the hands circling each other at chest height.
 - Priority: M (Pakku vs Katara is a well-known duel; the move is distinct from our self-ward).
+- FIXED f66b0fa4/44954941: a hold of L aimed at a creature within 12 blocks puts a round tube ring (radius 2.75, tube 0.45, tilt 40 degrees, one precession per 1.2 s) round the target, holds it with Slowness IV for up to 4.5 s, then a tap or the timeout tightens it to 0.6 over 0.4 s, hurts and knocks the target down with the clean splash. New clip `water_rings_snare_release` (hands circle like winding a reel). Evidence: `evidence/water/final/water_rings_snare_m1_hold_10fps.jpg`, `water_rings_snare_m1_close_10fps.jpg`; caster head and limbs attached. Remaining: the lower half of the ring dips into the floor, so it reads as an arc in some frames; the colour is flatter than the show; a few small droplets still fall from the ring (same family as CF3).
+- WEAK (coordinator review, batch 75): the snare reads as a thick hoop that swings round the target, not a ring that closes on it. No new round (coordinator decision).
 
 ## 02 Two-palm push wave up the stairs (W02)
 
@@ -206,6 +208,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
   - Our sphere ends as a falling shower straight down, not an outward crash.
 - Suggested fix: make it the release of water_shield_sphere, because the sphere's bands already form the torus round the caster. On a second tap (or when the sphere ends early by choice), the bands drop and an expanding ring wave runs out: a tube ring 1.0-1.2 tall with a foam crest, radius growing from 1.5 to 8 over 1.2 s, knockback 1.2 outward to everyone it passes (`WaterShield` sphere end, new `WaterWardVfx.crashRing(centre, r)`). The mound ride is optional: water_spout already gives the lift.
 - Priority: M (one of Katara's biggest moments, and crowd control has no water equivalent in ours).
+- FIXED a11304e8/ca2640b5: a second tap on the standing water_shield_sphere drops it into a ring wave on the strike beat of `water_shield_sphere_release`. The ring (`WaterWardConstruct.Kind.CRASH`, 48 sectors that follow the floor) grows from 1.5 to 8 blocks over 1.2 s, hits each target once (damage 3 x power, knockback 1.2 outward, small lift), spares the caster and allies, and breaks on walls. Evidence: `evidence/water/final/water_shield_sphere_crashwave_10fps.jpg` (all 5 dummies thrown outward, a clear notch where it breaks on the pillar, clean splash blobs that vanish). Remaining: the body is darker grey-teal than the show's #46949c, and the foam crest is a thin lip, not a white break. The raised camera makes the caster small; head and body are attached in all frames. The torus ride before the crash is not done.
 
 ## 10 Rising on a water spout (W15)
 
@@ -237,6 +240,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
 - Gaps: no move pushes a vehicle (boat) with water.
 - Suggested fix: make it a variant of ice_sled, because it is the water-travel ability and already has the spray wake. When ice_sled L is cast while riding a vanilla boat, push the boat at sled speed with a white wake jet behind it (`IceSledVfx`, reuse the sled spray at 2x count with a white #ffffff stop) instead of forming the board.
 - Priority: L (a vehicle scene, not a duel move).
+- NOT FIXED db3f7f00/b9590cd5 (look): the mechanic exists. ice_sled L while riding a boat pushes the boat along the caster's yaw at sled speed (0.55 blocks/tick, 100 t, ends on dismount or with a clean splash on a hit) instead of forming the board; the plain sled is unchanged. But in `evidence/water/final/ice_sled_boat_m3_10fps.jpg` the wake is a row of evenly spaced fat white balls, not a long white foam jet. Round cap passed (4 judged recordings). Next try: a continuous foam ribbon behind the hull (like the whip rope body) with a few blobs at its root, not spaced spheres.
 
 ## 12 Whips that wrap and flip a tank (W19)
 
@@ -279,6 +283,7 @@ UPDATES round-1 item 15 (and touches item 14): the new footage shows the large-s
 - Gaps: there is no self-plus-target freeze and no "jets from a grate" source draw.
 - Suggested fix: make it a variant of ice_prison_encase, because encase already holds a target with arm binding. When cast while the caster stands in water or on a water source and the target is within 2 blocks, encase both; the caster breaks out after 1.5 s with a steam puff (reuse `PhaseChangeVfx` steam) while the target stays bound. Optional: let `WaterSources` treat water under a trapdoor or grate as a source and draw it as a fan of 8-12 thin jets.
 - Priority: L (a finale moment, niche as a mechanic).
+- FIXED db3f7f00/b9590cd5: ice_prison_encase cast while standing in water with the target within 2 blocks encases both; the caster breaks out after 1.5 s with a steam puff (`IcePrisonVfx.breakOutSteam`) while the target stays bound for 160 t. Out of water or beyond 2 blocks keeps the single encase. Evidence `evidence/water/final/ice_prison_encase_joint_m3_10fps.jpg`; heads and limbs attached. Remaining: the shells are the thin spiky encase look, not one cloudy block with bubbles; the steam puff is modest; the freeze rows still show small droplets (CF5 family). Grate jets not done.
 
 ## 15 Avatar State spout and water tornado (V01)
 
@@ -309,8 +314,25 @@ UPDATES round-1 item 15 (and touches item 14): the new footage shows the large-s
 - Gaps: no spirit tendril, no glowing-spot water look anywhere in the mod.
 - Suggested fix: this is a world event, not a player ability. Add it to `worldgen/water/SpiritOasisRite.onKoiHarmed`: a tendril construct rises from the nearest water within 16 blocks (tube radius 0.8, WATER ramp darkened to #1659cb with 8-12 emissive #83cfea spots), wraps the offender for 1.5 s and pulls them 4-6 blocks into the water, alongside the existing eclipse. The tube and grab can reuse the water_whip_ice grip code path for the pull.
 - Priority: L.
+- FIXED aa762c79: `SpiritOasisRite.onKoiHarmed` now also raises `SpiritTendrilConstruct` from the nearest water within 16 blocks (eclipse, Darkness and bending strip kept). Tube radius 0.8 tapering to 0.28, body #1659cb shaded to #072e8c, 8-12 glowing #83cfea spots; it rises over 12 t, wraps the offender in two coils, holds 1.5 s, pulls 4-6 blocks into the water, sinks. No water in range: no tendril; creative and spectator are not dragged. Evidence `evidence/water/final/spirit_oasis_tendril_m4_10fps.jpg`. Remaining: the glow spots read small (3-4 visible per frame); the coils hide the offender's body, so head and limbs cannot be checked in the wrap frames; the take carries a red shield-sphere cast from the base take in its first rows.
 
 ---
+
+## Coordinator findings (review of batch 64, 1365ae12)
+
+- CF1 water_bullet_primary_tap_massflow_10fps: the splash is a cloud of many small droplets that lie along the lane on the floor for about 6 frames (0.6 s). SPEC 1.7: 5-10 big blobs, gone in 14 t or less, nothing on the floor. WEAK. Note: that strip was recorded before the clean-splash change merged; the clean splash covers the impact, but the bullet's flight and muzzle droplets still fall on the floor (seen in water_bullet_primary_tap_splash_10fps.jpg, about 16 t). Open.
+- CF2 source-draw/water_shield_water: the draw is clear, but the shield body is a thin bright vertical line with an almost invisible glass box; it does not read as a wall of water. WEAK. Open.
+- CF3 whip and bullet idle frames: a constant spray of small blue droplets round the held sphere. Cut to a few bold drops (SPEC 1.7). Open.
+- CF1 FIXED 5a994160: liquid bullet flight is one big blob per tick (life 6 t) plus the ribbon; the muzzle is 7-8 big blobs (life 8 t); no spray, mist or drip cone, no decals. Evidence `evidence/water/final/water_bullet_primary_tap_cf1_10fps.jpg`: impact blobs gone in 2 frames, floor clear.
+- CF2 FIXED 5a994160: the liquid shield is a translucent blue water lens with two faces, a slow ripple and a foam rim (`WaterBodyRenderer.shieldDisc`), turned to the caster's look. Evidence `evidence/water/final/water_shield_water_cf2_10fps.jpg` (reads as a wall of water; caster seen through it). Only the angled rear camera was recorded; small draw droplets still show round the caster's legs for about 4 frames while the water rises.
+- CF3 FIXED 5a994160: the held sphere sheds one bold blob every 4th tick (about 2-3 in the air), no spray. Evidence `evidence/water/final/water_whip_primary_tap_cf3_10fps.jpg` rows 1-2 and the CF1 strip rows 1-3.
+- CF4 (new, open): water_whip flight and impact still throw a cloud of small blue droplets that lie on the floor for about 0.8 s (CF3 strip rows 3-4). Source: `WaterWhipVfx`. Same clean-splash rule (SPEC 1.7).
+- CF4 FIXED 84e7e87e: `WaterWhipVfx` liquid spray and mist replaced by big blobs (rope 2 blobs life 6 t, snap 4, hit `cleanSplash`, flip hooks and kick the same); rope, travel and timing unchanged. Evidence `evidence/water/final/water_whip_primary_tap_cf4_10fps.jpg`, `water_whip_primary_full_cf4_10fps.jpg`: blobs gone within about 4 frames, floor clear.
+- CF5 (new, open): the shared source draw (`WaterSourceDrawClient` spray) still throws small droplets round the caster's feet and the pool edge during the wind-up of every water move (CF4 full strip rows 1-3, CF2 strip rows 2-4).
+- CF5 FIXED 70023d38 (droplets): every source kind in `WaterSourceDrawClient` (pure `drawSpec`) and the wind-up charge visuals (`WaterChargeVfx.hold`, `twinLoops`, `twinWhips`, `NpcWaterWindupVisual`) throw only big blobs (1-2 every 2nd-4th tick, life <= 10 t, no spray, mist or decals); ribbons, swell, ring and timing unchanged. Evidence `evidence/water/final/water_whip_primary_full_cf5_10fps.jpg`, `water_whip_primary_full_plant_cf5_10fps.jpg`: no small droplets, nothing on the floor.
+- CF6 (open, lane review of CF5): in those two strips the draw itself does not read well. The water ribbon from the pool shows only in the last wind-up frame, and the plant draw shows no visible stream from the plants. The charge blobs are about half a block, a little heavy. Snow, rain and skin draws were not re-recorded. Re-record the source-draw set (`AVATARBENDING_SHOWCASE_SOURCE_DRAW`) and compare with `evidence/water/source-draw/` before calling the draw done.
+- Accepted by the coordinator: whip travels (no hit-scan), the mass flies back, no draw-arc over the whip, ice prison spike line and encase read well.
+- Rule from dev: any new KeyMapping takes its default from BendingKeyDefaults (KeyDefaultsTest scans every KeyMapping).
 
 ## Verdict counts
 

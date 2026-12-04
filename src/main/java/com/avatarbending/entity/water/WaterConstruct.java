@@ -160,6 +160,12 @@ public abstract class WaterConstruct extends BendingConstruct {
         syncHeld();
     }
 
+    /**
+     * True for a construct that is the spirits' doing, not bending (the Ocean Spirit's tendril): the owner's bending
+     * being stripped, and an eclipse, do not collapse it.
+     */
+    protected boolean spiritBorn() { return false; }
+
     /** True for constructs the owner is "holding" (conductivity, Plan A's HeldWaterTracker). */
     public boolean holdsWater() { return false; }
 
@@ -198,7 +204,7 @@ public abstract class WaterConstruct extends BendingConstruct {
         ServerLevel level = (ServerLevel) level();
         ServerPlayer owner = waterOwner();
         // bendingNegated (not WaterCast.stripped): no block scan on a per-tick, per-construct path.
-        if (WaterCast.eclipseNow(level) || (owner != null && WaterCast.bendingNegated(owner))) {
+        if (!spiritBorn() && (WaterCast.eclipseNow(level) || (owner != null && WaterCast.bendingNegated(owner)))) {
             collapse();
             return;
         }

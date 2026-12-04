@@ -173,6 +173,10 @@ public final class WaterAnimations {
         // A held whip lashes with both arms in turn (the twin whips): its own release clip, same strike beat.
         animations.registerChargedRelease("avatarbending:water_whip", clipId("water_whip", "full_release"),
                 WaterWhipRules.FULL_CHARGE);
+        // A held Water Rings aimed at a foe winds Pakku's snare: both hands circle round each other like winding a
+        // reel (its own release clip, same strike beat; a hold with no foe aimed plays it too).
+        animations.registerChargedRelease("avatarbending:water_rings", clipId("water_rings", "snare_release"),
+                WaterCast.HOLD_THRESHOLD);
         // The sled ride: the release's low crouch is held (swaying) for as long as the caster rides, then stands up.
         animations.registerAirborneHold(new AirborneHold(clipId("ice_sled", "release"), SLED_HOLD_HANDOFF_TICKS,
                 CLIP_NAMESPACE + "ice_sled_ride_hold", CLIP_NAMESPACE + "ice_sled_ride_land",

@@ -1,6 +1,8 @@
 package com.avatarbending.client.water;
 
+import com.avatarbending.core.water.SpiritTendrilRules;
 import com.avatarbending.core.water.SpoutColumnLook;
+import com.avatarbending.core.water.WaterSnareRules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -882,6 +884,65 @@ final class WaterBodyRenderer {
         }
     }
 
+    /** The crash ring's body (#46949c), its shade (#24656e), both lifted a little for the facet shading, and white foam. */
+    private static final float[] CRASH_BODY_RGB = {0.52f, 0.94f, 1.0f};
+    private static final float[] CRASH_SHADE_RGB = {0.30f, 0.70f, 0.76f};
+
+    /**
+     * The crash wave (round-2 item 09): a closed tube ring round the render origin, {@code radii[i]} out and standing on a
+     * floor {@code lift[i]} above the origin at sample {@code i}, {@code height} tall. Five tubes: a dark shade tube low and
+     * inside, the body, a spilling lip on the outside, and the white foam crest curling over the top.
+     * {@code fade} 0..1 thins it out at the end of the run.
+     */
+    static void crashRing(PoseStack pose, MultiBufferSource buffers, int light, double[] radii, double[] lift, float height,
+                          float fade, float time, Vec3 cam, long seed) {
+        int n = radii.length;
+        if (n < 3 || fade >= 1f) return;
+        float phase = (seed % 1000) * 0.37f;
+        float[] prevTint = liquidTint;
+        float prevAlpha = tintAlpha;
+        float prevRim = rimGain;
+        try {
+            rimGain = 0.45f;
+            // {inward offset, centre height fraction, radius fraction, tint (0 shade, 1 body, 2 foam), alpha}
+            double[][] layers = {
+                    {0.45, 0.22, 0.22, 0, 0.66},
+                    {0.2, 0.46, 0.23, 1, 0.62},
+                    {-0.05, 0.68, 0.20, 1, 0.6},
+                    {-0.4, 0.16, 0.14, 2, 0.7},
+                    {-0.15, 0.95, 0.0, 2, 0.95}};
+            for (double[] ly : layers) {
+                double[][] c = new double[n][3];
+                double[] tr = new double[n];
+                boolean crest = ly[3] == 2;
+                for (int i = 0; i < n; i++) {
+                    double a = 2 * Math.PI * (i + 0.5) / n;
+                    double wob = 1 + 0.07 * Math.sin(i * 0.9 - time * 0.8 + phase) + 0.04 * Math.sin(i * 2.3 + time * 1.3);
+                    double rr = Math.max(0.2, radii[i] - ly[0] * (0.9 + 0.1 * Math.sin(time * 0.5 + i * 0.4)));
+                    double cy = lift[i] + height * ly[1];
+                    if (crest) {
+                        rr += 0.15 * Math.sin(i * 0.7 - time * 0.9 + phase);
+                        cy += 0.04 * Math.sin(i * 1.7 + time * 1.1);
+                    }
+                    c[i][0] = Math.cos(a) * rr;
+                    c[i][1] = cy;
+                    c[i][2] = Math.sin(a) * rr;
+                    double r = crest ? 1.8 * CREST_RADIUS * (0.85 + 0.3 * Math.sin(i * 1.3 + time * 1.2 + phase))
+                            : height * ly[2] * wob;
+                    tr[i] = Math.max(0.05, r * (1 - 0.6 * fade));
+                }
+                liquidTint = ly[3] == 0 ? CRASH_SHADE_RGB : ly[3] == 1 ? CRASH_BODY_RGB : FOAM_RGB;
+                tintAlpha = (float) ly[4] * (1 - 0.8f * fade);
+                Vec3 mid = new Vec3(c[0][0], c[0][1], c[0][2]);
+                drawLiquid(pose, buffers, light, tube(c, tr, 10), grid(n, 10, true, false), mid, time, cam, 0.72f, false);
+            }
+        } finally {
+            liquidTint = prevTint;
+            tintAlpha = prevAlpha;
+            rimGain = prevRim;
+        }
+    }
+
     /**
      * The water curtain (round-2 item 13): a thick wall of translucent water {@code width} blocks wide and {@code height} tall
      * (already scaled by its rise) standing at the render origin and leaning forward toward {@code facing} by {@code leanDeg}
@@ -970,6 +1031,67 @@ final class WaterBodyRenderer {
     }
 
     /**
+     * The liquid shield (CF2): a wall of water, a thick translucent lens of radius {@code radius} standing at the render origin
+     * with its face toward {@code facing}: body colour (a deeper blue than the sky), depth (both faces, so the far side shows
+     * through the near one), a slow ripple and a bright foam rim tube round its edge. Seen edge-on it is still a slab, not a line.
+     */
+    static void shieldDisc(PoseStack pose, MultiBufferSource buffers, int light, Vec3 facing, float radius, float time,
+                           Vec3 cam, long seed) {
+        if (radius < 0.1f) return;
+        Vec3[] f = frame(facing.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : facing.normalize()); // {n, side, up}
+        Vec3 n = f[0], u = f[1], v = f[2];
+        float phase = (seed % 1000) * 0.37f;
+        double half = Math.max(0.22, radius * 0.16); // half thickness at the middle
+        int rows = 13, cols = 30;
+        float[] pos = new float[rows * cols * 3];
+        for (int r = 0; r < rows; r++) {
+            double phi = Math.PI * r / (rows - 1.0);
+            // A flattened lens: the rim is rounded off (the 0.9 power keeps the edge blunt), the middle is thick.
+            double rho = Math.signum(Math.sin(phi)) * Math.pow(Math.abs(Math.sin(phi)), 0.55) * radius;
+            double h = Math.cos(phi) * half;
+            for (int k = 0; k < cols; k++) {
+                double a = 2 * Math.PI * k / cols;
+                double x = Math.cos(a) * rho, y = Math.sin(a) * rho;
+                double ripple = 0.03 * Math.sin(x * 3.1 + y * 2.3 - time * 0.8 + phase) * Math.sin(phi);
+                int o = (r * cols + k) * 3;
+                double hh = h + ripple;
+                pos[o] = (float) (u.x * x + v.x * y + n.x * hh);
+                pos[o + 1] = (float) (u.y * x + v.y * y + n.y * hh);
+                pos[o + 2] = (float) (u.z * x + v.z * y + n.z * hh);
+            }
+        }
+        float[] prevTint = liquidTint;
+        float prevAlpha = tintAlpha;
+        float prevRim = rimGain;
+        try {
+            liquidTint = new float[] {0.30f, 0.56f, 0.86f};
+            tintAlpha = 0.8f;
+            rimGain = 1.1f;
+            drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), Vec3.ZERO, time, cam, 0.78f, false);
+            // The bright rim: a foam tube round the edge.
+            liquidTint = FOAM_RGB;
+            tintAlpha = 0.95f;
+            int m = 30;
+            double[][] c = new double[m + 1][3];
+            double[] radii = new double[m + 1];
+            for (int i = 0; i <= m; i++) {
+                double a = 2 * Math.PI * (i % m) / m;
+                double bump = 0.1 * Math.sin(i * 1.7 - time * 0.6 + phase);
+                double x = Math.cos(a) * radius, y = Math.sin(a) * radius;
+                c[i][0] = u.x * x + v.x * y;
+                c[i][1] = u.y * x + v.y * y;
+                c[i][2] = u.z * x + v.z * y;
+                radii[i] = 0.09 * (1 + bump);
+            }
+            drawLiquid(pose, buffers, light, tube(c, radii, 6), grid(m + 1, 6, false, false), Vec3.ZERO, time, cam, 0.9f, false);
+        } finally {
+            liquidTint = prevTint;
+            tintAlpha = prevAlpha;
+            rimGain = prevRim;
+        }
+    }
+
+    /**
      * One ring of water round the body: a closed tube of radius {@code radius} about the vertical
      * axis (tilted a little by {@code tiltX} / {@code tiltZ}) at {@code centre}, thicker in a head
      * that orbits it ({@code head} radians) so the water visibly circulates, with a slow ripple
@@ -1012,6 +1134,210 @@ final class WaterBodyRenderer {
         } else {
             drawLiquid(pose, buffers, light, pos, grid(segs, sides, true, false, true), centre, time, cam, 0.62f, false);
         }
+    }
+
+    /**
+     * The crescent water blade (round-1 item 03): a flat ribbon through the points of
+     * {@link com.avatarbending.core.water.WaterCrescentRules#arcPoints} (the tip of the leading edge at the render
+     * origin, the wings trailing behind it), {@link com.avatarbending.core.water.WaterCrescentRules#WIDTH} thick and
+     * tapering to a point at both wings, pale cyan, with a thin bright white tube along the leading edge.
+     */
+    static void crescent(PoseStack pose, MultiBufferSource buffers, int light, Vec3 heading, Vec3 cam) {
+        int n = 17; // the 8 control points, drawn smoothly
+        double[][] arc = com.avatarbending.core.water.WaterCrescentRules.arcPoints(heading.x, heading.y, heading.z,
+                com.avatarbending.core.water.WaterCrescentRules.TILT_DEGREES,
+                com.avatarbending.core.water.WaterCrescentRules.RADIUS,
+                com.avatarbending.core.water.WaterCrescentRules.ARC_DEGREES, n);
+        double[][] fr = com.avatarbending.core.water.WaterCrescentRules.frame(heading.x, heading.y, heading.z,
+                com.avatarbending.core.water.WaterCrescentRules.TILT_DEGREES);
+        double radius = com.avatarbending.core.water.WaterCrescentRules.RADIUS;
+        // The circle's centre sits one radius behind the tip.
+        double[] centre = {-fr[0][0] * radius, -fr[0][1] * radius, -fr[0][2] * radius};
+        // A tube along the arc (0.25 across at its middle, tapering to a point at each wing), so it reads from every
+        // side; a thinner white tube rides the leading (outer) edge.
+        double[][] spine = new double[n][3];
+        double[][] edge = new double[n][3];
+        double[] rBody = new double[n];
+        double[] rEdge = new double[n];
+        for (int i = 0; i < n; i++) {
+            double s = i / (double) (n - 1);
+            double taper = Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.7);
+            double rx = arc[i][0] - centre[0], ry = arc[i][1] - centre[1], rz = arc[i][2] - centre[2];
+            double rl = Math.sqrt(rx * rx + ry * ry + rz * rz);
+            rx /= rl; ry /= rl; rz /= rl;
+            double half = com.avatarbending.core.water.WaterCrescentRules.WIDTH * 0.5 * taper;
+            double halfE = com.avatarbending.core.water.WaterCrescentRules.EDGE_WIDTH * 0.5 * taper;
+            spine[i] = new double[]{arc[i][0] - rx * half * 0.6, arc[i][1] - ry * half * 0.6, arc[i][2] - rz * half * 0.6};
+            edge[i] = new double[]{arc[i][0] + rx * halfE * 0.5, arc[i][1] + ry * halfE * 0.5, arc[i][2] + rz * halfE * 0.5};
+            rBody[i] = Math.max(0.01, half);
+            rEdge[i] = Math.max(0.01, halfE);
+        }
+        drawFlatColour(pose, buffers, light, tube(spine, rBody, 8), grid(n, 8, false, false), 0xBDEBF2, 0.85f);
+        drawFlatColour(pose, buffers, light, tube(edge, rEdge, 6), grid(n, 6, false, false), 0xFFFFFF, 0.97f);
+    }
+
+    /**
+     * Pakku's snare ring (round-2 item 01): a closed round tube ({@link WaterSnareRules#TUBE_THICKNESS} thick, a real
+     * torus with a circular section) of major radius {@code radius} round the render origin, in the plane
+     * perpendicular to {@code normal} (tilted and precessing, the caller's job). Opaque and glossy: lit per vertex from
+     * the shade through the body to the highlight ({@link WaterSnareRules#colourAt}), with a bright specular spot.
+     */
+    static void snareRing(PoseStack pose, MultiBufferSource buffers, int light, float radius, Vec3 normal, float time,
+                          Vec3 cam) {
+        if (radius < 0.05f) return;
+        Vec3[] f = frame(normal);
+        Vec3 n = f[0], u = f[1], v = f[2];
+        int segs = 56, sides = 14;
+        double tube = WaterSnareRules.TUBE_THICKNESS * 0.5;
+        // The tube swells a little where it closes (it is tightening): never thinner than the spec.
+        float[] pos = new float[segs * sides * 3];
+        float[] nrm = new float[segs * sides * 3];
+        for (int j = 0; j < segs; j++) {
+            double a = 2 * Math.PI * j / segs;
+            double ripple = 1 + 0.05 * Math.sin(5 * a - time * 0.35);
+            Vec3 c = u.scale(Math.cos(a)).add(v.scale(Math.sin(a)));
+            for (int k = 0; k < sides; k++) {
+                double phi = 2 * Math.PI * k / sides;
+                Vec3 out = c.scale(Math.cos(phi)).add(n.scale(Math.sin(phi)));
+                Vec3 p = c.scale(radius).add(out.scale(tube * ripple));
+                int o = (j * sides + k) * 3;
+                pos[o] = (float) p.x; pos[o + 1] = (float) p.y; pos[o + 2] = (float) p.z;
+                nrm[o] = (float) out.x; nrm[o + 1] = (float) out.y; nrm[o + 2] = (float) out.z;
+            }
+        }
+        int[] tri = grid(segs, sides, true, false, true);
+        PoseStack.Pose last = pose.last();
+        TextureAtlasSprite white = sprite(WHITE);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
+        Vec3 sun = new Vec3(0.45, 0.8, 0.35).normalize();
+        float uu = white.getU(8), vv = white.getV(8);
+        int lit = Math.max(light, 0xC800C8);
+        for (int t = 0; t < tri.length; t += 3) {
+            for (int q = 0; q < 4; q++) {
+                int i = tri[t + Math.min(q, 2)];
+                float nx = nrm[i * 3], ny = nrm[i * 3 + 1], nz = nrm[i * 3 + 2];
+                double diffuse = 0.5 + 0.5 * (nx * sun.x + ny * sun.y + nz * sun.z);
+                double vx = cam.x - pos[i * 3], vy = cam.y - pos[i * 3 + 1], vz = cam.z - pos[i * 3 + 2];
+                double vl = Math.max(1e-6, Math.sqrt(vx * vx + vy * vy + vz * vz));
+                double facing = (nx * vx + ny * vy + nz * vz) / vl;
+                double hx = sun.x + vx / vl, hy = sun.y + vy / vl, hz = sun.z + vz / vl;
+                double hl = Math.max(1e-6, Math.sqrt(hx * hx + hy * hy + hz * hz));
+                double spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hl), 28);
+                double rim = Math.pow(1 - Math.min(1, Math.abs(facing)), 2);
+                double l = Math.min(1.0, 0.18 + 0.62 * diffuse + 0.2 * rim + 0.55 * spec);
+                int rgb = WaterSnareRules.colourAt(l);
+                vc.vertex(last.pose(), pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
+                        .color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, 1f)
+                        .uv(uu, vv).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(lit)
+                        .normal(last.normal(), nx, ny, nz).endVertex();
+            }
+        }
+    }
+
+    /**
+     * The Ocean Spirit's tendril (round-2 item 16): an opaque, glossy tube of dark water ({@link SpiritTendrilRules#BODY_RGB}
+     * lit down to the shade {@link SpiritTendrilRules#SHADE_RGB}) that rises from the render origin (the water), arches
+     * over to the offender whose feet are at {@code toTarget} and winds down their body in coils, covered in glowing
+     * {@link SpiritTendrilRules#SPOT_RGB} blotches like koi markings. {@code age} (ticks, with the partial tick) sets how far it
+     * has reached; {@code seed} picks the spots.
+     */
+    static void spiritTendril(PoseStack pose, MultiBufferSource buffers, int light, Vec3 toTarget, float age, float time,
+                              Vec3 cam, long seed) {
+        double reach = SpiritTendrilRules.reach(age);
+        if (reach < 0.03) return;
+        int n = 48, sides = 14;
+        double[][] c = SpiritTendrilRules.spine(toTarget.x, toTarget.y, toTarget.z, reach, n, time * 0.04);
+        double[] radii = new double[n];
+        for (int i = 0; i < n; i++) {
+            double s = reach * i / (n - 1.0);
+            double tip = 0.45 + 0.55 * Math.min(1.0, (n - 1 - i) / 4.0); // a rounded tip, never a blunt cut
+            radii[i] = SpiritTendrilRules.radiusAt(s) * tip * (1 + 0.04 * Math.sin(s * 30 - time * 0.3));
+        }
+        float[] pos = tube(c, radii, sides);
+        float[] nrm = new float[pos.length];
+        for (int i = 0; i < n; i++) {
+            for (int k = 0; k < sides; k++) {
+                int o = (i * sides + k) * 3;
+                double ox = pos[o] - c[i][0], oy = pos[o + 1] - c[i][1], oz = pos[o + 2] - c[i][2];
+                double l = Math.max(1e-6, Math.sqrt(ox * ox + oy * oy + oz * oz));
+                nrm[o] = (float) (ox / l); nrm[o + 1] = (float) (oy / l); nrm[o + 2] = (float) (oz / l);
+            }
+        }
+        int[] tri = grid(n, sides, false, false, true);
+        PoseStack.Pose last = pose.last();
+        TextureAtlasSprite white = sprite(WHITE);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
+        Vec3 sun = new Vec3(0.45, 0.8, 0.35).normalize();
+        float uu = white.getU(8), vv = white.getV(8);
+        int lit = Math.max(light, 0xB000B0);
+        for (int t = 0; t < tri.length; t += 3) {
+            for (int q = 0; q < 4; q++) {
+                int i = tri[t + Math.min(q, 2)];
+                float nx = nrm[i * 3], ny = nrm[i * 3 + 1], nz = nrm[i * 3 + 2];
+                double diffuse = 0.5 + 0.5 * (nx * sun.x + ny * sun.y + nz * sun.z);
+                double vx = cam.x - pos[i * 3], vy = cam.y - pos[i * 3 + 1], vz = cam.z - pos[i * 3 + 2];
+                double vl = Math.max(1e-6, Math.sqrt(vx * vx + vy * vy + vz * vz));
+                double hx = sun.x + vx / vl, hy = sun.y + vy / vl, hz = sun.z + vz / vl;
+                double hl = Math.max(1e-6, Math.sqrt(hx * hx + hy * hy + hz * hz));
+                double spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hl), 22);
+                double l = Math.min(1.0, 0.1 + 0.78 * diffuse + 0.3 * spec);
+                int rgb = SpiritTendrilRules.colourAt(l);
+                vc.vertex(last.pose(), pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
+                        .color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, 1f)
+                        .uv(uu, vv).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(lit)
+                        .normal(last.normal(), nx, ny, nz).endVertex();
+            }
+        }
+        // The glowing blotches: round patches wrapped onto the tube's surface, bright cyan at the middle fading to the rim.
+        VertexConsumer glow = buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS));
+        Matrix4f m = last.pose();
+        Matrix3f nm = last.normal();
+        int count = SpiritTendrilRules.spotCount(seed);
+        float cr = (SpiritTendrilRules.SPOT_RGB >> 16 & 255) / 255f, cg = (SpiritTendrilRules.SPOT_RGB >> 8 & 255) / 255f,
+                cb = (SpiritTendrilRules.SPOT_RGB & 255) / 255f;
+        for (int s = 0; s < count; s++) {
+            double[] spot = SpiritTendrilRules.spot(seed, s);
+            if (spot[0] > reach) continue;
+            int i = (int) Math.round(spot[0] / reach * (n - 1));
+            i = Math.max(1, Math.min(n - 2, i));
+            Vec3 tangent = new Vec3(c[i + 1][0] - c[i - 1][0], c[i + 1][1] - c[i - 1][1], c[i + 1][2] - c[i - 1][2]);
+            if (tangent.lengthSqr() < 1e-9) continue;
+            tangent = tangent.normalize();
+            Vec3 ref = Math.abs(tangent.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+            Vec3 side = tangent.cross(ref).normalize();
+            Vec3 up = side.cross(tangent).normalize();
+            Vec3 centre = new Vec3(c[i][0], c[i][1], c[i][2]);
+            double r = radii[i] + 0.02;
+            double half = spot[2] * 0.5;
+            float pulse = (float) (0.8 + 0.2 * Math.sin(time * 0.12 + s * 1.7));
+            int rim = 10;
+            for (int k = 0; k < rim; k++) {
+                double a0 = 2 * Math.PI * k / rim, a1 = 2 * Math.PI * (k + 1) / rim;
+                Vec3 p0 = patch(centre, tangent, side, up, r, spot[1], half * Math.cos(a0), half * Math.sin(a0));
+                Vec3 p1 = patch(centre, tangent, side, up, r, spot[1], half * Math.cos(a1), half * Math.sin(a1));
+                Vec3 pc = patch(centre, tangent, side, up, r + 0.01, spot[1], 0, 0);
+                float e = 0.3f * pulse;
+                Vec3 nrmv = pc.subtract(centre).normalize();
+                float[][] verts = {{(float) pc.x, (float) pc.y, (float) pc.z, pulse}, {(float) pc.x, (float) pc.y, (float) pc.z, pulse},
+                        {(float) p1.x, (float) p1.y, (float) p1.z, e}, {(float) p0.x, (float) p0.y, (float) p0.z, e}};
+                for (int pass = 0; pass < 2; pass++) { // both windings: the glow type culls back faces
+                    for (int vi = 0; vi < 4; vi++) {
+                        float[] v = verts[pass == 0 ? vi : (vi == 2 ? 3 : vi == 3 ? 2 : vi)];
+                        glow.vertex(m, v[0], v[1], v[2]).color(cr * v[3], cg * v[3], cb * v[3], 1f).uv(uu, vv)
+                                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0)
+                                .normal(nm, (float) nrmv.x, (float) nrmv.y, (float) nrmv.z).endVertex();
+                    }
+                }
+            }
+        }
+    }
+
+    /** A point on the tendril's surface: the spine point {@code centre}, moved {@code along} its tangent and {@code arc} round it from angle {@code phi}. */
+    private static Vec3 patch(Vec3 centre, Vec3 tangent, Vec3 side, Vec3 up, double radius, double phi, double along,
+                              double arc) {
+        double ang = phi + arc / Math.max(0.2, radius);
+        Vec3 out = side.scale(Math.cos(ang)).add(up.scale(Math.sin(ang)));
+        return centre.add(tangent.scale(along)).add(out.scale(radius));
     }
 
     /**

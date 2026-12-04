@@ -103,4 +103,14 @@ class IcePrisonRulesTest {
         assertTrue(last <= IcePrisonRules.RING_STAGGER_TICKS + 1e-9 && IcePrisonRules.ringStagger(0, 10) == 0);
         assertEquals(0.0, IcePrisonRules.ringStagger(3, 1));
     }
+
+    @Test
+    void aJointFreezeNeedsTheCasterInWaterAndTheTargetWithinTwoBlocks() {
+        assertTrue(IcePrisonRules.isJoint(true, 1.0));
+        assertTrue(IcePrisonRules.isJoint(true, IcePrisonRules.JOINT_REACH), "two blocks is still in reach");
+        assertFalse(IcePrisonRules.isJoint(true, 2.01), "too far");
+        assertFalse(IcePrisonRules.isJoint(false, 1.0), "out of water");
+        assertEquals(30, IcePrisonRules.JOINT_CASTER_FREE_TICKS, "the caster breaks out after 1.5 s");
+        assertTrue(IcePrisonRules.JOINT_CASTER_FREE_TICKS < IcePrisonRules.ENCASE_BIND_TICKS, "while the target stays bound");
+    }
 }

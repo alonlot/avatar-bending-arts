@@ -87,6 +87,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Ours shows a glowing orb at the hand for 1.6 s (the charge visual), which the show does not have.
 - Suggested fix: make the launched ring (`WaterRings` tap with rings up, which currently calls `WaterBullet.fire`) fly as a crescent arc: a ribbon of about 8 points on a 120-degree arc of radius 1 block, width 0.25, with a white leading edge. Add it to `WaterProjectileVfx` as `crescentFlight()`, and use the `water_rings_release` sweep for the throw.
 - Priority: M (a recurring Katara and Pakku move, and the main cutting attack).
+- NOT FIXED f66b0fa4/44954941 (look): the thrown crescent now exists (tap of water_rings with rings up: 8-point 120-degree arc, radius 1, white leading-edge tube, 2.0 blocks/tick, cuts up to 12 `water_cuttable` blocks, then stops at stone). The cut and the hit show in `evidence/water/final/water_rings_crescent_m1_10fps.jpg` (holes in the leaf curtain, dummies knocked back with the clean splash). But the blade itself does not read at 10 fps: it crosses about 13 blocks in under 3 frames, and I cannot point to it in any frame with confidence. Round cap reached (4 rounds used). Next try: a slower speed (about 1.2-1.5 blocks/tick) or a longer trail, plus the overhand two-arm throw clip.
 
 ## 04 Spin-gather and thrown horizontal blade (razor ring)
 

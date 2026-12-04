@@ -297,7 +297,11 @@ public final class ShowcaseDirector {
             else ShowcaseCamera.frame(AirTakeCameras.of(roster.get(index)).get());
         } else if (WaterTakeCameras.of(roster.get(index)).isPresent()) {
             ShowcaseCamera.defaultFraming();
-            ShowcaseCamera.frame(WaterTakeCameras.of(roster.get(index)).get());
+            if (com.avatarbending.showcase.WaterMasterStaging.tendril() && "avatarbending:water_shield_sphere".equals(roster.get(index).abilityId())) {
+                ShowcaseCamera.frameFixed(WaterTakeCameras.of(roster.get(index)).get()); // the offender is dragged across the frame
+            } else {
+                ShowcaseCamera.frame(WaterTakeCameras.of(roster.get(index)).get());
+            }
         } else if (WaterLookCameras.of(roster.get(index)).isPresent()) { // water look takes
             ShowcaseCamera.defaultFraming();
             ShowcaseCamera.frame(WaterLookCameras.of(roster.get(index)).get());

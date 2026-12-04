@@ -56,3 +56,11 @@ Done round 2: 04, 05, 07, 08, 13; 02 NOT FIXED (look). Next round-2 GAP/CLOSE: 0
 Then step 3 MISSING: round-1 03 crescent blade (+ razor ring throw), round-2 01 snare ring, 09 crash ring, 11 vessel jet, 14 joint freeze, 16 spirit tendril.
 Order (coordinator 22:31): source-draw A+B, then fight-feel 2.2 (mass reuse, whip travel, splash blobs, fast snap, traps; no wait for lane-combat-core; keep current knockback with a TODO tagged FIGHTFEEL-CORE where a hit reaction is needed), then round-2 leftovers 03 10 12 15, then step-3 MISSING. Ground wave 02 stays NOT FIXED; retry once inside 2.2 only if the blob/splash work fixes its look naturally.
 Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.
+- 2026-12-04 m1 merged into lane-show-water (after dev merge e7abc716): snare FIXED, crescent NOT FIXED (look, blade not visible at 10 fps; cap reached). m2 crash wave still running. Next: m2 review, then CF1-CF3, then 11/14/16.
+- 2026-12-04 m2 merged (round-2 09 crash wave FIXED, colour note). Next: CF1-CF3, then 11/14/16.
+- 2026-12-04 CF1-CF3 merged (5a994160), all fixed; new CF4 whip spray open. m3 (11, 14) running.
+- 2026-12-04 CF4 merged (84e7e87e) fixed; CF5 source-draw spray open.
+- 2026-12-04 m4 merged (round-2 16 Ocean Spirit tendril FIXED, notes). Running: m3 (11, 14), CF5.
+- 2026-12-04 m3 merged: 14 joint freeze FIXED, 11 boat jet NOT FIXED (look, wake is spaced balls). Running: CF5.
+- 2026-12-04 CF5 merged (70023d38): droplets fixed; CF6 open (draw readability). Next: merge dev, full test + gameTestAll, READY.
+- 2026-12-04 READY sent for cf8ea5bd (test 3394/0/0/0; gameTestAll 1743 + 38). Resume point: CF6 draw readability re-record, then crescent and boat jet looks if the coordinator asks.

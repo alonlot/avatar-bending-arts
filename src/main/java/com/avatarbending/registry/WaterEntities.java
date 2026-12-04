@@ -99,6 +99,20 @@ public final class WaterEntities {
                             com.avatarbending.entity.water.VineBindConstruct::new, MobCategory.MISC)
                     .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(2).build("vine_bind"));
 
+    /** {@code avatarbending:water_snare}: Pakku's snare ring round a target (a hold of Water Rings aimed at a creature). */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.WaterSnareConstruct>> WATER_SNARE =
+            ENTITIES.register("water_snare", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.WaterSnareConstruct>of(
+                            com.avatarbending.entity.water.WaterSnareConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(4).updateInterval(1).build("water_snare"));
+
+    /** {@code avatarbending:spirit_tendril}: the Ocean Spirit's tendril that drags whoever harmed Tui or La (a world event). */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.SpiritTendrilConstruct>> SPIRIT_TENDRIL =
+            ENTITIES.register("spirit_tendril", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.SpiritTendrilConstruct>of(
+                            com.avatarbending.entity.water.SpiritTendrilConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(1).build("spirit_tendril"));
+
     /** #15 Plantbending hold L: Huu's vine construct (ruling P-8, iron-golem body drawn about 1.85x, 2.4 x 5.0 blocks). */
     public static final RegistryObject<EntityType<com.avatarbending.entity.water.HuuVineGolem>> HUU_VINE =
             ENTITIES.register("huu_vine", () -> EntityType.Builder

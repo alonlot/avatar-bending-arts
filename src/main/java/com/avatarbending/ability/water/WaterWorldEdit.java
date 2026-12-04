@@ -61,6 +61,9 @@ public final class WaterWorldEdit {
     public static final class Tags {
         public static final TagKey<Block> SHATTERABLE =
                 TagKey.create(Registries.BLOCK, new ResourceLocation(AvatarBending.MODID, "water_shatterable"));
+        /** Soft blocks the crescent water blade slices as it passes (vines, leaves, wool, chains...). */
+        public static final TagKey<Block> CUTTABLE =
+                TagKey.create(Registries.BLOCK, new ResourceLocation(AvatarBending.MODID, "water_cuttable"));
 
         private Tags() {}
     }
