@@ -6,14 +6,15 @@
 3. Stance (G): press G to make plain 1 to 5 and plain scroll pick bending slots instead of the hotbar. The hotbar is dimmed while it is on. Press G again to leave it.
 4. Bend with V: tap for the quick version, hold to charge. On release, hold Left Alt or sneak for the variants.
 5. The wheel: hold R, move the mouse over an icon, release R. The ability goes into your active slot. Locked icons are greyed out.
-6. The loadout screen (K): drag a card onto a slot, or click a card and then a slot. Right click a slot to clear it. Dropping a card onto a filled slot swaps the two, so no slot is lost. The Avatar gets element tabs.
+6. The loadout screen (K): drag a card onto a slot, or click a card and then a slot. Right click a slot to clear it. If the card is already in another slot, the two slots swap; otherwise the card replaces the ability in that slot. The Avatar gets element tabs.
 7. In the Avatar State, Left Alt + scroll switches the element of the bar instead of the slot (Left Alt + 1 to 5 still picks slots).
 8. Config file `config/avatarbending-ui-client.toml`: `barPosition` (ABOVE_HOTBAR or LEFT), `stanceMode` (TOGGLE or HOLD), `switchToast`, `switchSound`.
 9. Switching is refused while V is held (a charge is running), so release first.
 10. All keys can be rebound under Options > Controls > Avatar Bending.
+11. Known: by default V is both Bend and Avatar State (an older key choice, not changed by this lane); rebind one of them if they clash for you.
 
 ## Resume point
-READY sent after merging origin/dev (bfe6b3d): unit 2904/0, GameTests 1597 required passed. Next (if the coordinator asks): swap on drop instead of move; stronger stance dim; redraw soft icons (leg_forms, ice_breath, earth_armor, air_shield). No WIP branches.
+Follow-ups from the coordinator (batch 54) done: swap on assign, stronger stance dim (lifted above items), capital first letters at display time, single even wheel ring when it fits (balanced two rings on small screens) with the vanilla HUD rows hidden under the wheel, 5 icons redrawn, owner how-to above. READY sent again. Open: icons leg_forms and ice_breath still weak at 16 px (3 rounds used). No WIP branches.
 
 ## Tasks
 - T1 core loadout model, packets, server rules, client prediction, tests: DONE (e42b4f2; unit 2863/0; GameTests 1587 run, 1 required failure earthwaveearthelevatorgrindsupthefaceandsetsaledge, not this lane, to check against dev). Deviations accepted: per-element `custom` flag stops fillDefaults refilling a hand-arranged bar (cost: new abilities not auto-slotted there); LoadoutRules.reconcile; packets carry element names.
