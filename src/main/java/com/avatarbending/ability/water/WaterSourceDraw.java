@@ -56,7 +56,7 @@ public final class WaterSourceDraw {
 
     private static final int MAX_RECENT = 64;
     private static final List<Sent> RECENT = new ArrayList<>();
-    private record HeldDraw(long gameTime, String abilityId) {}
+    private record HeldDraw(long gameTime, String abilityId, int travel) {}
     private static final Map<UUID, HeldDraw> HELD_DRAWN = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> SKIN_USED = new ConcurrentHashMap<>();
     /** How far from the caster plants are looked for (matches the drain ring). */
@@ -87,8 +87,9 @@ public final class WaterSourceDraw {
         if (source == null) return null;
         Vec3 hands = caster.position().add(0, caster.getBbHeight() * 0.65, 0);
         double distance = isFollowing(source.kind()) ? 0.0 : source.pos().distanceTo(hands);
-        send(caster, source, SourceDrawRules.chargeTravelTicks(distance), 0);
-        HELD_DRAWN.put(caster.getUUID(), new HeldDraw(caster.serverLevel().getGameTime(), ability.id()));
+        int travel = SourceDrawRules.chargeTravelTicks(distance);
+        send(caster, source, travel, 0);
+        HELD_DRAWN.put(caster.getUUID(), new HeldDraw(caster.serverLevel().getGameTime(), ability.id(), travel));
         return source;
     }
 
@@ -99,6 +100,12 @@ public final class WaterSourceDraw {
     public static boolean takeHeldDrawn(WaterAbility ability, ServerPlayer caster) {
         HeldDraw at = HELD_DRAWN.remove(caster.getUUID());
         return at != null && at.abilityId().equals(ability.id()) && caster.serverLevel().getGameTime() - at.gameTime() <= 600;
+    }
+
+    /** Travel ticks of the held draw now running for this caster and ability, or 0 when none ran (the draw stays recorded until the release). */
+    public static int heldDrawTravel(WaterAbility ability, ServerPlayer caster) {
+        HeldDraw at = HELD_DRAWN.get(caster.getUUID());
+        return at != null && at.abilityId().equals(ability.id()) ? at.travel() : 0;
     }
 
     /** Whether a hold of {@code ability} has a source to show: not when a held mass, a ring platform or a toppling curtain is the water. */
