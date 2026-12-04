@@ -7,7 +7,7 @@ Put only ONE of these jars in `mods`:
 
 | File | What it is |
 |---|---|
-| `avatarbending-0.1.0-DEV-624aba59.jar` | **Newest (2026-12-04, 12:50 Israel time).** The `dev` branch: merged and fully tested. Has the new fight feel (hit reactions, clashes, dodges) with earth, fire and air tuned on it, flat show-style fire, the new ability selection, combustion bending, the water source-draw, and the water, earth, air and fire show fixes (see below). |
+| `avatarbending-0.1.0-DEV-e8285a9c.jar` | **Newest (2026-12-04, 15:15 Israel time).** The `dev` branch: merged and fully tested. Has the new fight feel (hit reactions, clashes, dodges) with earth, fire and air tuned on it, flat show-style fire, the new ability selection, combustion bending, the water source-draw, and the water, earth, air and fire show fixes (see below). |
 | `avatarbending-0.1.0-PLAYTEST-4851980b.jar` | Older. Unfinished fire/water/earth show fixes from 2026-12-03. Does NOT have the new ability selection, and has the V key clash (each bend also tries the Avatar State). Not recommended. |
 
 ## New ability selection
@@ -27,15 +27,25 @@ Settings: `config/avatarbending-ui-client.toml`.
 
 Not tested yet with a real keyboard and mouse: please report any key that does not work.
 
+## What is new in DEV-e8285a9c
+
+- **Water source draw (all held water moves):** when you hold the bend key for the whip, bullet, rings, spout, ice prison,
+  ice breath, stream the water or shield, a stream of water flows from the pool (or the plants) to your hands. A small ball
+  of water then stays at your hands until you release the key, and the move forms from it.
+- **Water moves:** snare ring, crash wave (the shield sphere bursts into a ring wave), joint freeze in water, Ocean Spirit
+  tendril; the shield is a clear water lens; the bullet and the whip throw big water blobs, not small droplets.
+- **Water rings:** hold aimed at a creature within 12 blocks = snare on that creature; hold aimed away = rings around you.
+- **Earth rule:** when earth holds you (cuffs, shackles), you can only use earth bending until it breaks.
+- **Fire:** the whip barrage ribbon is about 1 block wide (it filled the screen before); the kick flame shows again.
+- **NPCs:** after an NPC sidesteps, it stands still for 0.6 s, so you can hit back.
+- Known weak: the water rings are thick and hide you in a close camera; the crescent blade is too fast to see; the boat jet
+  wake is a row of white balls; some water blobs fall and stay at the feet with the shield.
+
 ## What is new in DEV-624aba59
 
 - **Fire:** the stream is one solid flat beam with no pale discs; the whip is thinner; no soft glow strip around the flames.
 - **Clashes:** when two attacks meet, you see only the clash burst. No grey smoke puff.
 - **Hard hits:** a short screen flash when a hard hit lands near you. It shows only when the hit is on your screen.
-- **Known problem:** the fire whip barrage ribbon is too big and fully solid near the caster (about 3 blocks tall).
-  The fix is in progress.
-- **Not in this jar yet:** the newest water fixes (snare ring, crash wave, joint freeze, Ocean Spirit tendril, clear water
-  shield) and the earth rule "only earth bending works while you are held in earth". They come in the next jar.
 
 ## What is new in DEV-e3aa95f1
 
