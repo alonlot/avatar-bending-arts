@@ -288,9 +288,12 @@ public final class HitReactions {
 
     private static void resumeAi(State s) {
         if (!s.paused || !(s.entity instanceof Mob mob)) return;
-        mob.goalSelector.enableControlFlag(Goal.Flag.MOVE);
         mob.goalSelector.enableControlFlag(Goal.Flag.LOOK);
-        mob.goalSelector.enableControlFlag(Goal.Flag.JUMP);
+        // a mob still held after a dodge gets MOVE and JUMP back when that hold ends (Dodges.release)
+        if (!Dodges.isHeld(mob)) {
+            mob.goalSelector.enableControlFlag(Goal.Flag.MOVE);
+            mob.goalSelector.enableControlFlag(Goal.Flag.JUMP);
+        }
         s.paused = false;
     }
 

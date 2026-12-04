@@ -102,14 +102,15 @@ public class AirCombatHookupGameTests {
             String id = rows[i][0], family = rows[i][1];
             int[] before = {0};
             h.runAfterDelay((long) i * slot, () -> {
-                before[0] = ClashRegistry.liveCount(h.getLevel());
+                // Own bodies only: a level-wide count races with the parallel test plots.
+                before[0] = ClashRegistry.liveCountOwnedBy(h.getLevel(), p.getUUID());
                 if (id.equals(AirBlades.STAFF)) p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AirItems.AIRBENDER_STAFF.get()));
                 h.assertTrue(cast(p, freshAirState(MasteryTier.ADEPT, family), id, 0f), id + " accepted");
             });
             h.runAfterDelay((long) i * slot + strike(id) + 1, () -> { // the blades live only a few ticks
                 List<AirProjectileConstruct> out = constructsOf(h, p, AirProjectileConstruct.class);
                 h.assertTrue(!out.isEmpty(), id + " launched a current");
-                h.assertTrue(ClashRegistry.liveCount(h.getLevel()) > before[0], id + " registered a clash body");
+                h.assertTrue(ClashRegistry.liveCountOwnedBy(h.getLevel(), p.getUUID()) > before[0], id + " registered a clash body");
             });
         }
         h.runAfterDelay((long) rows.length * slot, h::succeed);

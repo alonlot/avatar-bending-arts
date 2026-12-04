@@ -801,3 +801,37 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   bounds). Sent back: shackles to the earth lane, dodge to combat-core; each must reproduce in a 30-run loop and fix the
   cause, no assertion change.
 - Tests: unit 3406, 0 failures; flat 1745/1745, worldgen 38/38 (first run).
+
+## Batch 78: lane-combat-core dodge flake cause (2026-12-04 ~12:05Z)
+- Merged lane-combat-core 89d18f00 (the merge tree differs from the lane tree by exactly the batch 77 diff).
+- Cause (lane debug log): after the 5-tick sidestep burst the NPC AI walked again in ticks 6-9 (+0.03/+0.04 per tick), so the
+  measured distance varied. Fix in Dodges: an AI mob is held 12 t after a ground dodge (MOVE/JUMP goals off, navigation
+  stopped); knockdown pause and dodge hold no longer re-enable each other's flags early. Gameplay change accepted by the
+  coordinator: mobs pause 0.6 s after a sidestep (recovery window for the player).
+- Lane evidence: before, 30 copies x2 gave 0.848-1.016 (the 0.60/1.11 failures were not reproduced); after, 120/120 at
+  0.900. Range and assertion unchanged. Dev filters -PgameTestOnly and -PgameTestRepeatDodge=1 added to build.gradle.
+- Air flake cause (lane analysis, no change): AirCombatHookupGameTests lines 105/112 compare the level-wide
+  ClashRegistry.liveCount while ~30 parallel plots register and expire bodies. Sent to the air lane: count the caster's own
+  bodies, keep the meaning.
+- Tests: unit 3406, 0 failures; flat 1745/1745, worldgen 38/38 (first run).
+
+## Batch 79: lane-show-water CF7 draw on hold (2026-12-04 ~12:14Z)
+- Merged lane-show-water bf4715dd (READY 6ee717fd). The merge tree differs from the lane tree by exactly the dev changes since
+  the lane base 25837ed9 (batch 78).
+- Bullet, rings, spout, ice prison, ice breath, stream the water and shield disc now play the source draw from hold tick 2
+  (WaterChargeVisual.DRAW_ON_HOLD, WaterSourceDraw.playHeld); one draw per cast; strike timing and taps unchanged. Bullet
+  falls back to plants. Plant blobs stop halfway through the stream. New WaterDrawOnHoldTest (3) and 9 SourceDrawGameTests.
+- Coordinator checked water_rings_full_cf7, ice_prison_full_cf7 and water_spout_full_cf7: the pool arc reaches the caster in
+  frames 8-11 in each: CF7 MET.
+- OPEN, CF8 (sent to the lane, deadline 13:30Z): from about frame 18 the hands are empty until the release, so the drawn
+  water seems to vanish. A held water mass must stay at the hands until the release.
+- Tests: unit 3409, 0 failures; flat 1754/1754, worldgen 38/38 (first run).
+
+## Batch 80: lane-show-air clash test flake (2026-12-04 ~12:28Z)
+- Merged lane-show-air 820c96eb. New read-only ClashRegistry.liveCountOwnedBy(level, owner);
+  everyAirShotRegistersAClashBody compares the caster's own live bodies, not the level-wide count that races with the
+  parallel test plots. Same single read at strike+1 as before.
+- Coordinator refused the first version (7ee73474): it passed on any tick up to strike+6, which loosened the timing. The
+  accepted version keeps the original timing (option a).
+- Not run in a loop by the lane; proven by reasoning and green full runs.
+- Tests: unit 3409, 0 failures; flat 1754/1754, worldgen 38/38 (first run).

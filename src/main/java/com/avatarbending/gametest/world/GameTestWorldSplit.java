@@ -43,6 +43,8 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class GameTestWorldSplit {
     public static final String PROPERTY = "avatarbending.gametest.world";
+    /** Dev only: comma-separated, lower-case substrings of test names; only matching tests run (gradle -PgameTestOnly). */
+    public static final String ONLY_PROPERTY = "avatarbending.gametest.only";
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Type GAME_TEST_HOLDER = Type.getType(GameTestHolder.class);
 
@@ -60,6 +62,7 @@ public final class GameTestWorldSplit {
             case "worldgen" -> worldgen = true;
             default -> throw new IllegalStateException(PROPERTY + " must be 'flat' or 'worldgen', got '" + mode + "'");
         }
+        List<String> only = onlyFilter();
         Set<String> marked = markedTestNames();
         List<GameTestBatch> batches = batchesOf(server);
         List<GameTestBatch> kept = new ArrayList<>();
@@ -71,7 +74,7 @@ public final class GameTestWorldSplit {
             for (TestFunction function : batch.getTestFunctions()) {
                 total++;
                 seen.add(function.getTestName());
-                if (marked.contains(function.getTestName()) == worldgen) {
+                if (marked.contains(function.getTestName()) == worldgen && matchesOnly(only, function.getTestName())) {
                     functions.add(function);
                 }
             }
@@ -90,6 +93,26 @@ public final class GameTestWorldSplit {
         batches.addAll(kept);
         LOGGER.info("GameTest world split: world={}, registered={}, running={}, skipped={} (they run in the other world)",
                 worldgen ? "worldgen" : "flat", total, running, total - running);
+    }
+
+    private static List<String> onlyFilter() {
+        String value = System.getProperty(ONLY_PROPERTY);
+        List<String> parts = new ArrayList<>();
+        if (value != null) {
+            for (String part : value.split(",")) {
+                if (!part.isBlank()) parts.add(part.trim().toLowerCase(Locale.ROOT));
+            }
+        }
+        return parts;
+    }
+
+    private static boolean matchesOnly(List<String> only, String testName) {
+        if (only.isEmpty()) return true;
+        String name = testName.toLowerCase(Locale.ROOT);
+        for (String part : only) {
+            if (name.contains(part)) return true;
+        }
+        return false;
     }
 
     /**
