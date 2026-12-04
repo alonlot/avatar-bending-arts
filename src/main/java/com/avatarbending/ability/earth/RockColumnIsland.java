@@ -46,6 +46,9 @@ final class RockColumnIsland {
     /** Creatures within this many blocks of the aim line (from 2 out to 10) are what the island is cut under. */
     static final double AIM_BAND = 3.0;
     /** Half an entity box: the cube is drawn about the box centre. */
+    /** Creatures within this many blocks of the nearest one count as the group the plate is centred on. */
+    static final double GROUP = 1.6;
+    private static final String WEIGHTLESS = "avatarbending_island_rider";
     private static final double HALF_BOX = 0.49;
 
     private RockColumnIsland() {}
@@ -82,7 +85,17 @@ final class RockColumnIsland {
                 bestAlong = along;
             }
         }
-        return best != null ? best.position() : from.add(ahead.scale(AHEAD));
+        if (best == null) return from.add(ahead.scale(AHEAD));
+        // everyone standing together with it: the plate is cut under the group's centre
+        double sx = 0, sz = 0;
+        int n = 0;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, best.getBoundingBox().inflate(GROUP, 1.0, GROUP),
+                e -> e != player && e.isAlive() && !e.isSpectator())) {
+            sx += e.getX();
+            sz += e.getZ();
+            n++;
+        }
+        return new Vec3(sx / n, best.getY(), sz / n);
     }
 
     private record Piece(EarthBlockConstruct cube, FlyingIsland.Cube at) {}
@@ -116,12 +129,18 @@ final class RockColumnIsland {
             BlockState state = c.layer() == 0 ? cells.get(topIndex++).state() : coneState;
             EarthBlockConstruct cube = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
                     origin.add(c.x(), c.y() - HALF_BOX, c.z()), state, ABILITY, 400);
-            cube.phantom().platform().drawScale((float) (c.size() / 0.98));
+            cube.phantom().rise(1, 0.0).delayRise(100000).drawScale((float) (c.size() / 0.98));
             pieces.add(new Piece(cube, c));
         }
         List<LivingEntity> riders = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class,
                 new AABB(origin.x - 1.5, origin.y - 1.0, origin.z - 1.5, origin.x + 1.5, origin.y + 1.2, origin.z + 1.5),
                 e -> e.isAlive() && !e.isSpectator()));
+        for (LivingEntity r : riders) {
+            if (!r.isNoGravity()) { // held on the plate: no gravity tug between the carry's ticks (given back at the drop)
+                r.setNoGravity(true);
+                r.addTag(WEIGHTLESS);
+            }
+        }
         EarthSoundCues.play(level, origin, "rock_column", "impact", 1.0f, 0.6f);
         RockColumnVfx.eruptShake(player, ABILITY, origin, 3);
         EarthParticles.ring(level, origin.add(0, 0.1, 0), topState, 1.8, 16);
@@ -184,6 +203,10 @@ final class RockColumnIsland {
     private static void drop(ServerLevel level, ServerPlayer player, EarthEditSession session, List<Piece> pieces,
                              List<LivingEntity> riders, List<Cell> cells, Vec3 top, BlockState topState) {
         for (LivingEntity r : riders) {
+            if (r.getTags().contains(WEIGHTLESS)) {
+                r.removeTag(WEIGHTLESS);
+                r.setNoGravity(false);
+            }
             if (!r.isAlive()) continue;
             r.setOnGround(false);
             r.fallDistance = 0f; // the fall that counts is the one from here

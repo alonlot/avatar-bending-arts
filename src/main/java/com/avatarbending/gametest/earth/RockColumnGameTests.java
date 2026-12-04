@@ -333,7 +333,7 @@ public class RockColumnGameTests {
         EarthTestSupport.cast(caster, "rock_column_ground_shift", 0f);
         h.runAtTickTime(30, () -> {
             h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).stream()
-                    .noneMatch(c -> c.mode() == EarthBlockConstruct.Mode.PLATFORM), "no island plate on a tap");
+                    .noneMatch(c -> h.relativeVec(c.position()).y > 6.0), "no island plate raised on a tap");
             h.assertTrue(h.relativeVec(husk.position()).y < 5.5, "nothing is lifted: y=" + h.relativeVec(husk.position()).y);
             h.succeed();
         });
