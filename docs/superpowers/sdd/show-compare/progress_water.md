@@ -68,3 +68,4 @@ Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.
 - 2026-12-04 READY sent for 50dfed3f (CF6; test 3406/0/0/0; gameTestAll 1745 + 38). Resume point: wait for coordinator; candidate: held draw for other held water abilities.
 - 2026-12-04 CF7 merged (fcd6d12b, MET 7 abilities); CF8 open (water vanishes between draw and release). Merging dev, tests, READY.
 - 2026-12-04 READY sent 12:05 UTC for 6ee717fd (CF7; test 3409/0/0/0; gameTestAll 1754 + 38). Resume point: CF8 if the coordinator wants it before the jar.
+- 2026-12-04 CF8 merged (c4fcbfc3); merging dev, tests, READY.
