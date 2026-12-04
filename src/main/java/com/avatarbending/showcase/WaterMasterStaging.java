@@ -57,6 +57,16 @@ public final class WaterMasterStaging {
         } else if (take.abilityId().equals("avatarbending:water_shield")) {
             shieldArrow(level, player);
         }
+        if ((take.abilityId().equals("avatarbending:water_bullet") || take.abilityId().equals("avatarbending:water_whip"))
+                && take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY
+                && take.holdTicks() <= ShowcaseRoster.TAP_TICKS) {
+            // Fight feel 2.2: the bender already holds a mass, so the strike takes it and the water coils back.
+            Vec3 pos = player.position().add(0, 1.2, 0).add(player.getLookAngle().scale(1.6));
+            WaterMassConstruct held = WaterConstruct.spawnFor(level, WaterEntities.WATER_MASS.get(), player,
+                    new ResourceLocation("avatarbending:stream_the_water"), pos, WaterMassConstruct.LIFE_TICKS,
+                    WaterPhase.LIQUID, 1.4f);
+            held.setVolume(4);
+        }
         switch (family) {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
