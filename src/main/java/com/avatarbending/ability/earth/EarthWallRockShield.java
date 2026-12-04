@@ -40,8 +40,8 @@ public class EarthWallRockShield extends EarthAbility {
     public static final String HURL_CLIP = "avatarbending:earth_wall_rock_shield_hurl";
     /** Ticks the slab is lifted before it is caught in front of the bender: the clip's catch beat. */
     public static final int LIFT_TICKS = 9;
-    /** Knee raise and stomp before the slab moves (the slab sits in its hole), then it is out of the ground in 3 ticks. */
-    public static final int STOMP_TICKS = 6;
+    /** Knee raise and stomp before the slab moves (the slab sits in its hole), then it is out of the ground in 2 ticks (the catch beat stays at LIFT_TICKS). */
+    public static final int STOMP_TICKS = 7;
     public static final int OUT_TICKS = LIFT_TICKS - STOMP_TICKS;
     public static final float STRIKE_SECONDS = LIFT_TICKS / 20f;
 

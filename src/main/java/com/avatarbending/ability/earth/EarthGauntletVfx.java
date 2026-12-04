@@ -53,19 +53,8 @@ final class EarthGauntletVfx {
 
     /** The hold: grit climbing from the ground onto the fists (kept below the elbow), a dust ring at the feet. */
     static void gathering(ServerLevel level, ServerPlayer p, BlockState rock, float charge, int held) {
-        Vec3 feet = p.position().add(0, 0.05, 0);
-        for (boolean right : new boolean[]{true, false}) {
-            Vec3 hand = fist(p, right);
-            hand = new Vec3(hand.x, belowElbow(p.getY(), hand.y - 0.5), hand.z);
-            double t = (held % 6) / 6.0;
-            // the grit only climbs to knee height: the fist itself stays clear so the stone reads
-            Vec3 along = feet.add(hand.subtract(feet).scale(t * 0.4));
-            // zero speed: the crumbs sit and fall instead of being thrown up past the face
-            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(
-                    net.minecraft.core.particles.ParticleTypes.BLOCK, rock),
-                    along.x, along.y, along.z, gritCount(charge), 0.15, 0.03, 0.15, 0.0);
-        }
-        if (held % 8 == 0) EarthParticles.ring(level, feet, rock, 0.7 + 0.3 * charge, 8);
+        // the hold: one flat puff at the feet every eighth tick; no grit climbs the fists, so the stone reads
+        if (held % 8 == 0) EarthParticles.ring(level, p.position().add(0, 0.05, 0), rock, 0.7 + 0.3 * charge, 8);
     }
 
     /** The rock forms on the fist at the cast: a burst of grit at the hand(s) and a ring at the feet. */

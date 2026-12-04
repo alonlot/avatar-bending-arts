@@ -969,7 +969,7 @@ public class EarthBlockConstruct extends BendingConstruct {
      */
     public void smash() {
         if (isRemoved()) return;
-        if (level() instanceof ServerLevel level) EarthConstructVfx.slabBroke(level, centre(), carried(), mass() * 0.5f);
+        if (level() instanceof ServerLevel level) EarthConstructVfx.shattered(level, centre(), carried(), mass());
         discard();
     }
 

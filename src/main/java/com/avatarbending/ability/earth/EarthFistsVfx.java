@@ -1,5 +1,6 @@
 package com.avatarbending.ability.earth;
 
+import com.avatarbending.core.earth.EarthDebrisRules;
 import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.world.earth.EarthLook;
 import com.avatarbending.world.earth.EarthParticles;
@@ -78,10 +79,8 @@ final class EarthFistsVfx {
 
     /** While the palms squeeze: grit is pressed out of the rock's seams and falls away. */
     static void squeezing(ServerLevel level, Vec3 centre, BlockState state, float scale) {
-        double r = 0.5 * scale;
-        EarthParticles.crumble(level, centre.add(0, -r, 0), state, 6);
-        EarthParticles.chips(level, centre, state, 5, 0.12);
-        EarthParticles.dust(level, centre.add(0, -r, 0), state, 4, r);
+        // grit pressed out of the seams: one bold chunk falls away, no spray
+        EarthLook.chunks(level, centre.add(0, -0.5 * scale, 0), state, 1, 0.08f, 2.4f, EarthDebrisRules.CHUNK_LIFE);
     }
 
     /** The chunks have fused into one dense rock: a burst of grit squeezed out of it. */
@@ -93,8 +92,7 @@ final class EarthFistsVfx {
 
     /** The dense rock held between the palms: a few grains still trickling off it. */
     static void breathing(ServerLevel level, Vec3 centre, BlockState dense) {
-        EarthParticles.crumble(level, centre.add(0, -0.3, 0), dense, 4);
-        EarthParticles.dust(level, centre.add(0, -0.3, 0), dense, 3, 0.25);
+        // the held rock sheds nothing: a held beat, not a trickle of grit
     }
 
     /** Nothing bendable in reach: a little dust kicked up at the feet, nothing more. */

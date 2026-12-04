@@ -46,10 +46,10 @@ public class EarthquakeStompEarthBomb extends EarthAbility {
     /**
      * Knee-and-stomp windup: the rock sits in its hole this many ticks, then comes out of the ground and over the
      * bender's head in {@link #OUT_TICKS} (show: 1-2, 5 at most), so it is up at {@link #RISE_TICKS} and hovers
-     * until {@link #LAUNCH_TICKS} (10 ticks, show 10-22).
+     * until {@link #LAUNCH_TICKS} (12 ticks, show 10-22: the launch stays on the clip's throw beat, so the shorter rise lengthens the hover).
      */
     public static final int STOMP_TICKS = 10;
-    public static final int OUT_TICKS = 4;
+    public static final int OUT_TICKS = 2;
     public static final int RISE_TICKS = STOMP_TICKS + OUT_TICKS;
     static final double RISE_HEIGHT = 2.6;
     /** The rock is drawn this many blocks across (a thick disc about 2.2 x 2.2 x 0.6 blocks, as in the show). */

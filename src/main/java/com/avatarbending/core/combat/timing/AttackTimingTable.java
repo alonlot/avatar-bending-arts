@@ -145,7 +145,7 @@ public final class AttackTimingTable {
         add(m, "sand_spout_compaction", AttackClass.HEAVY, 11, 40, false);
         add(m, "sand_spout_sail", AttackClass.HEAVY, 6, 40, false);
         add(m, "earth_wall", AttackClass.HEAVY, 8, 40, false);
-        earth(m, "earth_wall_rock_shield", AttackClass.LIGHT, 6, 3, 4, 10, false);
+        earth(m, "earth_wall_rock_shield", AttackClass.LIGHT, 7, 2, 4, 10, false);
         add(m, "earth_wall_earth_shelter", AttackClass.HEAVY, 8, 100, false);
         add(m, "rock_gloves", AttackClass.HEAVY, 9, 40, true);
         add(m, "rock_gloves_rock_shoes", AttackClass.HEAVY, 0, 180, false);
@@ -164,7 +164,7 @@ public final class AttackTimingTable {
         add(m, "slab_shackles", AttackClass.HEAVY, 7, 60, true);
         add(m, "slab_shackles_slab_shackles", AttackClass.HEAVY, 11, 80, true);
         add(m, "earthquake_stomp", AttackClass.HEAVY, 10, 40, true);
-        earth(m, "earthquake_stomp_earth_bomb", AttackClass.HEAVY, 10, 4, 10, 60, true);
+        earth(m, "earthquake_stomp_earth_bomb", AttackClass.HEAVY, 10, 2, 12, 60, true);
         add(m, "earth_gauntlet", AttackClass.LIGHT, 5, 16, true);
         add(m, "earth_gauntlet_earth_etching", AttackClass.LIGHT, 0, 20, false);
         add(m, "earth_gauntlet_earth_writing", AttackClass.HEAVY, 0, 40, false);
