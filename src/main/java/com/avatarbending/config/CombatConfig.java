@@ -1,6 +1,7 @@
 package com.avatarbending.config;
 
 import com.avatarbending.core.combat.ReactionTimeline;
+import com.avatarbending.core.combat.dodge.DodgeRules;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
@@ -21,6 +22,8 @@ public final class CombatConfig {
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.IntValue DOWN_TICKS;
     public static final ForgeConfigSpec.BooleanValue PLAYER_KNOCKDOWNS;
+    public static final ForgeConfigSpec.BooleanValue DODGES_ENABLED;
+    public static final ForgeConfigSpec.IntValue AUTO_DODGE_COOLDOWN;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -31,6 +34,14 @@ public final class CombatConfig {
         PLAYER_KNOCKDOWNS = b
                 .comment("Whether a heavy hit knocks players down. When false players only skid; mobs still fall.")
                 .define("playerKnockdowns", true);
+        b.pop();
+        b.push("dodges");
+        DODGES_ENABLED = b
+                .comment("Whether players may dodge on request (double tap). The air passive's automatic sidestep is separate.")
+                .define("dodgesEnabled", true);
+        AUTO_DODGE_COOLDOWN = b
+                .comment("Ticks (20 = 1 second) between two automatic sidesteps of the airbender's agility passive.")
+                .defineInRange("autoDodgeCooldownTicks", DodgeRules.AUTO_COOLDOWN, 40, 600);
         b.pop();
         SPEC = b.build();
     }
@@ -77,6 +88,23 @@ public final class CombatConfig {
             return PLAYER_KNOCKDOWNS.get();
         } catch (IllegalStateException notLoadedYet) {
             return true;
+        }
+    }
+
+    public static boolean dodgesEnabled() {
+        try {
+            return DODGES_ENABLED.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    /** 40-600 ticks; {@link DodgeRules#AUTO_COOLDOWN} when no server config is loaded. */
+    public static int autoDodgeCooldown() {
+        try {
+            return AUTO_DODGE_COOLDOWN.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return DodgeRules.AUTO_COOLDOWN;
         }
     }
 }

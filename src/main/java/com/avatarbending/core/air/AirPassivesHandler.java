@@ -144,7 +144,12 @@ public final class AirPassivesHandler {
         AirData.of(player).ifPresent(data -> {
             Evasion.Outcome outcome = evade(player, data, melee, player.level().getGameTime(),
                     player.getRandom().nextFloat(), player.getRandom().nextFloat());
-            if (outcome != Evasion.Outcome.HIT) event.setCanceled(true); // a whiff harms no one
+            if (outcome == Evasion.Outcome.WHIFF) {
+                event.setCanceled(true); // a whiff harms no one
+            } else if (outcome == Evasion.Outcome.DODGE
+                    && com.avatarbending.server.combat.Dodges.autoSidestep(player, attacker)) {
+                event.setCanceled(true); // a visible sidestep out of the way; on cooldown the blow lands
+            }
         });
     }
 

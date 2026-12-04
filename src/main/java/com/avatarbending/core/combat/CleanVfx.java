@@ -27,6 +27,9 @@ public final class CleanVfx {
     /** The knockdown slide spawns at most this many dust puffs in total. */
     public static final int SLIDE_PUFFS_MAX = 8;
 
+    /** A ground dodge kicks up at most this many dust puffs (light body + dark rim pairs count as two). */
+    public static final int DODGE_PUFFS_MAX = 4;
+
     /** A flat two-tone puff: a light body disc with a darker rim. */
     public record PuffSpec(int lightRgb, int darkRgb, float size, int lifetime) {}
 
@@ -54,6 +57,9 @@ public final class CleanVfx {
 
     /** Total dust puffs of one knockdown slide. */
     public static int slidePuffs(int requested) { return clamp(requested, 1, SLIDE_PUFFS_MAX); }
+
+    /** Total dust puffs of one ground dodge. */
+    public static int dodgePuffs(int requested) { return clamp(requested, 1, DODGE_PUFFS_MAX); }
 
     private static int clamp(int v, int lo, int hi) { return Math.max(lo, Math.min(hi, v)); }
 }
