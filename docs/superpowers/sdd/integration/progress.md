@@ -787,3 +787,17 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   plant arcs in frames 8-11: CF6 MET. Weak: blue blobs stay at the plants about 3 frames after the stream.
 - Next (CF7, sent to the lane): the same held-draw rule for every other held water ability that draws from a source.
 - Tests: unit 3406, 0 failures; flat 1745/1745, worldgen 38/38 (first run).
+
+## Batch 77: lane-show-fire barrage regression round (2026-12-04 ~11:31Z)
+- Merged lane-show-fire ff6536d1. The merge tree differs from the lane tree by exactly the batch 76 diff (b71c4ea5..af9e1d7d).
+  RibbonRenderer.FLAT_WIDTH 0.27 scales flat ribbons only (FIRE, BLUE_FIRE, WHIP_*): whip barrage ~0.8-1.1 block (was ~3),
+  single whip ~0.3-0.4 block. Leg forms, redirect parry and shield split widths raised at the call sites so the kick wedge is
+  ~0.6 block again.
+- Coordinator checked fire_whip_modifier_tap_strip10fps and leg_forms_primary_tap_strip10fps: barrage no longer fills the
+  camera, the target stays visible; kick sheet visible: PASS. Not measured by the lane: shield split, flame charge, fireball
+  barrage and jet frames after the change.
+- Flakes reported by the lane on its run: slabShacklesCloseOnACuffedTargetAndSettleBack failed again WITH the batch 75
+  whenArenaHeld fix (so that fix is not the cause), and anNpcBenderDodgesThroughTheSameCall at 1.11 blocks (fails on both
+  bounds). Sent back: shackles to the earth lane, dodge to combat-core; each must reproduce in a 30-run loop and fix the
+  cause, no assertion change.
+- Tests: unit 3406, 0 failures; flat 1745/1745, worldgen 38/38 (first run).
