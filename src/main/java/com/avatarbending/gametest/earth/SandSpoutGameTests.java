@@ -364,4 +364,131 @@ public class SandSpoutGameTests {
         com.avatarbending.ability.earth.EarthChargeTicker.tick(caster); // the shared ticker reaches the hook without error
         h.succeed();
     }
+
+    // ---- sand sailing (shift): carried along the look over sand ----
+
+    /** What a client would do for the staged caster: apply the status tick's velocity to the position (horizontally). */
+    private static void sailStep(ServerPlayer caster) {
+        com.avatarbending.world.earth.EarthStatuses.tick(caster);
+        net.minecraft.world.phys.Vec3 v = caster.getDeltaMovement();
+        caster.setPos(caster.getX() + v.x, caster.getY(), caster.getZ() + v.z);
+    }
+
+    /** On sand the bender is carried along the look at about 8 blocks a second, ramping up, ground-hugging. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 60)
+    public static void sandSailingMovesAboutEightBlocksASecond(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
+        ServerPlayer caster = sandbender(h, 8.5, 5, 1.5, 0f, 0f);
+        h.assertTrue(EarthTestSupport.cast(caster, "sand_spout_sail", 0f), "the cast must be accepted");
+        h.assertTrue(com.avatarbending.world.earth.EarthStatuses.has(caster, com.avatarbending.core.earth.EarthStatus.SAND_SAILING),
+                "standing on sand starts the sail");
+        double startZ = caster.getZ();
+        double[] zAt = new double[40];
+        int[] tick = {0};
+        h.onEachTick(() -> {
+            int t = tick[0]++;
+            if (t >= 30) return;
+            sailStep(caster);
+            zAt[t] = caster.getZ();
+            if (t == 3) {
+                h.assertTrue(com.avatarbending.world.earth.SandSailingBehaviour.speed(caster) < 0.3, "ramping up, not a jolt");
+            }
+            if (t == 29) {
+                double perTick = (zAt[29] - zAt[19]) / 10.0;
+                h.assertTrue(perTick > 0.37 && perTick < 0.43, "about 0.4 blocks a tick once up to speed, " + perTick);
+                h.assertTrue(caster.getZ() - startZ > 7.0, "it carried the bender along the look, " + (caster.getZ() - startZ));
+                h.assertTrue(Math.abs(caster.getX() - h.absoluteVec(new net.minecraft.world.phys.Vec3(8.5, 5, 1.5)).x) < 0.01,
+                        "straight along a level look");
+                h.assertTrue(caster.getDeltaMovement().y <= 0.0, "ground-hugging: never lifted");
+                h.succeed();
+            }
+        });
+    }
+
+    /** Off sand it does nothing: no status, no push. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 40)
+    public static void sandSailingDoesNotPushOffSand(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        isolate(h);
+        ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.cast(caster, "sand_spout_sail", 0f);
+        h.assertFalse(com.avatarbending.world.earth.EarthStatuses.has(caster, com.avatarbending.core.earth.EarthStatus.SAND_SAILING),
+                "stone is not sand: no sail");
+        double z = caster.getZ();
+        sailStep(caster);
+        h.assertTrue(caster.getZ() == z && caster.getDeltaMovement().horizontalDistanceSqr() < 1.0E-9, "and no push");
+        h.succeed();
+    }
+
+    /** Past the sand's edge it coasts a moment, then the sail ends. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 80)
+    public static void sandSailingStopsWhenTheSandRunsOut(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        isolate(h);
+        for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
+            for (int z = 0; z <= 6; z++) h.setBlock(x, 4, z, Blocks.SAND);
+        }
+        ServerPlayer caster = sandbender(h, 8.5, 5, 1.5, 0f, 0f);
+        EarthTestSupport.cast(caster, "sand_spout_sail", 0f);
+        int[] tick = {0};
+        double[] leftAt = {Double.NaN};
+        h.onEachTick(() -> {
+            int t = tick[0]++;
+            if (t >= 50) return;
+            sailStep(caster);
+            double relZ = h.relativeVec(caster.position()).z;
+            if (relZ > 7.0 && Double.isNaN(leftAt[0])) leftAt[0] = relZ;
+            if (t == 49) {
+                h.assertFalse(com.avatarbending.world.earth.EarthStatuses.has(caster, com.avatarbending.core.earth.EarthStatus.SAND_SAILING),
+                        "the sail ends off the sand");
+                h.assertTrue(!Double.isNaN(leftAt[0]) && relZ - leftAt[0] < 3.0, "after a short coast only, " + (relZ - leftAt[0]));
+                h.succeed();
+            }
+        });
+    }
+
+    /** Sneaking (after the grace of the input that cast it) lets go; so does a second cast. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 60)
+    public static void sandSailingStopsOnRelease(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
+        ServerPlayer caster = sandbender(h, 8.5, 5, 1.5, 0f, 0f);
+        EarthTestSupport.cast(caster, "sand_spout_sail", 0f);
+        com.avatarbending.core.earth.EarthStatus st = com.avatarbending.core.earth.EarthStatus.SAND_SAILING;
+        caster.setShiftKeyDown(true);
+        for (int i = 0; i < 4; i++) sailStep(caster);
+        h.assertTrue(com.avatarbending.world.earth.EarthStatuses.has(caster, st), "the sneak that chose the variant does not end it");
+        for (int i = 0; i < com.avatarbending.core.earth.SandSailRules.SNEAK_GRACE + 2; i++) sailStep(caster);
+        h.assertFalse(com.avatarbending.world.earth.EarthStatuses.has(caster, st), "a held sneak lets go");
+        caster.setShiftKeyDown(false);
+        h.succeed();
+    }
+
+    /** Steering: turning the look turns the carry, at a limited rate. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 60)
+    public static void sandSailingSteersWithTheLook(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
+        ServerPlayer caster = sandbender(h, 8.5, 5, 8.5, 0f, 0f);
+        EarthTestSupport.cast(caster, "sand_spout_sail", 0f);
+        for (int i = 0; i < 12; i++) sailStep(caster);
+        caster.setYRot(-90f); // look toward +x
+        caster.setYHeadRot(-90f);
+        sailStep(caster);
+        double heading = Math.atan2(caster.getDeltaMovement().x, caster.getDeltaMovement().z);
+        h.assertTrue(heading > 0.05 && heading < Math.toRadians(10), "one tick turns it a little toward the look, " + heading);
+        for (int i = 0; i < 20; i++) sailStep(caster);
+        h.assertTrue(caster.getDeltaMovement().x > 0.39, "and a few ticks on it runs along the new look, vx " + caster.getDeltaMovement().x);
+        h.succeed();
+    }
+
+    /** The variant is registered in the family: shift resolves to it, and a bender who learned the root can cast it. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout")
+    public static void sandSailingIsRegisteredInTheFamily(GameTestHelper h) {
+        h.assertTrue(com.avatarbending.ability.Abilities.REGISTRY.get("avatarbending:sand_spout_sail").isPresent(), "registered");
+        h.assertTrue("avatarbending:sand_spout_sail".equals(com.avatarbending.ability.Abilities.REGISTRY
+                .resolve("avatarbending:sand_spout", com.avatarbending.ability.AbilityVariant.SHIFT)), "shift resolves to it");
+        h.succeed();
+    }
 }

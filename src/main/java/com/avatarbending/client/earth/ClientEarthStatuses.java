@@ -2,6 +2,7 @@ package com.avatarbending.client.earth;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.earth.Metalbending;
+import com.avatarbending.ability.earth.SandSpoutSail;
 import com.avatarbending.ability.earth.EarthArmorEarthTunneling;
 import com.avatarbending.ability.earth.EarthArmorMeteorFall;
 import com.avatarbending.ability.earth.RockGloves;
@@ -55,12 +56,15 @@ public final class ClientEarthStatuses {
     private static final Map<Integer, BlockState> ARMOUR_MATERIAL = new HashMap<>();
     /** Client ticks the tunneling / meteor status has been on: the cast's own clip plays first, then the sustained pose. */
     private static final Map<Integer, Integer> TUNNEL_TICKS = new HashMap<>();
+    private static final Map<Integer, Integer> SAIL_TICKS = new HashMap<>();
     private static final Map<Integer, Integer> METEOR_TICKS = new HashMap<>();
     /** Players whose meteor fall was on last tick, and players still holding the landing clip (ticks left). */
     private static final Set<Integer> METEOR_WAS = new HashSet<>();
     private static final Map<Integer, Integer> LANDING = new HashMap<>();
     /** The tunneling cast clip (1.6 s) and the meteor cast clip (0.8 s) play before the sustained pose takes over. */
     static final int TUNNEL_POSE_AFTER = 30;
+    /** Ticks into sand sailing before the held pose takes over from the cast clip (0.8 s). */
+    static final int SAIL_POSE_AFTER = 16;
     static final int METEOR_POSE_AFTER = 14;
     /** The landing clip is 2.0 s long. */
     static final int LANDING_TICKS = 40;
@@ -100,13 +104,14 @@ public final class ClientEarthStatuses {
     /** The sustained pose for a player's statuses and grip, or null. */
     @Nullable
     static String poseFor(int mask, EarthGrip grip) {
-        return poseFor(mask, grip, 1000, 1000);
+        return poseFor(mask, grip, 1000, 1000, 1000);
     }
 
     /** As {@link #poseFor(int, EarthGrip)}, with how long tunneling and the meteor fall have been on (their cast clips play first). */
     @Nullable
-    static String poseFor(int mask, EarthGrip grip, int tunnelTicks, int meteorTicks) {
+    static String poseFor(int mask, EarthGrip grip, int tunnelTicks, int meteorTicks, int sailTicks) {
         if (EarthStatus.LINE_SKATING.in(mask)) return Metalbending.LINE_SKATING_CLIP;
+        if (EarthStatus.SAND_SAILING.in(mask)) return sailTicks >= SAIL_POSE_AFTER ? SandSpoutSail.LOOP_CLIP : null;
         if (EarthStatus.METEOR_FALL.in(mask)) {
             return meteorTicks >= METEOR_POSE_AFTER ? EarthArmorMeteorFall.DIVE_CLIP : null;
         }
@@ -156,6 +161,7 @@ public final class ClientEarthStatuses {
             tickArmour(player, e);
             count(METAL_ARMOR_TICKS, player.getId(), e != null && EarthStatus.METAL_ARMOR.in(e.mask()));
             int tunnel = count(TUNNEL_TICKS, id, e != null && EarthStatus.EARTH_TUNNELING.in(e.mask()));
+            int sailing = count(SAIL_TICKS, id, e != null && EarthStatus.SAND_SAILING.in(e.mask()));
             int meteor = count(METEOR_TICKS, id, e != null && EarthStatus.METEOR_FALL.in(e.mask()));
             boolean falling = e != null && EarthStatus.METEOR_FALL.in(e.mask());
             if (METEOR_WAS.contains(id) && !falling && player.onGround()) {
@@ -166,7 +172,7 @@ public final class ClientEarthStatuses {
             }
             if (falling) METEOR_WAS.add(id);
             else METEOR_WAS.remove(id);
-            String want = e == null ? null : poseFor(e.mask(), e.grip(), tunnel, meteor);
+            String want = e == null ? null : poseFor(e.mask(), e.grip(), tunnel, meteor, sailing);
             if (e != null && EarthStatus.SEISMIC_SENSE.in(e.mask())) {
                 int on = SEISMIC_TICKS.merge(id, 1, Integer::sum);
                 if (want == null) want = seismicPose(e.mask(), on, standingStill(player));
@@ -197,6 +203,7 @@ public final class ClientEarthStatuses {
         ARMOUR_TICKS.keySet().retainAll(seen);
         ARMOUR_MATERIAL.keySet().retainAll(seen);
         TUNNEL_TICKS.keySet().retainAll(seen);
+        SAIL_TICKS.keySet().retainAll(seen);
         METEOR_TICKS.keySet().retainAll(seen);
         METEOR_WAS.retainAll(seen);
         LANDING.keySet().retainAll(seen);
@@ -246,6 +253,7 @@ public final class ClientEarthStatuses {
         METAL_ARMOR_TICKS.clear();
         ARMOUR_MATERIAL.clear();
         TUNNEL_TICKS.clear();
+        SAIL_TICKS.clear();
         METEOR_TICKS.clear();
         METEOR_WAS.clear();
         LANDING.clear();

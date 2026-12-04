@@ -90,6 +90,8 @@ class EarthAnimationClipsTest {
         for (String pose : EarthWave.POSE_CLIPS) put(pose, true);
         // Line skating's pose: held by the client while the LINE_SKATING status is on.
         put(Metalbending.LINE_SKATING_CLIP, true);
+        // Sand sailing's pose: held by the client while the SAND_SAILING status is on.
+        put(SandSpoutSail.LOOP_CLIP, true);
     }
 
     private static void put(String id, boolean loop) {
@@ -554,7 +556,8 @@ class EarthAnimationClipsTest {
         assertTrue(CLIPS.keySet().containsAll(List.of("sand_spout_windup", "sand_spout_spiral_loop",
                 "sand_spout_release", "sand_spout_compaction")), "Sand Spout's four clips: " + CLIPS.keySet());
         for (String path : CLIPS.keySet()) {
-            if (!path.startsWith("sand_spout_")) continue;
+            // sand sailing is the declared low-stance exception: a wide, low run with both arms thrown back
+            if (!path.startsWith("sand_spout_") || path.startsWith("sand_spout_sail")) continue;
             JsonObject body = raw(path).getAsJsonObject("bones").getAsJsonObject("body").getAsJsonObject("position");
             float lowest = 0f;
             float highest = 0f;
@@ -579,6 +582,23 @@ class EarthAnimationClipsTest {
             }
             assertTrue(pMax - pMin >= 90f && rMax - rMin >= 50f,
                     arm + " must describe a long spiral: pitch swing " + (pMax - pMin) + ", roll swing " + (rMax - rMin));
+        }
+        assertTrue(CLIPS.keySet().containsAll(List.of("sand_spout_sail", "sand_spout_sail_loop")), "sand sailing's two clips");
+        for (String path : List.of("sand_spout_sail", "sand_spout_sail_loop")) {
+            JsonObject body = raw(path).getAsJsonObject("bones").getAsJsonObject("body").getAsJsonObject("position");
+            float lowest = 0f;
+            for (Map.Entry<String, JsonElement> kf : body.entrySet()) {
+                lowest = Math.min(lowest, kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(1).getAsFloat());
+            }
+            assertTrue(lowest <= -1.0f, path + ": a low stance, lowest " + lowest);
+            for (String arm : List.of("right_arm", "left_arm")) {
+                float maxPitch = -999f;
+                for (Map.Entry<String, JsonElement> kf : raw(path).getAsJsonObject("bones").getAsJsonObject(arm)
+                        .getAsJsonObject("rotation").entrySet()) {
+                    maxPitch = Math.max(maxPitch, kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(0).getAsFloat());
+                }
+                assertTrue(maxPitch >= 55f, path + " " + arm + " is thrust back behind the body, max pitch " + maxPitch);
+            }
         }
         assertEquals(SandSpoutCompaction.LIFT_TICKS, Abilities.ANIMATIONS.strikeTicks("avatarbending:sand_spout_compaction"),
                 "the compacted stone leaves on the push beat");
