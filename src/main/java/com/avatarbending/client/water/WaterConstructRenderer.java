@@ -124,6 +124,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                     case SPOUT -> WaterBodyRenderer.column(pose, buffers, light, spout.columnHeight(), time, cam, spout.getId());
                     case MAELSTROM -> WaterBodyRenderer.funnel(pose, buffers, light, (float) spout.maelstromRadius(),
                             time, cam, spout.getId());
+                    case TORNADO -> WaterBodyRenderer.tornado(pose, buffers, light, time, cam, spout.getId());
                     case DRILL -> {
                         float t = spout.tickCount + partialTicks;
                         float grow = Math.min(t / 4f, (WaterSpoutConstruct.DRILL_TICKS - t) / 3f); // extends, holds, withdraws

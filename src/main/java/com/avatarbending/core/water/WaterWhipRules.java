@@ -64,6 +64,54 @@ public final class WaterWhipRules {
     public static final int MIN_LIGHT_WINDUP_TICKS = 3;
     public static final int MAX_LIGHT_WINDUP_TICKS = 10;
 
+    // ---- the flip: both ropes of a full whip hook under a heavy target and toss it (show W19) ------------------------
+
+    /** A target at least this wide (blocks, with 0.01 slack for float widths such as the golem's 1.4f) is heavy: iron golem, ravager. A boat or minecart is always heavy. */
+    public static final double HEAVY_WIDTH = 1.4;
+    /** How high the flip tosses its target (blocks). */
+    public static final double FLIP_LIFT = 1.5;
+    /** The toss turns the target half a roll (degrees) over this many ticks. */
+    public static final double FLIP_ROLL_DEGREES = 180.0;
+    public static final int FLIP_ROLL_TICKS = 10;
+    /** The ropes stay hooked and follow the target up for this many ticks after the toss. */
+    public static final int FLIP_FOLLOW_TICKS = 8;
+    /** Gravity (blocks per tick squared) of a living body and of a boat or minecart in the air. */
+    public static final double GRAVITY_LIVING = 0.08;
+    public static final double GRAVITY_VEHICLE = 0.04;
+    /** Share of the crack's damage a flipped creature takes (vehicles take none). */
+    public static final float FLIP_DAMAGE_SHARE = 0.6f;
+
+    /** Whether the full whip flips instead of lashing: a boat or minecart, or a body {@link #HEAVY_WIDTH} wide or more. */
+    public static boolean isHeavy(double boundingBoxWidth, boolean vehicle) {
+        return vehicle || (Double.isFinite(boundingBoxWidth) && boundingBoxWidth >= HEAVY_WIDTH - 0.01);
+    }
+
+    /** How far under the target's middle each rope's hook sits, across the whip's line (blocks): tucked under its edge. */
+    public static double hookOffset(double boundingBoxWidth) {
+        double w = Double.isFinite(boundingBoxWidth) ? boundingBoxWidth : 1.0;
+        return Math.max(0.2, w * 0.5 - 0.2);
+    }
+
+    /** How high a body launched at upward speed {@code v0} (blocks per tick) rises with {@code gravity} and the usual 0.98 drag. */
+    public static double riseOf(double v0, double gravity) {
+        double v = v0, y = 0;
+        for (int i = 0; i < 200 && v > 0; i++) {
+            y += v;
+            v = (v - gravity) * 0.98;
+        }
+        return y;
+    }
+
+    /** The upward launch speed that tosses a body {@code height} blocks under {@code gravity} (bisection on {@link #riseOf}). */
+    public static double liftVelocity(double height, double gravity) {
+        double lo = 0, hi = 4;
+        for (int i = 0; i < 40; i++) {
+            double mid = 0.5 * (lo + hi);
+            if (riseOf(mid, gravity) < height) lo = mid; else hi = mid;
+        }
+        return 0.5 * (lo + hi);
+    }
+
     private WaterWhipRules() {}
 
     /** Ticks the tip needs to run a whip of {@code length} blocks, from the strike tick: {@code ceil(length / speed)}, at least 1. */

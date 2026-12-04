@@ -75,4 +75,48 @@ class SpoutMathTest {
         assertTrue(SpoutMath.funnelY(0.5) > SpoutMath.funnelY(0.9), "the wall only goes down toward the eye");
         assertTrue(SpoutMath.FUNNEL_FOAM_ARMS >= 3 && SpoutMath.FUNNEL_FOAM_ARMS <= 4);
     }
+
+    @Test
+    void theAvatarStateRaisesTheCeilingToTwentyAndHalvesTheWaterPerBlock() {
+        assertEquals(12, SpoutMath.maxHeight(false));
+        assertEquals(20, SpoutMath.maxHeight(true));
+        assertEquals(20, SpoutMath.requestedHeight(1f, true));
+        assertEquals(12, SpoutMath.requestedHeight(1f, false), "outside the Avatar State nothing changes");
+        // 36 sources: a normal bender gets 12 blocks, the Avatar 20 (needs only 30).
+        assertEquals(12, SpoutMath.cappedHeight(20, 36, false), "normal spout stays capped at 12");
+        assertEquals(20, SpoutMath.cappedHeight(20, 36, true));
+        assertEquals(20, SpoutMath.cappedHeight(20, 30, true));
+        assertEquals(19, SpoutMath.cappedHeight(20, 29, true));
+        assertEquals(10, SpoutMath.cappedHeight(20, 15, true), "15 sources lift 5 blocks normally, 10 in the Avatar State");
+        assertEquals(5, SpoutMath.cappedHeight(20, 15, false));
+        assertEquals(1, SpoutMath.cappedHeight(20, 2, true), "two sources: one block");
+        assertEquals(0, SpoutMath.cappedHeight(20, 0, true));
+        assertEquals(SpoutMath.height(15, 1f), SpoutMath.height(15, 1f, false));
+    }
+
+    @Test
+    void theTornadoIsAnUprightFunnelThatTravelsThreeBlocksASecondForFour() {
+        assertEquals(6.0, SpoutMath.TORNADO_HEIGHT, 1e-9);
+        assertEquals(0.6, SpoutMath.tornadoRadius(0), 1e-9);
+        assertEquals(2.5, SpoutMath.tornadoRadius(1), 1e-9);
+        for (int i = 1; i <= 10; i++) {
+            assertTrue(SpoutMath.tornadoRadius(i / 10.0) > SpoutMath.tornadoRadius((i - 1) / 10.0), "it only opens upward");
+        }
+        assertEquals(3.0, SpoutMath.TORNADO_SPEED * 20, 1e-9, "3 blocks per second");
+        assertEquals(4.0, SpoutMath.TORNADO_TICKS / 20.0, 1e-9, "for 4 seconds");
+        assertEquals(12.0, SpoutMath.tornadoTravel(SpoutMath.TORNADO_TICKS), 1e-9);
+        assertEquals(12.0, SpoutMath.tornadoTravel(10_000), 1e-9, "it stops after its life");
+        assertEquals(0.0, SpoutMath.tornadoTravel(-3), 1e-9);
+    }
+
+    @Test
+    void theTornadoThrowsWhatItPassesUpAndOutOfItsPath() {
+        double[] a = SpoutMath.tornadoThrow(0.4, 0.0, 0, 1);
+        double[] b = SpoutMath.tornadoThrow(-0.4, 0.0, 0, 1);
+        assertTrue(a[1] > 0.8 && b[1] > 0.8, "up");
+        assertTrue(a[0] * b[0] < 0, "opposite sides go opposite ways");
+        assertTrue(a[2] > 0 && b[2] > 0, "and are carried a little with the funnel");
+        double[] dead = SpoutMath.tornadoThrow(0, 0, 0, 1);
+        assertTrue(Math.abs(dead[0]) > 0.5, "dead on the axis it is still flung aside");
+    }
 }

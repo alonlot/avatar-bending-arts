@@ -612,4 +612,102 @@ public class WhipAndShieldGameTests {
                 "the tap whip strikes " + ticks + " ticks after the cast");
         h.succeed();
     }
+
+    // ------------------------------------------------------------------ the flip (show W19)
+
+    private static void flipSetup(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 7, 1, 8, 2);
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD, timeoutTicks = 160)
+    public static void aFullWhipHooksUnderAGolemAndTossesIt(GameTestHelper h) {
+        flipSetup(h);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
+        net.minecraft.world.entity.animal.IronGolem golem = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(2, 1, 6));
+        double base = golem.getY();
+        float yaw = golem.getYRot();
+        float before = golem.getHealth();
+        h.assertTrue(cast(caster, state, "water_whip", 1f), "the held whip must be accepted");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(golem.getY() - base >= 1.2,
+                "the golem must be lifted at least 1.2 blocks, so far " + (golem.getY() - base)))
+                .thenExecuteAfter(WaterWhipRules.FLIP_ROLL_TICKS + 2, () -> {
+                    h.assertTrue(golem.getHealth() < before, "and hurt by the flip");
+                    float turned = Math.abs(net.minecraft.util.Mth.wrapDegrees(golem.getYRot() - yaw));
+                    h.assertTrue(turned > 90f, "with a half roll, turned " + turned);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD, timeoutTicks = 160)
+    public static void aFullWhipTossesARavagerToo(GameTestHelper h) {
+        flipSetup(h);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
+        net.minecraft.world.entity.monster.Ravager ravager = h.spawnWithNoFreeWill(EntityType.RAVAGER, new BlockPos(2, 1, 6));
+        double base = ravager.getY();
+        h.assertTrue(cast(caster, state, "water_whip", 1f), "the held whip must be accepted");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(ravager.getY() - base >= 1.2,
+                "the ravager must be lifted at least 1.2 blocks, so far " + (ravager.getY() - base))).thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
+    public static void aFullWhipKeepsTheNormalLashOnASmallMob(GameTestHelper h) {
+        flipSetup(h);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
+        float before = zombie.getHealth();
+        float yaw = zombie.getYRot();
+        double base = zombie.getY();
+        h.assertTrue(cast(caster, state, "water_whip", 1f), "the held whip must be accepted");
+        h.runAfterDelay(whipLands() + WaterWhipRules.TWIN_DELAY_TICKS + WaterWhipRules.FLIP_ROLL_TICKS, () -> {
+            h.assertTrue(zombie.getHealth() < before, "the lash hits the zombie");
+            h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(zombie.getYRot() - yaw)) < 20f,
+                    "no half roll for a small mob");
+            h.assertTrue(zombie.getY() - base < WaterWhipRules.FLIP_LIFT, "and no toss");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD, timeoutTicks = 160)
+    public static void aFullWhipTossesAMinecart(GameTestHelper h) {
+        flipSetup(h);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 20f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
+        net.minecraft.world.entity.vehicle.Minecart cart = h.spawn(EntityType.MINECART, new BlockPos(2, 1, 6));
+        double base = cart.getY();
+        h.assertTrue(cast(caster, state, "water_whip", 1f), "the held whip must be accepted");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(cart.getY() - base >= 1.0,
+                "the minecart must be tossed, so far " + (cart.getY() - base))).thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD, timeoutTicks = 160)
+    public static void aFullWhipTossesABoat(GameTestHelper h) {
+        flipSetup(h);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 20f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
+        net.minecraft.world.entity.vehicle.Boat boat = h.spawn(EntityType.BOAT, new BlockPos(2, 1, 6));
+        double base = boat.getY();
+        h.assertTrue(cast(caster, state, "water_whip", 1f), "the held whip must be accepted");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(boat.getY() - base >= 1.0,
+                "the boat must be tossed, so far " + (boat.getY() - base))).thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
+    public static void aTappedWhipStillLashesAGolem(GameTestHelper h) {
+        flipSetup(h);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
+        net.minecraft.world.entity.animal.IronGolem golem = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(2, 1, 6));
+        float before = golem.getHealth();
+        float yaw = golem.getYRot();
+        h.assertTrue(cast(caster, state, "water_whip", 0f), "the tap must be accepted");
+        h.runAfterDelay(whipLands() + WaterWhipRules.FLIP_ROLL_TICKS, () -> {
+            h.assertTrue(golem.getHealth() < before, "a tap lashes");
+            h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(golem.getYRot() - yaw)) < 20f, "but does not flip");
+            h.succeed();
+        });
+    }
 }

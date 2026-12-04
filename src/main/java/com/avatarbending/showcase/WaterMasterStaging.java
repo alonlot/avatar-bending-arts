@@ -67,6 +67,15 @@ public final class WaterMasterStaging {
                     WaterPhase.LIQUID, 1.4f);
             held.setVolume(4);
         }
+        if (heavyTarget() && take.abilityId().equals("avatarbending:water_whip")
+                && take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY
+                && take.holdTicks() > ShowcaseRoster.TAP_TICKS) {
+            heavyTarget(level, y0); // round-2 item 12: an iron golem where the first dummy stands
+        }
+        if (avatarState() && family.equals("avatarbending:water_spout")) {
+            // Round-2 item 15: the caster is in the Avatar State (the taller spout, the travelling tornado).
+            com.avatarbending.core.BenderData.of(player).ifPresent(d -> d.state().avatar().setStateTicks(2400));
+        }
         switch (family) {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
@@ -134,6 +143,34 @@ public final class WaterMasterStaging {
                 set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
             }
         }
+    }
+
+    /** Whether the recorder swaps the first dummy of the full Water Whip take for an iron golem (env {@code AVATARBENDING_SHOWCASE_HEAVY=1}). */
+    public static boolean heavyTarget() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_HEAVY")); }
+
+    /** Whether the recorder puts the Water Spout caster in the Avatar State (env {@code AVATARBENDING_SHOWCASE_AVATAR=1}). */
+    public static boolean avatarState() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_AVATAR")); }
+
+    /** An iron golem takes the first dummy's place: still, hardy and 6 blocks ahead, so the full whip's two ropes can flip it. */
+    private static void heavyTarget(ServerLevel level, int y0) {
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, stageBox(y0))) {
+            if (mob.getCustomName() != null && "dummy 1".equals(mob.getCustomName().getString())) mob.discard();
+        }
+        net.minecraft.world.entity.animal.IronGolem golem = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(level);
+        if (golem == null) return;
+        BlockPos at = rel(0, y0 + 1, 6);
+        golem.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
+        golem.setYHeadRot(180f);
+        golem.setYBodyRot(180f);
+        golem.setPersistenceRequired();
+        golem.setSilent(true);
+        golem.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        golem.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(0.0);
+        golem.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        golem.setHealth(400f);
+        golem.setCustomName(net.minecraft.network.chat.Component.literal("dummy 1"));
+        golem.setCustomNameVisible(false);
+        level.addFreshEntity(golem);
     }
 
     /** Whether the recorder stages the large-source takes of Water Bullet and Water Shield (env {@code AVATARBENDING_SHOWCASE_BIGWATER=1}). */
