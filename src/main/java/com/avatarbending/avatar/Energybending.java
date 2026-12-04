@@ -251,7 +251,7 @@ public final class Energybending {
         b.ribbon(new VfxSpec.Ribbon(line(from, to, n, wob, r), width * GLOW_SCALE, PULSE_LIFE,
                 blue ? VfxRamp.ENERGY_BLUE : VfxRamp.ENERGY_ORANGE_BODY, glow));
         b.ribbon(new VfxSpec.Ribbon(line(from, to, n, wob * 0.4, r), width, PULSE_LIFE,
-                blue ? VfxRamp.BLUE_FIRE : VfxRamp.ENERGY_ORANGE_CORE, 1.6f * glow));
+                blue ? VfxRamp.BLUE_GLOW : VfxRamp.ENERGY_ORANGE_CORE, 1.6f * glow));
     }
 
     /** Unit directions of the beams of one body: straight up and a fan tilted sideways and back by {@link #FAN_TILT}. */
@@ -337,7 +337,7 @@ public final class Energybending {
             // A small bright contact flare where the Avatar's hand meets the forehead, pulsing with the channel.
             float pulse = 0.5f + 0.5f * (float) Math.sin(tick * 0.9);
             b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, forehead).radius(0.15f + 0.06f * pulse).lifetime(PULSE_LIFE)
-                    .ramp(VfxRamp.BLUE_FIRE).intensity(2.2f));
+                    .ramp(VfxRamp.BLUE_GLOW).intensity(2.2f));
             emitter.play(b.build());
         }
         // Sparse accents only: a few white motes rising off the columns.
@@ -387,8 +387,8 @@ public final class Energybending {
             // The final flash: both columns burst white and the light is gone.
             Vec3 cp = caster.position(), tp = target.position();
             var fl = VfxSpec.builder();
-            fl.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, new Vec3(tp.x, tp.y + COLUMN_BASE + 0.8, tp.z)).radius(1.6f).lifetime(8).ramp(VfxRamp.BLUE_FIRE).intensity(2f));
-            fl.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, new Vec3(cp.x, cp.y + COLUMN_BASE + 0.8, cp.z)).radius(1.2f).lifetime(8).ramp(VfxRamp.BLUE_FIRE).intensity(1.6f));
+            fl.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, new Vec3(tp.x, tp.y + COLUMN_BASE + 0.8, tp.z)).radius(1.6f).lifetime(8).ramp(VfxRamp.BLUE_GLOW).intensity(2f));
+            fl.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, new Vec3(cp.x, cp.y + COLUMN_BASE + 0.8, cp.z)).radius(1.2f).lifetime(8).ramp(VfxRamp.BLUE_GLOW).intensity(1.6f));
             new ServerVfxEmitter(caster, VFX_ID).play(fl.build());
             sl.sendParticles(ParticleTypes.END_ROD, tp.x, tp.y + COLUMN_BASE + 0.8, tp.z, 6, 0.2, 0.4, 0.2, 0.1);
             FADES.put(target.getUUID(), new Fade(sl, new int[]{FADE_TICKS}));

@@ -107,9 +107,9 @@ class FireProjectileVfxTest {
     void impactIsAWorldSpaceSphereBurstWithHeatAndNoAnchorTrail() {
         VfxSpec spec = FireProjectileVfx.impact(AT, VfxRamp.FIRE, 0.5f);
         assertFalse(spec.hasAnchorTrail(), "a one-shot play has no anchor");
-        assertTrue(spec.emitters().size() >= 4, "flame, sparks, embers and smoke");
+        assertTrue(spec.emitters().size() >= 1, "bold sparks (flash and bloom are meshes; a light hit leaves no smoke)");
         assertTrue(spec.emitters().stream().anyMatch(e -> e.sprite().equals(VfxSprite.SPARK.id())));
-        assertTrue(spec.emitters().stream().anyMatch(e -> e.sprite().equals(VfxSprite.SMOKE.id())));
+        assertTrue(spec.emitters().stream().noneMatch(e -> e.sprite().equals(VfxSprite.SMOKE.id())), "no grey puff on a light hit");
         assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == MeshKind.FLASH && m.origin().equals(AT)));
         VfxSpec.Emitter burst = spec.emitters().get(0);
         assertEquals(EmitterShape.SPHERE, burst.shape());

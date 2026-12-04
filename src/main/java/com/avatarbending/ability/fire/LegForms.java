@@ -109,6 +109,8 @@ public class LegForms implements ServerAbility {
     public static final float WAVE_STRIKE_SECONDS = 0.3f;
     /** Server ticks between the cast and the wave leaving the foot: the clip's strike beat. */
     public static final int WAVE_DELAY_TICKS = Math.round(WAVE_STRIKE_SECONDS * 20);
+    /** Extra ticks the foot flame burns after the beat, until the sheet is visible. */
+    public static final int FOOT_FLAME_TAIL_TICKS = 2;
     /** The airborne caster is rising (a jump's ascent) above this vertical speed: that is "jump+L", the spiral. */
     public static final double RISING_SPEED = 0.1;
 
@@ -211,6 +213,17 @@ public class LegForms implements ServerAbility {
         Vec3 facing = horizontalFacing(player);
         new ServerVfxEmitter(player, new ResourceLocation(WAVE_ANIMATION_ID))
                 .play(LegFormsVfx.waveChamber(player.position(), facing, ramp));
+
+        // The flame on the kicking foot, every tick from the start of the extension until the sheet is on screen
+        // (it shows about two ticks after the beat): no bare foot in between.
+        for (int tick = 1; tick <= WAVE_DELAY_TICKS + FOOT_FLAME_TAIL_TICKS; tick++) {
+            final int t = tick;
+            DelayedCasts.schedule(player.server, tick, player, () -> {
+                if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+                new ServerVfxEmitter(player, new ResourceLocation(WAVE_ANIMATION_ID))
+                        .playFollowUp(LegFormsVfx.kickFootFlame(player.position(), horizontalFacing(player), ramp, t));
+            });
+        }
     }
 
     /** Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus. */

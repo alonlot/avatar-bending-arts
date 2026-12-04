@@ -12,17 +12,25 @@ package com.avatarbending.primitive;
  */
 public enum VfxRamp {
 
-    /** Ordinary firebending orange: white-yellow core, orange body, dim red tail. These are the
-     *  exact stops {@code FlameParticle} carried before F3 moved them here. */
-    FIRE(0, new ColorRamp(
+    /** Ordinary firebending orange (fight feel 1.7 / 2.1): one solid shape in four flat tones, core #fcf7af, #f5d34b,
+     *  #f8991a, #c14b11, with the darker rim #af2809 at the tail. Flat: drawn opaque and cel shaped, never additive
+     *  white-hot. */
+    FIRE(0, flatRamp(0xfcf7af, 0xf5d34b, 0xf8991a, 0xc14b11, 0xaf2809), true),
+
+    /** Azula's blue fire (opt-in, MASTER only; /bending bluefire): the blue tones #e0f9fc, #a4f4fc, #59d8f9, #5191ba, the
+     *  last also the rim, on FIRE's keyframe times and alpha envelope; flat like FIRE. */
+    BLUE_FIRE(1, flatRamp(0xe0f9fc, 0xa4f4fc, 0x59d8f9, 0x5191ba, 0x5191ba), true),
+
+    /** The additive white-hot fire look FIRE had before fight feel 2.1 (wire id 44), kept for the other elements that
+     *  borrow fire's colour (metalbending sparks, the Avatar State). */
+    FIRE_GLOW(44, new ColorRamp(
             new ColorRamp.Stop(0.00f, 1.00f, 0.95f, 0.55f, 0.00f),
             new ColorRamp.Stop(0.10f, 1.00f, 0.85f, 0.12f, 0.95f),
             new ColorRamp.Stop(0.55f, 0.95f, 0.55f, 0.02f, 0.85f),
             new ColorRamp.Stop(1.00f, 0.35f, 0.10f, 0.05f, 0.00f))),
 
-    /** Azula's blue fire (opt-in, MASTER only; /bending bluefire): pale white-blue core to deep blue, with FIRE's exact
-     *  keyframe times and alpha envelope so it behaves identically and only the hue changes. */
-    BLUE_FIRE(1, new ColorRamp(
+    /** The pale additive blue FIRE's blue sibling had before 2.1 (wire id 45): energybending's light keeps this look. */
+    BLUE_GLOW(45, new ColorRamp(
             new ColorRamp.Stop(0.00f, 0.88f, 0.95f, 1.00f, 0.00f),
             new ColorRamp.Stop(0.10f, 0.60f, 0.93f, 0.99f, 0.95f),
             new ColorRamp.Stop(0.55f, 0.30f, 0.62f, 0.90f, 0.85f),
@@ -95,12 +103,13 @@ public enum VfxRamp {
     /** Energybending: the Avatar's blue-white light, one hue end to end (additive glow). */
     ENERGY_BLUE(23, solid(0.38f, 0.78f, 0.93f)),
 
-    // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
-    // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.
-    WHIP_BODY(24, solid(0.95f, 0.62f, 0.12f)),
-    WHIP_OUTER(25, solid(0.84f, 0.38f, 0.0f)),
-    WHIP_LICKS(26, solid(0.92f, 0.5f, 0.05f)),
-    WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f)),
+    // Fire Whip rope layers (ids 24-27), flat like FIRE (fight feel 2.1): one palette tone each end to end -
+    // body #f8991a, outer = the dark tone #c14b11 (the widest layer; the ribbon renderer adds the #af2809 rim strip under flat ribbons), licks #f5d34b,
+    // core #fcf7af. Only fire uses them. FIRE's alpha envelope.
+    WHIP_BODY(24, solidHex(0xf8991a), true),
+    WHIP_OUTER(25, solidHex(0xc14b11), true),
+    WHIP_LICKS(26, solidHex(0xf5d34b), true),
+    WHIP_CORE(27, solidHex(0xfcf7af), true),
 
     /** Energybending's orange (the target's light), kept apart from the fire whip (the whip ramps were retuned). */
     ENERGY_ORANGE_BODY(32, solid(1.00f, 0.416f, 0.10f)),
@@ -137,11 +146,18 @@ public enum VfxRamp {
 
     private final int wireId;
     private final ColorRamp ramp;
+    private final boolean flat;
 
-    VfxRamp(int wireId, ColorRamp ramp) {
+    VfxRamp(int wireId, ColorRamp ramp) { this(wireId, ramp, false); }
+
+    VfxRamp(int wireId, ColorRamp ramp, boolean flat) {
         this.wireId = wireId;
         this.ramp = ramp;
+        this.flat = flat;
     }
+
+    /** True when the renderers draw this ramp as flat opaque cel tones (no additive blend, no white-hot band). */
+    public boolean flat() { return flat; }
 
     public int wireId() { return wireId; }
 
@@ -151,6 +167,33 @@ public enum VfxRamp {
     public static VfxRamp byWireId(int id) {
         for (VfxRamp r : values()) if (r.wireId == id) return r;
         return null;
+    }
+
+    /** Four flat tones held in steps (core, light, body, dark) then the rim; times 0.12 / 0.5 / 0.8 sample the
+     *  renderers' palette (hot, body, rim). Alpha envelope as {@link #solid}. */
+    private static ColorRamp flatRamp(int core, int light, int body, int dark, int rim) {
+        float[] c = rgb(core), l = rgb(light), b = rgb(body), d = rgb(dark), r = rgb(rim);
+        return new ColorRamp(
+                new ColorRamp.Stop(0.00f, c[0], c[1], c[2], 0.00f),
+                new ColorRamp.Stop(0.10f, c[0], c[1], c[2], 0.95f),
+                new ColorRamp.Stop(0.20f, c[0], c[1], c[2], 0.95f),
+                new ColorRamp.Stop(0.26f, l[0], l[1], l[2], 0.95f),
+                new ColorRamp.Stop(0.40f, l[0], l[1], l[2], 0.92f),
+                new ColorRamp.Stop(0.46f, b[0], b[1], b[2], 0.90f),
+                new ColorRamp.Stop(0.55f, b[0], b[1], b[2], 0.90f),
+                new ColorRamp.Stop(0.66f, d[0], d[1], d[2], 0.88f),
+                new ColorRamp.Stop(0.76f, d[0], d[1], d[2], 0.86f),
+                new ColorRamp.Stop(0.80f, r[0], r[1], r[2], 0.80f),
+                new ColorRamp.Stop(1.00f, r[0], r[1], r[2], 0.00f));
+    }
+
+    private static ColorRamp solidHex(int hex) {
+        float[] c = rgb(hex);
+        return solid(c[0], c[1], c[2]);
+    }
+
+    private static float[] rgb(int hex) {
+        return new float[] {((hex >> 16) & 255) / 255f, ((hex >> 8) & 255) / 255f, (hex & 255) / 255f};
     }
 
     /** A single-hue ramp with FIRE's alpha envelope. */

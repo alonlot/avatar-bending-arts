@@ -91,7 +91,8 @@ public final class RibbonRenderer {
             } else if (trail.rampKind == VfxRamp.VAPOR) {
                 renderMist(trail, segments, partialTick, view, time);
             } else {
-                renderFlame(trail, segments, partialTick, view, time);
+                VfxDrawQueue.flatScope(trail.rampKind.flat());
+                try { renderFlame(trail, segments, partialTick, view, time); } finally { VfxDrawQueue.flatScope(false); }
             }
         }
     }
@@ -129,8 +130,15 @@ public final class RibbonRenderer {
         VfxTextures.Palette pal = VfxTextures.palette(trail.rampKind);
         // Body in the ramp's own orange (the ramp table's average tints it slightly toward its life).
         float[] body = pal.body();
+        if (trail.rampKind.flat()) {
+            // The darker rim (#af2809 for fire, #5191ba for blue fire): a wider strip under the body, so it shows as an edge.
+            float[] rimTone = pal.rim();
+            StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.BODY), view, pts, scaled(hw, 1.4), alpha, n,
+                    scroll, 0.55f, rimTone[0], rimTone[1], rimTone[2], Math.min(1f, a));
+        }
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.BODY), view, pts, hw, alpha, n,
-                scroll, 0.55f, (body[0] * 2 + r) / 3, (body[1] * 2 + g) / 3, (body[2] * 2 + b) / 3, Math.min(1f, a));
+                scroll, 0.55f, trail.rampKind.flat() ? body[0] : (body[0] * 2 + r) / 3, trail.rampKind.flat() ? body[1] : (body[1] * 2 + g) / 3,
+                trail.rampKind.flat() ? body[2] : (body[2] * 2 + b) / 3, Math.min(1f, a));
         for (int i = 0; i < n; i++) hw[i] *= 0.35;
         float[] hot = pal.hot();
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.GLOW), view, pts, hw, alpha, n,

@@ -37,6 +37,7 @@ public class FlameParticle extends TextureSheetParticle {
     private final double turbulenceStrength;
     private final int packedEmissive;
     private final boolean fullBright;
+    private final boolean flat;
 
     protected FlameParticle(ClientLevel level, double x, double y, double z,
                              double dx, double dy, double dz,
@@ -45,6 +46,7 @@ public class FlameParticle extends TextureSheetParticle {
         this.sprites = sprites;
         this.baseScale = options.scale();
         this.ramp = options.ramp().ramp();
+        this.flat = options.ramp().flat();
         this.turbulenceStrength = options.turbulence();
         int emissiveLevel = Math.round(options.emissive() * 15f);
         this.fullBright = emissiveLevel >= 15;
@@ -105,7 +107,7 @@ public class FlameParticle extends TextureSheetParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return AvatarParticleRenderTypes.VFX_EMISSIVE;
+        return flat ? AvatarParticleRenderTypes.VFX_FLAT : AvatarParticleRenderTypes.VFX_EMISSIVE;
     }
 
     /** Also lends a soft glow to the bloom buffer (VFX engine upgrade); a no-op without bloom. */
@@ -117,7 +119,7 @@ public class FlameParticle extends TextureSheetParticle {
             double px = net.minecraft.util.Mth.lerp(partialTick, xo, x);
             double py = net.minecraft.util.Mth.lerp(partialTick, yo, y);
             double pz = net.minecraft.util.Mth.lerp(partialTick, zo, z);
-            VfxDrawQueue.glowSprite(px, py, pz, quadSize * 1.4, rCol, gCol, bCol, alpha * 0.3f);
+            VfxDrawQueue.glowSprite(px, py, pz, quadSize * 1.4, rCol, gCol, bCol, alpha * (flat ? 0.08f : 0.3f));
         }
     }
 }
