@@ -8,6 +8,7 @@ import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.ChargeClock;
 import com.avatarbending.client.anim.PlayerAnimDriver;
+import com.avatarbending.primitive.TextCase;
 import com.avatarbending.primitive.ChargeTracker;
 import com.avatarbending.primitive.KeyHintLines;
 import com.avatarbending.vfx.VfxConfig;
@@ -183,7 +184,7 @@ public final class KeyHintOverlay {
     /** The description for an ability name, or "" when the lang key is absent (never the raw key). */
     private static String hint(String translationKey, boolean charged) {
         String key = "hint.avatarbending." + translationKey + (charged ? ".charged" : "");
-        return I18n.exists(key) ? I18n.get(key) : "";
+        return I18n.exists(key) ? TextCase.capitalizeFirst(I18n.get(key)) : "";
     }
 
     private static String keyName(KeyMapping mapping) {

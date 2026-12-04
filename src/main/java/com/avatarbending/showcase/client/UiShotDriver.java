@@ -93,6 +93,23 @@ public final class UiShotDriver {
         }
     }
 
+    /** Learns every family root of the element except the one named (it stays a locked card). */
+    private static void learnExcept(Element e, String skipShortId, int limit) {
+        List<Ability> all = roots(e);
+        for (Ability a : all.subList(0, Math.min(limit, all.size()))) {
+            String id = com.avatarbending.ability.AbilityRegistry.shortId(a.id());
+            if (id.equals(skipShortId)) continue;
+            then(2, () -> cmd("bending learn " + id));
+        }
+    }
+
+    private static void assignLocalAndSend(BenderState st, int slot, String id) {
+        var r = com.avatarbending.core.LoadoutRules.assign(st, Element.FIRE, slot, id, true, Element.FIRE);
+        if (r == com.avatarbending.core.LoadoutRules.AssignResult.OK) {
+            Net.sendToServer(new com.avatarbending.network.CAssignSlotPacket("fire", slot, id));
+        } else NOTES.add("assign slot " + slot + " " + id + " refused: " + r);
+    }
+
     private static void freshFrame() {
         Minecraft mc = Minecraft.getInstance();
         mc.gui.getChat().clearMessages(true);
@@ -153,7 +170,7 @@ public final class UiShotDriver {
                 "give @s minecraft:oak_planks 64", "give @s minecraft:apple 5", "give @s minecraft:shield",
                 "give @s minecraft:bow", "tp @s 0 -60 0 0 12", "bending awaken fire");
         then(10, () -> {});
-        learn(Element.FIRE, Math.max(1, roots(Element.FIRE).size() - 2));
+        learnExcept(Element.FIRE, "fire_whip", Math.max(1, roots(Element.FIRE).size() - 2));
         then(30, () -> freshFrame());
 
 
@@ -177,7 +194,8 @@ public final class UiShotDriver {
         closeWheel();
 
         then(2, () -> {});
-        learn(Element.FIRE, roots(Element.FIRE).size());
+        // One fire family stays unlearned so loadout.jpg shows a locked card.
+        learnExcept(Element.FIRE, "fire_whip", roots(Element.FIRE).size());
         then(30, () -> {});
         // a) real cast of the longest-cooldown learned fire ability, assigned to slot 0 when the bar has none >= 3 s
         then(2, () -> {
@@ -189,10 +207,10 @@ public final class UiShotDriver {
             }
             if (best == null) { NOTES.add("bar_cooldown: no learned fire ability"); return; }
             if (!st.loadout().get(Element.FIRE, 0).equals(best.id())) {
-                var r = com.avatarbending.core.LoadoutRules.assign(st, Element.FIRE, 0, best.id(), true, Element.FIRE);
-                if (r == com.avatarbending.core.LoadoutRules.AssignResult.OK) {
-                    Net.sendToServer(new com.avatarbending.network.CAssignSlotPacket("fire", 0, best.id()));
-                }
+                // Make sure it sits on the bar first (into the last slot), then SWAP it into slot 1
+                // so no slot is left empty.
+                if (st.loadout().indexOf(Element.FIRE, best.id()) < 0) assignLocalAndSend(st, 4, best.id());
+                assignLocalAndSend(st, 0, best.id());
             }
             NOTES.add("bar_cooldown: ability " + best.id() + " cooldown " + best.cooldownTicks() + " ticks in slot 1");
             LoadoutClient.selectSlot(0);

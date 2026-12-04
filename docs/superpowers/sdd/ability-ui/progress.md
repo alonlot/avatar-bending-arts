@@ -1,7 +1,20 @@
 # Lane ability-ui: progress
 
+## How to use (for the owner)
+1. The bar: five icon slots above your hotbar show the abilities you can cast with V. The ringed slot is the one that is active (the equipped ability). A dark sweep and a number on a slot is its cooldown.
+2. Switch slots fast: hold Left Alt and scroll the mouse wheel, or hold Left Alt and press 1 to 5.
+3. Stance (G): press G to make plain 1 to 5 and plain scroll pick bending slots instead of the hotbar. The hotbar is dimmed while it is on. Press G again to leave it.
+4. Bend with V: tap for the quick version, hold to charge. On release, hold Left Alt or sneak for the variants.
+5. The wheel: hold R, move the mouse over an icon, release R. The ability goes into your active slot. Locked icons are greyed out.
+6. The loadout screen (K): drag a card onto a slot, or click a card and then a slot. Right click a slot to clear it. If the card is already in another slot, the two slots swap; otherwise the card replaces the ability in that slot. The Avatar gets element tabs.
+7. In the Avatar State, Left Alt + scroll switches the element of the bar instead of the slot (Left Alt + 1 to 5 still picks slots).
+8. Config file `config/avatarbending-ui-client.toml`: `barPosition` (ABOVE_HOTBAR or LEFT), `stanceMode` (TOGGLE or HOLD), `switchToast`, `switchSound`.
+9. Switching is refused while V is held (a charge is running), so release first.
+10. All keys can be rebound under Options > Controls > Avatar Bending.
+11. Known: by default V is both Bend and Avatar State (an older key choice, not changed by this lane); rebind one of them if they clash for you.
+
 ## Resume point
-READY sent after merging origin/dev (bfe6b3d): unit 2904/0, GameTests 1597 required passed. Next (if the coordinator asks): swap on drop instead of move; stronger stance dim; redraw soft icons (leg_forms, ice_breath, earth_armor, air_shield). No WIP branches.
+Follow-ups from the coordinator (batch 54) done: swap on assign, stronger stance dim (lifted above items), capital first letters at display time, single even wheel ring when it fits (balanced two rings on small screens) with the vanilla HUD rows hidden under the wheel, 5 icons redrawn, owner how-to above. READY sent again. Open: icons leg_forms and ice_breath still weak at 16 px (3 rounds used). No WIP branches.
 
 ## Tasks
 - T1 core loadout model, packets, server rules, client prediction, tests: DONE (e42b4f2; unit 2863/0; GameTests 1587 run, 1 required failure earthwaveearthelevatorgrindsupthefaceandsetsaledge, not this lane, to check against dev). Deviations accepted: per-element `custom` flag stops fillDefaults refilling a hand-arranged bar (cost: new abilities not auto-slotted there); LoadoutRules.reconcile; packets carry element names.
@@ -29,8 +42,7 @@ READY sent after merging origin/dev (bfe6b3d): unit 2904/0, GameTests 1597 requi
 - Logic review (Opus reviewer, read-only): 3 bugs + 1 server gap (active-slot clear refilled by reconcile; Avatar bar switch to an element whose same-index slot is empty; stale static prediction across worlds; equip/assign not refused while charging). Fixed in c6b396c with unit + GameTests (also: stale equipped cleared by reconcile; spectators keep vanilla scroll/number keys).
 
 ## Open findings
-- Assigning a card that is already in another slot onto an occupied slot moves it and drops the occupant (no swap). Seen in bar_cooldown.jpg (slot 3 empty after the shot driver put Lightning in slot 1). A swap would be friendlier.
-- Stance hotbar dim reads faint in stance.jpg; the Stance label and underline are clear.
+- FIXED (follow-up): assigning an already-slotted family onto another slot now swaps; stance dim raised to 0xC8 and covers the frame and counts; descriptions capitalised at display time.
 - Icons still soft at 16 px (lane review round 2): leg_forms (rough kick), ice_breath (thin snowflake), earth_armor (bands read as a striped shirt), air_shield (faint inner swirls).
 
 ## Evidence (T6)

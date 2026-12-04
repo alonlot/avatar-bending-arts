@@ -51,6 +51,15 @@ public final class AbilityLoadout {
         r[slot] = v;
     }
 
+    /** Exchanges the contents of two slots of one element. */
+    public void swap(Element element, int a, int b) {
+        if (element == null || !element.isBender() || !validSlot(a) || !validSlot(b) || a == b) return;
+        String[] r = row(element);
+        String t = r[a];
+        r[a] = r[b];
+        r[b] = t;
+    }
+
     public void clear(Element element, int slot) { set(element, slot, ""); }
 
     public int indexOf(Element element, String id) {

@@ -537,3 +537,11 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Tests on the merge: unit 2904 tests, 0 failures; GameTests 1597/1597 required passed.
 - Known risk: GameTests run on natural terrain with a fixed seed, so new tests move other tests' plots (water lane saw 3
   non-water failures from falling gravel). Water lane isolates those 3 plots.
+
+## Batch 55: lane-ability-ui follow-ups (2026-12-04 ~01:11Z)
+- Merged lane-ability-ui e6b1963b (fast-forward): swap on an occupied slot, stance dim 0xC8 above the items, flame-edged
+  fire_blade plus 4 redrawn icons, capitalised descriptions, one even wheel ring when it fits (two balanced rings on small
+  screens), vanilla hotbar/hearts/food hidden while the wheel is open.
+- Coordinator checked wheel_fire (even ring) and stance (grey hotbar, "Stance" label). Still weak: leg_forms and ice_breath
+  at 16 px after 3 rounds. Real input still not tested.
+- Tests on the merge: unit 2912 tests, 0 failures; GameTests 1598/1598 required passed.
