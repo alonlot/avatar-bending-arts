@@ -127,6 +127,18 @@ public final class HitReactions {
         return start(target, HitReaction.TRAP, null, Element.NONE, ticks);
     }
 
+    /**
+     * Ends a trap held by {@link #trap} now (the binding broke or ran out): the body is released and the
+     * 12-tick break-out burst plays. No effect when {@code target} is not trapped.
+     */
+    public static boolean untrap(LivingEntity target) {
+        if (target.level().isClientSide) return false;
+        State s = STATES.get(target.getId());
+        if (s == null || s.entity != target || !s.timeline.endTrap()) return false;
+        enterPhase(s);
+        return true;
+    }
+
     /** Forces the reaction of the next bending hit {@code target} takes (within one second). */
     public static void markNext(LivingEntity target, HitReaction kind) {
         if (target.level().isClientSide) return;

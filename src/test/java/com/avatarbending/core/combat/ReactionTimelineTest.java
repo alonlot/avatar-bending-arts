@@ -97,6 +97,19 @@ class ReactionTimelineTest {
     }
 
     @Test
+    void endTrapJumpsStraightToTheBreakoutBurst() {
+        ReactionTimeline t = ReactionTimeline.start(HitReaction.TRAP, 40, 120);
+        t.tick(true);
+        assertTrue(t.endTrap());
+        assertEquals(ReactionPhase.BREAKOUT, t.phase());
+        assertFalse(t.endTrap(), "only a running trap can be ended");
+        assertEquals(12, ticksUntil(t, ReactionPhase.NONE, true, 50));
+        ReactionTimeline flinch = ReactionTimeline.start(HitReaction.FLINCH, 40, 90);
+        assertFalse(flinch.endTrap());
+        assertEquals(ReactionPhase.FLINCH, flinch.phase());
+    }
+
+    @Test
     void trapTicksAreClampedTo60To120() {
         assertEquals(60, ReactionTimeline.start(HitReaction.TRAP, 40, 5).phaseLength());
         assertEquals(120, ReactionTimeline.start(HitReaction.TRAP, 40, 999).phaseLength());
