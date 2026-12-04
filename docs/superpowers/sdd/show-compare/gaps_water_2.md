@@ -311,6 +311,7 @@ UPDATES round-1 item 15 (and touches item 14): the new footage shows the large-s
 - Gaps: no spirit tendril, no glowing-spot water look anywhere in the mod.
 - Suggested fix: this is a world event, not a player ability. Add it to `worldgen/water/SpiritOasisRite.onKoiHarmed`: a tendril construct rises from the nearest water within 16 blocks (tube radius 0.8, WATER ramp darkened to #1659cb with 8-12 emissive #83cfea spots), wraps the offender for 1.5 s and pulls them 4-6 blocks into the water, alongside the existing eclipse. The tube and grab can reuse the water_whip_ice grip code path for the pull.
 - Priority: L.
+- FIXED aa762c79: `SpiritOasisRite.onKoiHarmed` now also raises `SpiritTendrilConstruct` from the nearest water within 16 blocks (eclipse, Darkness and bending strip kept). Tube radius 0.8 tapering to 0.28, body #1659cb shaded to #072e8c, 8-12 glowing #83cfea spots; it rises over 12 t, wraps the offender in two coils, holds 1.5 s, pulls 4-6 blocks into the water, sinks. No water in range: no tendril; creative and spectator are not dragged. Evidence `evidence/water/final/spirit_oasis_tendril_m4_10fps.jpg`. Remaining: the glow spots read small (3-4 visible per frame); the coils hide the offender's body, so head and limbs cannot be checked in the wrap frames; the take carries a red shield-sphere cast from the base take in its first rows.
 
 ---
 
