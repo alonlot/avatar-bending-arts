@@ -125,7 +125,7 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
 
     @Override
     protected boolean isHitExempt(Entity root) {
-        return false && grabber != null && grabber.equals(root.getUUID());
+        return grabber != null && grabber.equals(root.getUUID());
     }
 
     @Override
