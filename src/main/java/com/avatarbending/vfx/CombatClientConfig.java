@@ -15,12 +15,17 @@ import net.minecraftforge.fml.config.ModConfig;
  *       the screen flash and the white flash of a hit body (accessibility).</li>
  *   <li>{@code hitStopTicks} 0-3 (default 0): after a heavy hit the client holds the caster's and
  *       the target's animation pose that many ticks. Client only: nothing freezes on the server.</li>
+ *   <li>{@code dodgeEnabled} (default true): double-tapping a direction key sends a dodge.</li>
+ *   <li>{@code dodgeDoubleTapTicks} 2-12 (default 6): the window of that double tap.</li>
  * </ul>
  */
 public final class CombatClientConfig {
     public static final String FILE_NAME = "avatarbending-combat-client.toml";
     public static final float FLASH_DEFAULT = 1.0f;
     public static final int HIT_STOP_MAX = 3;
+    public static final int DODGE_TAP_MIN = 2;
+    public static final int DODGE_TAP_MAX = 12;
+    public static final int DODGE_TAP_DEFAULT = 6;
 
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
@@ -33,6 +38,14 @@ public final class CombatClientConfig {
             .comment("Ticks the animation pose of the caster and the target is held after a heavy hit",
                     "(client only, nothing freezes on the server). 0 = off.")
             .defineInRange("hitStopTicks", 0, 0, HIT_STOP_MAX);
+
+    private static final ForgeConfigSpec.BooleanValue DODGE_ENABLED = BUILDER
+            .comment("Double-tap left, right or back (and jump, for airbenders) to dodge.")
+            .define("dodgeEnabled", true);
+
+    private static final ForgeConfigSpec.IntValue DODGE_DOUBLE_TAP_TICKS = BUILDER
+            .comment("Ticks (20 = 1 second) within which the second tap of a dodge double tap must follow the first.")
+            .defineInRange("dodgeDoubleTapTicks", DODGE_TAP_DEFAULT, DODGE_TAP_MIN, DODGE_TAP_MAX);
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
@@ -60,10 +73,30 @@ public final class CombatClientConfig {
         }
     }
 
+    /** Whether the dodge double tap is on; true when the config has not loaded yet. */
+    public static boolean dodgeEnabled() {
+        try {
+            return DODGE_ENABLED.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    /** 2-12; 6 when the config has not loaded yet. */
+    public static int dodgeDoubleTapTicks() {
+        try {
+            return clampDodgeTap(DODGE_DOUBLE_TAP_TICKS.get());
+        } catch (IllegalStateException notLoadedYet) {
+            return DODGE_TAP_DEFAULT;
+        }
+    }
+
     /** Whether any flash (screen or body) may be drawn. */
     public static boolean flashesOn() { return flashStrength() > 0f; }
 
     static float clampStrength(float v) { return Math.max(0f, Math.min(1f, v)); }
+
+    static int clampDodgeTap(int v) { return Math.max(DODGE_TAP_MIN, Math.min(DODGE_TAP_MAX, v)); }
 
     static int clampHitStop(int v) { return Math.max(0, Math.min(HIT_STOP_MAX, v)); }
 }

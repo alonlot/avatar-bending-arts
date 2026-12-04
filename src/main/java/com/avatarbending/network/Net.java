@@ -173,6 +173,17 @@ public final class Net {
                 com.avatarbending.network.combat.SScreenFlashPacket::decode,
                 com.avatarbending.network.combat.SScreenFlashPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // Fight feel, visible dodges (SPEC 1.6): the request goes to the server, the clip and puffs to the trackers.
+        CHANNEL.registerMessage(id++, com.avatarbending.network.combat.CDodgePacket.class,
+                com.avatarbending.network.combat.CDodgePacket::encode,
+                com.avatarbending.network.combat.CDodgePacket::decode,
+                com.avatarbending.network.combat.CDodgePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(id++, com.avatarbending.network.combat.SDodgePacket.class,
+                com.avatarbending.network.combat.SDodgePacket::encode,
+                com.avatarbending.network.combat.SDodgePacket::decode,
+                com.avatarbending.network.combat.SDodgePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {
