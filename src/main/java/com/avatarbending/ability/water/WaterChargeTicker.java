@@ -39,18 +39,17 @@ public final class WaterChargeTicker {
         if (state == null) return false;
         ChargeClock.Start start = state.chargeStart();
         if (start == null || !start.abilityId().equals(state.getEquipped())) return false;
-        if (!WaterChargeVisual.optedIn(start.abilityId())) return false;
-        if (!(Abilities.REGISTRY.get(start.abilityId()).orElse(null) instanceof WaterAbility)) return false;
+        if (!(Abilities.REGISTRY.get(start.abilityId()).orElse(null) instanceof WaterAbility wa)) return false;
         int held = player.server.getTickCount() - start.tick();
+        if (held == WaterChargeVisual.SHOW_AFTER && wa.usesCharge() && WaterChargeVisual.drawsOnHold(start.abilityId())
+                && WaterSourceDraw.wantsHeldDraw(wa, player)) {
+            // The hold has begun: the water the move will use rises from its source and flows to the hands now.
+            WaterSourceDraw.playHeld(wa, player);
+        }
+        if (!WaterChargeVisual.optedIn(start.abilityId())) return false;
         if (!WaterChargeVisual.visible(held) || held > 20 * 30 || player.connection == null) return false;
         ResourceLocation id = ResourceLocation.tryParse(start.abilityId());
         if (id == null) return false;
-        if (held == WaterChargeVisual.SHOW_AFTER && WaterChargeVisual.twinWhips(start.abilityId())
-                && WaterConstructs.heldMass(player) == null
-                && Abilities.REGISTRY.get(start.abilityId()).orElse(null) instanceof WaterAbility wa) {
-            // The hold has begun: the water the whip will lash rises from its source and flows to the hands now.
-            WaterSourceDraw.playHeld(wa, player);
-        }
         float charge = WaterChargeVisual.charge(held, ChargeClock.MAX_CHARGE_TICKS);
         new ServerVfxEmitter(player, id).playFollowUp(WaterChargeVisual.twinWhips(start.abilityId())
                 ? WaterChargeVfx.twinWhips(player.getEyePosition(), charge, held)

@@ -73,7 +73,7 @@ public final class IcePrison extends WaterAbility {
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.8f);
         // Where the water that freezes comes from, to the hands (by the encasement's strike beat; at once for the others).
-        WaterSourceDraw.playFor(this, player);
+        if (!WaterSourceDraw.takeHeldDrawn(this, player)) WaterSourceDraw.playFor(this, player);
         switch (variant()) {
             case PRIMARY -> {
                 if (held(ctx)) dome(ctx, power);

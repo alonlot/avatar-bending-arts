@@ -72,7 +72,7 @@ public final class WaterBullet extends WaterAbility {
         // Where the water comes from (not for the snowball, a held mass or a spent ring): the draw runs through the
         // windup and reaches the hands on the strike beat. The charged blast next to a lake draws from it as well.
         if (variant() != AbilityVariant.SHIFT && WaterConstructs.heldMass(player) == null
-                && !WaterRings.isFiringPlatform(player, "water_bullet", 0f)) {
+                && !WaterRings.isFiringPlatform(player, "water_bullet", 0f) && !WaterSourceDraw.takeHeldDrawn(this, player)) {
             WaterSourceDraw.playFor(this, player);
         }
         // The palms draw in and press out: the shot leaves on the clip's strike beat, not at the key

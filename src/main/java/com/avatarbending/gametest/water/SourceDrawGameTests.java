@@ -303,4 +303,64 @@ public class SourceDrawGameTests {
                 "the draw is over by the release tick (or by 0.6 s for an instant cast)");
         h.succeed();
     }
+
+    /**
+     * A held cast of every water move that takes water draws the stream from the first ticks of the hold
+     * (a long, bold draw that is over long before the strike), and the release does not draw a second one.
+     */
+    private static void heldDrawCase(GameTestHelper h, String family, String name) {
+        arena(h);
+        pond(h);
+        ServerPlayer caster = caster(h, 3, 1, 2, 0f, 20f);
+        BenderState state = water(caster, MasteryTier.ADEPT, family);
+        state.equip(WaterAbilityIds.id(family));
+        state.stampChargeStart(WaterAbilityIds.id(name), caster.server.getTickCount() - com.avatarbending.core.water.WaterChargeVisual.SHOW_AFTER);
+        com.avatarbending.ability.water.WaterChargeTicker.tick(caster);
+        List<WaterSourceDraw.Sent> onHold = WaterSourceDraw.allSent(caster.getUUID());
+        h.assertTrue(onHold.size() == 1, name + ": the hold starts exactly one draw, got " + onHold.size());
+        WaterSourceDraw.Sent first = onHold.get(0);
+        h.assertTrue(SourceDrawRules.isHeldDraw(first.travelTicks()) && first.delayTicks() == 0,
+                name + ": the held draw starts at once and is long, travel " + first.travelTicks() + " delay " + first.delayTicks());
+        h.assertTrue(cast(caster, state, name, 1f), name + " must be accepted");
+        h.assertTrue(WaterSourceDraw.allSent(caster.getUUID()).size() == 1,
+                name + ": the release draws nothing more, got " + WaterSourceDraw.allSent(caster.getUUID()).size());
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void heldWaterBulletDrawsFromTheHold(GameTestHelper h) { heldDrawCase(h, "water_bullet", "water_bullet"); }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void heldWaterRingsDrawsFromTheHold(GameTestHelper h) { heldDrawCase(h, "water_rings", "water_rings"); }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void heldWaterSpoutDrawsFromTheHold(GameTestHelper h) { heldDrawCase(h, "water_spout", "water_spout"); }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void heldIcePrisonDrawsFromTheHold(GameTestHelper h) { heldDrawCase(h, "ice_prison", "ice_prison"); }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void heldIceBreathDrawsFromTheHold(GameTestHelper h) { heldDrawCase(h, "ice_breath", "ice_breath"); }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void heldStreamTheWaterDrawsFromTheHold(GameTestHelper h) { heldDrawCase(h, "stream_the_water", "stream_the_water"); }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void heldWaterShieldDrawsFromTheHold(GameTestHelper h) { heldDrawCase(h, "water_shield", "water_shield"); }
+
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void heldWaterWhipStillDrawsOnceFromTheHold(GameTestHelper h) { heldDrawCase(h, "water_whip", "water_whip"); }
+
+    /** A tap (released before the hold shows) keeps its one draw inside the windup, as before. */
+    @GameTest(template = TEMPLATE, batch = BATCH)
+    public static void aTapStillDrawsInsideItsWindup(GameTestHelper h) {
+        arena(h);
+        pond(h);
+        ServerPlayer caster = caster(h, 3, 1, 2, 0f, 20f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "water_bullet");
+        h.assertTrue(cast(caster, state, "water_bullet", 0f), "accepted");
+        List<WaterSourceDraw.Sent> sent = WaterSourceDraw.allSent(caster.getUUID());
+        h.assertTrue(sent.size() == 1 && !SourceDrawRules.isHeldDraw(sent.get(0).travelTicks()), "one short cast draw");
+        h.succeed();
+    }
 }

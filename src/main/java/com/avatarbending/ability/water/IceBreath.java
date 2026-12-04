@@ -86,7 +86,7 @@ public final class IceBreath extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
-        WaterSourceDraw.playFor(this, player);
+        if (!WaterSourceDraw.takeHeldDrawn(this, player)) WaterSourceDraw.playFor(this, player);
         switch (variant()) {
             case PRIMARY -> {
                 if (held(ctx)) mist(ctx, power);

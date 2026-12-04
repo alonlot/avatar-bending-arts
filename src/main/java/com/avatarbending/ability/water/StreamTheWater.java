@@ -84,7 +84,9 @@ public final class StreamTheWater extends WaterAbility {
                 ServerPlayer player = ctx.player();
                 WaterSoundCues.playFamily(player.serverLevel(), player.position(), FAMILY, "windup", 0.8f);
                 // The source draw runs through the windup and reaches the hands on the strike beat.
-                WaterSourceDraw.playBlocks(this, player, WaterStreamRules.blocksToDraw(charge(ctx)));
+                if (!WaterSourceDraw.takeHeldDrawn(this, player)) {
+                    WaterSourceDraw.playBlocks(this, player, WaterStreamRules.blocksToDraw(charge(ctx)));
+                }
                 WaterStrikes.onStrike(player, id(), () -> draw(ctx, power), refundOnDrop(ctx));
             }
             case MODIFIER -> freeze(ctx, power);
