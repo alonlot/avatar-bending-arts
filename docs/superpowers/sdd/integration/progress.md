@@ -557,3 +557,15 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   Earth landing chips (8-10 lingering dark chips) passed to lane-show-earth for 2.3.
 - Not built yet: SPEC 1.1 timing table / cancel point (waits for lane-combat-core); 2.5 big Avatar moves.
 - Tests on the merge: unit 2925 tests, 0 failures; GameTests 1598/1598 required passed.
+
+## Batch 57: lane-combustion (2026-12-04 ~02:05Z)
+- Owner request "add combustion bending". Merged lane-combustion 65d394f4 (session_01RfGAovCTNAhHqA2QidtN2w). One conflict
+  in LavaLookTest (air AIR_BEIGE vs combustion ids 50/51): kept both. VfxRamp ids checked unique (38, 39, 40, 50, 51).
+- Delivered: `combustion` (hold, forehead streak up to 40 blocks, radius 3.5 blast, block damage only with mobGriefing),
+  `combustion_spark` (radius 1.5), misfire on hurt or head in water (blast at the head, hurts the caster), original master
+  Vessa Kaitan in Caldera Town, scroll_combustion, 3 clips, 3 sound cues (14 credits).
+- Coordinator checked combustion_full_wide, combustion_misfire_wide, combustion_charge_close. Sent back: rings form a disc
+  that hides the head for ~1.7 s (want a forehead mark + thin rings around the head), stance not readable from the side,
+  blast mostly white (want #f9e144 / #fef8d1), grey smoke lingers past 1.5 s, missing misfire self-damage GameTest.
+- Not done: barrage, master skin, scroll in loot (FireScrollResourcesTest forbids Master fire scrolls).
+- Tests on the merge: unit 2935 tests, 0 failures; GameTests 1612/1612 required passed.
