@@ -630,3 +630,15 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Fix: Avatar State defaults to H. All mod defaults moved to BendingKeyDefaults; KeyDefaultsTest now checks uniqueness,
   no vanilla collision, and that every KeyMapping in src/main/java uses the table. Not tested with a real keyboard.
 - Tests: unit 3067, 0 failures; flat 1628/1628; worldgen 38/38.
+
+## Batch 64: lane-show-water (2026-12-04 ~06:45Z)
+- Merged lane-show-water 1365ae12 (no conflicts; the lane had already merged dev 4b4cf93a). VfxRamp: 41 ramps, no duplicates.
+- Lane report: 23 fixed (round 1: 14; round 2: 03, 04, 05, 07, 08, 10, 12, 13, 15); not fixed: round-1 15 (superseded),
+  round-2 02 ground wave look (grey lumps). Kept ours: round-2 06 ice dome. New: big-water curtain, ground wave, heavy-target
+  whip flip, Avatar State tornado. Source draw on 15 abilities (owner request). Fight-feel 2.2: whip tip travels
+  1.6 blocks/t (no hit-scan), 6-tick tap snap, held mass returns over 24 t, traps freeze in 2-4 t.
+- Coordinator checked: water_whip_primary_tap_10fps (draw, travel, hit, mass returns: PASS; earlier draw-arc overlap gone),
+  ice_prison_primary_tap_10fps (spike line, encase: PASS), water_bullet_primary_tap_massflow_10fps (splash is many small
+  droplets on the floor for ~0.6 s: WEAK vs SPEC 1.7), source-draw/water_shield_water (draw clear; the shield body reads as a
+  thin line, not a wall: WEAK). Findings sent to the lane. Step-3 MISSING moves are not in this merge.
+- Tests: unit 3156, 0 failures; flat 1677/1677; worldgen 38/38 (registered 1715).
