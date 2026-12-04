@@ -220,8 +220,8 @@ public final class AirLook {
             case BALL -> ballMesh(Vec3.ZERO, Math.max(0.45f, hw * 0.9f), d, Math.min(room, 1.2f), 6, p);
             case WAKE -> ballMesh(Vec3.ZERO, Math.max(0.55f, hw * 0.8f), d, Math.min(room, 1.5f), 6, p);
             // banked well off flat so a side-on viewer sees the blade, not its edge
-            case CRESCENT -> crescentMesh(Vec3.ZERO, d, tiltedUp(d, 0.55), Math.max(0.7f, hw * 1.15f),
-                    0.4f + 0.25f * p, 140f, 4, p);
+            case CRESCENT -> crescentMesh(Vec3.ZERO, d, tiltedUp(d, 0.55),
+                    CRESCENT_RADIUS_MIN + (CRESCENT_RADIUS_MAX - CRESCENT_RADIUS_MIN) * p, 0.4f + 0.25f * p, 140f, CRESCENT_LIFE, p);
             // the staff's two-handed reaping crescent (half width over 0.8) is longer, thicker and brighter than the hand's razor
             case BLADE -> hw > 0.8f
                     ? crescentMesh(Vec3.ZERO, d, tiltedUp(d, 1.2), hw * 2.2f, 1.2f + 0.1f * p, 160f, 4, 1f)
@@ -249,7 +249,7 @@ public final class AirLook {
         float chord = staff ? BLADE_STAFF_CHORD : BLADE_HAND_CHORD;
         float arc = staff ? 110f : 150f;
         float radius = (float) (chord / 2.0 / Math.sin(Math.toRadians(arc / 2.0)));
-        return crescentMesh(Vec3.ZERO, d, tiltedUp(d, staff ? 1.0 : 2.2), radius, staff ? 0.6f : 0.5f, arc, 4, 1f);
+        return crescentMesh(Vec3.ZERO, d, tiltedUp(d, staff ? 1.0 : 2.2), radius, staff ? 0.6f : 0.4f, arc, CRESCENT_LIFE, 1f);
     }
 
     /**
@@ -263,8 +263,25 @@ public final class AirLook {
                 Math.max(1, lifetime), VfxRamp.AIR_STREAK, m.intensity());
     }
 
-    /** CONSTANT: how wide (blocks, tip to tip) the drawn blade crescents are. */
-    public static final float BLADE_HAND_CHORD = 1.8f;
+    /**
+     * CONSTANTS (fight feel 2.4): a crescent is 0.9-1.3 blocks long and lives 3-5 ticks. {@code CRESCENT_RADIUS_*} are the
+     * outer radii of a 140 degree crescent whose chord is {@link #CRESCENT_CHORD_MIN} and {@link #CRESCENT_CHORD_MAX};
+     * {@code CRESCENT_HALF_CHORD} is half the longest, the reach of its flat edge strokes.
+     */
+    public static final float CRESCENT_CHORD_MIN = 0.9f;
+    public static final float CRESCENT_CHORD_MAX = 1.3f;
+    public static final int CRESCENT_LIFE = 4;
+    public static final float CRESCENT_RADIUS_MIN = 0.48f;
+    public static final float CRESCENT_RADIUS_MAX = 0.69f;
+    public static final float CRESCENT_HALF_CHORD = CRESCENT_CHORD_MAX / 2f;
+
+    /** The chord (tip to tip) of a crescent mesh. */
+    public static double chordOf(VfxSpec.Mesh m) {
+        return 2.0 * m.radius() * Math.sin(Math.toRadians(m.arcDegrees() / 2.0));
+    }
+
+    /** CONSTANT: how wide (blocks, tip to tip) the drawn blade crescents are (the hand's: the show's 0.9-1.3). */
+    public static final float BLADE_HAND_CHORD = 1.3f;
     public static final float BLADE_STAFF_CHORD = 3.2f;
 
     /**

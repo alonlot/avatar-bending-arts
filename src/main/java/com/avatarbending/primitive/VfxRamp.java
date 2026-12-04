@@ -79,6 +79,8 @@ public enum VfxRamp {
     AIR_SAND(38, com.avatarbending.primitive.air.AirRamps.AIR_SAND),
     /** Wire id 39: Air Swipe's flat lens band (show: #BFE3E8, about 80 % opaque, a bright white core line over it). */
     AIR_LENS(39, com.avatarbending.primitive.air.AirRamps.AIR_LENS),
+    /** Wire id 40: flat two-tone beige dust (fight feel 1.7): air dust puffs and billow plumes; 52-55 stay reserved for combat-core. */
+    AIR_BEIGE(40, com.avatarbending.primitive.air.AirRamps.AIR_BEIGE),
 
     // Plan 2D water (Task 15): plantbending swamp ramp.
     SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),

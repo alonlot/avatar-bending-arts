@@ -88,6 +88,10 @@ public class EarthBlockConstruct extends BendingConstruct {
     private static final EntityDataAccessor<Boolean> DATA_BALL =
             SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BOOLEAN);
 
+    /** Thickness (in blocks) of a cut slab drawn thin along its facing; 0 = an ordinary cube. */
+    private static final EntityDataAccessor<Float> DATA_SLAB =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.FLOAT);
+
     /** Deform progress 0..1 of pulled metal (0 = a clean cube); bent metal renders as a crumpled mass. */
     private static final EntityDataAccessor<Float> DATA_BEND =
             SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.FLOAT);
@@ -253,6 +257,21 @@ public class EarthBlockConstruct extends BendingConstruct {
 
     public boolean isBall() { return this.entityData.get(DATA_BALL); }
 
+    /**
+     * Draws the rock as a flat slice: thin ({@code thickness} blocks) along its facing (the entity yaw, set to the cut
+     * normal), the draw scale on the other two axes.
+     */
+    public EarthBlockConstruct slab(float thickness, float facingYawDeg) {
+        float t = Float.isFinite(thickness) ? Math.max(0f, Math.min(thickness, 1f)) : 0f;
+        this.entityData.set(DATA_SLAB, t);
+        setYRot(facingYawDeg);
+        this.yRotO = facingYawDeg;
+        return this;
+    }
+
+    /** Slab thickness in blocks, or 0 when drawn as a cube. */
+    public float slabThickness() { return this.entityData.get(DATA_SLAB); }
+
     /** Points a shard along {@code dir} (its blade is drawn along its rotation). */
     public EarthBlockConstruct aim(Vec3 dir) {
         float[] r = ShardFan.yawPitch(dir.x, dir.y, dir.z);
@@ -374,6 +393,9 @@ public class EarthBlockConstruct extends BendingConstruct {
         this.yRotO = yaw;
         return this;
     }
+
+    /** A thrown chunk of a broken slab or a cut rock: it breaks into chips, and no crescent cuts it again. */
+    public boolean isChunk() { return chunk; }
 
     public boolean isHand() { return this.entityData.get(DATA_HAND); }
 
@@ -778,6 +800,35 @@ public class EarthBlockConstruct extends BendingConstruct {
         discard();
     }
 
+    /**
+     * Cut in two or more by an air crescent flying along {@code heading} (fight feel 2.4): the rock is replaced by
+     * {@link EarthLookMath#splitSlabs} thrown slabs that tumble apart sideways ({@link EarthLookMath#splitVelocities}), drawn as flat slices
+     * (thin across the cut). The small flat dust puff is {@code AirVfx#rockSplit}. Deleted, never dropped; each slab breaks into a few chips where it
+     * lands. Returns the slabs spawned (empty without an owner to bill them to).
+     */
+    public java.util.List<EarthBlockConstruct> splitAcross(Vec3 heading) {
+        java.util.List<EarthBlockConstruct> out = new java.util.ArrayList<>();
+        if (isRemoved() || !(level() instanceof ServerLevel level)) return out;
+        ServerPlayer owner = owner();
+        Vec3 at = centre();
+        // The flat beige puff comes from AirVfx#rockSplit; no chip burst here, so nothing reads as an extra cube.
+        if (owner != null) {
+            double[][] v = EarthLookMath.splitVelocities(heading.x, heading.z, EarthLookMath.splitSlabs(renderScale()));
+            for (double[] c : v) {
+                EarthBlockConstruct piece = create(level, EarthEntities.EARTH_BLOCK.get(), owner,
+                        at.subtract(0, 0.3, 0), carried(), abilityId == null ? "avatarbending:air_blades" : abilityId, CHUNK_LIFE);
+                float thick = EarthLookMath.slabThickness(out.size());
+                // the cut normal: perpendicular to the heading in XZ, as a yaw (forward = (-sin yaw, cos yaw))
+                double nx = -heading.z, nz = heading.x;
+                float yaw = (nx * nx + nz * nz) < 1e-8 ? 0f : (float) Math.toDegrees(Math.atan2(-nx, nz));
+                piece.scaled(EarthLookMath.SLAB_FACE).slab(thick, yaw).tumble(new Vec3(c[0], c[1], c[2]));
+                out.add(piece);
+            }
+        }
+        discard();
+        return out;
+    }
+
     @Override
     protected void onExpire() {
         if (!(level() instanceof ServerLevel level)) return;
@@ -822,6 +873,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         this.entityData.define(DATA_BEND, 0f);
         this.entityData.define(DATA_SHARD, false);
         this.entityData.define(DATA_BALL, false);
+        this.entityData.define(DATA_SLAB, 0f);
     }
 
     @Override
@@ -844,6 +896,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         crumples = tag.getBoolean("Bent");
         this.entityData.set(DATA_SHARD, tag.getBoolean("Shard"));
         this.entityData.set(DATA_BALL, tag.getBoolean("Ball"));
+        this.entityData.set(DATA_SLAB, tag.getFloat("Slab"));
     }
 
     @Override
@@ -859,6 +912,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         tag.putBoolean("Resolves", resolves);
         tag.putString("EarthAbility", abilityId);
         tag.putFloat("Scale", renderScale());
+        tag.putFloat("Slab", slabThickness());
         tag.putBoolean("Hand", isHand());
         tag.putBoolean("Bent", crumples);
         tag.putBoolean("Shard", isShard());
