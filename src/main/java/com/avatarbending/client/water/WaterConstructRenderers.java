@@ -25,6 +25,7 @@ public final class WaterConstructRenderers {
         event.registerEntityRenderer(WaterEntities.WATER_CLOAK.get(), WaterConstructRenderer::new);
         event.registerEntityRenderer(WaterEntities.CREEPING_ICE.get(), WaterConstructRenderer::new);
         event.registerEntityRenderer(WaterEntities.ICE_SHELL.get(), IceShellRenderer::new);
+        event.registerEntityRenderer(WaterEntities.ICE_SHARDS.get(), IceShardsRenderer::new);
         event.registerEntityRenderer(WaterEntities.ICE_SLED.get(), WaterConstructRenderer::new);
         event.registerEntityRenderer(WaterEntities.HEALING.get(), WaterConstructRenderer::new);
         event.registerEntityRenderer(WaterEntities.VINE_BIND.get(), WaterConstructRenderer::new);

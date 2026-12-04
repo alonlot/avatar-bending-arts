@@ -109,7 +109,22 @@ public enum VfxRamp {
     /** Combustion blast body (wire id 50): the fireball's yellow, #f9e144, one hue end to end. */
     COMBUSTION_BLAST(50, solid(0.976f, 0.882f, 0.267f)),
     /** Combustion core (wire id 51): the blast's white-yellow heart, #fef8d1. */
-    COMBUSTION_CORE(51, solid(0.996f, 0.973f, 0.820f));
+    COMBUSTION_CORE(51, solid(0.996f, 0.973f, 0.820f)),
+
+    /** The liquid shield's sheet: mid-blue (#3c5772 lifted for the light) at alpha 0.55, so the bender shows through. */
+    WATER_SHEET(31, new ColorRamp(
+            new ColorRamp.Stop(0.00f, 0.30f, 0.45f, 0.60f, 0.00f),
+            new ColorRamp.Stop(0.20f, 0.30f, 0.45f, 0.60f, 0.55f),
+            new ColorRamp.Stop(0.75f, 0.33f, 0.49f, 0.64f, 0.55f),
+            new ColorRamp.Stop(1.00f, 0.36f, 0.52f, 0.66f, 0.00f))),
+
+    /** The steam fog bank (water wire ids 16-31): dense grey-white (#bec5cb to #acb4bc), alpha 0.8 held for most of
+     *  its life, so overlapping sprites read as an opaque wall. */
+    VAPOR_FOG(30, new ColorRamp(
+            new ColorRamp.Stop(0.00f, 0.745f, 0.773f, 0.796f, 0.00f),
+            new ColorRamp.Stop(0.15f, 0.745f, 0.773f, 0.796f, 0.80f),
+            new ColorRamp.Stop(0.70f, 0.675f, 0.706f, 0.737f, 0.80f),
+            new ColorRamp.Stop(1.00f, 0.675f, 0.706f, 0.737f, 0.00f)));
 
     private final int wireId;
     private final ColorRamp ramp;

@@ -62,14 +62,14 @@ public final class WaterCloak extends WaterAbility {
         switch (variant()) {
             case PRIMARY -> {
                 if (cloak != null) cloak.discard();
-                spawn(ctx, power, false);
+                spawn(this, ctx, power, false);
             }
             case MODIFIER -> {
                 if (cloak != null) cloak.becomeOctopus();
-                else spawn(ctx, power, true);
+                else spawn(this, ctx, power, true);
             }
             case SHIFT -> {
-                if (cloak == null) cloak = spawn(ctx, power, false);
+                if (cloak == null) cloak = spawn(this, ctx, power, false);
                 cloak.freezeTips();
                 WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.9f);
             }
@@ -77,7 +77,7 @@ public final class WaterCloak extends WaterAbility {
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", 0.8f);
     }
 
-    private static WaterCloakConstruct spawn(AbilityContext ctx, WaterCast.Power power, boolean octopus) {
+    private static WaterCloakConstruct spawn(WaterAbility self, AbilityContext ctx, WaterCast.Power power, boolean octopus) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         Vec3 shoulders = WaterCloakConstruct.toWorld(player, new com.avatarbending.core.water.WaterCloakRules.Point(0, 1.15, -0.3));
@@ -87,11 +87,12 @@ public final class WaterCloak extends WaterAbility {
             ctx.vfx().play(StreamTheWaterVfx.draw(held.position(), shoulders, held.size()));
             held.discard();
         } else {
+            // One ribbon per block, from the block the cloak takes to the bender's hands.
+            WaterSourceDraw.playBlocks(self, player, DRAW_BLOCKS);
             for (int i = 0; i < DRAW_BLOCKS; i++) {
                 BlockPos source = WaterSources.nearestDrawable(player, WaterSources.DRAW_RADIUS);
                 if (source == null || !WaterWorldEdit.drawSource(level, player, source,
                         StreamTheWater.faceToward(player, source), WaterWorldEdit.budget(1))) break;
-                ctx.vfx().play(StreamTheWaterVfx.draw(Vec3.atCenterOf(source), player.position().add(0, 0.2, 0), 0.8f));
             }
         }
         ctx.vfx().play(WaterCloakVfx.climb(player.position().add(0, 0.1, 0), shoulders));

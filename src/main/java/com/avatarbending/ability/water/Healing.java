@@ -80,8 +80,7 @@ public final class Healing extends WaterAbility {
         ServerLevel level = player.serverLevel();
         Vec3[] hands = MasterBody.hands(player);
         WaterSoundCues.playFamily(level, player.position(), "healing", "windup", 0.8f);
-        BlockPos source = WaterSources.nearestDrawable(player, WaterSources.DRAW_RADIUS);
-        if (source != null) ctx.vfx().play(HealingVfx.draw(Vec3.atCenterOf(source), hands));
+        WaterSourceDraw.playFor(this, player);
         switch (variant()) {
             case PRIMARY -> channel(ctx, power, HealingConstruct.Kind.GLOVE, player);
             case MODIFIER -> {

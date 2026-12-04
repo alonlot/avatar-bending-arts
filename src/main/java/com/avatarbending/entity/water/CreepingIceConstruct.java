@@ -6,6 +6,7 @@ import com.avatarbending.ability.water.WaterCast;
 import com.avatarbending.ability.water.WaterSoundCues;
 import com.avatarbending.ability.water.WaterWorldEdit;
 import com.avatarbending.core.water.IcePrisonRules;
+import com.avatarbending.core.water.IceShardRules;
 import com.avatarbending.core.water.PhaseChangeRules;
 import com.avatarbending.primitive.BlockEditBudget;
 import net.minecraft.core.BlockPos;
@@ -44,6 +45,10 @@ public class CreepingIceConstruct extends WaterConstruct {
     public enum Kind { CREEP, LINE }
 
     private static final String FAMILY = "ice_prison";
+    /** A creeping-ice shard row stands this long (1.5 s). */
+    private static final int ROW_TICKS = 30;
+    /** The lock ring stands this far from the target's feet. */
+    private static final double RING_RADIUS = 1.65;
 
     private Kind kind = Kind.CREEP;
     private Vec3 heading = new Vec3(0, 0, 1);
@@ -107,6 +112,9 @@ public class CreepingIceConstruct extends WaterConstruct {
         BlockPos cell = blockPosition();
         if (!cell.equals(lastCell)) {
             lastCell = cell;
+            // A short row of pointed shards stands where the ice has just passed, so the path reads as spikes racing on.
+            IceShardsConstruct.spawn(level, owner, abilityId(), IceShardRules.Kind.ROW, position(), 0,
+                    Math.atan2(heading.z, heading.x), ROW_TICKS);
             PhaseChangeRules.Freeze freeze = WaterCast.freezeOf(owner);
             BlockEditBudget budget = WaterWorldEdit.budget(2);
             for (BlockPos p : new BlockPos[] {cell, cell.below()}) {
@@ -174,6 +182,9 @@ public class CreepingIceConstruct extends WaterConstruct {
         victim.hurtMarked = true;
         Vec3 at = Vec3.atBottomCenterOf(feet);
         vfx().play(IcePrisonVfx.lock(at));
+        // ...and a ring of tall shards leans in round the target.
+        IceShardsConstruct.spawn(level, owner, abilityId(), IceShardRules.Kind.RING, at, RING_RADIUS,
+                0, IcePrisonRules.SHACKLE_ICE_TICKS);
         WaterSoundCues.play(level, at, WaterSoundCues.Cue.ICE_FREEZE, 0.9f);
         WaterSoundCues.playFamily(level, at, FAMILY, "impact", 0.9f);
     }
@@ -204,6 +215,11 @@ public class CreepingIceConstruct extends WaterConstruct {
         columns++;
         if (placed > 0) {
             vfx().play(IcePrisonVfx.column(Vec3.atBottomCenterOf(base), placed, columns));
+            // A pointed crystal cap over the column: the line reads as spikes, not as posts.
+            int melt = Math.max(60, Math.min(6000, WaterWorldEdit.meltDelay(WaterWorldEdit.temperatureAt(level, base), false,
+                    freeze, WaterWorldEdit.NO_CAP)));
+            IceShardsConstruct.spawn(level, owner, abilityId(), IceShardRules.Kind.COLUMN, Vec3.atBottomCenterOf(base),
+                    placed, 0, melt);
             WaterSoundCues.play(level, Vec3.atCenterOf(base), WaterSoundCues.Cue.ICE_FREEZE, 0.6f);
         }
     }

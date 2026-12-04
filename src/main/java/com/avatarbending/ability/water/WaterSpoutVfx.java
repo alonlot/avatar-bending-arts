@@ -1,6 +1,7 @@
 package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.water.SpoutColumnLook;
 import com.avatarbending.core.water.SpoutMath;
 import com.avatarbending.core.water.WaterPhase;
 import com.avatarbending.primitive.VfxRamp;
@@ -28,7 +29,10 @@ public final class WaterSpoutVfx {
         Vec3 top = base.add(0, h, 0);
         VfxSpec.Builder b = VfxSpec.builder();
         // The foot: spray thrown outward along the surface and a ring of churn.
-        b.emitter(drop(VfxSpec.Emitter.ring(base.add(0, 0.15, 0), up, 1.0f), ramp)
+        // The splash ring: a flat ring of churn at the show's 1.2-block radius, drops skating outward along the surface.
+        b.emitter(drop(VfxSpec.Emitter.ring(base.add(0, 0.1, 0), up, (float) SpoutColumnLook.SPLASH_RING_RADIUS), VfxRamp.VAPOR)
+                .count(n(8)).speed(0.03f).scale(px(0.6f)).lifetime(10).turbulence(0.02f));
+        b.emitter(drop(VfxSpec.Emitter.ring(base.add(0, 0.15, 0), up, (float) SpoutColumnLook.SPLASH_RING_RADIUS), ramp)
                 .count(n(7)).speed(0.07f).scale(px(0.5f)).lifetime(10).turbulence(0.05f));
         b.emitter(drop(VfxSpec.Emitter.cone(base.add(0, 0.1, 0), up, 75f), ramp)
                 .count(n(6)).speed(0.16f).scale(px(0.4f)).lifetime(14));
@@ -57,6 +61,26 @@ public final class WaterSpoutVfx {
                 .count(n(4)).speed(0.04f).scale(px(1.0f)).lifetime(16).turbulence(0.08f));
         b.emitter(drop(VfxSpec.Emitter.cone(surface, up, 35f), ramp)
                 .count(n(5)).speed(0.18f).scale(px(0.4f)).lifetime(14));
+        return b.build();
+    }
+
+    /**
+     * The Avatar State's travelling funnel at {@code base}: spray thrown off the widening rim at three heights, a
+     * mist at the crown and a churn at the foot. The body is the renderer's mesh.
+     */
+    public static VfxSpec tornado(Vec3 base, WaterPhase phase, int age) {
+        VfxRamp ramp = WaterVfx.ramp(phase);
+        Vec3 up = new Vec3(0, 1, 0);
+        double h = SpoutMath.TORNADO_HEIGHT;
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (double f : new double[] {0.25, 0.6, 0.95}) {
+            b.emitter(drop(VfxSpec.Emitter.ring(base.add(0, f * h, 0), up, (float) SpoutMath.tornadoRadius(f)), ramp)
+                    .count(n(6)).speed(0.07f).scale(px(0.5f)).lifetime(9));
+        }
+        b.emitter(drop(VfxSpec.Emitter.ring(base.add(0, 0.2, 0), up, 1.2f), VfxRamp.VAPOR)
+                .count(n(5)).speed(0.05f).scale(px(1.0f)).lifetime(14).turbulence(0.06f));
+        b.emitter(drop(VfxSpec.Emitter.cone(base.add(0, h, 0), up, 50f), ramp)
+                .count(n(5)).speed(0.18f).scale(px(0.42f)).lifetime(14));
         return b.build();
     }
 
@@ -151,7 +175,7 @@ public final class WaterSpoutVfx {
     }
 
     private static double clampHeight(double h) {
-        return Double.isFinite(h) ? Math.max(0.5, Math.min(SpoutMath.MAX_HEIGHT + 1.0, h)) : 1.0;
+        return Double.isFinite(h) ? Math.max(0.5, Math.min(SpoutMath.AVATAR_MAX_HEIGHT + 1.0, h)) : 1.0;
     }
 
     private static VfxSpec.Emitter.Builder drop(VfxSpec.Emitter.Builder b, VfxRamp ramp) {

@@ -117,7 +117,8 @@ public final class ShowcaseStage {
         environment(level);
         if (TrailerSets.enabled(take)) TrailerSets.environment(level, take); // trailer element set: its own light and weather
         lavaWorldRules(level, take);
-        if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
+        if (take.abilityId().endsWith("water_rings_suspend_rain")
+                || WaterSourceDrawStaging.mode() == WaterSourceDrawStaging.Mode.RAIN) rain(level); // the cast is refused without rain; source-draw rain take
         clearEntities(level, y0);
         CreatureStage.restoreOcean(level, y0); // a Lion Turtle take's sea
         if (TrailerSets.enabled(take)) TrailerSets.build(level, y0, take.element()); // trailer element set (env SET=element)
@@ -202,6 +203,7 @@ public final class ShowcaseStage {
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         if (take.element() == Element.WATER && !WaterMasterStaging.ownsPool(take)) waterPool(level, y0); // water lane: a source to draw from
         WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
+        if (take.element() == Element.WATER && WaterSourceDrawStaging.active()) WaterSourceDrawStaging.apply(level, player, y0); // source-draw evidence
         if (ShowcaseRoster.PROFILE_SNOW.equals(take.profile())) snowDrift(level, y0); // water: real snow to pack
         if (take.element() == Element.WATER && !WaterMasterStaging.ownsPool(take)) waterPool(level, y0); // water lane: a source to draw from
         return placement;

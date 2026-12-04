@@ -145,17 +145,30 @@ clip("water_whip_windup", 1.2, [
     (1.2, READY3, None)])
 clip("water_whip_charge_loop", 1.8, [
     (0.0, READY3, "easeInOutSine"),
-    (0.6, READY3.but(la=(-166, 40, 24), tyaw=30, hip=(0.4, -1.7), head=(-14, 14, 0)), "easeInOutSine"),
-    (1.2, READY3.but(la=(-134, 62, 36), tyaw=20, hip=(0.4, -0.8), head=(-4, 6, 0)), "easeInOutSine"),
+    (0.6, READY3.but(la=(-166, 40, 24), ra=(32, 0, 34), tyaw=30, hip=(0.4, -1.7), head=(-14, 14, 0)), "easeInOutSine"),
+    (1.2, READY3.but(la=(24, 20, 34), ra=(-150, 40, 24), tyaw=-20, hip=(0.4, -0.8), head=(-4, -6, 0)), "easeInOutSine"),
     (1.8, READY3, None)])
 WHIP = READY3.but(hip=(0.0, 2.2), tyaw=-30, la=(-90, 16, 2), ra=(-80, 164, 4), head=(0, -34, 0), sink=0.2)
-clip("water_whip_release", 1.6, [
+# Fight feel (spec 1.1, Light class): the tap is a SNAP. The arm winds back for 3 ticks and the whip cracks on
+# tick 6 (strike 0.3 s); the tip then runs the line at WaterWhipRules.TIP_SPEED, so the lash travels.
+clip("water_whip_release", 1.2, [
     (0.0, READY3, "easeInOutSine"),
-    (0.25, READY3.but(la=(-160, 30, 20), tyaw=34, hip=(0.5, -1.8), sink=0.6, head=(-14, 14, 0)), "easeInOutCubic"),
-    (0.45, READY3.but(la=(-104, -40, 2), ra=(-40, 100, 20), tyaw=4, hip=(0.2, 0.6), head=(-2, 0, 0)), "easeOutCubic"),
-    (0.65, WHIP, "easeInOutSine"),
-    (0.95, WHIP.but(la=(-86, 22, 2), ra=(-78, 166, 4), tyaw=-34, head=(0, -38, 0)), "easeInOutSine"),
-    (1.6, NEUTRAL, None)], strike=0.65)
+    (0.15, READY3.but(la=(-160, 30, 20), tyaw=34, hip=(0.5, -1.8), sink=0.6, head=(-14, 14, 0)), "easeOutCubic"),
+    (0.3, WHIP, "easeInOutSine"),
+    (0.5, WHIP.but(la=(-86, 22, 2), ra=(-78, 166, 4), tyaw=-34, head=(0, -38, 0)), "easeInOutSine"),
+    (1.2, NEUTRAL, None)], strike=0.3)
+# Full (held) whip: both arms lash in turn - the right arm overhead then down across the body (strike 0.3, the
+# gather is the hold), the left arm low then up and out 0.3 s later; the torso turns about 30 degrees each way.
+WHIP2 = WHIP.but(la=(-90, 16, 2), ra=(-80, 164, 4), tyaw=30, head=(0, 34, 0))
+WHIP1 = WHIP.but(la=(-80, 164, 4), ra=(-90, 16, 2), tyaw=-30, head=(0, -34, 0))
+clip("water_whip_full_release", 1.4, [
+    (0.0, READY3, "easeInOutSine"),
+    (0.15, READY3.but(la=(24, 0, 34), ra=(-172, 20, 16), tyaw=34, hip=(0.5, -1.9), sink=0.5, head=(-16, 16, 0)), "easeInOutCubic"),
+    (0.3, WHIP1, "easeInOutSine"),
+    (0.4, WHIP1.but(la=(40, -20, 24), ra=(-60, 10, 4), tyaw=-34, hip=(0.1, -1.2), sink=0.5), "easeInOutCubic"),
+    (0.6, WHIP2, "easeInOutSine"),
+    (0.8, WHIP2.but(la=(-84, 22, 2), ra=(-78, 166, 4), tyaw=34, head=(0, 38, 0)), "easeInOutSine"),
+    (1.4, NEUTRAL, None)], strike=0.3)
 HAUL = WHIP.but(hip=(0.2, -1.6), lean=-8, tyaw=10, la=(-20, 10, 8), ra=(-10, 10, 8), head=(-4, -6, 0), sink=0.8)
 clip("water_whip_ice_release", 1.6, [
     (0.0, READY3, "easeInOutSine"),

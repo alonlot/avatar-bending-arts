@@ -20,7 +20,7 @@ import net.minecraftforge.registries.ForgeRegistries;
  */
 public record WaterDropOptions(int ramp, float scale, int lifetime) implements ParticleOptions {
     public static final float MIN_SCALE = 0.05f;
-    public static final float MAX_SCALE = 4f;
+    public static final float MAX_SCALE = 24f;   // fog-bank sprites are ~10 blocks wide
     public static final int MAX_LIFETIME = 200;
 
     public static final Codec<WaterDropOptions> CODEC = RecordCodecBuilder.create(i -> i.group(

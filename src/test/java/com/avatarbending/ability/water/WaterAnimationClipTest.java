@@ -99,6 +99,10 @@ class WaterAnimationClipTest {
             if (c.loop() != null) out.put(base(c.loop()), "loop");
             if (c.modifier() != null) out.put(base(c.modifier()), "release");
         }
+        // charged releases (the full water whip's twin lash) are catalog clips too
+        AnimationBinding binding = new AnimationBinding();
+        WaterAnimations.registerAll(binding);
+        binding.forEachChargedRelease((id, clip) -> out.put(base(clip), "release"));
         return out;
     }
 

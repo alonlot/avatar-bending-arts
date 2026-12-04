@@ -45,6 +45,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - `client/water/HuuVineRenderer.java`: scale the model about 1.8x in `scale()` or `render`, or replace the golem model with a hunched vine-heap model with dangling strand tentacles.
   - `ability/water/PlantbendingVfx.java` (vine construct method near line 62-75): drop the glowing helix ribbon, or set brightness to at most 1.0 and use a dark SWAMP ramp. Add a splash, mud and water burst ring at the base.
 - Priority: M (signature of the Foggy Swamp, shown in one episode).
+- FIXED d9267c4e (with a26a5999): HUU_VINE sized 2.4x5.0; the golem model is no longer drawn (AI, hurt hooks and box unchanged); the renderer draws a procedural heap of 40 matte dark-moss strands (0.2-0.4 block) about 5 tall and 3-4 wide, with a dark face opening, two tentacle arms (4 strands each) that sway and lash on the attack timer, and 12 dangling strands. It rises out of the ground over about 0.6-1 s with a splash ring and mud/leaf burst. No glow (the lime helix is now dark strands at brightness 0.9; SWAMP ramp darkened; RibbonRenderer has a matte renderVine path). Seen in evidence/water/final/plantbending_primary_full_10fps.jpg (rise and strand heap). Limits: the heap reads as an upright egg of strands more than a hunched creature; the face and arms are not visible from the recorder camera behind the caster.
 
 ## 02 Water whip (overhead lash from a source)
 
@@ -69,6 +70,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Add a 0.3-block curl hook at the tip in `snap(...)`; the `curl` ribbon at width 0.07 is too thin, use about 0.15.
   - `src/main/resources/assets/avatarbending/player_animation/water_whip_release.json`: at about 0.35-0.55 s raise the lead arm straight overhead (pitch about -170 degrees), then sweep it down diagonally across the body on the 0.65 beat, with a torso yaw of about 30 degrees.
 - Priority: H (the most-shown waterbending move, and ours is clearly different).
+- FIXED 826e4e59 (with e8f29dd9, e227d2c6): rope width 0.18+0.05*h (about 0.23 block), overhead hump min(2.5, 0.35*len) so the apex is about 3.5 blocks above the feet; the rope grows out of the hand over 4 ticks (20-80 % partial paths) with a 0.5-block scythe hook and white edge on the tip, then lands on the 0.65 s beat. Pose: right arm -172..-176 deg at 0.25-0.5 s after release, then a diagonal sweep across the body with a 30 deg torso turn. Seen in evidence/water/final/water_whip_primary_tap_10fps.jpg (growth and hook in 3 frames) and water_whip_primary_tap_caster_10fps.jpg (arm raised frames 2-4, sweep 6-10, limbs attached). Limit: the hand only reaches head-top height, not well above it; the wide sheets were recorded before the last pose change (rope VFX unchanged).
 
 ## 03 Crescent water blade (Katara cuts the chain)
 
@@ -101,6 +103,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Arms: the razor clip has horizontal arm circles, which match the show.
 - Suggested fix: let the razor ring be thrown on a second tap as a horizontal blade (same visual as 03, flat orientation). Raise the ring radius for razor to about 2 blocks in `WaterWardVfx.forming(...)` for `WaterPhase.ICE` rings.
 - Priority: L (the ring itself already reads).
+- FIXED 8c113fd6 (radius part): razor ring radius 1.2 -> 2.0 (+0.1 per extra ring); the cut reach follows (radius + 0.8 = 2.8). Seen in evidence/water/final/water_rings_modifier_tap.jpg (wider ring past the pool). The throw is done with the new crescent move (step 3).
 
 ## 05 Vines seize a person
 
@@ -118,6 +121,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Start the helices at the feet with growth from the ground.
   - Add leaf and dirt debris at the base, which already exists.
 - Priority: M.
+- FIXED a26a5999: four 0.25-block and two 0.15-block dark matte strands grow up from under the victim's feet to 0.92 of its height in 1 s, plus up to 3 vines from nearby plants and a dirt/leaf ring; brightness 0.9 on a dark SWAMP ramp (max channel ~0.30). Seen in evidence/water/final/plantbending_primary_tap_10fps.jpg (dark coils from the legs up, no glow). Limit: the zombie is small at recorder distance and grass hides the base.
 
 ## 06 Whirlpool
 
@@ -129,6 +133,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - The show whirlpool is a sunken funnel with a dark centre and foam spiral lines, on open water away from the bender. Ours is a raised disc with no depression in the middle.
 - Suggested fix: in `ability/water/WaterSpoutVfx.java` (maelstrom), lower the centre about 0.5-1 block below the rim (cone mesh) and darken the core. Add 3-4 white foam spiral ribbons.
 - Priority: L.
+- FIXED (partly) 1f14eaba: the maelstrom funnel is sunken (eye 0.85 block below a 0.45 rim, cone wall), the inner wall is a deep-blue core, and 4 white foam spiral arms turn inward. Seen in evidence/water/final/water_spout_shift_tap_10fps.jpg (5 fps). Limits: the foam reads as thin jagged white wire lines, the dark core is hard to see, and the depth is modest because the staged pool is a pit. Still CLOSE, not a match. Round-2 item 15 (travelling Avatar-State water tornado) is separate.
 
 ## 07 Waterbent fog bank (Painted Lady)
 
@@ -143,6 +148,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - There is no "conceal the area" fog move (arms spread, fog rolls out from a river or lake).
 - Suggested fix: add a big fog mode to ice_breath steam when the bender stands next to a large water body: raise the radius cap to about 16 for `VaporCloudConstruct.Kind.STEAM` (`core/water/CondensationRules.steamRadius`) and give it higher alpha (VAPOR ramp alpha 0.45 to about 0.8). Alternatively add a dedicated fog variant.
 - Priority: M (one episode, but very iconic).
+- FIXED 1698e5fe: ice_breath_steam with 5+ water sources within 10 blocks becomes a fog bank centred on the water: radius 7 + 0.27 per extra source, cap 16; 3 layers x 4 rings of large soft sprites on a new VAPOR_FOG ramp (#bec5cb..#acb4bc, alpha 0.8); rolls out in 1.8 s, lasts 30 s; caster hidden only from tick 40. Small pools keep the old small steam. The recorder stages a 9x6 pond for this take. Seen in evidence/water/final/ice_breath_modifier_tap_wide.jpg (camera ~22 blocks away: the fog covers the arena from +1.9 s). Limits: lower and more translucent than the show's wall, blocky edges at the floor, visibly thinning by +6 s in the sheet.
 
 ## 08 Bloodbending
 
@@ -162,6 +168,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Marionette variant: arms spread wide (roll about ±80 degrees) with forearms raised.
   - `ability/water/BloodbendingVfx.java` line 25: drop the brightness from 3.2 to about 0.6 and the alpha, or show the strings only to the caster or in first person.
 - Priority: H (the defining move of the Hama episode, and our pose reads differently).
+- FIXED fefa5f68: both forearms forward at chest height (arm pitch -72, yaw +/-12), torso hunch 15 deg, 8-deg string-pull jerks every ~0.5 s in the hold; marionette upright with arms spread at roll +/-80; strings brightness 3.2 -> 0.6, width 0.035 -> 0.02; victim lift 0.6 -> -0.4 (held about 0.3 block off the ground). Seen in evidence/water/final/bloodbending_primary_full_caster_10fps.jpg (Hama hold, limbs attached in all 15 frames) and bloodbending_modifier_full_caster_10fps.jpg (spread arms). Limits: the marionette reads as a T-pose (forearms not angled up); strings still thin red lines (KEPT OURS for readability); the low victim hold was not seen in an image. Follow-up 03f55d04: LIFT -0.25 (about 0.4 block clearance) so the hold GameTest (rise > 0.3) passes; full GameTest server on that branch: all 1572 required tests passed.
 
 ## 09 Drawing water out of plants
 
@@ -179,6 +186,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Widen the arcs to about 0.2.
   - Before the arcs, add a 0.5 s horizontal ring ribbon at 0.4-0.8 block height with radius equal to the drain radius, contracting to the hands.
 - Priority: L.
+- FIXED 6ea45049: a 0.5 s horizontal band (0.4 wide at 0.6 block height, thin bright line at 0.8) forms at the drain radius and contracts to the hands in 5 steps, then the plant-to-hand arcs (now 0.2 wide) run and the plants wilt. Seen in evidence/water/final/plantbending_modifier_full_10fps.jpg. Limits: light cyan (shared WATER ramp) instead of deep #1e4170; the band starts at radius 5 (10 blocks across), wider than the show's ~4.
 
 ## 10 Water drawn from grass into a waist ring
 
@@ -194,6 +202,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Our ring ribbon looks thinner and brighter cyan than the show's deep blue (night scene, so colour is not a strong gap).
 - Suggested fix: optional. When water_rings draws from plants or wet grass, emit 12-20 short vertical water ribbons from the ground ring for 0.4 s before the ring forms (`ability/water/WaterWardVfx.forming`).
 - Priority: L.
+- FIXED 9fb646ef (with 8c113fd6): when the caster stands on grass or plants, 16 thin water ropes (0.05 wide, 8-point ribbons) grow up to ~1.5 blocks in 0.2 s, starting 0.4 s before the strike beat, then lean in and merge into the waist ring; ring ribbon 0.13 -> 0.3 wide. Pool sources keep the splash draw. Seen in evidence/water/final/water_rings_primary_tap_10fps.jpg (trailer meadow arena). Limits: the ropes taper at both ends (slightly grass-blade-like); the ring colour is the shared light WATER ramp, not the show's night blue.
 
 ## 11 Water blob shot
 
@@ -208,6 +217,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Our splash is spread-out droplets rather than a burst of radial spikes.
 - Suggested fix: optional. Lengthen the water trail in `ability/water/WaterProjectileVfx.flight` (TRAIL_TICKS, about +50%). Add a radial spike burst mesh to `WaterLook.splash` for liquid hits.
 - Priority: L.
+- FIXED 1f14eaba: tap bullet trail history 3 -> 5 ticks (Kind.BULLET only; the torrent is unchanged) and 8 radial water-spike ribbons added to the tap splash. Seen in evidence/water/final/water_bullet_primary_tap_10fps.jpg (clearly longer streak). Limit: at recorder distance the spikes are hard to tell apart from the droplet spray.
 
 ## 12 Hama's twin rings into a torrent (big water blast)
 
@@ -225,6 +235,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Add `water_bullet` to `core/water/WaterChargeVisual.OPT_IN`, with two hand loops (about 0.25 block radius) during the hold, merging into one ring in front of the chest at full charge.
   - In `ability/water/WaterProjectileVfx.flight` for a charged liquid bullet: trail width `0.36 + 0.2*s` should scale with charge to about 1.2 blocks, with TRAIL_TICKS long enough to connect the hands to the bullet (a column, not a tail).
 - Priority: H (Hama's and Katara's big water attack, and ours looks like a tap).
+- FIXED 8ac9941e (with 664fb7e8): water_bullet opted into the charge visual with its own look: two hollow spinning hand loops (radius 0.25 to 0.5) that merge into one ring about 1 block across in front of the chest. A charged blast (Kind.BLAST) renders as one connected translucent blue tube from the hands to the head: radius 0.25 at the hands, full width 1.05 blocks from 3 blocks out, broken white foam streaks on the surface, a heavy splash with a geyser and mist at the target. The column stays 10 ticks after the hit and drains from the hand end. Gameplay: BLAST speed 1.2 -> 0.8 blocks/tick. Seen in evidence/water/final/water_bullet_primary_full_10fps.jpg (connected column, caster visible in every frame, measured ~0.5 block near the hands and ~1.0-1.1 at the far end) and water_bullet_primary_full_charge_10fps.jpg (rings at the hands merging into one ring). Limits: a smooth tube with little foam and only a slight twist; it reads as the blast, but the show torrent is wilder.
 
 ## 13 Ice daggers (swarm)
 
@@ -246,6 +257,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Use the ICE ramp at alpha about 0.6 with a glint per shard.
   - In `client/water/WaterConstructRenderer` ICE_DART `crystal(seed, 4, 1.6f, 0.9f, 0.16f, 0.16f)`: make the shard tapered at both ends (dagger), about 0.35 block long.
 - Priority: H (ice daggers recur for Hama and Katara, and ours reads as one streak).
+- FIXED ff9512fb (with 1b23b859): 24 visual-only daggers (0.35 block, tapered both ends, steel-blue alpha 0.6 with rim glints) spread from the hands into a cloud of radius 1.4 about 2.2 blocks ahead, hang about 0.8 s with 0-5 tick stagger, then fly at about 12 blocks/s; the 3 real darts (DART_COUNT unchanged) hang and fly with the swarm and render the same, and arrivals are small chip bursts instead of haze. Seen in evidence/water/final/ice_claws_modifier_tap_10fps.jpg: separate daggers in the hang and in flight, no white bar, targets visible on impact. Limit: daggers are small at recorder distance; some pass through the staged pillar. Follow-up after coordinator review, b5d0cacb: daggers 0.4 block, thicker mesh, bright blue (0.36,0.62,1.0) alpha 0.72 with the white rim/glint, slow spin; hang 1.2-1.45 s with drift and bob; visual shards weave in flight (real darts stay straight so hits match). Seen in ice_claws_modifier_tap_10fps.jpg: clearly blue daggers in a loose hanging cloud for ~1.3 s, then a weaving swarm that hits both targets. Full GameTest server on that branch: all 1572 required tests passed.
 
 ## 14 Water wall / sheet shield
 
@@ -260,6 +272,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - The parry burst is not visible in our sheet.
 - Suggested fix: in `ability/water/WaterWardVfx.java` (liquid shield), cut the ICE-ramp facet and chip emitters for the LIQUID phase, and raise translucency (WATER ramp alpha 0.85 to about 0.55 on the sheet). Re-record with a projectile to judge the burst.
 - Priority: L.
+- FIXED 77a6d20f: the liquid disc is a new liquidDisc on a WATER_SHEET ramp (alpha 0.55): soft translucent sheet particles, a faint swirl, a bright rim of two half-offset loops and one white glint per tick; no faceted bands. Ice disc, wall and sphere unchanged. Seen in evidence/water/final/water_shield_primary_tap.jpg (see-through sheet, targets visible through it). Limits: the rim reads as an arc, not a full oval; the parry burst was not re-recorded with a projectile.
 
 ## 15 Waterfall drawn into a wave and curtain
 
@@ -274,6 +287,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - The show colour in daylight is pale (#7fa2b9 to #bcdae8) with white foam. Ours is a more saturated blue (#2e73e6 body) with little foam.
 - Suggested fix: when water_bullet full is cast next to a large source (5+ water blocks, or a waterfall/flowing column), render the blast as a wave ribbon of width about 2 and height about 1.5, with a foam crest emitter, instead of the blob. Add this to `ability/water/WaterProjectileVfx` (new `waveFlight(size)`) and the wave path in `WaterBullet`. Also consider lightening the WATER ramp mid stop (0.18, 0.45, 0.90) toward (0.45, 0.65, 0.80) for daylight.
 - Priority: M.
+- NOT FIXED here: superseded by round-2 gaps_water_2.md items 02 and 13 (they UPDATE this item); handled with round 2.
 
 ## 16 Palm-push water jet (invasion)
 
@@ -286,6 +300,7 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
   - Our two-palm push pose matches (Grasp Sparrow's Tail, Push).
   - Our output is a single short blob, not a continuous jet.
 - Suggested fix: the same as 12. A charged bullet should render as a connected column from the hands to the head for its whole flight.
+- FIXED 8ac9941e: covered by fix 12 (connected column for the whole flight, ~8 blocks to the staged target, about 1 s on screen with the linger).
 - Priority: M (covered by fix 12).
 
 ---
@@ -317,3 +332,22 @@ phase_change, water_cloak, the water_spout lift and ice_claws claws/gauntlet. Th
 - water_bullet primary full at 10 fps, including the hold: to judge the charge and the release size.
 - ice_breath steam and primary full, wide camera (15+ blocks): to judge the fog scale against the show's fog bank.
 - water_shield primary full with an arrow fired into it: the parry burst has not been seen.
+
+## Source draw (owner priority: each ability shows where it takes the water from)
+
+Shared core: WaterSourceDraw + SWaterSourceDrawPacket + WaterSourceDrawClient (01911aeb, merged 2380d922). Source order: nearest drawable block (water, ice, snow, cauldron), flowing water, water skin, rain, plants, condensation. The draw takes 6-12 ticks (0.3-0.6 s) and arrives on the strike tick; it never delays the cast. Design: source_draw_design.md. GameTests: SourceDrawGameTests (14). Evidence: evidence/water/source-draw/.
+
+- SOURCE-DRAW stream_the_water: 01911aeb, seen (stream_the_water_water.jpg: stub rises at the pond 4-6 blocks away, arched ribbon pond to hands, fades into the held mass).
+- SOURCE-DRAW water_whip: 01911aeb, seen for pond (water_whip_water.jpg) and snow (water_whip_snow.jpg: ribbon leaves the snow mound with chips and spray; the white-to-blue fade is faint). Water skin (water_whip_skin.jpg) and rain (water_whip_rain.jpg): WEAK, the pour loop at the hip and the rain streaks are hard to see at recorder distance; first-person skin not recorded.
+- SOURCE-DRAW water_rings: 01911aeb, seen (water_rings_water.jpg).
+- SOURCE-DRAW plantbending: 01911aeb, seen (plantbending_plant.jpg: thin streaks from many plants, plants turn brown, mass in the hands).
+- SOURCE-DRAW water_spout: 01911aeb, seen (water_spout_water.jpg, recorded in phase B: ribbon reaches the hands, then the spiral forms).
+- SOURCE-DRAW water_cloak: 01911aeb, seen but partly hidden (water_cloak_water.jpg: a dummy in front of the pond hides part of the arc).
+- SOURCE-DRAW ice_claws: 01911aeb, seen from a pond (ice_claws_water.jpg); the dry-ground condensation draw is checked by GameTest only.
+- SOURCE-DRAW healing: 01911aeb, WEAK (healing_water.jpg: the staged puddle is next to the caster, so only a swirl at the hands reads).
+- SOURCE-DRAW ice_sled, ice_breath, phase_change: 01911aeb, hooked and checked by GameTest; NOT seen in images.
+- SOURCE-DRAW water_bullet: cedd958d, seen (water_bullet_water.jpg: stub rises at the pond, arc to the hands, then the bullet leaves). Covers L, frozen R and the charged ground wave next to a lake (ground wave by GameTest only).
+- SOURCE-DRAW water_shield: cedd958d, seen (water_shield_water.jpg: arc arrives, then the wall rises). The curtain draws pond to hands (GameTest only).
+- SOURCE-DRAW ice_spear: cedd958d, seen (ice_spear_water.jpg: arc arrives, white spear leaves, target hit).
+- SOURCE-DRAW ice_prison: cedd958d, seen but WEAK on order (ice_prison_water.jpg: the creep starts on the press, so the arc arrives with the ice, not before it).
+- Not hooked by design: bloodbending (no world water), plantbending seize/vine, snowball bullet and ice wall (no water taken). Tests: 21 source-draw GameTests; full server "All 1602 required tests passed" on the phase B branch.

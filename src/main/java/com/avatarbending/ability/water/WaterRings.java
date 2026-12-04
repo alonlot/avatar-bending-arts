@@ -63,6 +63,8 @@ public final class WaterRings extends WaterAbility {
         if (variant() != AbilityVariant.PRIMARY) {
             WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.9f);
         }
+        // A tap that spends a ring as its water draws nothing; every other cast shows where its water comes from.
+        if (!isFiringPlatform(player, name(), charge(ctx))) WaterSourceDraw.playFor(this, player);
         WaterStrikes.onStrike(player, id(), () -> {
             switch (variant()) {
                 case PRIMARY -> raiseOrFire(ctx, power);
@@ -70,6 +72,15 @@ public final class WaterRings extends WaterAbility {
                 case SHIFT -> suspendRain(ctx);
             }
         });
+    }
+
+    /** True when the bender stands on grass (or in plants): the ring is drawn from it, not from a pool. */
+    static boolean onGrass(ServerLevel level, net.minecraft.core.BlockPos feet) {
+        var below = level.getBlockState(feet.below());
+        var at = level.getBlockState(feet);
+        return below.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)
+                || at.is(net.minecraft.tags.BlockTags.REPLACEABLE_BY_TREES) || at.is(net.minecraft.tags.BlockTags.FLOWERS)
+                || at.is(net.minecraft.world.level.block.Blocks.GRASS) || at.is(net.minecraft.world.level.block.Blocks.TALL_GRASS);
     }
 
     /**
