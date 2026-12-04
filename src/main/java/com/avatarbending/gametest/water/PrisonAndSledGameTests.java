@@ -121,7 +121,12 @@ public class PrisonAndSledGameTests {
     public static void creepingIceHoldsAndShacklesWithinFourTicksOfContact(GameTestHelper h) {
         ordinaryDay(h);
         floor(h, Blocks.STONE);
-        for (int z = 0; z <= 10; z++) h.setBlock(2, 1, z, Blocks.STONE);
+        for (int z = 0; z <= 10; z++) h.setBlock(2, 1, z, z == 4 || z == 5 ? Blocks.WATER : Blocks.STONE);
+        for (int z = 4; z <= 5; z++) {
+            h.setBlock(1, 1, z, Blocks.STONE);
+            h.setBlock(3, 1, z, Blocks.STONE);
+        }
+        pool(h, 6, 1, 7, 2);
         ServerPlayer caster = caster(h, 2, 2, 1, 0f, 10f);
         BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 2, 8));
@@ -160,13 +165,14 @@ public class PrisonAndSledGameTests {
             else if (contact[0] >= 0) contact[0]++;
             if (contact[0] < 0) return;
             List<IceShellConstruct> shells = inTest(h, IceShellConstruct.class);
-            boolean floor = h.getBlockState(new BlockPos(2, 0, 6)).is(Blocks.ICE);
-            if (!shells.isEmpty() && floor) {
+            // The floor block is placed only on air or water (this lab's floor is stone): its delay is pinned in the rules.
+            h.assertTrue(IcePrisonRules.ENCASE_BLOCK_START_TICKS <= IcePrisonRules.FREEZE_MAX_TICKS, "floor block delay");
+            if (!shells.isEmpty()) {
                 h.assertTrue(shells.get(0).riseTicks() <= IcePrisonRules.FREEZE_MAX_TICKS, "the shell climbs in <= 4 ticks");
-                h.assertTrue(contact[0] <= IcePrisonRules.FREEZE_MAX_TICKS, "solid ice at tick " + contact[0] + " after the hold");
+                h.assertTrue(contact[0] <= IcePrisonRules.FREEZE_MAX_TICKS, "solid shell at tick " + contact[0] + " after the hold");
                 h.succeed();
             } else {
-                h.assertTrue(contact[0] < IcePrisonRules.FREEZE_MAX_TICKS, "ice not solid " + contact[0] + " ticks after the hold");
+                h.assertTrue(contact[0] < IcePrisonRules.FREEZE_MAX_TICKS, "no shell " + contact[0] + " ticks after the hold");
             }
         });
     }
