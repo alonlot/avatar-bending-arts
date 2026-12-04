@@ -50,6 +50,7 @@ public final class AttackTimingTable {
         add(m, "fire_fists", AttackClass.LIGHT, 2, 8, true);
         add(m, "fire_stream", AttackClass.LIGHT, 8, 15, true);
         add(m, "fire_stream_track", AttackClass.HEAVY, 0, 30, true);
+        add(m, "fire_stream_pillar", AttackClass.HEAVY, 5, 45, true);
         add(m, "flame_knives", AttackClass.LIGHT, 2, 6, true);
         add(m, "flame_knives_blowtorch", AttackClass.LIGHT, 0, 20, true);
         add(m, "flame_knives_heat_touch", AttackClass.LIGHT, 0, 10, true);
@@ -131,6 +132,7 @@ public final class AttackTimingTable {
         add(m, "mire_mudbending", AttackClass.LIGHT, 12, 30, false);
         add(m, "sand_spout", AttackClass.HEAVY, 8, 60, false);
         add(m, "sand_spout_compaction", AttackClass.HEAVY, 11, 40, false);
+        add(m, "sand_spout_sail", AttackClass.HEAVY, 6, 40, false);
         add(m, "earth_wall", AttackClass.HEAVY, 8, 40, false);
         add(m, "earth_wall_rock_shield", AttackClass.LIGHT, 9, 10, false);
         add(m, "earth_wall_earth_shelter", AttackClass.HEAVY, 8, 100, false);

@@ -132,6 +132,19 @@ public final class HitReactions {
         MARKS.put(target.getId(), new Mark(kind, target.level().getGameTime() + MARK_LIFETIME));
     }
 
+    /**
+     * Changes the reaction already queued this tick for {@code target} (an ability that applies its own
+     * motion right after the hit, where {@link #markNext} would come too late). No effect when nothing
+     * is queued for it.
+     */
+    public static void overrideQueued(LivingEntity target, HitReaction kind) {
+        if (target.level().isClientSide) return;
+        for (int i = 0; i < PENDING.size(); i++) {
+            Pending p = PENDING.get(i);
+            if (p.target() == target) PENDING.set(i, new Pending(p.target(), kind, p.from(), p.element(), p.trapTicks()));
+        }
+    }
+
     /** True while the body is thrown, sliding, lying or getting up. */
     public static boolean isDown(Entity entity) {
         ReactionPhase p = phase(entity);
