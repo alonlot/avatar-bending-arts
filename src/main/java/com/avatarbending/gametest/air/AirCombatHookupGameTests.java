@@ -106,7 +106,7 @@ public class AirCombatHookupGameTests {
                 if (id.equals(AirBlades.STAFF)) p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AirItems.AIRBENDER_STAFF.get()));
                 h.assertTrue(cast(p, freshAirState(MasteryTier.ADEPT, family), id, 0f), id + " accepted");
             });
-            h.runAfterDelay((long) i * slot + strike(id) + 3, () -> {
+            h.runAfterDelay((long) i * slot + strike(id) + 1, () -> { // the blades live only a few ticks
                 List<AirProjectileConstruct> out = constructsOf(h, p, AirProjectileConstruct.class);
                 h.assertTrue(!out.isEmpty(), id + " launched a current");
                 h.assertTrue(ClashRegistry.liveCount(h.getLevel()) > before[0], id + " registered a clash body");
