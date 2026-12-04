@@ -1,5 +1,6 @@
 package com.avatarbending.client.water;
 
+import com.avatarbending.core.water.SpoutColumnLook;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -390,14 +391,11 @@ final class WaterBodyRenderer {
         });
     }
 
-    /** The pillar is drawn this much wider than {@link com.avatarbending.core.water.SpoutMath#pillarRadius}: a body of water, not a thread. */
-    private static final double COLUMN_GIRTH = 1.3;
-
     /**
-     * The spout: a translucent column of twisting, fluted water from the base (the render origin) up
-     * {@code height} blocks, its axis wandering in a slow coil, with two strands of water wound up it
-     * like snakes and round the bender's lower body ({@code height} + 1). The flutes screw up the
-     * column and a swell runs up it, so it reads as water rising and turning, not a rod.
+     * The spout: a solid, pale column of twisting, fluted water ({@link SpoutColumnLook}: ~1.1 thick, body #74bac6 to
+     * #8ed4dd, highlights toward #d3e9eb, shade #2d6874) from the base (the render origin) up {@code height} blocks, its
+     * axis wandering in a slow coil, with three thin white streaks spiralling up it (on up round the bender's lower
+     * body, {@code height} + 1) and a flat splash ring on the surface at its foot.
      */
     static void column(PoseStack pose, MultiBufferSource buffers, int light, float height, float time, Vec3 cam,
                        long seed) {
@@ -411,38 +409,99 @@ final class WaterBodyRenderer {
             double wander = 0.10 * (1 - 0.6 * f);
             double cx = wander * Math.cos(time * 0.22 + phase - f * 4.5);
             double cz = wander * Math.sin(time * 0.22 + phase - f * 4.5);
-            double radius = COLUMN_GIRTH * com.avatarbending.core.water.SpoutMath.pillarRadius(f) * (1 + 0.05 * Math.sin(f * 16 - time * 0.7));
+            double radius = SpoutColumnLook.radiusAt(f) * (1 + 0.04 * Math.sin(f * 16 - time * 0.7));
             for (int j = 0; j < cols; j++) {
                 double a = 2 * Math.PI * j / cols;
-                double r = radius * (1 + 0.20 * Math.cos(3 * a - f * 6.5 + time * 0.30 + phase));
+                double r = radius * (1 + 0.10 * Math.cos(3 * a - f * 6.5 + time * 0.30 + phase));
                 int o = (i * cols + j) * 3;
                 pos[o] = (float) (cx + r * Math.cos(a));
                 pos[o + 1] = (float) (f * h);
                 pos[o + 2] = (float) (cz + r * Math.sin(a));
             }
         }
-        Vec3 mid = new Vec3(0, h * 0.5, 0);
-        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.8f, false);
+        drawPaleColumn(pose, buffers, light, pos, grid(rows, cols, false, false), cam);
 
-        // The coil: two strands of water winding up the pillar and round the bender's legs.
+        // Three thin white streaks spiralling up the column and round the bender's legs.
         double total = h + 1.0;
         int steps = Math.max(16, Math.min(110, (int) Math.round(total * 8)));
-        double turns = Math.max(1.5, total / 1.6);
-        for (int k = 0; k < 2; k++) {
+        double turns = Math.max(1.5, total / SpoutColumnLook.BLOCKS_PER_TURN);
+        for (int k = 0; k < SpoutColumnLook.STREAK_COUNT; k++) {
             double[][] c = new double[steps][3];
             double[] radii = new double[steps];
             for (int i = 0; i < steps; i++) {
                 double f = (double) i / (steps - 1);
                 double y = f * total;
-                double a = time * 0.3 + phase + f * turns * 2 * Math.PI + k * Math.PI;
-                double rr = COLUMN_GIRTH * com.avatarbending.core.water.SpoutMath.pillarRadius(Math.min(1.0, y / h)) + 0.12 + 0.05 * f;
+                double a = time * 0.3 + phase + f * turns * 2 * Math.PI + k * 2 * Math.PI / SpoutColumnLook.STREAK_COUNT;
+                double rr = SpoutColumnLook.radiusAt(Math.min(1.0, y / h)) * 1.06 + 0.03;
                 c[i][0] = rr * Math.cos(a);
                 c[i][1] = y;
                 c[i][2] = rr * Math.sin(a);
-                radii[i] = 0.115 * Math.min(1.0, Math.min(f * 7, (1 - f) * 7)) + 0.02;
+                radii[i] = SpoutColumnLook.STREAK_WIDTH * 0.5 * Math.min(1.0, Math.min(f * 12, (1 - f) * 12) + 0.25);
             }
-            float[] tube = tube(c, radii, 8);
-            drawLiquid(pose, buffers, light, tube, grid(steps, 8, false, false), new Vec3(0, total * 0.5, 0), time, cam, 0.8f, false);
+            drawFlatColour(pose, buffers, light, tube(c, radii, 6), grid(steps, 6, false, false), SpoutColumnLook.STREAK_RGB, 0.95f);
+        }
+
+        // The splash ring: a flat band of pale foam on the surface, breathing a little.
+        int ringCols = 32;
+        float[] ring = new float[2 * ringCols * 3];
+        double outer = SpoutColumnLook.SPLASH_RING_RADIUS * (1 + 0.03 * Math.sin(time * 0.5 + phase));
+        double inner = outer - SpoutColumnLook.SPLASH_RING_BAND;
+        for (int j = 0; j < ringCols; j++) {
+            double a = 2 * Math.PI * j / ringCols;
+            double wob = 1 + 0.06 * Math.sin(5 * a + time * 0.4 + phase);
+            for (int rI = 0; rI < 2; rI++) {
+                double rad = (rI == 0 ? inner : outer) * wob;
+                int o = (rI * ringCols + j) * 3;
+                ring[o] = (float) (rad * Math.cos(a));
+                ring[o + 1] = 0.05f;
+                ring[o + 2] = (float) (rad * Math.sin(a));
+            }
+        }
+        drawFlatColour(pose, buffers, light, ring, grid(2, ringCols, false, false), SpoutColumnLook.STREAK_RGB, 0.8f);
+    }
+
+    /** The spout body: solid, lit per vertex from the shade colour through the body to the highlight (see {@link SpoutColumnLook#colourAt}). */
+    private static void drawPaleColumn(PoseStack pose, MultiBufferSource buffers, int light, float[] pos, int[] tri, Vec3 cam) {
+        float[] normals = vertexNormals(pos, tri);
+        PoseStack.Pose last = pose.last();
+        TextureAtlasSprite white = sprite(WHITE);
+        VertexConsumer body = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
+        Vec3 sun = new Vec3(0.55, 0.35, 0.45).normalize();
+        float u = white.getU(8), v = white.getV(8);
+        int lit = Math.max(light, 0xB000B0);
+        for (int t = 0; t < tri.length; t += 3) {
+            for (int k = 0; k < 4; k++) {
+                int i = tri[t + Math.min(k, 2)];
+                float nx = normals[i * 3], ny = normals[i * 3 + 1], nz = normals[i * 3 + 2];
+                double l = 0.5 + 0.5 * (nx * sun.x + ny * sun.y + nz * sun.z);
+                float fres = fresnel(pos, normals, i, cam);
+                l = Math.min(1.0, l * 0.82 + 0.28 * fres + 0.08);
+                int rgb = SpoutColumnLook.colourAt(l);
+                body.vertex(last.pose(), pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
+                        .color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, SpoutColumnLook.BODY_ALPHA)
+                        .uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(lit)
+                        .normal(last.normal(), nx, ny, nz).endVertex();
+            }
+        }
+    }
+
+    /** A flat-coloured translucent surface (streaks, rings): {@code rgb} as 0xRRGGBB at {@code alpha}, unlit. */
+    private static void drawFlatColour(PoseStack pose, MultiBufferSource buffers, int light, float[] pos, int[] tri, int rgb,
+                                       float alpha) {
+        float[] normals = vertexNormals(pos, tri);
+        PoseStack.Pose last = pose.last();
+        TextureAtlasSprite white = sprite(WHITE);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
+        float u = white.getU(8), v = white.getV(8);
+        int lit = Math.max(light, 0xD000D0);
+        for (int t = 0; t < tri.length; t += 3) {
+            for (int k = 0; k < 4; k++) {
+                int i = tri[t + Math.min(k, 2)];
+                vc.vertex(last.pose(), pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
+                        .color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha)
+                        .uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(lit)
+                        .normal(last.normal(), normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]).endVertex();
+            }
         }
     }
 
