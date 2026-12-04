@@ -26,7 +26,9 @@ final class AirTakeCameras {
             // the static vortex stands where the caster looks (about 12 blocks ahead): the lens is on it, not beside it
             case "avatarbending:tornado" -> full ? Optional.of(new double[]{14.0, 6.0, 5.0, 0.0, 3.5, 10.0, 66.0}) : Optional.empty();
             // the swipe's lens band crosses flat: seen from the caster's right, a little behind and level with the band, so its 3-block chord crosses the frame
-            case "avatarbending:air_swipe" -> Optional.of(new double[]{3.6, 2.0, -1.0, 0.0, 1.1, 5.0, 60.0});
+            // (further back and aimed nearer, so the whole caster stays in frame at the left and the target row sits right of centre; SHOWCASE_CAMERA wins when set)
+            case "avatarbending:air_swipe" -> System.getProperty("avatarbending.showcase.camera", "").isBlank()
+                    ? Optional.of(new double[]{4.5, 2.0, -1.5, 0.0, 1.0, 3.5, 60.0}) : Optional.empty();
             // the coal cannon: a 3/4 front view at about 3 blocks, off the funnel's axis, so the palms and the intake show
             case "avatarbending:directed_funnel" -> Optional.of(new double[]{3.4, 1.8, 1.6, 0.0, 1.2, 1.6, 58.0});
             // the air ball held in the cupped palms: close, from the front quarter
