@@ -44,6 +44,8 @@ max 3 record-judge-fix rounds per move. The lane session judges every contact sh
 
 - 05:00 Coordinator decision: the blade test is fixed at the root by lane-test-world (GameTests move to a flat world, with a separate worldgen run). Nobody narrows the blade assertion. When lane-test-world is in dev: merge dev (into lane-show-water and r2), rerun the full suites, send READY. Step-3 MISSING agents running on r2: m1 (round-1 03 crescent blade, round-2 01 snare ring), m2 (round-2 09 radial crash wave).
 
+- r2 at 100671b3 (fight-feel 2.2 + round-2 03/10/12/15 + a79f3293): JUnit exit 0; GameTest 'All 1661 required tests passed' (the blade test passed in this layout, which fits the terrain cause).
+
 ## Resume point
 Source-draw phase A merged (01911aeb..d9c9a23d; JUnit green after merge; 1587 GameTests on the branch). Phase B merged (cedd958d, 1602 GameTests on the branch). Source draw DONE; status sent. Running fight-feel 2.2 in two worktrees: lane-show-water-ff1 (held-mass reuse, coil-back, whip travel, fast snap; display :96) and lane-show-water-ff2 (clean splash blobs, trap freeze 2-4 t, one optional ground-wave look retry; display :97). Evidence goes to evidence/water/fight-feel/.
 Done round 2: 04, 05, 07, 08, 13; 02 NOT FIXED (look). Next round-2 GAP/CLOSE: 03 encase needles (CLOSE), 10 spout column look (CLOSE), 12 whips flip a tank, 15 Avatar-State spout + travelling tornado. 06 ice dome: KEEP OURS (coordinator).
