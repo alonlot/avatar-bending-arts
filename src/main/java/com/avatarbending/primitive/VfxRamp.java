@@ -104,10 +104,10 @@ public enum VfxRamp {
     ENERGY_BLUE(23, solid(0.38f, 0.78f, 0.93f)),
 
     // Fire Whip rope layers (ids 24-27), flat like FIRE (fight feel 2.1): one palette tone each end to end -
-    // body #f8991a, outer = the dark rim #af2809 (the widest layer, so it shows as the edge), licks #f5d34b,
+    // body #f8991a, outer = the dark tone #c14b11 (the widest layer; the ribbon renderer adds the #af2809 rim strip under flat ribbons), licks #f5d34b,
     // core #fcf7af. Only fire uses them. FIRE's alpha envelope.
     WHIP_BODY(24, solidHex(0xf8991a), true),
-    WHIP_OUTER(25, solidHex(0xaf2809), true),
+    WHIP_OUTER(25, solidHex(0xc14b11), true),
     WHIP_LICKS(26, solidHex(0xf5d34b), true),
     WHIP_CORE(27, solidHex(0xfcf7af), true),
 

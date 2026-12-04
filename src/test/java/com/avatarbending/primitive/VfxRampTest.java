@@ -42,7 +42,7 @@ class VfxRampTest {
     @Test
     void theWhipLayersAreFlatPaletteTones() {
         assertTone(VfxRamp.WHIP_BODY, 0.5f, 0xf8991a);
-        assertTone(VfxRamp.WHIP_OUTER, 0.5f, 0xaf2809);
+        assertTone(VfxRamp.WHIP_OUTER, 0.5f, 0xc14b11);
         assertTone(VfxRamp.WHIP_LICKS, 0.5f, 0xf5d34b);
         assertTone(VfxRamp.WHIP_CORE, 0.5f, 0xfcf7af);
         assertEquals(24, VfxRamp.WHIP_BODY.wireId());
