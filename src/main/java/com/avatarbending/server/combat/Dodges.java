@@ -151,6 +151,7 @@ public final class Dodges {
         Active a = new Active(entity, kind, dir, !entity.isAddedToWorld(), now);
         ACTIVE.put(id, a);
         step(a);
+        CombatTrace.log("dodge t={} {} {}", now, entity.getName().getString(), kind);
         send(entity, new SDodgePacket(entity.getId(), kind, (float) dir.x, (float) dir.z));
         return true;
     }
