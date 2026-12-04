@@ -51,7 +51,7 @@ public class FlameShieldWall implements ServerAbility {
     public static final String ID = "avatarbending:flame_shield_wall";
 
     /** The placing gesture (a sharp two-arm sweep) is the first 0.3 s of the release clip; the wall rises on its end. */
-    public static final float STRIKE_SECONDS = 0.3f;
+    public static final float STRIKE_SECONDS = FireTimings.FLAME_SHIELD_WALL_STRIKE_SECONDS;
     /** {@link #STRIKE_SECONDS} in server ticks (as {@code AnimationBinding.strikeTicks} rounds it). */
     public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * com.avatarbending.primitive.AnimationBinding.TICKS_PER_SECOND);
 
@@ -61,7 +61,7 @@ public class FlameShieldWall implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 12f; }
-    @Override public int cooldownTicks() { return 60; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
 
     @Override
     public void execute(AbilityContext ctx) {

@@ -121,7 +121,7 @@ public class JetPropulsion implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.MASTER; }
     @Override public float chiCost() { return 14f; }
-    @Override public int cooldownTicks() { return 30; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
     /** Held charge lengthens the flight, so chi is billed for it too (parallel-rules addendum 3). */
     @Override public boolean usesCharge() { return true; }
 

@@ -72,7 +72,7 @@ public class FireFists implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.NOVICE; }
     @Override public float chiCost() { return 6f; }
-    @Override public int cooldownTicks() { return 8; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
     /** The reach/size/damage grow with the held charge, so chi is billed for it too. */
     @Override public boolean usesCharge() { return true; }
 
