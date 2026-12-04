@@ -27,6 +27,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -280,6 +281,8 @@ public class DodgeGameTests {
         ServerPlayer bender = bender(helper, Element.AIR, 8, 6, 0f);
         AirData data = AirTestSupport.airData(bender);
         Zombie attacker = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(8, 1, 10));
+        // ServerPlayer.spawnInvulnerableTime (SRG f_8921_) counts down only while the player ticks.
+        ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, bender, 0, "f_8921_");
         Vec3 start = bender.position();
         long now = helper.getLevel().getGameTime();
         // blows that can only be dodged (not melee, so Reed in the Wind does not whiff them)

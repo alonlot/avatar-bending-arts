@@ -176,7 +176,12 @@ public final class Dodges {
         int burst = DodgeMotion.burstTicks(a.kind);
         if (a.manual) {
             double dy = i < DodgeMotion.airTicks(a.kind) ? DodgeMotion.vertical(a.kind, i) : 0.0;
+            boolean wasOnGround = e.onGround();
             e.move(MoverType.SELF, new Vec3(a.dir.x * h, dy, a.dir.z * h));
+            // a body with no gravity of its own gets no floor contact from a level move: keep it on the ground,
+            // and let a flight end back on it
+            if (dy == 0.0) e.setOnGround(wasOnGround);
+            if (i == DodgeMotion.driveTicks(a.kind) - 1) e.move(MoverType.SELF, new Vec3(0, -1.0, 0));
             if (launch > 0) e.resetFallDistance();
             return;
         }
