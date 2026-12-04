@@ -117,6 +117,11 @@ public final class Dodges {
         return start(entity, kind, pick, true);
     }
 
+    /** True while a mob is held still after a ground dodge (its MOVE and JUMP goals are off). */
+    public static boolean isHeld(Entity entity) {
+        return !HELD.isEmpty() && HELD.containsKey(entity.getUUID());
+    }
+
     public static boolean isDodging(Entity entity) {
         Active a = ACTIVE.get(entity.getUUID());
         return a != null && a.entity == entity;
@@ -344,6 +349,8 @@ public final class Dodges {
 
     /** Gives a mob its movement goals back. */
     private static void release(Mob mob) {
+        // a mob knocked down or trapped meanwhile stays paused: HitReactions gives its AI back at the get-up
+        if (HitReactions.isIncapacitated(mob)) return;
         mob.goalSelector.enableControlFlag(Goal.Flag.MOVE);
         mob.goalSelector.enableControlFlag(Goal.Flag.JUMP);
     }
