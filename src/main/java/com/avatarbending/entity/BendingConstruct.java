@@ -128,6 +128,17 @@ public abstract class BendingConstruct extends Entity {
     /** Remaining server ticks of life. */
     public int lifeTicks() { return life; }
 
+    /** Combat clash seam: removes {@code fraction} (0-1) of the remaining life (a body that swallowed another is weaker). */
+    public void trimLife(double fraction) {
+        if (!(fraction > 0.0)) return;
+        life = (int) Math.floor(life * (1.0 - Math.min(1.0, fraction)));
+    }
+
+    /** Combat clash seam: makes sure at least {@code ticks} of life remain (a struggle holds both bodies). */
+    public void extendLife(int ticks) {
+        if (life < ticks) life = ticks;
+    }
+
     /** The ability this construct belongs to (stamped on its VFX packets), or null if never set. */
     @Nullable
     public ResourceLocation abilityId() { return abilityId; }
