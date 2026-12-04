@@ -103,6 +103,14 @@ public class WaterDeviceGameTests {
     @GameTest(template = TEMPLATE, batch = BATCH_GEAR)
     public static void portablePumpPutsOutFireInItsRadiusOnly(GameTestHelper h) {
         floor(h, Blocks.STONE);
+        // Neighbouring plots run in parallel; debris from their tests (here: rails flung up at the start,
+        // raining into this plot ~40 ticks later) must not land in this volume. Roof it and wall its edge.
+        for (int x = 0; x < WIDTH; x++) for (int z = 0; z < DEPTH; z++) {
+            h.setBlock(x, 7, z, Blocks.STONE);
+            if (x == 0 || z == 0 || x == WIDTH - 1 || z == DEPTH - 1) {
+                for (int y = 1; y <= 6; y++) h.setBlock(x, y, z, Blocks.STONE);
+            }
+        }
         // Netherrack keeps fire burning forever, so only the pump can put these out.
         for (BlockPos p : new BlockPos[]{new BlockPos(3, 0, 3), new BlockPos(5, 0, 5), new BlockPos(13, 0, 10)}) {
             h.setBlock(p, Blocks.NETHERRACK);
