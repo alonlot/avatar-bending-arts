@@ -182,11 +182,22 @@ Toolchain: Java 17, Forge 47.4.23 (MC 1.20.1), Python 3, ffmpeg, Xvfb. The Gradl
 ```bash
 ./gradlew build                 # compile, unit tests, jar
 ./gradlew test                  # JUnit unit tests (src/test, 413 test source files)
-./gradlew runGameTestServer     # all GameTests, namespace avatarbending
+./gradlew gameTestAll           # both GameTest runs below, one after the other
+./gradlew runGameTestServer     # GameTests in the superflat world (all tests NOT marked @WorldgenGameTest)
+./gradlew runGameTestServerWorldgen  # only the @WorldgenGameTest tests, on normal terrain
 ```
 
-- `runGameTestServer` runs in `run-gametest/`. Its `doFirst` step in `build.gradle` writes a fresh world
-  with the fixed seed `avatarbending-gametest` and no natural spawning every run.
+- Every GameTest runs in exactly one of the two runs. Each run logs
+  `GameTest world split: world=..., registered=T, running=N, skipped=M`.
+- `runGameTestServer` runs in `run-gametest/`, a fresh superflat world every run: bedrock, 2 dirt and
+  grass (y -64..-61), air up to y=59, a stone roof at y 60..63 and grass at y=64. No caves, gravel,
+  structures, features or fluids. Plots (near y=-60) are dark, under rock and see no sky, as on the old
+  natural terrain, and `AbilityGameTestSupport.relYAboveSurface` finds the roof surface.
+- `runGameTestServerWorldgen` runs in `run-gametest-worldgen/`, a fresh normal-terrain world with the
+  fixed seed `avatarbending-gametest`. A test that needs the real chunk generator, biome source,
+  structures or natural terrain must carry `@WorldgenGameTest("why")` (class or method,
+  `com.avatarbending.gametest.world`). The filter is `GameTestWorldSplit`.
+- Both runs have no natural spawning.
 - GameTest plots move whenever any lane adds tests. A test must not depend on where its plot lands, must
   clear the volume it uses, and must change config only through in-memory overrides.
 - Headless client: `Xvfb :99 -screen 0 1280x720x24 &` then
@@ -229,7 +240,7 @@ frames and a fix proposal. Counts are in section 4.
   Avatar works.
 - Each element's ability lane owns its sound catalog. Never create a second catalog.
 - The lane session plans, writes briefs and reviews. Coding is done by sub-agents. At most one Gradle build
-  at a time per session. "Ready" means `./gradlew test` and `./gradlew runGameTestServer` are green.
+  at a time per session. "Ready" means `./gradlew test` and `./gradlew gameTestAll` (both GameTest runs) are green.
   Never skip, disable or weaken a test to get green.
 - At most 3 record-judge-fix rounds per ability. Write remaining findings in progress.md and move on.
 - No model names in code, comments or docs. All art and audio original.
