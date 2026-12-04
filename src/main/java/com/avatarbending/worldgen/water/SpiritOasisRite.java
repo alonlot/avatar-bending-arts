@@ -40,7 +40,8 @@ import java.util.UUID;
  *       {@link #completeCounter}: the master's chat line, the full-moon cue and a refreshed
  *       blessing. It completes the rite once; it does nothing unless the rite is armed.</li>
  *   <li>Harming Tui or La triggers a local lunar eclipse on the offender: waterbending is
- *       stripped until the next full moon (canon: what happened when Zhao killed Tui).</li>
+ *       stripped until the next full moon (canon: what happened when Zhao killed Tui), and the Ocean
+ *       Spirit's tendril rises from the nearest water within 16 blocks to wrap and drag them in.</li>
  * </ul>
  * Armed rites are kept in memory until dawn (ruling C-6).
  */
@@ -167,6 +168,8 @@ public final class SpiritOasisRite {
         ARMED.remove(player.getUUID());
         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 200, 0));
         WaterWorldVfx.eclipse(level, player);
+        // The Ocean Spirit answers: a tendril from the nearest water (within 16 blocks) wraps the offender and drags them in.
+        com.avatarbending.entity.water.SpiritTendrilConstruct.raise(level, player);
         WaterTrials.play(level, player.blockPosition(), SoundEvents.ELDER_GUARDIAN_CURSE, 0.6f);
         WaterTrials.say(player, "koi_harmed");
     }
