@@ -569,3 +569,16 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   blast mostly white (want #f9e144 / #fef8d1), grey smoke lingers past 1.5 s, missing misfire self-damage GameTest.
 - Not done: barrage, master skin, scroll in loot (FireScrollResourcesTest forbids Master fire scrolls).
 - Tests on the merge: unit 2935 tests, 0 failures; GameTests 1612/1612 required passed.
+
+## Batch 58: lane-combustion follow-ups (2026-12-04 ~03:24Z)
+- Merged lane-combustion 6ca65068 (fast-forward). Fixed: forehead dot + faint thin rings, face visible during the whole
+  charge (coordinator checked combustion_charge_close round 4); yellow blast, smoke gone about 20 t after impact; misfire
+  self-damage GameTest, which found a real bug (with PvP off the misfire never hurt its caster; fixed in CombustionBlast).
+  Still WEAK after 3 rounds: wide stance from the side camera. Not built: barrage.
+- Tests: unit 2935 tests, 0 failures. GameTests run 1: 1612/1613, failed earthWaveEarthElevatorGrindsUpTheFaceAndSetsALedge
+  ("and it is climbing" at LIFT_TICKS+3). Run 2 on the same commit: 1613/1613. Flaky; no earth code changed in this batch.
+  Sent to lane-show-earth to make the test deterministic.
+- Water lane blocked: its permission check refused narrowing the drop-check scope in
+  AirProjectileGameTests.aBladeCutsTimberWithinItsBudgetAndStopsAtMetal (natural-terrain rails outside the plot). Coordinator
+  did not make the change either. Owner decision requested (approve the narrower scope, move GameTests to a flat world, or
+  merge with the known failure).
