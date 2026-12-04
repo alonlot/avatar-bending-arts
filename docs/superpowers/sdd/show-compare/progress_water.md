@@ -61,3 +61,4 @@ Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.
 - 2026-12-04 CF1-CF3 merged (5a994160), all fixed; new CF4 whip spray open. m3 (11, 14) running.
 - 2026-12-04 CF4 merged (84e7e87e) fixed; CF5 source-draw spray open.
 - 2026-12-04 m4 merged (round-2 16 Ocean Spirit tendril FIXED, notes). Running: m3 (11, 14), CF5.
+- 2026-12-04 m3 merged: 14 joint freeze FIXED, 11 boat jet NOT FIXED (look, wake is spaced balls). Running: CF5.

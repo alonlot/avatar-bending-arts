@@ -239,6 +239,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
 - Gaps: no move pushes a vehicle (boat) with water.
 - Suggested fix: make it a variant of ice_sled, because it is the water-travel ability and already has the spray wake. When ice_sled L is cast while riding a vanilla boat, push the boat at sled speed with a white wake jet behind it (`IceSledVfx`, reuse the sled spray at 2x count with a white #ffffff stop) instead of forming the board.
 - Priority: L (a vehicle scene, not a duel move).
+- NOT FIXED db3f7f00/b9590cd5 (look): the mechanic exists. ice_sled L while riding a boat pushes the boat along the caster's yaw at sled speed (0.55 blocks/tick, 100 t, ends on dismount or with a clean splash on a hit) instead of forming the board; the plain sled is unchanged. But in `evidence/water/final/ice_sled_boat_m3_10fps.jpg` the wake is a row of evenly spaced fat white balls, not a long white foam jet. Round cap passed (4 judged recordings). Next try: a continuous foam ribbon behind the hull (like the whip rope body) with a few blobs at its root, not spaced spheres.
 
 ## 12 Whips that wrap and flip a tank (W19)
 
@@ -281,6 +282,7 @@ UPDATES round-1 item 15 (and touches item 14): the new footage shows the large-s
 - Gaps: there is no self-plus-target freeze and no "jets from a grate" source draw.
 - Suggested fix: make it a variant of ice_prison_encase, because encase already holds a target with arm binding. When cast while the caster stands in water or on a water source and the target is within 2 blocks, encase both; the caster breaks out after 1.5 s with a steam puff (reuse `PhaseChangeVfx` steam) while the target stays bound. Optional: let `WaterSources` treat water under a trapdoor or grate as a source and draw it as a fan of 8-12 thin jets.
 - Priority: L (a finale moment, niche as a mechanic).
+- FIXED db3f7f00/b9590cd5: ice_prison_encase cast while standing in water with the target within 2 blocks encases both; the caster breaks out after 1.5 s with a steam puff (`IcePrisonVfx.breakOutSteam`) while the target stays bound for 160 t. Out of water or beyond 2 blocks keeps the single encase. Evidence `evidence/water/final/ice_prison_encase_joint_m3_10fps.jpg`; heads and limbs attached. Remaining: the shells are the thin spiky encase look, not one cloudy block with bubbles; the steam puff is modest; the freeze rows still show small droplets (CF5 family). Grate jets not done.
 
 ## 15 Avatar State spout and water tornado (V01)
 
