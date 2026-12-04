@@ -26,8 +26,8 @@ public final class FireStreamVfx {
     /** Control points of the (straight) axis ribbon. */
     private static final int RIBBON_POINTS = 6;
     /** Jet particle density: embers per block of path at a tap / extra at full charge. */
-    private static final float LINE_PER_BLOCK = 1.0f;
-    private static final float LINE_PER_BLOCK_CHARGED = 0.5f;
+    private static final float LINE_PER_BLOCK = 0.35f;
+    private static final float LINE_PER_BLOCK_CHARGED = 0.2f;
 
     private FireStreamVfx() {}
 
@@ -73,7 +73,7 @@ public final class FireStreamVfx {
                         .radius(0.2f + c * 0.1f)
                         .count(lineCount)
                         .speed(0.02f)
-                        .scale(0.65f + c * 0.1f)
+                        .scale(1.0f + c * 0.15f) // few and bold, not a cloud of tiny flames
                         .lifetime(LINE_LIFE_TICKS)
                         .ramp(ramp))
                 // The pressure: a fast narrow cone streaming out of the palm along the jet.
@@ -90,9 +90,9 @@ public final class FireStreamVfx {
         if (impact) {
             FireLook.impact(b, end, ramp, 0.3f + c * 0.5f, c > 0.6f);
             b.emitter(VfxSpec.Emitter.sphere(end, 0.15f)
-                            .count(8 + Math.round(c * 10f))
+                            .count(2 + Math.round(c * 3f))
                             .speed(0.05f)
-                            .scale(1.2f + c * 0.6f)
+                            .scale(1.6f + c * 0.6f)
                             .lifetime(IMPACT_LIFE_TICKS)
                             .ramp(ramp))
                     .heat(end, 0.3f + c * 0.4f);
