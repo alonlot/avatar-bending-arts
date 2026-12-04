@@ -60,6 +60,26 @@ public final class WaterSpoutVfx {
         return b.build();
     }
 
+    /**
+     * The Avatar State's travelling funnel at {@code base}: spray thrown off the widening rim at three heights, a
+     * mist at the crown and a churn at the foot. The body is the renderer's mesh.
+     */
+    public static VfxSpec tornado(Vec3 base, WaterPhase phase, int age) {
+        VfxRamp ramp = WaterVfx.ramp(phase);
+        Vec3 up = new Vec3(0, 1, 0);
+        double h = SpoutMath.TORNADO_HEIGHT;
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (double f : new double[] {0.25, 0.6, 0.95}) {
+            b.emitter(drop(VfxSpec.Emitter.ring(base.add(0, f * h, 0), up, (float) SpoutMath.tornadoRadius(f)), ramp)
+                    .count(n(6)).speed(0.07f).scale(px(0.5f)).lifetime(9));
+        }
+        b.emitter(drop(VfxSpec.Emitter.ring(base.add(0, 0.2, 0), up, 1.2f), VfxRamp.VAPOR)
+                .count(n(5)).speed(0.05f).scale(px(1.0f)).lifetime(14).turbulence(0.06f));
+        b.emitter(drop(VfxSpec.Emitter.cone(base.add(0, h, 0), up, 50f), ramp)
+                .count(n(5)).speed(0.18f).scale(px(0.42f)).lifetime(14));
+        return b.build();
+    }
+
     /** The bore's spray: grit and water flung back off the tip of the drill, a mist along its length. */
     public static VfxSpec drill(Vec3 from, Vec3 to, WaterPhase phase, int age) {
         VfxRamp ramp = WaterVfx.ramp(phase);
@@ -151,7 +171,7 @@ public final class WaterSpoutVfx {
     }
 
     private static double clampHeight(double h) {
-        return Double.isFinite(h) ? Math.max(0.5, Math.min(SpoutMath.MAX_HEIGHT + 1.0, h)) : 1.0;
+        return Double.isFinite(h) ? Math.max(0.5, Math.min(SpoutMath.AVATAR_MAX_HEIGHT + 1.0, h)) : 1.0;
     }
 
     private static VfxSpec.Emitter.Builder drop(VfxSpec.Emitter.Builder b, VfxRamp ramp) {

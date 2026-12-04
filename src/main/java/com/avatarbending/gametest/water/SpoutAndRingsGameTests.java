@@ -377,7 +377,7 @@ public class SpoutAndRingsGameTests {
         wild.putDouble("BaseY", Double.NaN);
         WaterSpoutConstruct loaded = WaterEntities.WATER_SPOUT.get().create(h.getLevel());
         loaded.load(wild);
-        h.assertTrue(loaded.kind() == WaterSpoutConstruct.Kind.DRILL, "a kind past the end clamps to the last one, got " + loaded.kind());
+        h.assertTrue(loaded.kind() == WaterSpoutConstruct.Kind.TORNADO, "a kind past the end clamps to the last one, got " + loaded.kind());
         h.assertTrue(loaded.maxHeight() == SpoutMath.MAX_HEIGHT, "an absurd height clamps to " + SpoutMath.MAX_HEIGHT + ", got " + loaded.maxHeight());
         h.assertTrue(Float.isFinite(loaded.columnHeight()) && loaded.columnHeight() >= 0.5f && loaded.columnHeight() <= 16f,
                 "a NaN extent becomes a sane bore, got " + loaded.columnHeight());
@@ -789,5 +789,100 @@ public class SpoutAndRingsGameTests {
                 "fillbiome " + (pos.getX() - 4) + " " + (pos.getY() - 4) + " " + (pos.getZ() - 4) + " "
                         + (pos.getX() + 4) + " " + (pos.getY() + 4) + " " + (pos.getZ() + 4) + " " + biomeId);
         h.assertTrue(ok > 0, "setup: /fillbiome " + biomeId + " must succeed");
+    }
+
+    // ------------------------------------------------------------------ the Avatar State (show V01)
+
+    /** 54 sources in reach of a caster at (7,1,6): a normal spout is capped at 12, the Avatar State's reaches 20. */
+    private static ServerPlayer tallSpoutCaster(GameTestHelper h, boolean avatar, BenderState[] out) {
+        arena(h);
+        pool(h, 3, 1, 11, 4);
+        pool(h, 3, 8, 11, 10);
+        ServerPlayer caster = caster(h, 7, 1, 6, 0f, 0f);
+        out[0] = water(caster, MasteryTier.ADEPT, "water_spout");
+        if (avatar) out[0].avatar().setStateTicks(400);
+        return caster;
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_SPOUT_RINGS)
+    public static void theAvatarStateSpoutRisesPastTwelveUpToTwenty(GameTestHelper h) {
+        BenderState[] state = new BenderState[1];
+        ServerPlayer caster = tallSpoutCaster(h, true, state);
+        int water = WaterSpout.availableWater(caster);
+        h.assertTrue(water >= 40, "setup: counted " + water + " source blocks");
+        h.assertTrue(cast(caster, state[0], "water_spout", 1f), "the Avatar State spout is accepted");
+        h.startSequence().thenExecuteAfter(strike("water_spout") + 1, () -> {
+            WaterSpoutConstruct spout = WaterConstructs.ownedBy(caster, WaterSpoutConstruct.class).get(0);
+            h.assertTrue(spout.maxHeight() > SpoutMath.MAX_HEIGHT && spout.maxHeight() <= SpoutMath.AVATAR_MAX_HEIGHT,
+                    "the Avatar State spout must pass 12 and stop at 20, got " + spout.maxHeight());
+            h.assertTrue(spout.maxHeight() == SpoutMath.height(water, 1f, true), "= SpoutMath for " + water + " water");
+            spout.discard();
+        }).thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_SPOUT_RINGS)
+    public static void aNormalSpoutOnTheSameWaterStaysAtTwelve(GameTestHelper h) {
+        BenderState[] state = new BenderState[1];
+        ServerPlayer caster = tallSpoutCaster(h, false, state);
+        h.assertTrue(cast(caster, state[0], "water_spout", 1f), "the spout is accepted");
+        h.startSequence().thenExecuteAfter(strike("water_spout") + 1, () -> {
+            WaterSpoutConstruct spout = WaterConstructs.ownedBy(caster, WaterSpoutConstruct.class).get(0);
+            h.assertTrue(spout.maxHeight() == SpoutMath.MAX_HEIGHT, "a normal spout is capped at 12, got " + spout.maxHeight());
+            spout.discard();
+        }).thenSucceed();
+    }
+
+    /** A pool off to the side so the maelstrom gate is met; the caster looks along +x. */
+    private static ServerPlayer tornadoCaster(GameTestHelper h, boolean avatar, BenderState[] out) {
+        arena(h);
+        pool(h, 3, 8, 7, 10);
+        ServerPlayer caster = caster(h, 1, 1, 2, -90f, 0f);
+        out[0] = water(caster, MasteryTier.ADEPT, "water_spout");
+        if (avatar) out[0].avatar().setStateTicks(400);
+        return caster;
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_SPOUT_RINGS, timeoutTicks = 200)
+    public static void theAvatarStateMaelstromIsATornadoThatTravelsAndThrows(GameTestHelper h) {
+        BenderState[] state = new BenderState[1];
+        ServerPlayer caster = tornadoCaster(h, true, state);
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(7, 1, 2));
+        double base = zombie.getY();
+        WaterSpoutConstruct[] tornado = new WaterSpoutConstruct[1];
+        Vec3[] start = new Vec3[1];
+        boolean[] thrown = {false};
+        h.assertTrue(cast(caster, state[0], "water_spout_maelstrom", 0f), "shift in the Avatar State is accepted");
+        h.startSequence().thenExecuteAfter(strike("water_spout_maelstrom") + 1, () -> {
+            tornado[0] = WaterConstructs.ownedBy(caster, WaterSpoutConstruct.class).get(0);
+            start[0] = tornado[0].position();
+            h.assertTrue(tornado[0].kind() == WaterSpoutConstruct.Kind.TORNADO, "an upright tornado, not the flat disc");
+            h.assertTrue(tornado[0].columnHeight() == (float) SpoutMath.TORNADO_HEIGHT, "six blocks tall");
+        }).thenWaitUntil(() -> {
+            if (zombie.getY() - base >= 1.0) thrown[0] = true;
+            h.assertTrue(thrown[0] && tornado[0].position().subtract(start[0]).horizontalDistance() >= 8.0,
+                    "the tornado must throw what it passes (thrown=" + thrown[0] + ", zombie rose " + (zombie.getY() - base)
+                            + ") and travel 8 blocks forward, so far "
+                            + tornado[0].position().subtract(start[0]).horizontalDistance());
+        }).thenExecute(() -> {
+            h.assertTrue(tornado[0].position().x > start[0].x, "forward = the way the caster faces (+x)");
+            tornado[0].discard();
+        }).thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_SPOUT_RINGS)
+    public static void theNormalMaelstromStaysAFlatDiscWhereItWasRaised(GameTestHelper h) {
+        BenderState[] state = new BenderState[1];
+        ServerPlayer caster = tornadoCaster(h, false, state);
+        h.assertTrue(cast(caster, state[0], "water_spout_maelstrom", 0f), "shift on open water is accepted");
+        WaterSpoutConstruct[] m = new WaterSpoutConstruct[1];
+        Vec3[] at = new Vec3[1];
+        h.startSequence().thenExecuteAfter(strike("water_spout_maelstrom") + 1, () -> {
+            m[0] = WaterConstructs.ownedBy(caster, WaterSpoutConstruct.class).get(0);
+            at[0] = m[0].position();
+            h.assertTrue(m[0].kind() == WaterSpoutConstruct.Kind.MAELSTROM, "outside the Avatar State: the whirlpool");
+        }).thenExecuteAfter(40, () -> {
+            h.assertTrue(m[0].position().distanceTo(at[0]) < 1e-6, "it does not travel");
+            m[0].discard();
+        }).thenSucceed();
     }
 }

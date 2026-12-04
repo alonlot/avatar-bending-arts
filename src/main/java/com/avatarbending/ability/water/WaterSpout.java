@@ -75,6 +75,11 @@ public final class WaterSpout extends WaterAbility {
     @Override
     public boolean usesCharge() { return variant() == AbilityVariant.PRIMARY; }
 
+    /** Whether {@code player} is in the Avatar State (the taller spout and the travelling tornado). */
+    public static boolean inAvatarState(ServerPlayer player) {
+        return com.avatarbending.core.BenderData.of(player).resolve().map(d -> d.state().avatar().inAvatarState()).orElse(false);
+    }
+
     /** Water available to lift a spout: nearby source blocks plus rain. */
     public static int availableWater(ServerPlayer player) {
         return availableWaterAt(player.serverLevel(), player.blockPosition());
@@ -94,7 +99,8 @@ public final class WaterSpout extends WaterAbility {
     @Nullable
     public String refusal(ServerPlayer player, float charge) {
         return switch (variant()) {
-            case PRIMARY -> SpoutMath.height(availableWater(player), charge) <= 0 ? DENY_TOO_LITTLE_WATER : null;
+            case PRIMARY -> SpoutMath.height(availableWater(player), charge, inAvatarState(player)) <= 0
+                    ? DENY_TOO_LITTLE_WATER : null;
             case MODIFIER -> Targeting.lookBlock(player, DRILL_RANGE).getType() != HitResult.Type.BLOCK
                     ? DENY_DRILL_NO_BLOCK : null;
             case SHIFT -> maelstromSpot(player) == null ? DENY_NO_MAELSTROM_WATER : null;
@@ -163,14 +169,15 @@ public final class WaterSpout extends WaterAbility {
     private static void spout(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        int height = SpoutMath.height(availableWater(player), charge(ctx));
+        boolean avatar = ctx.state().avatar().inAvatarState();
+        int height = SpoutMath.height(availableWater(player), charge(ctx), avatar);
         if (height <= 0) return; // the water was gone by the strike
         for (WaterSpoutConstruct old : WaterConstructs.ownedBy(player, WaterSpoutConstruct.class)) {
             if (old.kind() == WaterSpoutConstruct.Kind.SPOUT) old.discard();
         }
         WaterSpoutConstruct spout = WaterConstruct.spawnFor(level, WaterEntities.WATER_SPOUT.get(), player,
                 ctx.abilityId(), player.position(), 100 + Math.round(100 * charge(ctx)), WaterPhase.LIQUID, power.scale());
-        spout.setupSpout(height, player.getY(), SpoutMath.requestedHeight(charge(ctx)));
+        spout.setupSpout(height, player.getY(), SpoutMath.requestedHeight(charge(ctx), avatar), avatar);
         ctx.vfx().play(WaterSpoutVfx.rise(player.position(), height, WaterPhase.LIQUID));
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", 1f);
     }
@@ -238,9 +245,37 @@ public final class WaterSpout extends WaterAbility {
         for (WaterSpoutConstruct old : WaterConstructs.ownedBy(player, WaterSpoutConstruct.class)) {
             if (old.kind() == WaterSpoutConstruct.Kind.MAELSTROM) old.discard();
         }
+        if (ctx.state().avatar().inAvatarState()) {
+            tornado(ctx, power);
+            return;
+        }
         WaterSpoutConstruct maelstrom = WaterConstruct.spawnFor(level, WaterEntities.WATER_SPOUT.get(), player,
                 ctx.abilityId(), spot.centre(), 120, WaterPhase.LIQUID, power.scale());
         maelstrom.setupMaelstrom(spot.radius());
         WaterSoundCues.playFamily(level, spot.centre(), FAMILY, "release", 1f);
     }
+
+    /**
+     * The Avatar State's maelstrom: the water stands up as a funnel in front of the bender and travels the way they
+     * face, {@link SpoutMath#TORNADO_SPEED} blocks per tick for {@link SpoutMath#TORNADO_TICKS} ticks.
+     */
+    private static void tornado(AbilityContext ctx, WaterCast.Power power) {
+        ServerPlayer player = ctx.player();
+        ServerLevel level = player.serverLevel();
+        for (WaterSpoutConstruct old : WaterConstructs.ownedBy(player, WaterSpoutConstruct.class)) {
+            if (old.kind() == WaterSpoutConstruct.Kind.TORNADO) old.discard();
+        }
+        Vec3 look = player.getLookAngle();
+        Vec3 heading = new Vec3(look.x, 0, look.z);
+        if (heading.lengthSqr() < 1e-6) heading = Vec3.directionFromRotation(0, player.getYRot());
+        heading = new Vec3(heading.x, 0, heading.z).normalize();
+        Vec3 from = player.position().add(heading.scale(TORNADO_START_AHEAD));
+        WaterSpoutConstruct funnel = WaterConstruct.spawnFor(level, WaterEntities.WATER_SPOUT.get(), player,
+                ctx.abilityId(), from, SpoutMath.TORNADO_TICKS, WaterPhase.LIQUID, power.scale());
+        funnel.setupTornado(from, heading);
+        WaterSoundCues.playFamily(level, from, FAMILY, "release", 1.2f);
+    }
+
+    /** The funnel rises this far in front of the bender. */
+    public static final double TORNADO_START_AHEAD = 1.5;
 }

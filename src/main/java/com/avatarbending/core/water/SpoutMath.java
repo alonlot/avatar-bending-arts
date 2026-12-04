@@ -21,20 +21,84 @@ public final class SpoutMath {
 
     private SpoutMath() {}
 
+    /** The Avatar State's tallest spout; each block of its pillar also takes half the usual water. */
+    public static final int AVATAR_MAX_HEIGHT = 20;
+
+    /** The tallest spout a bender can ask for: {@link #MAX_HEIGHT}, or {@link #AVATAR_MAX_HEIGHT} in the Avatar State. */
+    public static int maxHeight(boolean avatarState) { return avatarState ? AVATAR_MAX_HEIGHT : MAX_HEIGHT; }
+
     /** The height the hold asks for, before the water caps it ({@link #MIN_REQUEST} to {@link #MAX_HEIGHT}). */
-    public static int requestedHeight(float charge) {
+    public static int requestedHeight(float charge) { return requestedHeight(charge, false); }
+
+    /** {@link #requestedHeight(float)} with the Avatar State's taller ceiling. */
+    public static int requestedHeight(float charge, boolean avatarState) {
         float c = Float.isFinite(charge) ? Math.max(0f, Math.min(1f, charge)) : 0f;
-        return MIN_REQUEST + Math.round((MAX_HEIGHT - MIN_REQUEST) * c);
+        return MIN_REQUEST + Math.round((maxHeight(avatarState) - MIN_REQUEST) * c);
     }
 
     /** The requested height, lowered to what {@code waterBlocks} of water can lift (0 when there is too little). */
-    public static int cappedHeight(int requested, int waterBlocks) {
-        int available = Math.max(0, waterBlocks) / WATER_PER_BLOCK;
-        return Math.max(0, Math.min(MAX_HEIGHT, Math.min(requested, available)));
+    public static int cappedHeight(int requested, int waterBlocks) { return cappedHeight(requested, waterBlocks, false); }
+
+    /**
+     * {@link #cappedHeight(int, int)}; in the Avatar State the ceiling is {@link #AVATAR_MAX_HEIGHT} and each
+     * block of pillar takes half the water ({@code 2 * water / WATER_PER_BLOCK} blocks of lift).
+     */
+    public static int cappedHeight(int requested, int waterBlocks, boolean avatarState) {
+        int water = Math.max(0, waterBlocks);
+        int available = avatarState ? (water * 2) / WATER_PER_BLOCK : water / WATER_PER_BLOCK;
+        return Math.max(0, Math.min(maxHeight(avatarState), Math.min(requested, available)));
     }
 
-    public static int height(int waterBlocks, float charge) {
-        return cappedHeight(requestedHeight(charge), waterBlocks);
+    public static int height(int waterBlocks, float charge) { return height(waterBlocks, charge, false); }
+
+    public static int height(int waterBlocks, float charge, boolean avatarState) {
+        return cappedHeight(requestedHeight(charge, avatarState), waterBlocks, avatarState);
+    }
+
+    // ---- the Avatar State tornado (maelstrom shift): an upright funnel that travels ---------------------
+
+    /** Height of the travelling funnel (blocks), its radius at the foot and at the crown. */
+    public static final double TORNADO_HEIGHT = 6.0;
+    public static final double TORNADO_BASE_RADIUS = 0.6;
+    public static final double TORNADO_TOP_RADIUS = 2.5;
+    /** It moves 3 blocks per second for 4 seconds. */
+    public static final double TORNADO_SPEED = 0.15;
+    public static final int TORNADO_TICKS = 80;
+    /** Bodies this much outside the funnel's wall are still drawn in. */
+    public static final double TORNADO_PULL_MARGIN = 1.6;
+    /** A body is thrown at most once per this many ticks. */
+    public static final int TORNADO_THROW_GAP = 40;
+
+    /** The funnel's radius at height fraction {@code f} (0 foot, 1 crown): a cone that opens toward the crown. */
+    public static double tornadoRadius(double f) {
+        double c = Math.max(0, Math.min(1, f));
+        return TORNADO_BASE_RADIUS + (TORNADO_TOP_RADIUS - TORNADO_BASE_RADIUS) * Math.pow(c, 1.3);
+    }
+
+    /** How far the funnel has travelled {@code ticks} after it was raised (it stops after {@link #TORNADO_TICKS}). */
+    public static double tornadoTravel(int ticks) {
+        return TORNADO_SPEED * Math.max(0, Math.min(TORNADO_TICKS, ticks));
+    }
+
+    /**
+     * The velocity (x, y, z) that throws a body sitting {@code offX, offZ} from the funnel's axis: up, sideways away
+     * from the axis (or to the funnel's right when dead on it) and with the funnel's heading ({@code dirX, dirZ},
+     * a unit vector), so what it passes is flung out of its path.
+     */
+    public static double[] tornadoThrow(double offX, double offZ, double dirX, double dirZ) {
+        double len = Math.sqrt(offX * offX + offZ * offZ);
+        double sx, sz;
+        if (len > 0.05) {
+            // Only the part of the offset across the path counts: a body ahead is thrown aside, not back.
+            double across = offX * -dirZ + offZ * dirX;
+            double side = across >= 0 ? 1 : -1;
+            sx = -dirZ * side;
+            sz = dirX * side;
+        } else {
+            sx = -dirZ;
+            sz = dirX;
+        }
+        return new double[] {sx * 0.75 + dirX * 0.35, 0.95, sz * 0.75 + dirZ * 0.35};
     }
 
     /** The funnel's rim height above the maelstrom's render origin (the water surface). */

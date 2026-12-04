@@ -195,6 +195,21 @@ public final class WaterWhipVfx {
     }
 
     /**
+     * White spray and a little mist at the hook points of the flip's ropes: the water biting in under the target's
+     * two sides as it lifts.
+     */
+    public static VfxSpec hookSpray(Vec3 first, Vec3 second, float heft) {
+        float h = clampHeft(heft);
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (Vec3 at : new Vec3[] {first, second}) {
+            b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(at, 0.3f + 0.1f * h), VfxRamp.WATER, WaterLook.SPRAY_SCALE * 1.3f)
+                    .count(n(14 + 6 * h)).speed(0.18f).lifetime(18));
+            b.emitter(WaterLook.mist(VfxSpec.Emitter.sphere(at, 0.4f), WaterLook.MIST_SCALE).count(4).speed(0.03f).lifetime(20));
+        }
+        return b.build();
+    }
+
+    /**
      * The scythe hook on the tip of the lash: the last half block curls up and back on itself, a thick water
      * ribbon with a thin bright white leading edge. Lives {@code life} ticks.
      */

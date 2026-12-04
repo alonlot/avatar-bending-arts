@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,7 +40,7 @@ import java.util.UUID;
  * ({@link WaterSpoutVfx}).
  */
 public class WaterSpoutConstruct extends WaterConstruct {
-    public enum Kind { SPOUT, MAELSTROM, DRILL }
+    public enum Kind { SPOUT, MAELSTROM, DRILL, TORNADO }
 
     /** The widest a maelstrom's pull reaches ({@link SpoutMath#maelstromReach}). */
     public static final double MAELSTROM_RADIUS = 8.0;
@@ -65,6 +66,9 @@ public class WaterSpoutConstruct extends WaterConstruct {
     /** The height the cast asked for (the hold); the water around the foot may hold the pillar lower. */
     private int requested = SpoutMath.MAX_HEIGHT;
     private double baseY;
+    /** Raised in the Avatar State: the ceiling is {@link SpoutMath#AVATAR_MAX_HEIGHT} and the water goes twice as far. */
+    private boolean avatar;
+    private final Map<UUID, Integer> thrown = new HashMap<>();
     private final Map<UUID, Float> battered = new HashMap<>();
 
     public WaterSpoutConstruct(EntityType<? extends WaterSpoutConstruct> type, Level level) {
@@ -84,9 +88,16 @@ public class WaterSpoutConstruct extends WaterConstruct {
 
     /** {@code requested} is the hold's ask; the recount never raises the pillar past it. */
     public void setupSpout(int maxHeight, double baseY, int requested) {
+        setupSpout(maxHeight, baseY, requested, false);
+    }
+
+    /** {@link #setupSpout(int, double, int)} raised in the Avatar State when {@code avatarState}. */
+    public void setupSpout(int maxHeight, double baseY, int requested, boolean avatarState) {
+        this.avatar = avatarState;
         this.entityData.set(DATA_KIND, Kind.SPOUT.ordinal());
-        this.maxHeight = Math.max(0, Math.min(SpoutMath.MAX_HEIGHT, maxHeight));
-        this.requested = Math.max(0, Math.min(SpoutMath.MAX_HEIGHT, requested));
+        int ceiling = SpoutMath.maxHeight(avatarState);
+        this.maxHeight = Math.max(0, Math.min(ceiling, maxHeight));
+        this.requested = Math.max(0, Math.min(ceiling, requested));
         this.baseY = baseY;
         this.entityData.set(DATA_HEIGHT, 0.6f);
     }
@@ -95,6 +106,26 @@ public class WaterSpoutConstruct extends WaterConstruct {
     public void setupMaelstrom(double radius) {
         this.entityData.set(DATA_KIND, Kind.MAELSTROM.ordinal());
         this.entityData.set(DATA_HEIGHT, (float) Math.max(1.0, Math.min(MAELSTROM_RADIUS, radius)));
+    }
+
+    /**
+     * The Avatar State's tornado: an upright funnel raised at {@code from} that travels along {@code heading}
+     * (a flat unit vector) at {@link SpoutMath#TORNADO_SPEED}, drawing in and throwing what it passes.
+     */
+    public void setupTornado(Vec3 from, Vec3 heading) {
+        this.entityData.set(DATA_KIND, Kind.TORNADO.ordinal());
+        Vec3 d = new Vec3(heading.x, 0, heading.z);
+        if (d.lengthSqr() < 1e-8) d = new Vec3(0, 0, 1);
+        d = d.normalize();
+        setPos(from.x, from.y, from.z);
+        setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+        this.entityData.set(DATA_HEIGHT, (float) SpoutMath.TORNADO_HEIGHT);
+    }
+
+    /** The tornado's flat heading (from its yaw). */
+    public Vec3 tornadoHeading() {
+        double yaw = Math.toRadians(getYRot());
+        return new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
     }
 
     /** The cosmetic spinning column of #11 R: from {@code from} along the line to {@code to}. */
@@ -134,6 +165,7 @@ public class WaterSpoutConstruct extends WaterConstruct {
             case SPOUT -> spoutTick(level, owner);
             case MAELSTROM -> maelstromTick(level, owner);
             case DRILL -> { } // a show: the blocks were bored on the strike
+            case TORNADO -> tornadoTick(level, owner);
         }
     }
 
@@ -151,7 +183,7 @@ public class WaterSpoutConstruct extends WaterConstruct {
         if (tickCount > 0 && tickCount % RECOUNT_PERIOD_TICKS == 0) {
             // The pillar is only as tall as the water under its foot can hold: walking off the pool lowers it.
             int water = WaterSpout.availableWaterAt(level, BlockPos.containing(owner.getX(), baseY, owner.getZ()));
-            maxHeight = Math.min(maxHeight, SpoutMath.cappedHeight(requested, water));
+            maxHeight = Math.min(maxHeight, SpoutMath.cappedHeight(requested, water, avatar));
             if (maxHeight <= 0) {
                 collapse();
                 return;
@@ -238,6 +270,72 @@ public class WaterSpoutConstruct extends WaterConstruct {
         }
     }
 
+    // ---- the Avatar State tornado ----------------------------------------------------------------
+
+    private void tornadoTick(ServerLevel level, @Nullable ServerPlayer owner) {
+        Vec3 dir = tornadoHeading();
+        Vec3 here = position();
+        double nx = here.x + dir.x * SpoutMath.TORNADO_SPEED;
+        double nz = here.z + dir.z * SpoutMath.TORNADO_SPEED;
+        double ny = here.y;
+        BlockPos ahead = BlockPos.containing(nx + dir.x * 0.6, ny + 0.5, nz + dir.z * 0.6);
+        if (!level.getBlockState(ahead).getCollisionShape(level, ahead).isEmpty()) {
+            BlockPos up = ahead.above(2);
+            if (level.getBlockState(up).getCollisionShape(level, up).isEmpty()) ny += 1.0; // a step: climb it
+            else {
+                collapse(); // a wall ends the run
+                return;
+            }
+        }
+        ny = groundNear(level, nx, ny, nz);
+        setPos(nx, ny, nz);
+        Vec3 centre = position();
+        double reach = SpoutMath.TORNADO_TOP_RADIUS + SpoutMath.TORNADO_PULL_MARGIN;
+        AABB box = new AABB(centre.x - reach, centre.y - 0.5, centre.z - reach,
+                centre.x + reach, centre.y + SpoutMath.TORNADO_HEIGHT + 0.5, centre.z + reach);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e.isAlive() && !e.isSpectator() && !isOwnedBy(e) && !WaterCast.isAlly(owner, e))) {
+            double offX = e.getX() - centre.x, offZ = e.getZ() - centre.z;
+            double dist = Math.sqrt(offX * offX + offZ * offZ);
+            double f = Math.max(0, Math.min(1, (e.getY() - centre.y) / SpoutMath.TORNADO_HEIGHT));
+            double wall = SpoutMath.tornadoRadius(f) + e.getBbWidth() * 0.5;
+            Integer last = thrown.get(e.getUUID());
+            boolean cooling = last != null && tickCount - last < SpoutMath.TORNADO_THROW_GAP;
+            if (dist <= wall && !cooling) {
+                double[] v = SpoutMath.tornadoThrow(offX, offZ, dir.x, dir.z);
+                e.setDeltaMovement(v[0], v[1], v[2]);
+                e.hurtMarked = true;
+                e.resetFallDistance();
+                if (thrown.size() < MAX_TRACKED_BODIES || thrown.containsKey(e.getUUID())) thrown.put(e.getUUID(), tickCount);
+                batter(e);
+                WaterSoundCues.playFamily(level, e.position(), "water_spout", "impact", 0.8f);
+            } else if (!cooling && dist > 0.05) {
+                // Drawn in toward the axis and round it.
+                Vec3 inward = new Vec3(-offX / dist, 0, -offZ / dist);
+                Vec3 tangent = new Vec3(-inward.z, 0, inward.x);
+                e.setDeltaMovement(e.getDeltaMovement().add(inward.scale(0.18)).add(tangent.scale(0.08))
+                        .add(dir.scale(SpoutMath.TORNADO_SPEED)));
+                e.hurtMarked = true;
+            }
+        }
+        if (tickCount % LOOP_PERIOD_TICKS == 1) {
+            WaterSoundCues.playFamily(level, centre, "water_spout", "loop", 1f);
+        }
+    }
+
+    /** The y at (x, z) to stand on: the top of the first solid block within a few blocks below {@code y}, else a gentle fall. */
+    private static double groundNear(ServerLevel level, double x, double y, double z) {
+        BlockPos.MutableBlockPos p = BlockPos.containing(x, y + 0.6, z).mutable();
+        for (int i = 0; i < 5; i++) {
+            BlockState s = level.getBlockState(p);
+            if (!s.getCollisionShape(level, p).isEmpty()) {
+                return p.getY() + s.getCollisionShape(level, p).max(net.minecraft.core.Direction.Axis.Y);
+            }
+            p.move(0, -1, 0);
+        }
+        return y - 0.3;
+    }
+
     /** One blow of the whirlpool, within the per-body cap (the map is bounded too). */
     private void batter(LivingEntity e) {
         float dealt = battered.getOrDefault(e.getUUID(), 0f);
@@ -253,6 +351,7 @@ public class WaterSpoutConstruct extends WaterConstruct {
         return switch (kind()) {
             case SPOUT -> WaterSpoutVfx.spout(position(), columnHeight(), phase(), tickCount);
             case MAELSTROM -> WaterSpoutVfx.maelstrom(position(), maelstromRadius(), phase(), tickCount);
+            case TORNADO -> WaterSpoutVfx.tornado(position(), phase(), tickCount);
             case DRILL -> WaterSpoutVfx.drill(position(), position().add(getViewVector(1f).scale(columnHeight())),
                     phase(), tickCount);
         };
@@ -271,9 +370,11 @@ public class WaterSpoutConstruct extends WaterConstruct {
         super.readAdditionalSaveData(tag);
         Kind[] all = Kind.values();
         this.entityData.set(DATA_KIND, Math.max(0, Math.min(all.length - 1, tag.getInt("Kind"))));
-        maxHeight = Math.max(0, Math.min(SpoutMath.MAX_HEIGHT, tag.getInt("MaxHeight")));
-        requested = tag.contains("Requested") ? Math.max(0, Math.min(SpoutMath.MAX_HEIGHT, tag.getInt("Requested")))
-                : SpoutMath.MAX_HEIGHT;
+        avatar = tag.getBoolean("Avatar");
+        int ceiling = SpoutMath.maxHeight(avatar);
+        maxHeight = Math.max(0, Math.min(ceiling, tag.getInt("MaxHeight")));
+        requested = tag.contains("Requested") ? Math.max(0, Math.min(ceiling, tag.getInt("Requested")))
+                : ceiling;
         double base = tag.getDouble("BaseY");
         baseY = Double.isFinite(base) ? base : getY();
         float extent = tag.getFloat("Extent");
@@ -282,6 +383,7 @@ public class WaterSpoutConstruct extends WaterConstruct {
             case MAELSTROM -> (float) Math.max(1.0, Math.min(MAELSTROM_RADIUS, extent));
             case DRILL -> Math.max(0.5f, Math.min(16f, extent)); // the bore keeps its length across a reload
             case SPOUT -> 0.6f;
+            case TORNADO -> (float) SpoutMath.TORNADO_HEIGHT;
         });
     }
 
@@ -291,6 +393,7 @@ public class WaterSpoutConstruct extends WaterConstruct {
         tag.putInt("Kind", kind().ordinal());
         tag.putInt("MaxHeight", maxHeight);
         tag.putInt("Requested", requested);
+        tag.putBoolean("Avatar", avatar);
         tag.putDouble("BaseY", baseY);
         tag.putFloat("Extent", columnHeight());
     }

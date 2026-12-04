@@ -490,6 +490,81 @@ final class WaterBodyRenderer {
         }
     }
 
+    /** The tornado's three liquids: body #639eb8, highlight #a6d3e1, foam #d9f6fc. */
+    private static final float[] TORNADO_BODY = rgb(0x63, 0x9e, 0xb8);
+    private static final float[] TORNADO_HIGHLIGHT = rgb(0xa6, 0xd3, 0xe1);
+    private static final float[] TORNADO_FOAM = rgb(0xd9, 0xf6, 0xfc);
+
+    private static float[] rgb(int r, int g, int b) { return new float[] {r / 255f, g / 255f, b / 255f}; }
+
+    /**
+     * The Avatar State's tornado: an UPRIGHT funnel standing on the render origin,
+     * {@link com.avatarbending.core.water.SpoutMath#TORNADO_HEIGHT} tall, opening from
+     * {@link com.avatarbending.core.water.SpoutMath#TORNADO_BASE_RADIUS} at the foot to
+     * {@link com.avatarbending.core.water.SpoutMath#TORNADO_TOP_RADIUS} at the crown, twisting as it climbs. A paler band
+     * of the wall and three foam ribbons spiral up its skin.
+     */
+    static void tornado(PoseStack pose, MultiBufferSource buffers, int light, float time, Vec3 cam, long seed) {
+        double h = com.avatarbending.core.water.SpoutMath.TORNADO_HEIGHT;
+        float phase = (seed % 1000) * 0.37f;
+        int rows = 22, cols = 28;
+        Vec3 mid = new Vec3(0, h * 0.5, 0);
+        float[] prevTint = liquidTint;
+        float prevAlpha = tintAlpha;
+        float prevRim = rimGain;
+        try {
+            liquidTint = TORNADO_BODY;
+            tintAlpha = 0.55f;
+            rimGain = 0.5f;
+            drawTornadoWall(pose, buffers, light, time, cam, phase, rows, cols, 0.0, 1.0, 1.0, mid, 0.62f);
+            liquidTint = TORNADO_HIGHLIGHT; // an inner, brighter skin over the lower two thirds
+            tintAlpha = 0.5f;
+            drawTornadoWall(pose, buffers, light, time * 1.3f, cam, phase + 1.7f, 14, cols, 0.0, 0.7, 0.8, mid, 0.5f);
+            liquidTint = TORNADO_FOAM;
+            tintAlpha = 0.9f;
+            for (int k = 0; k < 3; k++) {
+                int steps = 40;
+                double[][] c = new double[steps][3];
+                double[] radii = new double[steps];
+                for (int i = 0; i < steps; i++) {
+                    double f = (double) i / (steps - 1);
+                    double a = time * 0.55 + phase + f * 3.2 * Math.PI + k * 2 * Math.PI / 3;
+                    double r = com.avatarbending.core.water.SpoutMath.tornadoRadius(f) * 1.04 + 0.03;
+                    c[i][0] = r * Math.cos(a);
+                    c[i][1] = f * h;
+                    c[i][2] = r * Math.sin(a);
+                    radii[i] = 0.10 * Math.min(1.0, Math.min(f * 8 + 0.3, (1 - f) * 8)) + 0.03;
+                }
+                drawLiquid(pose, buffers, light, tube(c, radii, 5), grid(steps, 5, false, false), mid, time, cam, 0.9f, false);
+            }
+        } finally {
+            liquidTint = prevTint;
+            tintAlpha = prevAlpha;
+            rimGain = prevRim;
+        }
+    }
+
+    private static void drawTornadoWall(PoseStack pose, MultiBufferSource buffers, int light, float time, Vec3 cam,
+                                        float phase, int rows, int cols, double f0, double f1, double girth, Vec3 mid,
+                                        float alpha) {
+        double h = com.avatarbending.core.water.SpoutMath.TORNADO_HEIGHT;
+        float[] pos = new float[rows * cols * 3];
+        for (int i = 0; i < rows; i++) {
+            double f = f0 + (f1 - f0) * i / (rows - 1);
+            double base = com.avatarbending.core.water.SpoutMath.tornadoRadius(f) * girth;
+            double sway = 0.12 * f * Math.sin(time * 0.2 + phase + f * 5.0);
+            for (int j = 0; j < cols; j++) {
+                double a = 2 * Math.PI * j / cols + time * (0.5 - 0.18 * f) + f * 4.0 + phase;
+                double r = base * (1 + 0.08 * Math.sin(4 * a - time * 0.35 + f * 6.0));
+                int o = (i * cols + j) * 3;
+                pos[o] = (float) (r * Math.cos(a) + sway);
+                pos[o + 1] = (float) (f * h);
+                pos[o + 2] = (float) (r * Math.sin(a));
+            }
+        }
+        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, alpha, false);
+    }
+
     /** A white foam body (the snow texture, near opaque), for the whirlpool's spiral ribbons. */
     private static void drawFoam(PoseStack pose, MultiBufferSource buffers, int light, float[] pos, int[] tri) {
         float[] normals = vertexNormals(pos, tri);
