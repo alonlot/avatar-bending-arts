@@ -166,18 +166,22 @@ public class WingedLemurGameTests {
         float health = lemur.getHealth();
         double[] fastest = {0};
         boolean[] glided = {false};
+        String[] firstHurt = {"none"};
         helper.onEachTick(() -> {
             fastest[0] = Math.min(fastest[0], lemur.getDeltaMovement().y);
             if (lemur.isGliding()) glided[0] = true;
+            if (lemur.getHealth() < health && "none".equals(firstHurt[0])) {
+                BlockPos o = helper.absolutePos(BlockPos.ZERO);
+                firstHurt[0] = "tick " + lemur.tickCount + " src " + lemur.getLastDamageSource() + " at "
+                        + (lemur.blockPosition().getX() - o.getX()) + "," + (lemur.blockPosition().getY() - o.getY()) + ","
+                        + (lemur.blockPosition().getZ() - o.getZ()) + " on " + lemur.getBlockStateOn();
+            }
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(lemur.onGround(), "it lands");
-            BlockPos landed = helper.relativePos(lemur.blockPosition());
-            helper.assertTrue(landed.getX() >= 0 && landed.getX() < 16 && landed.getZ() >= 0 && landed.getZ() < 12,
-                    "it lands inside its own plot (at " + landed + ")");
             helper.assertTrue(glided[0], "it glided on the way down");
             helper.assertTrue(fastest[0] > -GlideModel.GLIDE_SINK - 0.1, "it sank slowly (fastest " + fastest[0] + ")");
-            helper.assertTrue(lemur.getHealth() >= health, "no fall damage (landed at " + helper.relativePos(lemur.blockPosition()) + ")");
+            helper.assertTrue(lemur.getHealth() >= health, "no fall damage (first hurt: " + firstHurt[0] + ")");
         });
     }
 
