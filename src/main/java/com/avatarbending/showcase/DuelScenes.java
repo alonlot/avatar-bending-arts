@@ -415,8 +415,8 @@ final class DuelScenes {
         // blocker = Doru (earth wall), the other = Sela
         // blocker = Doru (earth wall), the other = Sela
         clash(d, 58, a, "earth_fists", b, "air_blast", 12, "CLASH 1");
-        dodge(d, 80, a, DodgeKind.SIDESTEP_LEFT, 10.5, "DODGE");
-        shoot(d, 95, b, "air_blast", 12, "DODGE");
+        dodge(d, 80, b, DodgeKind.AIR_LEAP, 11.0, "DODGE");
+        shoot(d, 95, a, "earth_fists", 12, "DODGE");
         block(d, 128, a, "earth_wall", 3.0, 10, "BLOCK");
         crumble(d, 128, a, 3.0, 40);
         shoot(d, 142, b, "air_blast", 12, "BLOCK");
