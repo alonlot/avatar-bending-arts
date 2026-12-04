@@ -104,8 +104,8 @@ public final class AvatarBigMoveVfx {
             Vec3 ground = hand(caster, side, 1.6, 0.4, 0.2);
             Vec3 held = hand(caster, side, 1.0, 0.25, 1.3 + 0.04 * Math.sin(age * 0.5 + side));
             Vec3 at = ground.lerp(held, gather).add(0, Math.sin(gather * Math.PI) * 0.5, 0);
-            b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, at).axis(UP).radius(0.3f).arc(180f).length(0.1f)
-                    .lifetime(PULSE + 2).ramp(VfxRamp.EARTH_STONE).intensity(1f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, at).axis(UP).radius(0.42f).arc(180f).length(0.1f)
+                    .lifetime(PULSE + 2).ramp(VfxRamp.LAVA_CRUST).intensity(1.2f));
             if (age < 14) { // a little floor dust where the rock was taken
                 b.mesh(VfxSpec.Mesh.of(MeshKind.POOL, ground.add(0, -0.15, 0)).radius(0.5f).lifetime(PULSE + 2)
                         .ramp(VfxRamp.EARTH_DIRT).intensity(0.6f));
@@ -197,8 +197,8 @@ public final class AvatarBigMoveVfx {
             double radius = 0.95 + shake;
             double y = 0.12 + (1 - fall) * 1.4 + (age > 8 ? 0.03 * Math.sin(age * 2.3 + k) : 0);
             b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, anchor.add(Math.cos(a) * radius, y, Math.sin(a) * radius)).axis(UP)
-                    .radius(k % 2 == 0 ? 0.2f : 0.15f).arc(180f).length(0.1f)
-                    .lifetime(PULSE + 2).ramp(VfxRamp.EARTH_STONE).intensity(1f));
+                    .radius(k % 2 == 0 ? 0.32f : 0.24f).arc(180f).length(0.1f)
+                    .lifetime(PULSE + 2).ramp(VfxRamp.LAVA_CRUST).intensity(1.2f));
         }
     }
 
@@ -206,7 +206,7 @@ public final class AvatarBigMoveVfx {
     private static void airHold(VfxSpec.Builder b, Vec3 anchor) {
         double rad = AvatarBigMoves.DOME_RADIUS;
         b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, anchor.add(0, 0.02, 0)).axis(UP).radius((float) rad).arc(90f)
-                .lifetime(PULSE + 4).ramp(VfxRamp.DOME_GLASS).intensity(0.9f));
+                .lifetime(PULSE + 4).ramp(VfxRamp.DOME_GLASS).intensity(0.55f));
         List<Vec3> rim = new ArrayList<>();
         for (int i = 0; i <= 24; i++) {
             double a = i * Math.PI * 2 / 24;

@@ -49,6 +49,7 @@ public final class NpcScenes {
     private static final List<Pending> AVATAR_STATE = new ArrayList<>();
     /** Distance of the big-move scenes' target ahead of the Avatar (blocks), and the ticks after the scene starts at which the move is cast (the Avatar State opens at 40). */
     public static final double BIGMOVE_GAP = 8.0;
+    private static final double BIGMOVE_BACK = 4.0;
     private static final int BIGMOVE_CAST_TICK = 55;
     private record BigMove(ServerPlayer player, NpcBenderEntity target, Element element, long dueTick) {}
     private static final List<BigMove> BIGMOVES = new ArrayList<>();
@@ -61,8 +62,9 @@ public final class NpcScenes {
     /** Follow camera of the flight scene (translation only, side 3/4 view about 9 blocks out, level with the Avatar) (right, up, forward, look right/up/forward, vfov). */
     public static final double[] FLY_CAMERA = {7.0, 1.9, -5.5, 0.0, 1.3, 0.0, 56.0};
 
-    /** Side-on camera of the big-move scenes: right 9.5, up 2.6, forward 5.2, looking at the middle of the field, vfov 62. */
-    public static final double[] BIGMOVE_CAMERA = {9.5, 2.6, 5.2, 0.0, 1.0, 5.6, 62.0};
+    /** Side-on camera of the big-move scenes: right 10.5, up 2.6, forward 2.4 (the middle of caster, target and carry), vfov 54. */
+    public static final double[] BIGMOVE_EARTH_CAMERA = {6.0, 2.3, -7.0, 0.0, 1.0, 1.5, 52.0};
+    public static final double[] BIGMOVE_CAMERA = {10.5, 2.6, 2.4, 0.0, 1.0, 2.8, 54.0};
 
     private NpcScenes() {}
 
@@ -83,6 +85,8 @@ public final class NpcScenes {
         if (take.profile().equals(PREFIX + NpcCivilianScene.NAME)) return NpcCivilianScene.camera();
         if (take.profile().equals(PREFIX + AvatarAwakenScene.NAME)) return AvatarAwakenScene.camera();
         // Big moves: the Avatar and the target 8 blocks ahead (13.5 after a carry) side on, from a little behind the caster.
+        // The stone pin holds both arms out to the sides, which a side-on camera sees end on: its camera stands back and to the right of the Avatar.
+        if (take.profile().equals(PREFIX + "avatar_bigmove_earth")) return BIGMOVE_EARTH_CAMERA;
         if (take.profile().startsWith(PREFIX + "avatar_bigmove_")) return BIGMOVE_CAMERA;
         if (NpcRoleScenes.NAMES.contains(take.profile().substring(Math.min(PREFIX.length(), take.profile().length()))))
             return NpcRoleScenes.camera(take.profile().substring(PREFIX.length()));
@@ -246,8 +250,7 @@ public final class NpcScenes {
                     var s = d.state();
                     s.forceElement(Element.AIR);
                     s.setTier(MasteryTier.MASTER);
-                    s.restoreLearned(Set.of("avatarbending:air_blast"));
-                    s.equip("avatarbending:air_blast");
+                    s.restoreLearned(Set.of()); // the take's bend press casts nothing: only the big move is on screen
                     s.avatar().setAvatar(true);
                     s.avatar().openElement(Element.WATER);
                     s.avatar().openElement(Element.EARTH);
@@ -259,8 +262,11 @@ public final class NpcScenes {
                 clearProps(level, at, false);
                 level.getEntitiesOfClass(Mob.class, new AABB(at.x(), at.y(), at.z(), at.x(), at.y(), at.z()).inflate(30),
                         m -> !(m instanceof NpcBenderEntity)).forEach(Mob::discard);
+                // The Avatar steps back so the target (8 blocks ahead of him) and the 5.5 blocks of a carry stay inside the arena.
                 double yawRad = Math.toRadians(at.yaw());
-                double tx = at.x() - Math.sin(yawRad) * BIGMOVE_GAP, tz = at.z() + Math.cos(yawRad) * BIGMOVE_GAP;
+                double px = at.x() + Math.sin(yawRad) * BIGMOVE_BACK, pz = at.z() - Math.cos(yawRad) * BIGMOVE_BACK;
+                player.teleportTo(level, px, at.y(), pz, at.yaw(), at.pitch());
+                double tx = px - Math.sin(yawRad) * BIGMOVE_GAP, tz = pz + Math.cos(yawRad) * BIGMOVE_GAP;
                 NpcBenderEntity target = NpcEntities.FIRE_NATION_BENDER.get().create(level);
                 if (target == null) return;
                 target.moveTo(tx, at.y(), tz, at.yaw() + 180f, 0f);
@@ -271,7 +277,7 @@ public final class NpcScenes {
                 target.goalSelector.removeAllGoals(g -> true);
                 target.targetSelector.removeAllGoals(g -> true);
                 level.addFreshEntity(target);
-                darkenFloor(level, at, (at.x() + tx) / 2, (at.z() + tz) / 2);
+                darkenFloor(level, at, (px + tx) / 2, (pz + tz) / 2);
                 AVATAR_STATE.add(new Pending(player, level.getGameTime() + 40));
                 BIGMOVES.add(new BigMove(player, target, bar, level.getGameTime() + BIGMOVE_CAST_TICK));
             }
