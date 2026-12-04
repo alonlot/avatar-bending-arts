@@ -8,7 +8,7 @@ Put only ONE of these jars in `mods`:
 | File | What it is |
 |---|---|
 | `avatarbending-0.1.0-DEV-9abf8f6c.jar` | **Newest (2026-12-04).** The `dev` branch: merged and fully tested. Has the new ability selection, combustion bending, the water source-draw, and the water, earth, air and fire show fixes (see below). |
-| `avatarbending-0.1.0-PLAYTEST-4851980b.jar` | Older. Unfinished fire/water/earth show fixes from 2026-12-03. Does NOT have the new ability selection. |
+| `avatarbending-0.1.0-PLAYTEST-4851980b.jar` | Older. Unfinished fire/water/earth show fixes from 2026-12-03. Does NOT have the new ability selection, and has the V key clash (each bend also tries the Avatar State). Not recommended. |
 
 ## New ability selection
 
