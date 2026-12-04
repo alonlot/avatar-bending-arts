@@ -341,33 +341,38 @@ public class EarthWaveGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 80)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 100)
     public static void earthWaveEarthElevatorGrindsUpTheFaceAndSetsALedge(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         for (int x = 6; x <= 10; x++) {
             for (int y = 5; y <= 7; y++) h.setBlock(x, y, 9, Blocks.STONE_BRICKS);
         }
-        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 3f); // facing the wall, level look
-        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "earth_wave");
+        // The lift is a ridden construct: it must be entity-ticking from the tick it spawns, or the rider
+        // has not moved yet when the climb is checked (the old flake: "and it is climbing").
+        EarthTestSupport.whenArenaHeld(h, () -> {
+            ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 3f); // facing the wall, level look
+            EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "earth_wave");
 
-        h.assertTrue(EarthTestSupport.cast(caster, "earth_wave_earth_elevator", 0f), "the cast must be accepted");
+            h.assertTrue(EarthTestSupport.cast(caster, "earth_wave_earth_elevator", 0f), "the cast must be accepted");
 
-        h.runAtTickTime(EarthWaveEarthElevator.LIFT_TICKS + 3, () -> {
-            h.assertTrue(caster.getVehicle() instanceof EarthWaveConstruct w && w.mode() == EarthWaveConstruct.Mode.ELEVATOR,
-                    "the bender rides the chunk up");
-            h.assertTrue(EarthTestSupport.at(h, 8, 4, 8).isAir(), "the chunk they stood on broke loose");
-            h.assertTrue(h.relativeVec(caster.position()).y > 5.1, "and it is climbing");
-        });
-        h.runAtTickTime(60, () -> {
-            h.assertFalse(caster.isPassenger(), "the ride ends at the top");
-            h.assertTrue(EarthTestSupport.at(h, 8, 7, 8).is(Blocks.STONE), "the chunk set into the face as a ledge, flush with its top");
-            h.assertTrue(Math.abs(h.relativeVec(caster.position()).y - 8.0) < 0.01,
-                    "the bender stands at the top of the wall, y=" + h.relativeVec(caster.position()).y);
-            h.assertTrue(EarthTestSupport.at(h, 8, 5, 8).isAir() && EarthTestSupport.at(h, 8, 6, 8).isAir(),
-                    "only the one chunk moved");
-            h.assertTrue(waves(h).isEmpty(), "the elevator is gone");
-            finish(h, caster);
-            h.succeed();
+            long t0 = h.getTick();
+            h.runAtTickTime(t0 + EarthWaveEarthElevator.LIFT_TICKS + 3, () -> {
+                h.assertTrue(caster.getVehicle() instanceof EarthWaveConstruct w && w.mode() == EarthWaveConstruct.Mode.ELEVATOR,
+                        "the bender rides the chunk up");
+                h.assertTrue(EarthTestSupport.at(h, 8, 4, 8).isAir(), "the chunk they stood on broke loose");
+                h.assertTrue(h.relativeVec(caster.position()).y > 5.1, "and it is climbing");
+            });
+            h.runAtTickTime(t0 + 55, () -> {
+                h.assertFalse(caster.isPassenger(), "the ride ends at the top");
+                h.assertTrue(EarthTestSupport.at(h, 8, 7, 8).is(Blocks.STONE), "the chunk set into the face as a ledge, flush with its top");
+                h.assertTrue(Math.abs(h.relativeVec(caster.position()).y - 8.0) < 0.01,
+                        "the bender stands at the top of the wall, y=" + h.relativeVec(caster.position()).y);
+                h.assertTrue(EarthTestSupport.at(h, 8, 5, 8).isAir() && EarthTestSupport.at(h, 8, 6, 8).isAir(),
+                        "only the one chunk moved");
+                h.assertTrue(waves(h).isEmpty(), "the elevator is gone");
+                finish(h, caster);
+                h.succeed();
+            });
         });
     }
 
