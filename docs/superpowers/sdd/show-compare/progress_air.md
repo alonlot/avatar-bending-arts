@@ -31,3 +31,11 @@ Branch `lane-show-air` from origin/dev 275bc0a6. Source: `gaps_air.md` (show com
   - Leap measured 4.5 up / 9.9 across (target 3.5-4 / 6-8); landing pose weak.
   - Scooter shadow faint; dismount checked for primary_tap only; cocoon drilling orientation not seen.
   - Tornado bands still brighter than the show's grey.
+
+## Follow-up after ACCEPT (21:28, batch 51)
+- Coordinator: blades sheet shows the rock already broken at tick 7 (before release 13): fix staging/reset.
+- In flight: main tree (blades clean take, energybending wide shot, R2-04 swipe lens band);
+  worktree branch lane-show-air-fly (10 wall-to-wall kicks, R2-09 flight in the bubble, scene avatar_state_fly).
+- Done after accept: blades clean take FIXED b667f197 (rock trail hid the split), energybending wide FIXED b667f197, R2-04 swipe lens NOT FIXED after 3 rounds (34b35333; wind_fill texture alpha, needs a renderer change).
+- QUEUED NEXT (coordinator 22:30): fight feel, dev 41fe07fe docs/superpowers/sdd/fight-feel/SPEC.md sections 2.4 (air) and 2.5 (Avatar), with fight_feel_air_avatar.md. Start after the kicks + bubble flight branch is merged. Dodges belong to lane-combat-core (use its API); element switch: coordinate with lane-ability-ui (session_01RfGAottzcM1dBujsKFxr9q); VfxRamp 52-55 reserved for combat-core.
+- Follow-up READY (23:32): wall-to-wall kicks FIXED (runner crosses the gap backwards: yaw is client-owned, server teleport yaw broke the climb), Avatar State flight in the bubble FIXED (follow camera, impact dome seen), blades take, energybending wide FIXED; R2-04 NOT FIXED. Unit 2842/0, GameTest 1586 passed. Next: fight-feel SPEC 2.4/2.5 (fresh session from this resume point).

@@ -63,6 +63,14 @@ public final class ShowcaseMotion {
      * Wind Run tap on the open lane). Run straight, jump once, keep running through the flight, then stop.
      */
     public static final String LEAP_TAKE = "avatarbending:wind_run_leap";
+    /** The wall-to-wall kick take (not an ability id: target {@code wind_run_wall_kicks}, the wall run up a staged two-wall gap). */
+    public static final String WALL_KICKS_TAKE = "avatarbending:wind_run_wall_kicks";
+    /** The Avatar State flight scene (not an ability id: scene {@code avatar_state_fly}): a loop round the arena, then a dive. */
+    public static final String AVATAR_FLY_TAKE = "avatarbending:avatar_state_fly";
+    /** Flight scene: ticks of climbing, of the turning loop (degrees per tick) and the tick at which the dive begins. */
+    static final int FLY_RISE_TICKS = 14;
+    static final float FLY_TURN = 4.4f;
+    static final int FLY_DIVE_TICK = 96;
     /** Ticks after the release at which the take jumps (the run has been going a moment) and stops pressing forward. */
     public static final int LEAP_JUMP_TICK = 8;
     public static final int LEAP_STOP_TICK = 32;
@@ -137,6 +145,20 @@ public final class ShowcaseMotion {
             Map.entry("avatarbending:wind_run_wall", new Script() {
                 @Override public Input at(long t, boolean full) { return t >= 1 && t <= 45 ? move(false, 0f) : Input.NONE; }
                 @Override public int minFollow(boolean full) { return 60; }
+            }),
+            Map.entry(WALL_KICKS_TAKE, new Script() {
+                @Override public Input at(long t, boolean full) { return t >= 1 && t <= 100 ? move(false, 0f) : Input.NONE; }
+                @Override public int minFollow(boolean full) { return 120; }
+            }),
+            Map.entry(AVATAR_FLY_TAKE, new Script() {
+                // Flight is already on (NpcScenes): rise a little, fly a wide turning loop, then straight on, low, into the back wall.
+                @Override public Input at(long t, boolean full) {
+                    if (t >= 1 && t < FLY_RISE_TICKS) return new Input(t >= 6, false, 0f, Float.NaN, false, false, true, false);
+                    if (t >= FLY_RISE_TICKS && t < FLY_DIVE_TICK) return move(false, FLY_TURN);
+                    if (t >= FLY_DIVE_TICK && t < FLY_DIVE_TICK + 50) return new Input(true, false, 0f, Float.NaN, false, false, false, t < FLY_DIVE_TICK + 12);
+                    return Input.NONE;
+                }
+                @Override public int minFollow(boolean full) { return FLY_DIVE_TICK + 40; }
             }),
             Map.entry("avatarbending:wind_run_water", new Script() {
                 @Override public Input at(long t, boolean full) {

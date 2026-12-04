@@ -49,6 +49,7 @@ public final class WindPainter {
     private static final float[] TEAL = {0.51f, 0.75f, 0.75f};
     private static final float[] BILLOW = {0.84f, 0.83f, 0.78f};
     private static final float[] SAND = {0.847f, 0.694f, 0.435f};
+    private static final float[] LENS = {0.749f, 0.890f, 0.910f};
     private static final float[] GREY = {0.576f, 0.639f, 0.643f};
     /** The ground shadow under a solid air body: near black, tinted warm. */
     private static final float[] SHADOW = {0.07f, 0.07f, 0.06f};
@@ -59,7 +60,7 @@ public final class WindPainter {
     public static boolean handles(VfxRamp ramp) {
         return ramp == VfxRamp.AIR || ramp == VfxRamp.AIR_STREAK || ramp == VfxRamp.AIR_DUST
                 || ramp == VfxRamp.AIR_CYAN || ramp == VfxRamp.AIR_BILLOW || ramp == VfxRamp.AIR_TEAL || ramp == VfxRamp.AIR_GREY
-                || ramp == VfxRamp.AIR_SAND;
+                || ramp == VfxRamp.AIR_SAND || ramp == VfxRamp.AIR_LENS;
     }
 
     static float[] tint(VfxRamp ramp) {
@@ -70,6 +71,7 @@ public final class WindPainter {
             case AIR_GREY -> GREY;
             case AIR_CYAN -> CYAN;
             case AIR_SAND -> SAND;
+            case AIR_LENS -> LENS;
             default -> AIR;
         };
     }

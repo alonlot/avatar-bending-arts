@@ -50,8 +50,8 @@ class LavaLookTest {
         assertEquals(28, VfxRamp.LAVA.wireId());
         assertEquals(29, VfxRamp.LAVA_CRUST.wireId());
         for (VfxRamp r : VfxRamp.values()) {
-            // ids 30+ are exceptions: water fog and sheet (30, 31), energy orange (32, 33), air sand
-            if (r != VfxRamp.LAVA && r != VfxRamp.LAVA_CRUST && r != VfxRamp.VAPOR_FOG && r != VfxRamp.WATER_SHEET && r != VfxRamp.ENERGY_ORANGE_BODY && r != VfxRamp.ENERGY_ORANGE_CORE && r != VfxRamp.AIR_SAND) assertTrue(r.wireId() < 28, r + " id " + r.wireId());
+            // ids 30+ are exceptions: water fog and sheet (30, 31), energy orange (32, 33), air sand, air lens
+            if (r != VfxRamp.LAVA && r != VfxRamp.LAVA_CRUST && r != VfxRamp.VAPOR_FOG && r != VfxRamp.WATER_SHEET && r != VfxRamp.ENERGY_ORANGE_BODY && r != VfxRamp.ENERGY_ORANGE_CORE && r != VfxRamp.AIR_SAND && r != VfxRamp.AIR_LENS) assertTrue(r.wireId() < 28, r + " id " + r.wireId());
         }
         assertSame(VfxRamp.LAVA, VfxRamp.byWireId(28));
         assertSame(VfxRamp.LAVA_CRUST, VfxRamp.byWireId(29));

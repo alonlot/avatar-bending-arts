@@ -36,11 +36,15 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class NpcScenes {
     public static final String PREFIX = "scene:";
-    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "avatar_state_air", "avatar_state_all", "npc_teach", "energybend", "npc_clips", "npc_dai_li", "npc_heal", NpcCivilianScene.NAME, AvatarAwakenScene.NAME);
+    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "avatar_state_air", "avatar_state_all", "avatar_state_fly", "npc_teach", "energybend", "npc_clips", "npc_dai_li", "npc_heal", NpcCivilianScene.NAME, AvatarAwakenScene.NAME);
     /** Ticks a scene records after the take's release (the recorder's default follow is for one cast). */
     public static final int SCENE_TICKS = 180;
 
-    private record Pending(ServerPlayer player, long dueTick) {}
+    private record Pending(ServerPlayer player, long dueTick, boolean fly) {
+        Pending(ServerPlayer player, long dueTick) { this(player, dueTick, false); }
+    }
+    /** Avatars of the flight scene waiting for the state's flight grant, to be set flying (a recorder shortcut for the double jump). */
+    private static final List<ServerPlayer> FLY_START = new ArrayList<>();
 
     private static final List<Pending> AVATAR_STATE = new ArrayList<>();
     private record Lesson(ServerPlayer player, NpcBenderEntity master, long dueTick) {}
@@ -48,6 +52,9 @@ public final class NpcScenes {
 
     private record EnergyPending(ServerPlayer player, NpcBenderEntity target, long dueTick) {}
     private static final List<EnergyPending> ENERGY = new ArrayList<>();
+
+    /** Follow camera of the flight scene (translation only, side 3/4 view about 9 blocks out, level with the Avatar) (right, up, forward, look right/up/forward, vfov). */
+    public static final double[] FLY_CAMERA = {7.0, 1.9, -5.5, 0.0, 1.3, 0.0, 56.0};
 
     private NpcScenes() {}
 
@@ -63,11 +70,15 @@ public final class NpcScenes {
         // Teaching: about 4 blocks from the master, 3/4 front (on the student's right), master and student both in frame.
         if (take.profile().equals(PREFIX + "npc_teach")) return new double[]{3.3, 1.9, -1.7, 0.0, 1.25, 1.5, 58.0};
         if (take.profile().equals(PREFIX + "npc_clips")) return NpcClipScenes.camera();
+        // The flight loop: a camera that stays put, high and well back, so the whole loop round the arena is in frame.
+        if (take.profile().equals(PREFIX + "avatar_state_fly")) return FLY_CAMERA;
         if (take.profile().equals(PREFIX + NpcCivilianScene.NAME)) return NpcCivilianScene.camera();
         if (take.profile().equals(PREFIX + AvatarAwakenScene.NAME)) return AvatarAwakenScene.camera();
         if (NpcRoleScenes.NAMES.contains(take.profile().substring(Math.min(PREFIX.length(), take.profile().length()))))
             return NpcRoleScenes.camera(take.profile().substring(PREFIX.length()));
-        if (take.profile().equals(PREFIX + "energybend")) return new double[]{2.7, 1.45, 0.1, 0.0, 1.4, 0.45, 50.0};
+        // SHOWCASE_CAMERA set: honour it (a wide shot) instead of the close framing; unset keeps the close framing
+        if (take.profile().equals(PREFIX + "energybend") && System.getProperty("avatarbending.showcase.camera", "").isBlank())
+            return new double[]{2.7, 1.45, 0.1, 0.0, 1.4, 0.45, 50.0};
         return null;
     }
 
@@ -157,7 +168,7 @@ public final class NpcScenes {
                 // Settle (20 client ticks) then pre-roll: awaken a few ticks into capture.
                 AVATAR_STATE.add(new Pending(player, level.getGameTime() + 40)); // inside the capture, after the bend press
             }
-            case "avatar_state_air", "avatar_state_all" -> {
+            case "avatar_state_air", "avatar_state_all", "avatar_state_fly" -> {
                 // An air master Avatar with the arrow tattoos and the shaved head, for the Avatar State glow close-up.
                 ShowcaseStage.dressTrailerMonk(player);
                 com.avatarbending.command.air.AirCommand.setTattooed(player, true);
@@ -178,7 +189,9 @@ public final class NpcScenes {
                     s.avatar().setStateReadyAt(0);
                 });
                 BenderCapability.sync(player);
-                AVATAR_STATE.add(new Pending(player, level.getGameTime() + 40));
+                // The state grants flight only to a survival Avatar (a creative player already flies and is never touched).
+                if (scene.equals("avatar_state_fly")) player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                AVATAR_STATE.add(new Pending(player, level.getGameTime() + 40, scene.equals("avatar_state_fly")));
             }
             case "energybend" -> {
                 // The Avatar (all four mastered, blessed) energybends a subdued Fire Nation soldier at arm's reach.
@@ -298,11 +311,19 @@ public final class NpcScenes {
                     com.avatarbending.avatar.Energybending.start(p.player(), p.target(), true));
             return true;
         });
+        FLY_START.removeIf(p -> {
+            if (!AvatarState.flightGranted(p)) return !p.isAlive();
+            p.getAbilities().flying = true; // the state's flight is on: take off, as the double jump would
+            p.onUpdateAbilities();
+            p.teleportTo(p.getX(), p.getY() + 1.2, p.getZ());
+            return true;
+        });
         if (AVATAR_STATE.isEmpty()) return;
         AVATAR_STATE.removeIf(p -> {
             if (p.player().level().getGameTime() < p.dueTick()) return false;
             AvatarBending.LOGGER.info("[showcase] scene avatar_state: entering the Avatar State -> {}",
                     AvatarState.tryEnter(p.player(), false));
+            if (p.fly()) FLY_START.add(p.player());
             return true;
         });
     }

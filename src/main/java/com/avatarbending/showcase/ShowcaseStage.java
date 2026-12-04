@@ -124,6 +124,7 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())
                 || ShowcaseRoster.PROFILE_WALL_TOUCH.equals(take.profile())
                 || ShowcaseRoster.PROFILE_WALL_SIDE.equals(take.profile())) wallAhead(level, y0);
+        if (ShowcaseRoster.PROFILE_WALL_SHAFT.equals(take.profile())) wallShaft(level, y0);
         if (ShowcaseRoster.PROFILE_DRILL_WALL.equals(take.profile())) drillWall(level, y0);
         if (ShowcaseRoster.PROFILE_ICE_WALL.equals(take.profile())) iceWall(level, y0);
         if (ShowcaseRoster.PROFILE_IRON_TORCH.equals(take.profile())) ironPlate(level, y0);
@@ -362,6 +363,22 @@ public final class ShowcaseStage {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = -1; x <= 1; x++) {
             for (int y = 1; y <= 2; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + 3), Blocks.IRON_BLOCK.defaultBlockState());
+        }
+    }
+
+    /** Height of the two shaft walls (the runner zig-zags up about 1.8 blocks per kick). */
+    static final int SHAFT_HEIGHT = 16;
+
+    /**
+     * The wall run's wall-to-wall kicks: the wall ahead (as {@link #wallAhead}, but tall) and a second wall behind the
+     * caster, its face 2.2 blocks from the caster's back, both three blocks wide to the caster's left only so the side
+     * camera sees the gap between them.
+     */
+    private static void wallShaft(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = 0; x <= 2; x++) {
+            pillar(level, p, CASTER_X + x, CASTER_Z + 1, y0, SHAFT_HEIGHT, Blocks.STONE_BRICKS);
+            pillar(level, p, CASTER_X + x, CASTER_Z - 3, y0, SHAFT_HEIGHT, Blocks.POLISHED_ANDESITE);
         }
     }
 

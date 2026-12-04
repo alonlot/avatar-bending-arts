@@ -13,7 +13,7 @@ import java.util.UUID;
  * only ever turns off a mayfly that 4B turned on. Pure.
  */
 public final class FloatGrants {
-    public enum Reason { SPOUT, SCOOTER, BOARD, TORNADO_RIDE, FLIGHT }
+    public enum Reason { SPOUT, SCOOTER, BOARD, TORNADO_RIDE, FLIGHT, AVATAR_STATE }
 
     private final Map<UUID, EnumSet<Reason>> reasons = new HashMap<>();
     private final Set<UUID> turnedOnByUs = new HashSet<>();
