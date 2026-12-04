@@ -98,7 +98,7 @@ public final class AvatarStateVfx {
             if (st.bends(Element.FIRE)) {
                 aura.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, FIRE_RING_Y, 0)).axis(new Vec3(0.22, 1, 0.1).normalize())
                         .radius(FIRE_RING_RADIUS).length(FIRE_RING_THICKNESS).spin(1.5f)
-                        .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.FIRE).intensity(0.9f));
+                        .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.FIRE_GLOW).intensity(0.9f));
             }
             if (st.bends(Element.WATER)) {
                 aura.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 2.15, 0)).axis(new Vec3(-0.3, 1, 0.12).normalize())
@@ -139,7 +139,7 @@ public final class AvatarStateVfx {
             for (int k = 0; k < 2; k++) {
                 Vec3 p = base.add(orbitPoint(-a * 0.8 + k * Math.PI, ORBIT_RADIUS + 0.15, -ORBIT_TILT, 0.8));
                 b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, p).radius(0.22f)
-                        .lifetime(ORBIT_EVERY + 2).ramp(VfxRamp.FIRE).intensity(1f));
+                        .lifetime(ORBIT_EVERY + 2).ramp(VfxRamp.FIRE_GLOW).intensity(1f));
             }
         }
         new ServerVfxEmitter(player, ID).play(b.build());

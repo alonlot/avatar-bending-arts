@@ -50,6 +50,16 @@ final class MeshPainter {
             WindPainter.paint(m, x, y, z, time, life, fade, seed, view, q, oneShot);
             return;
         }
+        VfxDrawQueue.flatScope(m.ramp().flat());
+        try {
+            paintKind(m, x, y, z, time, life, fade, seed, view, q, oneShot);
+        } finally {
+            VfxDrawQueue.flatScope(false);
+        }
+    }
+
+    private static void paintKind(VfxSpec.Mesh m, double x, double y, double z, double time, float life, float fade,
+                                  long seed, View view, VfxQuality q, boolean oneShot) {
         VfxTextures.Palette pal = VfxTextures.palette(m.ramp());
         float k = Math.min(2f, m.intensity());
         switch (m.kind()) {

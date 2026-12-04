@@ -10,16 +10,47 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class VfxRampTest {
 
-    /** The FIRE table: the F3 table with the amber retune (less blue at 0.10, a deeper orange at 0.55, so mid-tones read amber, not peach). */
-    private static final List<ColorRamp.Stop> FIRE_STOPS = List.of(
-            new ColorRamp.Stop(0.00f, 1.00f, 0.95f, 0.55f, 0.00f),
-            new ColorRamp.Stop(0.10f, 1.00f, 0.85f, 0.12f, 0.95f),
-            new ColorRamp.Stop(0.55f, 0.95f, 0.55f, 0.02f, 0.85f),
-            new ColorRamp.Stop(1.00f, 0.35f, 0.10f, 0.05f, 0.00f));
+    /** Fight feel 2.1: four flat tones (core, light, body, dark) then the rim, held in steps. */
+    private static void assertTone(VfxRamp ramp, float t, int hex) {
+        float[] c = ramp.ramp().sample(t);
+        assertEquals(((hex >> 16) & 255) / 255f, c[0], 0.003f, ramp + " r at " + t);
+        assertEquals(((hex >> 8) & 255) / 255f, c[1], 0.003f, ramp + " g at " + t);
+        assertEquals((hex & 255) / 255f, c[2], 0.003f, ramp + " b at " + t);
+    }
 
     @Test
-    void fireStopsAreTheAmberTable() {
-        assertEquals(FIRE_STOPS, VfxRamp.FIRE.ramp().stops());
+    void fireIsFourFlatTonesAndADarkRim() {
+        assertTrue(VfxRamp.FIRE.flat(), "fire draws flat, not additive white-hot");
+        assertTone(VfxRamp.FIRE, 0.15f, 0xfcf7af);
+        assertTone(VfxRamp.FIRE, 0.33f, 0xf5d34b);
+        assertTone(VfxRamp.FIRE, 0.50f, 0xf8991a);
+        assertTone(VfxRamp.FIRE, 0.70f, 0xc14b11);
+        assertTone(VfxRamp.FIRE, 0.80f, 0xaf2809);
+        assertTone(VfxRamp.FIRE, 0.95f, 0xaf2809);
+    }
+
+    @Test
+    void blueFireIsFourFlatBlueTones() {
+        assertTrue(VfxRamp.BLUE_FIRE.flat());
+        assertTone(VfxRamp.BLUE_FIRE, 0.15f, 0xe0f9fc);
+        assertTone(VfxRamp.BLUE_FIRE, 0.33f, 0xa4f4fc);
+        assertTone(VfxRamp.BLUE_FIRE, 0.50f, 0x59d8f9);
+        assertTone(VfxRamp.BLUE_FIRE, 0.70f, 0x5191ba);
+        assertTone(VfxRamp.BLUE_FIRE, 0.90f, 0x5191ba);
+    }
+
+    @Test
+    void otherElementsKeepTheirOldLookAndOnlyFireRampsAreFlat() {
+        for (VfxRamp r : VfxRamp.values()) {
+            assertEquals(r == VfxRamp.FIRE || r == VfxRamp.BLUE_FIRE, r.flat(), r + " flat flag");
+        }
+        assertEquals(List.of(
+                new ColorRamp.Stop(0.00f, 1.00f, 0.95f, 0.55f, 0.00f),
+                new ColorRamp.Stop(0.10f, 1.00f, 0.85f, 0.12f, 0.95f),
+                new ColorRamp.Stop(0.55f, 0.95f, 0.55f, 0.02f, 0.85f),
+                new ColorRamp.Stop(1.00f, 0.35f, 0.10f, 0.05f, 0.00f)), VfxRamp.FIRE_GLOW.ramp().stops());
+        assertEquals(44, VfxRamp.FIRE_GLOW.wireId());
+        assertEquals(45, VfxRamp.BLUE_GLOW.wireId());
     }
 
     @Test
@@ -51,15 +82,8 @@ class VfxRampTest {
             assertEquals(fire.get(i).t(), blue.get(i).t(), "same keyframe times");
             assertEquals(fire.get(i).a(), blue.get(i).a(), "same alpha envelope");
             assertTrue(blue.get(i).b() > blue.get(i).r(), "blue fire must be blue-dominant at every stop");
-            assertTrue(blue.get(i).b() >= blue.get(i).g(), "blue fire must not read green/cyan");
+            assertTrue(blue.get(i).b() >= blue.get(i).g(), "blue fire must not read green");
         }
-        // Pale white-blue core, deep blue tail.
-        ColorRamp.Stop core = blue.get(0);
-        ColorRamp.Stop tail = blue.get(blue.size() - 1);
-        assertTrue(core.r() > 0.8f && core.g() > 0.8f, "core is pale (near white)");
-        assertTrue(tail.r() < 0.2f && tail.b() > 0.6f && tail.g() < core.g(), "tail is a deeper sky blue, not navy or royal");
-        float[] mid = VfxRamp.BLUE_FIRE.ramp().sample(0.55f);
-        assertTrue(mid[1] > 0.55f && mid[2] > mid[1] && mid[0] < 0.35f, "body is pale cyan / sky blue, not royal blue");
     }
 
     @Test

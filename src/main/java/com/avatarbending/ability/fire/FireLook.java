@@ -43,8 +43,8 @@ public final class FireLook {
     }
 
     /**
-     * An impact burst at {@code point}: flash, a ball of flame, sparks flying out, embers drifting
-     * and smoke rising after. {@code heavy} adds a camera jolt for viewers nearby.
+     * An impact burst at {@code point}: a flash, a bloom of fire and 3-8 bold sparks, with smoke
+     * rising after. {@code heavy} adds a camera jolt for viewers nearby.
      */
     public static VfxSpec.Builder impact(VfxSpec.Builder b, Vec3 point, VfxRamp ramp, float power, boolean heavy) {
         float p = clamp(power);
@@ -52,17 +52,21 @@ public final class FireLook {
                 // A ball of fire blooming out of the hit (a one-shot orb swells over its life).
                 .mesh(VfxSpec.Mesh.of(MeshKind.ORB, point).radius(0.45f + 0.55f * p).lifetime(8).ramp(ramp)
                         .intensity(1.1f))
-                .emitter(VfxSpec.Emitter.sphere(point, 0.15f).count(8 + Math.round(8 * p)).speed(0.07f + 0.05f * p)
-                        .scale(1.3f + 0.7f * p).lifetime(14).ramp(ramp))
-                .emitter(VfxSpec.Emitter.sphere(point, 0.1f).sprite(VfxSprite.SPARK.id()).count(8 + Math.round(10 * p))
-                        .speed(0.32f + 0.15f * p).scale(1f).lifetime(12).ramp(ramp))
-                .emitter(VfxSpec.Emitter.sphere(point, 0.3f).sprite(VfxSprite.EMBER.id()).count(5 + Math.round(5 * p))
-                        .speed(0.08f).scale(1f).lifetime(28).ramp(ramp))
+                // Fight feel 1.7: 3-8 bold sparks (heavy hits at the top), no cloud of embers.
+                .emitter(VfxSpec.Emitter.sphere(point, 0.1f).sprite(VfxSprite.SPARK.id()).count(sparkCount(p))
+                        .speed(0.3f + 0.1f * p).scale(1.8f + 0.6f * p).lifetime(10).ramp(ramp))
                 .emitter(VfxSpec.Emitter.sphere(point, 0.25f).sprite(VfxSprite.SMOKE.id()).count(2 + Math.round(4 * p))
                         .speed(0.03f).scale(1f + 0.6f * p).lifetime(34).ramp(VfxRamp.SMOKE).emissive(0f))
                 .heat(point, 0.4f + 0.6f * p);
         if (heavy) b.shake(point, 0.18f + 0.3f * p, 10f + 10f * p);
         return b;
+    }
+
+    /** Bold sparks an impact throws: 3 at power 0 to 8 at power 1 (fight feel 1.7). */
+    public static final int MIN_SPARKS = 3, MAX_SPARKS = 8;
+
+    static int sparkCount(float power) {
+        return MIN_SPARKS + Math.round((MAX_SPARKS - MIN_SPARKS) * clamp(power));
     }
 
     /** What a hit on a block face adds: the scorch mark and a shockwave lying in the face's plane. */

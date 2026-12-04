@@ -91,7 +91,8 @@ public final class RibbonRenderer {
             } else if (trail.rampKind == VfxRamp.VAPOR) {
                 renderMist(trail, segments, partialTick, view, time);
             } else {
-                renderFlame(trail, segments, partialTick, view, time);
+                VfxDrawQueue.flatScope(trail.rampKind.flat());
+                try { renderFlame(trail, segments, partialTick, view, time); } finally { VfxDrawQueue.flatScope(false); }
             }
         }
     }
@@ -130,7 +131,8 @@ public final class RibbonRenderer {
         // Body in the ramp's own orange (the ramp table's average tints it slightly toward its life).
         float[] body = pal.body();
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.BODY), view, pts, hw, alpha, n,
-                scroll, 0.55f, (body[0] * 2 + r) / 3, (body[1] * 2 + g) / 3, (body[2] * 2 + b) / 3, Math.min(1f, a));
+                scroll, 0.55f, trail.rampKind.flat() ? body[0] : (body[0] * 2 + r) / 3, trail.rampKind.flat() ? body[1] : (body[1] * 2 + g) / 3,
+                trail.rampKind.flat() ? body[2] : (body[2] * 2 + b) / 3, Math.min(1f, a));
         for (int i = 0; i < n; i++) hw[i] *= 0.35;
         float[] hot = pal.hot();
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.GLOW), view, pts, hw, alpha, n,
