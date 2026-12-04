@@ -88,6 +88,7 @@ UPDATES round-1 item 15 (big wave from a large source): the new footage gives a 
   - Colour: ours is translucent pale grey-cyan. The show is opaque white with blue lines.
 - Suggested fix: in `client/water/WaterConstructRenderer` (the encase shell render), build the shell from 16-20 tapered needles (`crystal(...)` shards, 0.2 wide, 1.6-2.4 tall, leaning out 5-15 degrees) round the body, leaving a gap of 0.35 block round the head. Raise opacity to about 0.85 with a white stop #e3f2f7.
 - Priority: L (it already reads).
+- FIXED b8a602d1: the encase shell is a sheaf of 18 tapered needles (0.15-0.30 wide; 12 tall at 2.05-2.5 and 6 short at 1.6-2.05, scaled to the body), leaning out 10-15 degrees, head gap >= 0.6 from the axis, alpha 0.85 with #e3f2f7 faces and #b4d3e7 lines; fully grown 4 ticks after contact (keeps the fight-feel freeze). Seen in evidence/water/final/ice_prison_modifier_tap_10fps.jpg (needles rise above the zombie's head, head stays visible). Limits: reads pale grey-blue and semi-clear rather than opaque near-white; the old frost and water particle burst clutters the base for several frames.
 
 ## 04 Ice spire through a ship and ice field (W04)
 
@@ -223,6 +224,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
   - Ride pose: I could not judge whether our caster raises an arm on top.
 - Suggested fix: in `client/water/WaterBodyRenderer.column(...)`, raise the core's opacity and lighten it toward #74bac6 / #8ed4dd, and add 3 thin white streak ribbons (#d3e9eb, width 0.05) spiralling up the surface. Add a flat splash ring (radius 1.2) at the base in `WaterSpoutVfx.spout`.
 - Priority: L.
+- FIXED b8a602d1: the spout column is solid and pale (1.1 thick, alpha 0.93; shade #2d6874, body #74bac6 to #8ed4dd, highlight #b3d9db to #d3e9eb) with 3 white spiral streaks (#d3e9eb, 0.06 wide) and a 1.2-radius splash ring at the base. Seen in evidence/water/final/water_spout_primary_tap_10fps.jpg (solid pale teal twisting column, streaks round it and the legs; caster whole in every frame). Limits: the base ring shows only in the first frame (the camera crops the base later); the column reads slightly grey-teal; the droplets round it are still the saturated old blue.
 
 ## 11 Water-jet propulsion of a vessel (W18)
 
