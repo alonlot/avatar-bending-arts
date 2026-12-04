@@ -102,12 +102,17 @@ public final class RibbonRenderer {
         return (float) Math.sin(Math.PI * (1.0 - lifeFraction) + 1e-4); // fades in, then out
     }
 
+    /** Flat fire draws every layer opaque, so its ribbons are cut to this share of the old (additive, faint-edged)
+     *  width: the visible shape stays about a block across, like the show's, instead of the full ribbon width. */
+    static final double FLAT_WIDTH = 0.27;
+
     private static void renderFlame(RibbonTrail trail, int segments, float partialTick, View view, double time) {
         int n = segments + 1;
         double[] centers = trail.centers();
         double[] halfWidths = trail.halfWidths();
         float[] colors = trail.colors();
         float life = lifeAlpha(trail, partialTick);
+        double widthK = trail.rampKind.flat() ? FLAT_WIDTH : 1.0;
         double[] pts = new double[n * 3];
         System.arraycopy(centers, 0, pts, 0, n * 3);
         double[] hw = new double[n];
@@ -116,7 +121,7 @@ public final class RibbonRenderer {
         for (int i = 0; i < n; i++) {
             float t = i / (float) segments;
             double flick = 1.0 + 0.12 * Flicker.flicker(time * 6 + t * 4, trail.seed);
-            hw[i] = halfWidths[i] * 2.0 * flick;
+            hw[i] = halfWidths[i] * 2.0 * flick * widthK;
             alpha[i] = colors[i * 4 + 3] * (float) Math.sin(Math.PI * t + 1e-4);
             r += colors[i * 4];
             g += colors[i * 4 + 1];

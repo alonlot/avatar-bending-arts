@@ -202,8 +202,8 @@ public final class FlameShieldVfx {
     public static VfxSpec split(Vec3 impact, Vec3 centre, Vec3 normal, VfxRamp ramp) {
         VfxSpec.Builder b = VfxSpec.builder();
         for (List<Vec3> path : splitPaths(impact, centre, normal)) {
-            b.ribbon(new VfxSpec.Ribbon(path, 0.5f, SPLIT_LIFE_TICKS, ramp, 0.9f));
-            b.ribbon(new VfxSpec.Ribbon(path, 0.2f, SPLIT_LIFE_TICKS, ramp, 1.4f));
+            b.ribbon(new VfxSpec.Ribbon(path, 1.4f, SPLIT_LIFE_TICKS, ramp, 0.9f));
+            b.ribbon(new VfxSpec.Ribbon(path, 0.55f, SPLIT_LIFE_TICKS, ramp, 1.4f));
         }
         return b.build();
     }

@@ -11,8 +11,8 @@ import java.util.List;
 /** Visuals of the flame-shield parry ({@link FireRedirectMath}): catch flash, swing ribbon, throw flash, the blast. */
 public final class FireRedirectVfx {
 
-    /** Width of the swing ribbon, blocks (the show's ribbon is a thick bright band, about half a block). */
-    public static final float RIBBON_WIDTH = 0.5f;
+    /** Width of the swing ribbon, blocks (the show's ribbon is a thick bright band, about half a block once the flat-ribbon scale is applied). */
+    public static final float RIBBON_WIDTH = 1.4f;
     /** Size of the returned blast's heart, blocks of radius (the caught ball's is 0.85 to 1.05, times 1.3). */
     public static final float BLAST_RADIUS = 1.2f;
 
