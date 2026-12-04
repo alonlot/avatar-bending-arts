@@ -65,3 +65,9 @@ Branch lane-show-air-bigmoves. Code: com.avatarbending.avatar.AvatarBigMoves (pu
 4. Ramps WATER_WHITE 41, RING_WHITE 42, DOME_GLASS 43. Sounds: existing mod cues (stream_the_water, slab_shackles, air_bomb); no new ElevenLabs cue was generated.
 5. Evidence: docs/superpowers/evidence/air/avatar_bigmove_{water,earth,air}.jpg and _strip10fps.jpg. Rounds used: water 3, earth 3, air 2.
 6. Weak: water, the third camera (narrower) loses the target off the right edge for the last ~12 ticks of the carry; the caster is small and the arm sweep is not readable at that size. Earth, the camera behind the Avatar puts the target next to him and the existing Avatar State aura ribbons cross it; pin rocks are small. Air reads best (sphere ribbon, one slam stroke, translucent dome with the target visible, crouched). Targets that are not NPC benders (plain mobs) hold still but show no pose clip.
+
+## Status after READY 772e422b
+- The coordinator received it; merge waits for batch 59 (earth).
+- Stone pin: logged NOT FIXED after 3 rounds. Stop work on it.
+- No more per-test terrain patches from this lane. lane-test-world moves GameTests to a flat world.
+- Next: SPEC 1.1 timing table after lane-combat-core merges. No other 2.4/2.5 item remains that does not need it. Lane is idle until then.
