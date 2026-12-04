@@ -37,14 +37,14 @@ public class FireStreamPillar implements ServerAbility {
     public static final String RELEASE_CLIP = "avatarbending:fire_stream_pillar_release";
 
     /** Seconds into the clip of the downward sweep, when the first column erupts. Must match the clip's key. */
-    public static final float STRIKE_SECONDS = 0.25f;
+    public static final float STRIKE_SECONDS = FireTimings.FIRE_STREAM_PILLAR_STRIKE_SECONDS;
     public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
 
     @Override public String id() { return ID; }
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.NOVICE; }
     @Override public float chiCost() { return 14f; }
-    @Override public int cooldownTicks() { return 45; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
     @Override public String family() { return FireStream.ID; }
     @Override public AbilityVariant variant() { return AbilityVariant.SHIFT; }
 

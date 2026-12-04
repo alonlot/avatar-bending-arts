@@ -93,12 +93,12 @@ public class BlazingRing implements ServerAbility {
      * resolves the sweep (damage, knockback, ground flames) on this beat via {@code DelayedCasts}, and
      * the client holds the cast flare until it. Whole ticks (9). Must match the clip's SWEEP keyframe.
      */
-    public static final float STRIKE_SECONDS = 0.45f;
+    public static final float STRIKE_SECONDS = FireTimings.BLAZING_RING_STRIKE_SECONDS;
     /** {@link #STRIKE_SECONDS} in server ticks (as {@code AnimationBinding.strikeTicks} rounds it). */
     public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
     /** Same for {@code blazing_ring_sun_warrior_release}: the arm sweep lands overhead after a 0.3 s windup (6 ticks); the
      *  circle is spawned on this beat ({@code DelayedCasts}) and the client holds its flare until it. */
-    public static final float SUN_STRIKE_SECONDS = 0.3f;
+    public static final float SUN_STRIKE_SECONDS = FireTimings.BLAZING_RING_SUN_STRIKE_SECONDS;
     /** {@link #SUN_STRIKE_SECONDS} in server ticks. */
     public static final int SUN_STRIKE_TICKS = Math.round(SUN_STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
 
@@ -106,7 +106,7 @@ public class BlazingRing implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.NOVICE; }
     @Override public float chiCost() { return 10f; }
-    @Override public int cooldownTicks() { return 30; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
     /** A full hold raises the camp ring (radius grows with the hold), so chi is billed for the charge too. */
     @Override public boolean usesCharge() { return true; }
 

@@ -713,3 +713,14 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Timing table hookup not done: the coordinator told the lane to follow the air pattern (row helper in AttackTimingTable
   reading FireTimings windup and cooldown, pinned by a test).
 - Tests: unit 3334, 0 failures; flat 1714/1714; worldgen 38/38.
+
+## Batch 71: lane-show-fire timing rows (2026-12-04 ~09:38Z)
+- Merged lane-show-fire 4ec67ca4 (merge tree equals the lane tree). Same pattern as air: FireTimings holds strike tick and
+  cooldown for 33 fire ids; AttackTimingTable reads them through a fire(...) helper; FireTimingRowsTest pins table =
+  FireTimings = the abilities' cooldownTicks and strike constants. Moved values: fire_fists windup 2->3, fire_stream 8->4,
+  fire_stream_track 0 (estimated) -> 4, lightning 8->4, leg_forms cooldown 25->14, fire_blade windup 3->7 (kept: inside the
+  SPEC 1.1 fire light range 6-10 t). 14 rows stay estimated (effect on the cast tick).
+- Code-only batch; no evidence needed beyond tests.
+- Owner decision (~09:31Z): combat-core gets a SHORT round (clash smoke, target flash, screen flash and hit-stop on camera,
+  agni kai start, re-record agni kai only). Combat-core had been blocked on an AskUserQuestion since 07:55Z; told not to use it.
+- Tests: unit 3338, 0 failures; flat 1714/1714; worldgen 38/38.

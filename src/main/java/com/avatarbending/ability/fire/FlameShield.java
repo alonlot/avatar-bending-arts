@@ -72,7 +72,7 @@ public class FlameShield implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 10f; }
-    @Override public int cooldownTicks() { return 40; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
     /** Held charge lengthens the disc, so chi is billed for it too (parallel-rules addendum 3). */
     @Override public boolean usesCharge() { return true; }
 
