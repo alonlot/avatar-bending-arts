@@ -87,4 +87,15 @@ class FireTimingRowsTest {
         assertEquals(4, FireTimings.strikeTicks("avatarbending:lightning"));
         assertEquals(14, FireTimings.cooldown("avatarbending:leg_forms"));
     }
+
+    @Test
+    void theFourteenEstimatedRowsStayEstimatedBecauseTheirEffectStartsInTheCastTick() {
+        com.avatarbending.ability.Abilities.bootstrap();
+        for (String path : new String[] {"flame_knives_blowtorch", "flame_knives_heat_touch", "fireball_barrage", "flame_shield",
+                "flame_shield_sphere", "flame_charge", "flame_charge_recoil", "jet_propulsion", "jet_propulsion_air_walk",
+                "jet_propulsion_wall_run", "fire_breathing", "fire_breathing_wall", "fire_breathing_smoke", "lightning_redirect"}) {
+            assertTrue(FireTimings.estimated("avatarbending:" + path), path);
+            assertEquals(0, com.avatarbending.ability.Abilities.ANIMATIONS.strikeTicks("avatarbending:" + path), path + " is not delayed");
+        }
+    }
 }
