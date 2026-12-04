@@ -39,8 +39,20 @@ public final class AirBlades {
     /** CONSTANT: the blade's half width: a thin edge; the staff crescent cuts a three-wide row. */
     static final float BLADE_HALF_WIDTH = 0.35f;
     static final float STAFF_HALF_WIDTH = 1.2f;
-    /** CONSTANT: blocks per tick; slow enough that the crescent is seen crossing the stage. */
-    static final double BLADE_SPEED = 1.4;
+    /**
+     * CONSTANT: blocks per tick. Fight feel 2.4: a crescent lives 3-5 ticks in flight (the show's 5-tick cycle), so the
+     * base range of {@link #RANGE} blocks is covered in {@link #flightTicks} = 5 ticks (the staff form flies
+     * {@link #STAFF_RANGE_BONUS} times faster over its longer range, also 5).
+     */
+    static final double BLADE_SPEED = 3.4;
+    /** CONSTANT: the crescent's longest and shortest flight (ticks), fight feel 2.4. */
+    static final int MIN_FLIGHT_TICKS = 3;
+    static final int MAX_FLIGHT_TICKS = 5;
+
+    /** Ticks a current of {@code range} blocks at {@code speed} blocks a tick stays in flight (pure). */
+    static int flightTicks(double range, double speed) {
+        return (int) Math.ceil(range / Math.max(1e-6, speed));
+    }
     /** CONSTANT: base range; the staff crescent reaches this much further (its narrow profile). */
     static final float RANGE = 16f;
     static final float STAFF_RANGE_BONUS = 1.25f;
@@ -71,7 +83,7 @@ public final class AirBlades {
         float p = clamp(charge);
         int rows = cutsThrough(p);
         return AirProjectileConstruct.Params.builder(dir)
-                .speed(BLADE_SPEED).range(RANGE * rangeMul * (staffForm ? STAFF_RANGE_BONUS : 1f)).hitRadius(0.2f)
+                .speed(BLADE_SPEED * (staffForm ? STAFF_RANGE_BONUS : 1f)).range(RANGE * rangeMul * (staffForm ? STAFF_RANGE_BONUS : 1f)).hitRadius(0.2f)
                 .size(staffForm ? STAFF_HALF_WIDTH : BLADE_HALF_WIDTH, 0.1f)
                 .damage((DAMAGE + HELD_DAMAGE * p) * damageMul * (staffForm ? STAFF_DAMAGE_BONUS : 1f))
                 .knockback(0.3f, 0.05f).pierce(staffForm)

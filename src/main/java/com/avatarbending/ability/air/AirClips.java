@@ -48,6 +48,20 @@ public final class AirClips {
     public static final float RELEASE_MIN_SECONDS = 1.0f;
     /** CONSTANT: shortest cycle of a looping clip. */
     public static final float LOOP_MIN_SECONDS = 0.6f;
+    /**
+     * Fight feel 2.4: the light attack and counter release clips run UNDER 1.0 s (the show's counters strike 2-4 ticks after
+     * input), with the strike on a whole tick at 0.15-0.3 s. Windups and the signature / channel / heavy releases keep the
+     * longer bar above.
+     */
+    public static final Set<String> LIGHT_RELEASES = Set.of(
+            "air_blast_release", "air_blast_kick_release", "air_ball_release", "air_swipe_release", "air_swipe_redirect_release",
+            "air_pull_release", "air_pull_augment_release", "air_shield_stance_release", "air_acu_release", "air_acu_catch_release",
+            "air_blades_release", "air_blades_staff_release");
+    /** CONSTANT: the longest light release (strictly under) and the counters' strike window, in ticks after the input. */
+    public static final float LIGHT_RELEASE_MAX_SECONDS = 1.0f;
+    public static final int COUNTER_STRIKE_MIN_TICKS = 2;
+    public static final int COUNTER_STRIKE_MAX_TICKS = 4;
+
     /** CONSTANT: the longest clip of any kind (the 2.5 s signature-move ceiling). */
     public static final float MAX_SECONDS = 2.5f;
 
@@ -94,18 +108,18 @@ public final class AirClips {
             Map.entry("air_wake_circle_loop", 2.0f),    // the Baguazhang circle walk itself
             Map.entry("air_projection_loop", 2.4f),     // seated, no motion but the breath
             // releases: strike + follow-through
-            Map.entry("air_blast_release", 1.0f),
-            Map.entry("air_blast_kick_release", 1.2f),
+            Map.entry("air_blast_release", 0.9f),
+            Map.entry("air_blast_kick_release", 0.9f),
             Map.entry("air_blast_push_release", 1.6f),  // looping: palms out, walking sideways round
-            Map.entry("air_ball_release", 1.3f),
+            Map.entry("air_ball_release", 0.95f),
             Map.entry("air_ball_levitate_release", 1.5f),
             Map.entry("air_shield_release", 1.6f),      // looping: the travelling circular parry
-            Map.entry("air_shield_stance_release", 1.2f),
+            Map.entry("air_shield_stance_release", 0.8f),
             Map.entry("air_shield_cocoon_release", 1.8f), // vertical jumping spin, arms wrap then fling
-            Map.entry("air_swipe_release", 1.4f),
-            Map.entry("air_swipe_redirect_release", 1.4f),
-            Map.entry("air_pull_release", 1.3f),        // the hook retraction is the bender's own spin away
-            Map.entry("air_pull_augment_release", 1.0f),
+            Map.entry("air_swipe_release", 0.95f),
+            Map.entry("air_swipe_redirect_release", 0.8f),
+            Map.entry("air_pull_release", 0.95f),        // the hook retraction is the bender's own spin away
+            Map.entry("air_pull_augment_release", 0.9f),
             Map.entry("air_pull_gather_release", 1.5f),
             Map.entry("air_wind_run_wall_release", 0.8f), // looping wall stride
             Map.entry("air_bomb_release", 1.4f),
@@ -117,15 +131,15 @@ public final class AirClips {
             Map.entry("air_funnel_release", 1.5f),
             Map.entry("air_funnel_aim_release", 1.0f),
             Map.entry("air_funnel_returning_release", 2.0f), // the race in a circle, stop dead, arms up
-            Map.entry("air_acu_release", 1.0f),
-            Map.entry("air_acu_catch_release", 1.2f),
+            Map.entry("air_acu_release", 0.9f),
+            Map.entry("air_acu_catch_release", 0.8f),
             Map.entry("air_scooter_wheel_release", 1.2f), // looping: arms crossed inside the sphere
             Map.entry("air_spout_board_release", 1.6f),  // looping surfer stance
             Map.entry("air_spout_cloud_release", 1.6f),
             Map.entry("air_tornado_release", 2.4f),      // circle-walk step and spiral turn, then the jumping roundhouse (AA-2)
             Map.entry("air_tornado_ride_release", 1.0f), // looping tight standing spin
-            Map.entry("air_blades_release", 1.0f),       // a hard stop, then the hips arrive late
-            Map.entry("air_blades_staff_release", 1.3f),
+            Map.entry("air_blades_release", 0.8f),       // a hard stop, then the hips arrive late
+            Map.entry("air_blades_staff_release", 0.95f),
             Map.entry("air_wake_release", 1.6f),         // full stop, double-palm thrust down the tangent
             Map.entry("air_wake_wide_release", 1.6f),
             Map.entry("air_suffocation_release", 2.0f),  // looping: the closing Bagua palm
@@ -147,18 +161,18 @@ public final class AirClips {
      * put the strike keyframe here.
      */
     public static final Map<String, Float> STRIKES = Map.ofEntries(
-            Map.entry("air_blast_release", 0.3f),
-            Map.entry("air_blast_kick_release", 0.35f),
+            Map.entry("air_blast_release", 0.15f),
+            Map.entry("air_blast_kick_release", 0.2f),
             Map.entry("air_blast_push_release", 0.2f),
-            Map.entry("air_ball_release", 0.45f),
+            Map.entry("air_ball_release", 0.3f),
             Map.entry("air_ball_levitate_release", 0.55f),
             Map.entry("air_shield_release", 0.15f),
-            Map.entry("air_shield_stance_release", 0.45f),
+            Map.entry("air_shield_stance_release", 0.15f),
             Map.entry("air_shield_cocoon_release", 0.5f),
-            Map.entry("air_swipe_release", 0.4f),
-            Map.entry("air_swipe_redirect_release", 0.55f),
-            Map.entry("air_pull_release", 0.35f),
-            Map.entry("air_pull_augment_release", 0.3f),
+            Map.entry("air_swipe_release", 0.2f),
+            Map.entry("air_swipe_redirect_release", 0.15f),
+            Map.entry("air_pull_release", 0.25f),
+            Map.entry("air_pull_augment_release", 0.25f),
             Map.entry("air_pull_gather_release", 0.55f),
             Map.entry("air_wind_run_loop", 0.05f),          // wind run / water run channel start
             Map.entry("air_wind_run_wall_release", 0.05f),
@@ -171,8 +185,8 @@ public final class AirClips {
             Map.entry("air_funnel_release", 0.35f),
             Map.entry("air_funnel_aim_release", 0.3f),
             Map.entry("air_funnel_returning_release", 0.3f),
-            Map.entry("air_acu_release", 0.2f),
-            Map.entry("air_acu_catch_release", 0.2f),
+            Map.entry("air_acu_release", 0.15f),
+            Map.entry("air_acu_catch_release", 0.15f),
             Map.entry("air_scooter_loop", 0.05f),          // scooter / passenger channel start
             Map.entry("air_scooter_wheel_release", 0.15f),
             Map.entry("air_spout_loop", 0.05f),             // spout channel start
@@ -181,7 +195,7 @@ public final class AirClips {
             Map.entry("air_tornado_release", 0.95f),      // the roundhouse lands after the Baguazhang step
             Map.entry("air_tornado_ride_release", 0.1f),
             Map.entry("air_blades_release", 0.15f),
-            Map.entry("air_blades_staff_release", 0.4f),
+            Map.entry("air_blades_staff_release", 0.3f),
             Map.entry("air_wake_release", 0.35f),
             Map.entry("air_wake_wide_release", 0.35f),
             Map.entry("air_projection_loop", 0.05f),        // the spirit leaves on the out-breath
