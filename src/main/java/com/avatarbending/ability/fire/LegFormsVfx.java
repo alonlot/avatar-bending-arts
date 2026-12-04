@@ -74,6 +74,27 @@ public final class LegFormsVfx {
         return FireLook.windup(b, foot, ramp, 0.5f).build();
     }
 
+    /**
+     * The flame on the kicking foot for one tick of the kick wave (fight feel 2.1): a flat orb and a few bold sparks,
+     * played every tick from the moment the leg starts to extend until the sheet appears, so the foot is never bare.
+     * The foot follows the clip's leg: chambered at the knee, dipping as it unfolds, level and out on the beat.
+     *
+     * @param tick ticks since the cast (the leg is fully out at {@link LegForms#WAVE_DELAY_TICKS})
+     */
+    public static VfxSpec kickFootFlame(Vec3 feet, Vec3 facing, VfxRamp ramp, int tick) {
+        Vec3 f = facing.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : facing.normalize();
+        double u = Math.min(1.0, Math.max(0.0, tick / (double) LegForms.WAVE_DELAY_TICKS));
+        double fwd = u < 0.33 ? 0.70 - 0.2 * (u / 0.33) : 0.50 + 0.42 * ((u - 0.33) / 0.67);
+        double up = u < 0.33 ? 0.60 - 0.25 * (u / 0.33) : 0.35 + 0.40 * ((u - 0.33) / 0.67);
+        Vec3 foot = feet.add(f.scale(fwd)).add(0, up, 0);
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, foot).radius(0.26f + 0.08f * (float) u).lifetime(3).ramp(ramp)
+                        .intensity(1.1f))
+                .emitter(VfxSpec.Emitter.sphere(foot, 0.08f).sprite(VfxSprite.SPARK.id())
+                        .count(3).speed(0.06f).scale(1.4f).lifetime(5).ramp(ramp))
+                .build();
+    }
+
     /** @param centre the middle of the caster's body */
     public static VfxSpec spiral(Vec3 centre, VfxRamp ramp) {
         return VfxSpec.builder()
