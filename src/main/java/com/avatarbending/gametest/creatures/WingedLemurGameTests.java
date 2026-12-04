@@ -149,9 +149,9 @@ public class WingedLemurGameTests {
     @GameTest(template = "empty", batch = BATCH, timeoutTicks = 200)
     public static void aFallingLemurGlidesDownUnhurt(GameTestHelper helper) {
         AirTestSupport.buildFloor(helper, Blocks.GRASS_BLOCK);
-        // The glide runs about 9-10 blocks; from a corner it left the 16 x 12 plot and landed on a
-        // neighbouring test's blocks whenever other lanes' tests moved the plot. Start at the centre and wall
-        // the plot's own edge cells with barriers, so the landing is on this plot's floor in any direction.
+        // The glide runs about 9-10 blocks. Started at a corner, it lost 1 health on some plot positions (seen
+        // after other lanes added tests; the exact cause was not pinned down). Start at the centre and wall the
+        // plot's own edge cells with barriers, so the glide and landing stay on this plot's floor in any direction.
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 12; z++) {
                 if (x != 0 && x != 15 && z != 0 && z != 11) continue;
