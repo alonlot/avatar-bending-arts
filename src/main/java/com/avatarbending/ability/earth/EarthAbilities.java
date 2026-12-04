@@ -29,10 +29,7 @@ public final class EarthAbilities {
         EarthFistsEarthSmash smash = new EarthFistsEarthSmash();
         registry.register(fists);
         registry.register(smash);
-        animations.register(fists.id(), new AnimationClipSet(EarthFists.WINDUP_CLIP, EarthFists.CHARGE_LOOP_CLIP,
-                EarthFists.RELEASE_CLIP, EarthFistsEarthSmash.SMASH_CLIP), EarthFists.STRIKE_SECONDS);
-        animations.register(smash.id(), new AnimationClipSet(EarthFists.WINDUP_CLIP, null,
-                EarthFistsEarthSmash.SMASH_CLIP, null), EarthFistsEarthSmash.STRIKE_SECONDS);
+        EarthFists.bindAnimations(animations, fists, smash);
         // Mire (#7): quicksand (+ soft landing; hold: wider), thick mud (R), mudbending (shift).
         Mire mire = new Mire();
         MireThickMud thickMud = new MireThickMud();
@@ -46,11 +43,19 @@ public final class EarthAbilities {
                 MireThickMud.CLIP, null), MireThickMud.STRIKE_SECONDS);
         animations.register(mudbending.id(), new AnimationClipSet(Mire.WINDUP_CLIP, null,
                 MireMudbending.CLIP, null), MireMudbending.STRIKE_SECONDS);
-        // Sand Spout (#11): spout (hold: ridden spout), compaction (R). Not Hung Gar: circular sandbending clips.
+        // The mud surge (mudbending on a Jing-full release): an animation-only binding the ability starts on the cast.
+        animations.register(MireMudSurge.BINDING, new AnimationClipSet(Mire.WINDUP_CLIP, null,
+                MireMudSurge.CLIP, null), MireMudSurge.STRIKE_SECONDS);
+        // Sand Spout (#11): spout (hold: ridden spout), compaction (R), sail (shift). Not Hung Gar: circular sandbending clips.
         SandSpout spout = new SandSpout();
         SandSpoutCompaction compaction = new SandSpoutCompaction();
         registry.register(spout);
         registry.register(compaction);
+        SandSpoutSail sail = new SandSpoutSail();
+        registry.register(sail);
+        animations.register(sail.id(), new AnimationClipSet(SandSpout.WINDUP_CLIP, null,
+                SandSpoutSail.CLIP, null), SandSpoutSail.STRIKE_SECONDS);
+        EarthStatuses.register(EarthStatus.SAND_SAILING, new com.avatarbending.world.earth.SandSailingBehaviour());
         animations.register(spout.id(), new AnimationClipSet(SandSpout.WINDUP_CLIP, SandSpout.LOOP_CLIP,
                 SandSpout.RELEASE_CLIP, SandSpoutCompaction.CLIP), SandSpout.STRIKE_SECONDS);
         animations.register(compaction.id(), new AnimationClipSet(SandSpout.WINDUP_CLIP, null,

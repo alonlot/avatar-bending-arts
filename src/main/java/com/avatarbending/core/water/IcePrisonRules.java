@@ -65,17 +65,54 @@ public final class IcePrisonRules {
         return List.of(new Offset(0, -1, 0));
     }
 
+    /**
+     * Fight-feel spec 2.2: a trap reads as a colour step, not a build. From contact to visible solid ice (and the
+     * hold applied) takes {@link #FREEZE_MIN_TICKS} to {@link #FREEZE_MAX_TICKS} ticks, for every trap variant.
+     */
+    public static final int FREEZE_MIN_TICKS = 2;
+    public static final int FREEZE_MAX_TICKS = 4;
+    /** Ticks from contact to the hold (slow, arm binding, shackles) being applied: the same tick (the spec allows up to {@link #FREEZE_MAX_TICKS}). */
+    public static final int HOLD_APPLY_TICKS = 0;
+
     /** The dome waits this long wrapped in water (rising and closing over the target) before it freezes. */
-    public static final int DOME_WATER_TICKS = 12;
-    /** Ice climbs one layer every this many ticks (the dome closes 0.45 s after the water; the encasement blocks land in 4 ticks, after the shell has climbed). */
-    public static final int DOME_LAYER_TICKS = 3;
+    public static final int DOME_WATER_TICKS = 1;
+    /** Ice climbs one layer every this many ticks (four layers: the last lands at water + 3 layers = {@link #domeClosedTicks}). */
+    public static final int DOME_LAYER_TICKS = 1;
     public static final int ENCASE_LAYER_TICKS = 1;
     /** The rendered ice shell climbs the dome this many ticks (it leads the block layers, which follow it). */
-    public static final int DOME_RISE_TICKS = 12;
-    /** The rendered ice shell climbs the prisoner's body from feet to head in this many ticks (0.4 s). */
-    public static final int ENCASE_RISE_TICKS = 8;
+    public static final int DOME_RISE_TICKS = 3;
+    /** The rendered ice shell climbs the prisoner's body from feet to head in this many ticks. */
+    public static final int ENCASE_RISE_TICKS = 3;
     /** The encasement's floor block lands as the shell tops the head. */
-    public static final int ENCASE_BLOCK_START_TICKS = 8;
+    public static final int ENCASE_BLOCK_START_TICKS = 3;
+    /** The creeping-ice lock ring of shards grows in over this many ticks, the last shard starting by {@link #RING_STAGGER_TICKS}. */
+    public static final int RING_GROW_TICKS = 2;
+    public static final double RING_STAGGER_TICKS = 1.5;
+
+    /** Ticks from contact until the dome is whole, real ice. */
+    public static int domeClosedTicks() {
+        return layerDelay(DOME_WATER_TICKS, layers(dome()).size() - 1, DOME_LAYER_TICKS);
+    }
+
+    /** Ticks from contact until the encasement shell is solid ice and its floor block is down. */
+    public static int encaseSolidTicks() {
+        return Math.max(ENCASE_RISE_TICKS, ENCASE_BLOCK_START_TICKS);
+    }
+
+    /** Ticks from contact until the lock ring of shards stands fully grown (the last shard staggers in, then grows). */
+    public static int ringSolidTicks() {
+        return (int) Math.ceil(RING_STAGGER_TICKS + RING_GROW_TICKS);
+    }
+
+    /** Whether {@code ticks} reads as a fast freeze (2-4 ticks from contact). */
+    public static boolean readsAsFastFreeze(int ticks) {
+        return ticks >= FREEZE_MIN_TICKS && ticks <= FREEZE_MAX_TICKS;
+    }
+
+    /** Stagger (ticks) of the {@code i}-th of {@code n} shards of the lock ring: they snap up round the target in one sweep. */
+    public static double ringStagger(int i, int n) {
+        return n <= 1 ? 0 : RING_STAGGER_TICKS * Math.max(0, Math.min(i, n - 1)) / (n - 1);
+    }
 
     /**
      * The shape split into horizontal layers, lowest first (a layer is every offset with the same {@code dy}), so

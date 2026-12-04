@@ -75,7 +75,11 @@ public class EarthFistsGameTests {
         });
     }
 
-    /** The rock is levitated until the release clip's punch beat and only then flies. */
+    /**
+     * The tap is knee-lift, stamp, rise, punch: the rock sits in its hole for the 0.3 s of knee-lift, leaves the
+     * ground on the stamp (tick 6), rises for 0.3 s and only then, on the release clip's punch beat (tick 12), flies.
+     * (Pinned values changed from the old no-stamp timing, show gap 01: the rock used to rise at once.)
+     */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 40)
     public static void earthFistsLevitatesUntilThePunchBeat(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
@@ -86,13 +90,131 @@ public class EarthFistsGameTests {
         h.assertTrue(made.size() == 1, "one rock, got " + made.size());
         EarthBlockConstruct rock = made.get(0);
         double y0 = rock.getY();
-        h.runAtTickTime(4, () -> {
-            h.assertTrue(rock.mode() == EarthBlockConstruct.Mode.RISE, "still being lifted at tick 4, was " + rock.mode());
-            h.assertTrue(rock.getY() > y0 + 0.5, "the rock rises out of the ground");
+        h.runAtTickTime(3, () -> {
+            h.assertTrue(rock.mode() == EarthBlockConstruct.Mode.RISE, "waiting for the stamp at tick 3, was " + rock.mode());
+            h.assertTrue(rock.getY() < y0 + 0.05, "the rock has not left the ground during the knee-lift");
         });
-        h.runAtTickTime(11, () -> {
+        h.runAtTickTime(9, () -> {
+            h.assertTrue(rock.mode() == EarthBlockConstruct.Mode.RISE, "still being lifted at tick 9, was " + rock.mode());
+            h.assertTrue(rock.getY() > y0 + 0.5, "the rock rises out of the ground after the stamp");
+        });
+        h.runAtTickTime(15, () -> {
             h.assertTrue(rock.isRemoved() || rock.mode() != EarthBlockConstruct.Mode.RISE,
-                    "the punch must have launched the rock by tick 11");
+                    "the punch must have launched the rock by tick 15");
+            h.succeed();
+        });
+    }
+
+    /**
+     * Gap 13: a tap with the look more than 20 degrees below the horizon is a low kick. The boulder pops out of
+     * the ground ahead of the feet, is kicked on tick 5 and then skims the floor at knee height (about half a
+     * block above it) straight at the target, never rising to chest height, and hits it.
+     */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 60)
+    public static void earthFistsKickSkimsTheFloorAtKneeHeight(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 30f);
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists");
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
+        float hp = husk.getHealth();
+        double floor = h.absolutePos(new BlockPos(8, 5, 3)).getY();
+        h.assertTrue(EarthTestSupport.cast(caster, "earth_fists", 0f), "the cast must be accepted");
+        List<EarthBlockConstruct> made = rocks(h);
+        h.assertTrue(made.size() == 1, "one rock, got " + made.size());
+        EarthBlockConstruct rock = made.get(0);
+        h.assertTrue(rock.skimming(), "a downward look kicks");
+        h.assertTrue(rock.look() == com.avatarbending.core.earth.RockShapes.Look.BOULDER, "a kicked rock is a round boulder");
+        h.assertTrue(rock.renderScale() < 0.8f, "about 0.6 m across, was " + rock.renderScale());
+        double[] top = {0};
+        double[] low = {99};
+        h.onEachTick(() -> {
+            if (rock.isRemoved() || rock.mode() != EarthBlockConstruct.Mode.FLY) return;
+            double above = rock.position().y + rock.getBbHeight() / 2.0 - floor;
+            top[0] = Math.max(top[0], above);
+            low[0] = Math.min(low[0], above);
+        });
+        h.runAtTickTime(4, () -> h.assertTrue(rock.mode() == EarthBlockConstruct.Mode.RISE, "still waiting for the foot at tick 4"));
+        h.runAtTickTime(8, () -> {
+            h.assertTrue(rock.mode() == EarthBlockConstruct.Mode.FLY, "kicked and flying at tick 8, was " + rock.mode());
+            double above = rock.position().y + rock.getBbHeight() / 2.0 - floor;
+            h.assertTrue(Math.abs(above - 0.5) < 0.15, "centre about 0.5 above the floor, was " + above);
+            h.assertTrue(rock.getZ() > caster.getZ() + 1.0 && Math.abs(rock.getX() - caster.getX()) < 0.5,
+                    "flying along the floor toward the target, at z " + rock.getZ());
+        });
+        h.runAtTickTime(45, () -> {
+            h.assertTrue(husk.getHealth() < hp, "the kicked boulder must hit the target ahead");
+            h.assertTrue(top[0] < 0.7 && low[0] > 0.3, "stayed between knee and shin height, " + low[0] + ".." + top[0]);
+            h.succeed();
+        });
+    }
+
+    /** With nothing to aim at, the kick flies along the horizontal look (here yaw 90: toward -X), not into the floor. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 40)
+    public static void earthFistsKickWithoutATargetFliesAlongTheHorizontalLook(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 12.5, 5, 6.5, 90f, 45f);
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists");
+        h.assertTrue(EarthTestSupport.cast(caster, "earth_fists", 0f), "the cast must be accepted");
+        EarthBlockConstruct rock = rocks(h).get(0);
+        h.assertTrue(rock.skimming(), "45 degrees down kicks");
+        h.runAtTickTime(10, () -> {
+            h.assertTrue(rock.isRemoved() || rock.getX() < caster.getX() - 2.0,
+                    "flew toward -X along the look, x " + rock.getX() + " from " + caster.getX());
+            if (!rock.isRemoved()) h.assertTrue(Math.abs(rock.getZ() - caster.getZ()) < 1.5, "straight, z " + rock.getZ());
+            h.succeed();
+        });
+    }
+
+    /** A level or raised look is never a kick: the rock is lifted to chest height and punched, as before. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 20)
+    public static void earthFistsLevelLookIsNotAKick(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 20f);
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists");
+        h.assertTrue(EarthTestSupport.cast(caster, "earth_fists", 0f), "the cast must be accepted");
+        h.assertTrue(!rocks(h).get(0).skimming(), "exactly 20 degrees down is still the punch");
+        h.succeed();
+    }
+
+    /**
+     * Gap 11: the dust wall geometry is applied to creatures: one inside the 3-wide, 1.2-high band is shoved along
+     * the throw line exactly once, one out at the side, the caster and a second call are not.
+     */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 20)
+    public static void earthFistsDustWallShovesWhatItReachesOnce(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        LivingEntity inside = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
+        LivingEntity aside = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(12, 5, 9));
+        Vec3 foot = h.absoluteVec(new Vec3(8.5, 5, 9.5));
+        java.util.Set<java.util.UUID> done = new java.util.HashSet<>();
+        int n = com.avatarbending.ability.earth.EarthFistsDustWall.shoveAll(h.getLevel(), caster, foot, new Vec3(0, 0, 1), done);
+        h.assertTrue(n == 1, "exactly the creature in the wall is shoved, got " + n);
+        h.assertTrue(inside.getDeltaMovement().z > 0.05, "shoved along the throw line, " + inside.getDeltaMovement());
+        h.assertTrue(aside.getDeltaMovement().lengthSqr() < 1.0E-4, "outside the 3-block width: untouched");
+        double z = inside.getDeltaMovement().z;
+        h.assertTrue(z < 0.6, "a small shove, not a second rock's blow: " + z);
+        h.assertTrue(com.avatarbending.ability.earth.EarthFistsDustWall.shoveAll(h.getLevel(), caster, foot,
+                new Vec3(0, 0, 1), done) == 0, "never twice");
+        h.succeed();
+    }
+
+    /** Gap 11 end to end: the charged throw sends the wall with its rock and it reaches the target. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 120)
+    public static void earthFistsChargedThrowRollsADustWallOverTheTarget(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 0f);
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists").equip(FISTS);
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 11));
+        h.assertTrue(CBeginChargePacket.begin(caster, FISTS), "the hold must begin");
+        h.onEachTick(() -> EarthChargeTicker.tick(caster));
+        h.runAtTickTime(33, () -> {
+            CUseAbilityPacket.Release r = CUseAbilityPacket.release(caster, FISTS, 0f);
+            h.assertTrue(r.fired(), "the full release fires");
+        });
+        h.runAtTickTime(90, () -> {
+            h.assertTrue(com.avatarbending.ability.earth.EarthFistsDustWall.wasShoved(husk.getUUID()),
+                    "the dust wall rolled over the husk");
             h.succeed();
         });
     }
@@ -181,7 +303,7 @@ public class EarthFistsGameTests {
         EarthBlockConstruct rock = made.get(0);
         double z0 = rock.getZ();
         double y0 = rock.getY();
-        h.runAtTickTime(4, () -> {
+        h.runAtTickTime(9, () -> { // 6 ticks of knee-lift, then the rise (pinned tick moved from 4 with the stamp)
             h.assertTrue(rock.getZ() < z0 - 0.5, "a rock pulled from a wall comes out of its face (toward the bender)");
             h.assertTrue(Math.abs(rock.getY() - y0) < 0.01, "and does not rise up into the wall above it");
             h.succeed();

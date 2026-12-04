@@ -2,6 +2,7 @@ package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.core.water.WaterSplashRules;
 import com.avatarbending.network.VfxSpecCodec;
 import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.MeshKind;
@@ -139,7 +140,8 @@ class WaterLookTest {
     @Test
     void aBulletSplashesAndAnIceSlugShattersAndBothHeavyOnesShake() {
         VfxSpec splash = WaterProjectileVfx.impact(AT, UP, WaterPhase.LIQUID, 1f, true);
-        assertTrue(splash.decals().get(0).kind() == DecalKind.WET && !splash.shakes().isEmpty());
+        // Fight-feel 1.7 replaces the old wet decal: a clean splash leaves nothing on the floor.
+        assertTrue(splash.decals().isEmpty() && !splash.shakes().isEmpty());
         VfxSpec shatter = WaterProjectileVfx.impact(AT, UP, WaterPhase.ICE, 1f, true);
         assertTrue(shatter.decals().get(0).kind() == DecalKind.FROST && !shatter.shakes().isEmpty());
         assertTrue(WaterProjectileVfx.impact(AT, UP, WaterPhase.LIQUID, 1f).shakes().isEmpty(), "a bullet does not shake");
@@ -150,13 +152,13 @@ class WaterLookTest {
     }
 
     @Test
-    void theWhipIsAThinTaperedRopeWithASnapAndTheIceEndIsIce() {
+    void theWhipIsAThickTaperedRopeWithASnapAndTheIceEndIsIce() {
         List<Vec3> path = WaterWhipVfx.path(new Vec3(0, 65, 0), new Vec3(0, 65, 7), new Vec3(1, 0, 0));
         VfxSpec water = WaterWhipVfx.lash(path, false, 1f, true);
         assertEquals(VfxRamp.WATER, water.ribbons().get(0).ramp());
         var rope = water.ribbons();
         assertTrue(rope.size() >= 3, "a rope in tapering pieces");
-        assertTrue(rope.get(0).width() >= 0.04f && rope.get(0).width() <= 0.12f, "a thin rope: " + rope.get(0).width());
+        assertTrue(rope.get(0).width() >= 0.2f && rope.get(0).width() <= 0.4f, "a thick rope: " + rope.get(0).width());
         assertTrue(rope.get(0).width() > rope.get(2).width(), "thinner toward the tip");
         assertTrue(rope.size() >= 4, "the snap curl past the tip");
         assertTrue(water.meshes().stream().anyMatch(m -> m.kind() == MeshKind.FLASH), "the bright snap at the tip");
@@ -175,6 +177,22 @@ class WaterLookTest {
     }
 
     @Test
+    void theLashGrowsOutOfTheHandWithAHookedTip() {
+        Vec3 palm = new Vec3(0, 65, 0), tip = new Vec3(0, 65, 7), side = new Vec3(1, 0, 0);
+        List<Vec3> half = WaterWhipVfx.path(palm, tip, side, true, 0.5);
+        List<Vec3> full = WaterWhipVfx.path(palm, tip, side, true);
+        assertEquals(full.size(), half.size());
+        assertEquals(palm, half.get(0));
+        assertTrue(half.get(half.size() - 1).distanceTo(palm) < 0.7 * full.get(full.size() - 1).distanceTo(palm),
+                "a partial rope, tip leading");
+        assertTrue(full.stream().mapToDouble(v -> v.y).max().getAsDouble() > 65 + 2.0, "rises over the head");
+        VfxSpec grow = WaterWhipVfx.lash(half, false, 1f, false, true);
+        assertTrue(grow.ribbons().stream().anyMatch(r -> r.ramp() == VfxRamp.ICE && r.lifetimeTicks() <= 3),
+                "a short-lived bright hook edge on the travelling tip");
+        assertTrue(grow.ribbons().stream().anyMatch(r -> r.width() >= 0.15f && r.lifetimeTicks() <= 3), "a thick hook");
+    }
+
+    @Test
     void theIceWallFrostsTheFloorAndItsFaceAndShakesAsItSets() {
         List<BlockPos> wall = List.of(new BlockPos(0, 64, 5), new BlockPos(0, 65, 5), new BlockPos(0, 66, 5),
                 new BlockPos(1, 64, 5), new BlockPos(1, 65, 5), new BlockPos(1, 66, 5));
@@ -186,5 +204,42 @@ class WaterLookTest {
         assertTrue(spec.emitters().stream().anyMatch(e -> e.sprite().equals(VfxSprite.DEBRIS.id())), "chips fly off the face");
         assertEquals(spec, roundTrip(spec));
         assertDoesNotThrow(() -> WaterWardVfx.iceWall(List.of(), new Vec3(0, 0, -1)));
+    }
+
+    @Test
+    void aTapBulletTrailsLongerAndSplashesInBigBlobsButTheBlastIsUnchanged() {
+        int plain = WaterProjectileVfx.flight(WaterPhase.LIQUID, 1f).ribbons().get(0).anchorTrailTicks();
+        int bullet = WaterProjectileVfx.bulletFlight(WaterPhase.LIQUID, 1f).ribbons().get(0).anchorTrailTicks();
+        assertTrue(bullet >= plain * 1.5, "bullet streak " + bullet + " vs " + plain);
+        assertEquals(plain, WaterProjectileVfx.bulletFlight(WaterPhase.ICE, 1f).ribbons().get(0).anchorTrailTicks());
+        VfxSpec hit = WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.LIQUID, 1f);
+        assertTrue(hit.ribbons().isEmpty(), "fight-feel 1.7: no spike ribbons, big blobs instead");
+        assertDoesNotThrow(() -> roundTrip(hit));
+        assertTrue(WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.ICE, 1f).ribbons().isEmpty(), "ice still shatters");
+    }
+
+    @Test
+    void everyLiquidImpactIsFiveToTenBigBlobsGoneInFourteenTicksWithNothingOnTheFloor() {
+        VfxSpec[] hits = {
+                WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.LIQUID, 0.4f),
+                WaterProjectileVfx.bulletImpact(AT, UP, WaterPhase.LIQUID, 2.8f),
+                WaterProjectileVfx.impact(AT, UP, WaterPhase.LIQUID, 1f, true),
+                WaterProjectileVfx.torrentImpact(AT, UP, 2f),
+                WaterProjectileVfx.groundWaveBreak(AT, new Vec3(0, 0, 1), 2.5f),
+                WaterProjectileVfx.groundWaveBreak(AT, new Vec3(0, 0, 1), 6f),
+        };
+        for (VfxSpec hit : hits) {
+            int blobs = 0;
+            for (VfxSpec.Emitter e : hit.emitters()) {
+                assertEquals(VfxSprite.BLOB.id(), e.sprite(), "only big blobs: no spray, mist or droplet cloud");
+                assertTrue(WaterSplashRules.maxLife(e.lifetimeTicks()) <= WaterSplashRules.MAX_LIFE_TICKS, "blob life " + e.lifetimeTicks());
+                assertTrue(WaterSplashRules.blobBlocks(0.2f, e.scale()) >= WaterSplashRules.MIN_BLOB_BLOCKS, "big: " + e.scale());
+                blobs += e.baseCount();
+            }
+            assertTrue(blobs >= WaterSplashRules.MIN_BLOBS && blobs <= WaterSplashRules.MAX_BLOBS, "blobs " + blobs);
+            assertTrue(hit.decals().isEmpty(), "nothing left on the floor");
+            assertTrue(hit.ribbons().isEmpty());
+            for (VfxSpec.Mesh m : hit.meshes()) assertTrue(m.lifetimeTicks() <= WaterSplashRules.MAX_LIFE_TICKS);
+        }
     }
 }

@@ -77,7 +77,7 @@ Several cloud sessions and agents work on this mod at the same time. The coordin
   resume point, rulings ("Ruling: X - cost if wrong: Y") and open findings, committed often.
 - Use sub-agents inside your session for independent tasks (implementer, reviewer), but at most two
   Gradle builds at once per container (a 4-core, ~15 GB machine; a client run counts as one).
-- `./gradlew test` and `./gradlew runGameTestServer` must be green before "ready to merge"
+- `./gradlew test` and `./gradlew gameTestAll` (runGameTestServer + runGameTestServerWorldgen) must be green before "ready to merge"
   (known flake: `FireBreathingGameTests.theWallLightsALineOfFire...`, report it, do not hide it).
   Never skip, disable or weaken a test to get green.
 - GameTest plots move whenever any lane adds tests (they sit under natural terrain near y=-60).

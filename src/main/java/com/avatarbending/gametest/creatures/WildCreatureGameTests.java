@@ -47,6 +47,20 @@ public class WildCreatureGameTests {
 
     private WildCreatureGameTests() {}
 
+    /**
+     * Falling gravel from outside this plot (stray earth-test debris, seen as FallingBlockEntity gravel dropping
+     * into the plot about 40 ticks in) landed as a 4-high column at (8,1..4,5), in the rolling lion's path. A roll
+     * that runs into a wall ends early, so the lion then bit the pig for 6 instead of rolling for 7. A barrier
+     * ceiling just over the plot keeps anything from above out.
+     */
+    private static void capPlot(GameTestHelper helper) {
+        for (int x = 0; x < AbilityGameTestSupport.WIDTH; x++) {
+            for (int z = 0; z < AbilityGameTestSupport.DEPTH; z++) {
+                helper.setBlock(x, 8, z, Blocks.BARRIER);
+            }
+        }
+    }
+
     private static void floor(GameTestHelper helper) {
         AbilityGameTestSupport.buildFloor(helper, Blocks.SANDSTONE);
     }
@@ -68,6 +82,7 @@ public class WildCreatureGameTests {
         pig.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
         pig.goalSelector.removeAllGoals(g -> true);
         double armorBefore = lion.getArmorValue();
+        capPlot(helper);
         lion.hunt(pig);
         double startX = pig.getX();
         float[] healthAtHit = {-1f};

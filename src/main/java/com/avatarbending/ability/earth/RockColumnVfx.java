@@ -1,7 +1,11 @@
 package com.avatarbending.ability.earth;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.network.ServerVfxEmitter;
+import com.avatarbending.primitive.DecalKind;
+import com.avatarbending.registry.EarthEntities;
+import com.avatarbending.world.earth.EarthScheduler;
 import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.world.earth.EarthParticles;
 import net.minecraft.core.BlockPos;
@@ -107,6 +111,66 @@ final class RockColumnVfx {
                 EarthParticles.chips(level, p.add(0, 0.05, 0), state, 3, 0.12);
             }
         }
+    }
+
+    /** Height the rut stream's raised rocks stand above the floor (blocks). */
+    static final double RUT_ROCK_HEIGHT = 0.7;
+    /** Ticks a raised rut rock stands before it sinks back (about a second). */
+    static final int RUT_STAND_TICKS = 18;
+
+    /**
+     * The head of the rut stream at one cell: a knee-high spray of chips thrown up and along the line, a
+     * low dust bank, a scar on the ground that stays, and (on a raised cell) a rock that pushes up out of
+     * the floor, stands about a second and sinks back. The rocks are visuals only; no block is left standing.
+     */
+    static void rutHead(ServerLevel level, ServerPlayer owner, String abilityId, Vec3 mouth, Vec3 heading,
+                        @Nullable Vec3 previous, BlockState state, boolean raised, boolean bendable) {
+        EarthParticles.chips(level, mouth.add(0, 0.35, 0), state, raised ? 14 : 9, 0.3);
+        EarthParticles.crumble(level, mouth.add(0, 0.5, 0), state, raised ? 10 : 5);
+        EarthParticles.dust(level, mouth.add(0, 0.2, 0), state, 4, 0.4);
+        if (previous != null) {
+            for (int i = 1; i <= 3; i++) {
+                Vec3 p = previous.lerp(mouth, i / 4.0);
+                EarthParticles.chips(level, p.add(0, 0.15, 0), state, 3, 0.15);
+            }
+        }
+        VfxSpec.Builder b = VfxSpec.builder()
+                .decal(mouth.add(0, 0.02, 0), new Vec3(0, 1, 0), 1.5f, DecalKind.CRACK, 400)
+                .decal(mouth.add(heading.scale(0.5)).add(0, 0.02, 0), new Vec3(0, 1, 0), 1.2f, DecalKind.CRACK, 400);
+        emit(owner, abilityId, b.build());
+        if (!bendable) return;
+        if (!raised) {
+            EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), owner, mouth.add(0, -0.45, 0), state,
+                            abilityId, 5)
+                    .phantom().drawScale(0.4f).rise(5, 0, Direction.UP, 0.0);
+            return;
+        }
+        EarthBlockConstruct rock = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), owner,
+                mouth.add(0, -0.95, 0), state, abilityId, RUT_STAND_TICKS + 12);
+        rock.phantom().drawScale(0.8f).rise(RUT_STAND_TICKS + 10, 0, Direction.UP, 0.0);
+        double hidden = rock.getY();
+        double out = mouth.y + RUT_ROCK_HEIGHT - 0.8;
+        for (int t = 1; t <= 2; t++) {
+            final double f = t / 2.0;
+            EarthScheduler.schedule(level, t, () -> {
+                if (!rock.isRemoved()) rock.setPos(mouth.x, hidden + (out - hidden) * f, mouth.z);
+            });
+        }
+        for (int t = 1; t <= 3; t++) {
+            final double f = 1.0 - t / 3.0;
+            EarthScheduler.schedule(level, RUT_STAND_TICKS + t, () -> {
+                if (!rock.isRemoved()) rock.setPos(mouth.x, hidden + (out - hidden) * f, mouth.z);
+            });
+        }
+        EarthScheduler.schedule(level, RUT_STAND_TICKS + 4, () -> {
+            if (rock.isRemoved()) return;
+            EarthParticles.dust(level, mouth.add(0, 0.1, 0), state, 3, 0.35);
+            rock.discard();
+        });
+    }
+
+    private static void emit(ServerPlayer owner, String abilityId, VfxSpec spec) {
+        new ServerVfxEmitter(owner, new ResourceLocation(abilityId)).play(spec);
     }
 
     /** Hold feedback: dust trembling at the feet, a crack line creeping out toward the aim. */

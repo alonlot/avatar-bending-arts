@@ -2,6 +2,7 @@ package com.avatarbending.entity.earth;
 
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
+import com.avatarbending.core.earth.EarthWavePalisade;
 import com.avatarbending.core.earth.EarthWaveRules;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.registry.EarthEntities;
@@ -23,6 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -69,6 +71,10 @@ public class EarthWaveConstruct extends BendingConstruct {
     /** Current speed (blocks per tick), for the renderer's churn rate. */
     private static final EntityDataAccessor<Float> DATA_SPEED =
             SynchedEntityData.defineId(EarthWaveConstruct.class, EntityDataSerializers.FLOAT);
+
+    /** Surge drawn as the Dai Li palisade (a fence of planks) instead of three low crests. */
+    private static final EntityDataAccessor<Boolean> DATA_PALISADE =
+            SynchedEntityData.defineId(EarthWaveConstruct.class, EntityDataSerializers.BOOLEAN);
 
     public static final float CHI_PER_TICK = 0.4f;
     static final float BUMP_DAMAGE = 2f;
@@ -134,6 +140,12 @@ public class EarthWaveConstruct extends BendingConstruct {
     /** Forces a riderless three-wide crest {@code length} blocks along {@code dir} from {@code start}. */
     public static EarthWaveConstruct surge(ServerLevel level, ServerPlayer owner, BlockState ground, Vec3 start,
                                            Vec3 dir, int length, float damage, String abilityId) {
+        return surge(level, owner, ground, start, dir, length, damage, abilityId, false);
+    }
+
+    /** As {@link #surge(ServerLevel, ServerPlayer, BlockState, Vec3, Vec3, int, float, String)}; {@code palisade} draws a fence of planks. */
+    public static EarthWaveConstruct surge(ServerLevel level, ServerPlayer owner, BlockState ground, Vec3 start,
+                                           Vec3 dir, int length, float damage, String abilityId, boolean palisade) {
         Vec3 from = start.add(dir);
         BlockPos g = EarthTargets.groundBelow(level, BlockPos.containing(from.x, start.y + 0.5, from.z),
                 EarthWaveRules.MAX_STEP_DOWN);
@@ -145,6 +157,7 @@ public class EarthWaveConstruct extends BendingConstruct {
                     w.setCarried(g == null ? ground : level.getBlockState(g));
                     w.entityData.set(DATA_TRAIL, ground);
                     w.entityData.set(DATA_SCALE, 1.2f);
+                    w.entityData.set(DATA_PALISADE, palisade);
                     w.heading = dir;
                     w.groundTop = top;
                     w.surgeLength = length;
@@ -196,6 +209,9 @@ public class EarthWaveConstruct extends BendingConstruct {
     public float crestScale() { return this.entityData.get(DATA_SCALE); }
 
     public float speed() { return this.entityData.get(DATA_SPEED); }
+
+    /** True for a surge drawn as the Dai Li palisade (a fence of thin planks). */
+    public boolean palisade() { return this.entityData.get(DATA_PALISADE); }
 
     /** Height of the crest's top above the entity's feet: where the rider stands. */
     public double crestTop() {
@@ -271,19 +287,60 @@ public class EarthWaveConstruct extends BendingConstruct {
         ridden++;
         if (!advance(level, speed, false, null)) return;
         travelled += speed;
-        EarthWaveVfx.surge(level, position(), heading, carried(), ridden);
+        boolean fence = palisade();
+        if (fence) EarthWaveVfx.palisade(level, position(), heading, carried(), ridden);
+        else EarthWaveVfx.surge(level, position(), heading, carried(), ridden);
         ServerPlayer owner = owner();
         Vec3 across = new Vec3(heading.z, 0, -heading.x);
-        AABB box = new AABB(position().add(across.scale(1.6)), position().subtract(across.scale(1.6)))
-                .inflate(0.5, 0, 0.5).expandTowards(0, 1.8, 0).move(heading.scale(0.6));
+        double half = fence ? EarthWavePalisade.REACH_HALF : 1.6;
+        AABB box = new AABB(position().add(across.scale(half)), position().subtract(across.scale(half)))
+                .inflate(0.5, 0, 0.5).expandTowards(0, fence ? 2.2 : 1.8, 0).move(heading.scale(0.6));
+        boolean struck = false;
         for (LivingEntity hit : hitOnce(box, surgeDamage, EarthDamage.source(level, this, owner))) {
-            hit.setDeltaMovement(hit.getDeltaMovement().add(heading.scale(SURGE_KNOCKBACK)).add(0, 0.25, 0));
-            hit.hurtMarked = true;
-            EarthWaveVfx.impact(level, hit.position().add(0, 0.8, 0), carried());
-            EarthWaveVfx.slam(vfx(), hit.position(), 0.4f, null);
-            EarthSoundCues.play(level, hit.position(), "earth_wave", "impact", 1.0f, 1.0f);
+            struck = true;
+            strike(level, hit);
+        }
+        if (fence && struck) {
+            // The planks break apart on the first creature: everything in the flying splinters' path is struck too.
+            for (LivingEntity hit : hitOnce(box.move(heading.scale(1.6)), surgeDamage, EarthDamage.source(level, this, owner))) {
+                strike(level, hit);
+            }
+            breakPalisade(level);
+            discard();
+            return;
         }
         if (travelled >= surgeLength) berm(level, surgeEnd);
+    }
+
+    private void strike(ServerLevel level, LivingEntity hit) {
+        hit.setDeltaMovement(hit.getDeltaMovement().add(heading.scale(SURGE_KNOCKBACK)).add(0, palisade() ? 0.4 : 0.25, 0));
+        hit.hurtMarked = true;
+        EarthWaveVfx.impact(level, hit.position().add(0, 0.8, 0), carried());
+        EarthWaveVfx.slam(vfx(), hit.position(), 0.4f, null);
+        EarthSoundCues.play(level, hit.position(), "earth_wave", "impact", 1.0f, 1.0f);
+    }
+
+    /** The palisade breaks apart: each plank is flung up and outward as two tumbling chunks, with a burst of splinters. */
+    private void breakPalisade(ServerLevel level) {
+        if (!palisade()) return;
+        ServerPlayer owner = owner();
+        Vec3 across = new Vec3(heading.z, 0, -heading.x);
+        RandomSource r = level.random;
+        for (int i = 0; i < EarthWavePalisade.PLANKS; i++) {
+            float off = EarthWavePalisade.offset(i);
+            Vec3 foot = position().add(across.scale(off)).add(heading.scale(EarthWavePalisade.topLean(i) * 0.5));
+            EarthWaveVfx.impact(level, foot.add(0, EarthWavePalisade.height(i) * 0.5, 0), carried());
+            if (owner == null) continue;
+            for (int c = 0; c < 2; c++) {
+                Vec3 v = heading.scale(0.35 + 0.25 * r.nextDouble())
+                        .add(across.scale(off * 0.22 + (r.nextDouble() - 0.5) * 0.25))
+                        .add(0, 0.55 + 0.35 * r.nextDouble() + 0.15 * c, 0);
+                EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), owner,
+                        foot.add(0, 0.5 + 0.9 * c, 0), carried(), earthAbilityId, EarthBlockConstruct.CHUNK_LIFE)
+                        .drawScale(0.5f, 0.6f, 0.4f).flung(v);
+            }
+        }
+        EarthSoundCues.play(level, position(), "earth_wave", "impact", 1.0f, 0.7f);
     }
 
     private void tickElevator(ServerLevel level) {
@@ -420,6 +477,7 @@ public class EarthWaveConstruct extends BendingConstruct {
 
     /** Surge end: it crashes into a two-high berm of real earth, three wide, across its path. */
     private void berm(ServerLevel level, Vec3 at) {
+        breakPalisade(level);
         ServerPlayer owner = owner();
         Direction across = Direction.getNearest(heading.z, 0, -heading.x);
         Direction back = Direction.getNearest(-heading.x, 0, -heading.z);
@@ -565,6 +623,7 @@ public class EarthWaveConstruct extends BendingConstruct {
         this.entityData.define(DATA_MODE, (byte) Mode.WAVE.ordinal());
         this.entityData.define(DATA_SCALE, 1f);
         this.entityData.define(DATA_SPEED, 0f);
+        this.entityData.define(DATA_PALISADE, false);
     }
 
     /** A wave cannot survive a reload: its rider (and the bender's concentration) is gone. */

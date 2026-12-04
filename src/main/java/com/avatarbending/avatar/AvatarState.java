@@ -60,6 +60,7 @@ public final class AvatarState {
     /** Clears any Avatar State without the exhaustion (recorder scenes: no state or VFX leaks in from an earlier take). */
     public static void clearForShowcase(ServerPlayer player, BenderState s) {
         AvatarStateVfx.stop(player);
+        AvatarBigMoveControl.clearFor(player);
         LAST_POS.remove(player.getUUID());
         endFlight(player);
         s.avatar().setStateTicks(0);
@@ -72,6 +73,7 @@ public final class AvatarState {
     }
 
     private static void exit(ServerPlayer player, BenderState s) {
+        AvatarBigMoveControl.cancel(player);
         LAST_POS.remove(player.getUUID());
         endFlight(player);
         AvatarStateVfx.stop(player);
@@ -191,7 +193,7 @@ public final class AvatarState {
 
     @SubscribeEvent
     public static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) { endFlight(p); LAST_POS.remove(p.getUUID()); }
+        if (event.getEntity() instanceof ServerPlayer p) { AvatarBigMoveControl.cancel(p); endFlight(p); LAST_POS.remove(p.getUUID()); }
     }
 
     @SubscribeEvent
@@ -275,6 +277,7 @@ public final class AvatarState {
         BenderData.of(player).ifPresent(d -> {
             BenderState s = d.state();
             if (!s.avatar().inAvatarState()) return;
+            AvatarBigMoveControl.cancel(player);
             AvatarStateVfx.stop(player);
             endFlight(player);
             s.avatar().setStateTicks(0);

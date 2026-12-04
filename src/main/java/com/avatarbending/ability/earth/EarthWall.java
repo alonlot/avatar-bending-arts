@@ -33,7 +33,7 @@ import java.util.List;
 
 /**
  * Earth spec ability 3, <b>Earth Wall</b> - canon <i>earth wall</i>. L: a real wall rises out of
- * the ground between the bender and the aim, across the line of sight (3 wide x 2 tall, three
+ * the ground between the bender and the aim, across the line of sight (3 wide x 3 tall, three
  * blocks ahead; closer when the aim is closer). Hold: taller and wider ({@link EarthRules#wallWidth}
  * / {@link EarthRules#wallHeight}: 5 x 4 at a full hold, up to 7 x 5 at full Jing), and while the
  * key is held the ground along the wall line trembles and starts to grind up ({@link EarthAbility#chargingTick}).
@@ -68,7 +68,7 @@ public class EarthWall extends EarthAbility {
     /** Follow-up dust curtains (every 2 ticks) after the wall stands. */
     static final int CURTAIN_LINGER = 3;
     /** Ticks between one pair of columns rising and the next pair out from the centre (centre first). */
-    public static final int STAGGER_TICKS = 2;
+    public static final int STAGGER_TICKS = 1;
 
     public EarthWall() {
         super("earth_wall", "earth_wall", AbilityVariant.PRIMARY, MasteryTier.NOVICE, 10f, 40);
@@ -182,6 +182,7 @@ public class EarthWall extends EarthAbility {
         }
         if (!first) return;
         EarthWallVfx.footRing(level, Vec3.atCenterOf(centreCol).add(0, 0.55, 0), states.get(0), total);
+        EarthWallVfx.baseBurst(level, centreCol, line.along(), line.toCaster(), total, states.get(0));
         EarthSoundCues.play(level, Vec3.atCenterOf(centreCol.above()), familyPath(), "release", 1.0f,
                 total > 3 ? 0.8f : 0.95f);
         if (heights.get(0) >= 4) {

@@ -74,6 +74,8 @@ public final class ShowcaseStage {
     /** Combustion dummies: the first stands 15 blocks ahead; the others well to the sides and behind it, out of the blast. */
     private static final int[][] COMBUSTION_DUMMIES = {{0, 15}, {9, 18}, {-9, 18}};
     /** Open-lane dummies: well off to the caster's left (+X), clear of a long flight or walk straight ahead. */
+    /** The flying island take: five guards standing together on the patch the plate is cut under. */
+    private static final int[][] ISLAND_GUARDS = {{0, 7}, {-1, 7}, {1, 7}, {0, 8}, {1, 6}};
     private static final int[][] OPEN_LANE_DUMMIES = {{7, 12}, {9, 15}, {6, 17}};
     /** Air takes with a staged subject on the lane (levitation, stance, thrown volley): the dummies stand far down it, off to the left, out of the subject's line from the camera. */
     private static final int[][] CLEAR_LANE_DUMMIES = {{3, 16}, {6, 18}, {0, 18}};
@@ -115,11 +117,13 @@ public final class ShowcaseStage {
         environment(level);
         if (TrailerSets.enabled(take)) TrailerSets.environment(level, take); // trailer element set: its own light and weather
         lavaWorldRules(level, take);
-        if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
+        if (take.abilityId().endsWith("water_rings_suspend_rain")
+                || WaterSourceDrawStaging.mode() == WaterSourceDrawStaging.Mode.RAIN) rain(level); // the cast is refused without rain; source-draw rain take
         clearEntities(level, y0);
         CreatureStage.restoreOcean(level, y0); // a Lion Turtle take's sea
         if (TrailerSets.enabled(take)) TrailerSets.build(level, y0, take.element()); // trailer element set (env SET=element)
-        else buildArena(level, y0, !ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()));
+        else buildArena(level, y0, !ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile())
+                && !ShowcaseRoster.PROFILE_SAND_RUN.equals(take.profile()));
         // Creature takes (creatures lane): no dummies, the creature is the subject.
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         // Air gear takes (append-only): no dummies, the gear is the subject.
@@ -136,13 +140,19 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         boolean combustion = ShowcaseRoster.PROFILE_COMBUSTION_FAR.equals(take.profile())
                 || ShowcaseRoster.PROFILE_COMBUSTION_MISFIRE.equals(take.profile());
-        spawnDummies(level, y0, ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()) ? OPEN_LANE_DUMMIES
+        spawnDummies(level, y0, ShowcaseRoster.PROFILE_ISLAND.equals(take.profile()) ? ISLAND_GUARDS
+                : ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile())
+                || ShowcaseRoster.PROFILE_SAND_RUN.equals(take.profile()) ? OPEN_LANE_DUMMIES
                 : ShowcaseRoster.PROFILE_TRACK_ASIDE.equals(take.profile()) ? TRACK_ASIDE_DUMMIES
                 : combustion ? COMBUSTION_DUMMIES
                 : AirStaging.clearLane(take.profile()) ? CLEAR_LANE_DUMMIES : DUMMIES);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
+        if (ShowcaseRoster.PROFILE_MUD_SURGE.equals(take.profile())) mudPool(level, y0);
         if (take.abilityId().equals("avatarbending:mire_thick_mud")) thickMudWalker(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
+        if (ShowcaseRoster.PROFILE_SAND_RUN.equals(take.profile())) sandRun(level, y0);
+        if (take.abilityId().equals("avatarbending:dust_cloud_summon_the_storm")) sandArena(level, y0); // the big sand storm
+        if (ShowcaseRoster.PROFILE_GRAVEL_FLOOR.equals(take.profile())) gravelFloor(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(player, level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
         if (take.family().equals("avatarbending:earth_gauntlet")) earthGauntletStage(level, y0, take);
@@ -153,8 +163,22 @@ public final class ShowcaseStage {
         }
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
         if (take.abilityId().endsWith("earth_fists_earth_smash")) incomingRocks(level, y0);
+        if (ShowcaseRoster.PROFILE_FISTS_KICK.equals(take.profile())) { // the kick: the look pitched down at the floor
+            player.teleportTo(level, placement.x(), placement.y(), placement.z(), placement.yaw(), ShowcaseRoster.FISTS_KICK_PITCH);
+            player.setYHeadRot(placement.yaw());
+            placement = new Placement(placement.x(), placement.y(), placement.z(), placement.yaw(), ShowcaseRoster.FISTS_KICK_PITCH);
+        }
         if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
                 || ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(take.profile())) placement = writingNote(player, placement);
+        if (ShowcaseRoster.PROFILE_JING_FULL.equals(take.profile()) || ShowcaseRoster.PROFILE_ISLAND.equals(take.profile())
+                || ShowcaseRoster.PROFILE_MUD_SURGE.equals(take.profile())) { // neutral jing at full: the Jing-full release
+            com.avatarbending.core.earth.JingMeter jing = com.avatarbending.world.earth.EarthPlayerTracker.jing(player);
+            for (int i = 0; i < com.avatarbending.core.earth.JingMeter.TICKS_TO_FULL; i++) jing.tick(true, false);
+        }
+        else if (take.abilityId().endsWith("earth_wave_outward_surge") || take.abilityId().endsWith("rock_column_ground_shift")
+                || take.abilityId().endsWith("mire_mudbending")) {
+            com.avatarbending.world.earth.EarthPlayerTracker.jing(player).interrupt(); // a plain tap: no Jing carried over
+        }
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
         if (take.family().equals("avatarbending:mire") && take.abilityId().equals("avatarbending:mire")
                 && take.holdKind().equals("tap")) placement = dropFromHeight(player, placement);
@@ -179,6 +203,7 @@ public final class ShowcaseStage {
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         if (take.element() == Element.WATER && !WaterMasterStaging.ownsPool(take)) waterPool(level, y0); // water lane: a source to draw from
         WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
+        if (take.element() == Element.WATER && WaterSourceDrawStaging.active()) WaterSourceDrawStaging.apply(level, player, y0); // source-draw evidence
         if (ShowcaseRoster.PROFILE_SNOW.equals(take.profile())) snowDrift(level, y0); // water: real snow to pack
         if (take.element() == Element.WATER && !WaterMasterStaging.ownsPool(take)) waterPool(level, y0); // water lane: a source to draw from
         return placement;
@@ -921,6 +946,17 @@ public final class ShowcaseStage {
         }
     }
 
+    /** The mud surge's pool: a 7 x 5 pool of thick mud (it has a floor, so the caster stands still in it) round the caster. */
+    private static void mudPool(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 3; x <= CASTER_X + 3; x++) {
+            for (int z = CASTER_Z - 2; z <= CASTER_Z + 2; z++) {
+                set(level, p.set(x, y0 - 1, z), Blocks.MUD.defaultBlockState());
+                set(level, p.set(x, y0, z), com.avatarbending.registry.EarthBlocks.THICK_MUD.get().defaultBlockState());
+            }
+        }
+    }
+
     /**
      * Thick mud's "sticky and slowing" needs something to slow: the dummies are replaced by a
      * husk waiting off to the caster's left, out of the aim cone. The cast makes a 3 x 3 patch five
@@ -1006,6 +1042,39 @@ public final class ShowcaseStage {
         }
         // the 6-block landmark on the camera's side would stand between it and the ride's far end
         pillar(level, p, CASTER_X - 9, CASTER_Z + 14, y0, 6, Blocks.AIR);
+    }
+
+    /** Sand sailing: a long, wide strip of sand ahead of the caster, with the floor's own stone beyond it. */
+    private static void sandRun(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 11; x <= CASTER_X + 4; x++) {
+            for (int z = CASTER_Z - 4; z <= HALF - 3; z++) {
+                set(level, p.set(x, y0, z), Blocks.SAND.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.SANDSTONE.defaultBlockState());
+            }
+        }
+    }
+
+    /** Sand all round the caster (the sand storm reaches 5.5 blocks): the arena floor under it becomes sand. */
+    private static void sandArena(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 8; x <= CASTER_X + 8; x++) {
+            for (int z = CASTER_Z - 8; z <= CASTER_Z + 8; z++) {
+                set(level, p.set(x, y0, z), Blocks.SAND.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.SANDSTONE.defaultBlockState());
+            }
+        }
+    }
+
+    /** Gravel round the caster and ahead to the dummies: a loose floor for the particle-sheet crest. */
+    private static void gravelFloor(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 8; x <= CASTER_X + 8; x++) {
+            for (int z = CASTER_Z - 6; z <= CASTER_Z + 16; z++) {
+                set(level, p.set(x, y0, z), Blocks.GRAVEL.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+            }
+        }
     }
 
     /** Blocks ahead of the caster (+Z) the sand patch of the sand spout stage runs to. */

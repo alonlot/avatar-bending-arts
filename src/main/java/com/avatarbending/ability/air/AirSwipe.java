@@ -68,7 +68,7 @@ public final class AirSwipe {
     static AirProjectileConstruct.Params crescent(Vec3 dir, float charge, float halfWidth, float rangeMul, float damageMul) {
         float p = clamp(charge);
         return AirProjectileConstruct.Params.builder(dir)
-                .speed(SWIPE_SPEED).range(14f * rangeMul).hitRadius(0.3f).size(halfWidth, 1.0f)
+                .speed(SWIPE_SPEED).range(14f * rangeMul).hitRadius(AirLook.SWIPE_HIT_RADIUS).size(halfWidth, 1.0f)
                 .damage((2f + 2f * p) * damageMul).knockback(0.9f + 0.6f * p, 0.2f)
                 .pierce(true).deflects(true).shears(true).gusts(true).editBudget(8 + Math.round(8f * p))
                 .hit(AirLinks.Hit.GUST).shape(AirProjectileConstruct.Shape.CRESCENT).power(p)

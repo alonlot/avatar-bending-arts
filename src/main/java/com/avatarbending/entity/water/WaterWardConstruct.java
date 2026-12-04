@@ -4,6 +4,7 @@ import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.ability.water.WaterCast;
 import com.avatarbending.ability.water.WaterSoundCues;
 import com.avatarbending.ability.water.WaterWardVfx;
+import com.avatarbending.core.water.BigWaterRules;
 import com.avatarbending.core.water.ShieldMath;
 import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
@@ -58,7 +59,16 @@ import java.util.UUID;
  * An owner who is offline, dead or in another dimension ends the ward.
  */
 public class WaterWardConstruct extends WaterConstruct {
-    public enum Kind { DISC, SPHERE, RINGS }
+    public enum Kind {
+        DISC, SPHERE, RINGS,
+        /**
+         * Round-2 item 13: a standing wall of water {@link BigWaterRules#CURTAIN_HEIGHT} tall and
+         * {@link BigWaterRules#CURTAIN_WIDTH} wide raised next to a large source. It stays where it was raised
+         * (facing = this entity's yaw), stops vanilla projectiles while it stands, and topples forward - on a second
+         * cast, or by itself - crashing on everything in a 5 x 6 area and running on as a foam flood.
+         */
+        CURTAIN
+    }
 
     public static final float RAZOR_DAMAGE = 4f;
     public static final int MAX_INTERCEPTS_PER_TICK = 8;
@@ -73,6 +83,11 @@ public class WaterWardConstruct extends WaterConstruct {
     private static final EntityDataAccessor<Boolean> DATA_RAZOR =
             SynchedEntityData.defineId(WaterWardConstruct.class, EntityDataSerializers.BOOLEAN);
 
+    /** Ticks since the curtain began to topple, -1 while it stands (client too: the renderer leans it). */
+    private static final EntityDataAccessor<Integer> DATA_TOPPLE =
+            SynchedEntityData.defineId(WaterWardConstruct.class, EntityDataSerializers.INT);
+
+    private boolean crashed;
     private float compression = 1f;
     private boolean pinwheel;
     private int deflected;
@@ -91,6 +106,7 @@ public class WaterWardConstruct extends WaterConstruct {
         this.entityData.define(DATA_KIND, Kind.DISC.ordinal());
         this.entityData.define(DATA_RINGS, 1);
         this.entityData.define(DATA_RAZOR, false);
+        this.entityData.define(DATA_TOPPLE, -1);
     }
 
     /** Shape, compression (a disc's hold; clamped 0..1) and ring count (1..3, rings only). */
@@ -100,6 +116,34 @@ public class WaterWardConstruct extends WaterConstruct {
         this.entityData.set(DATA_RINGS, Math.max(1, Math.min(3, rings)));
         ServerPlayer owner = waterOwner();
         if (owner != null && owner.level() == level()) follow(owner);
+    }
+
+    /** Ticks since the curtain began to topple (-1 standing); on the client too. */
+    public int toppleTicks() { return this.entityData.get(DATA_TOPPLE); }
+
+    /** True while a curtain is still standing (not yet toppling). */
+    public boolean isStanding() { return kind() == Kind.CURTAIN && toppleTicks() < 0; }
+
+    /** Faces the curtain toward {@code dir} (horizontal), the way it will fall. */
+    public void face(Vec3 dir) {
+        Vec3 f = new Vec3(dir.x, 0, dir.z);
+        if (f.lengthSqr() < 1e-9) return;
+        normal = f.normalize();
+        setYRot((float) (Math.atan2(-normal.x, normal.z) * (180.0 / Math.PI)));
+        yRotO = getYRot();
+    }
+
+    /** The way the curtain falls (horizontal unit vector). */
+    public Vec3 facing() { return normal; }
+
+    /** Topples a standing curtain now (the second cast); false when it already falls or is no curtain. */
+    public boolean topple() {
+        if (!isStanding()) return false;
+        this.entityData.set(DATA_TOPPLE, 0);
+        if (level() instanceof ServerLevel server) {
+            WaterSoundCues.playFamily(server, position(), familyOr("water_shield"), "release", 0.9f);
+        }
+        return true;
     }
 
     public void sharpen() { this.entityData.set(DATA_RAZOR, true); }
@@ -154,14 +198,17 @@ public class WaterWardConstruct extends WaterConstruct {
 
     public double radius() {
         return switch (kind()) {
+            case CURTAIN -> BigWaterRules.CURTAIN_WIDTH * 0.5;
             case DISC -> ShieldMath.discRadius(compression, size());
             case SPHERE -> ShieldMath.SPHERE_RADIUS;
-            case RINGS -> ShieldMath.ringsRadius(rings());
+            case RINGS -> isRazor() ? Math.max(ShieldMath.ringsRadius(rings()), WaterWardVfx.RAZOR_RING_RADIUS)
+                    : ShieldMath.ringsRadius(rings());
         };
     }
 
     private Vec3 centerFor(ServerPlayer owner) {
         return switch (kind()) {
+            case CURTAIN -> position();
             case DISC -> owner.getEyePosition().add(owner.getLookAngle().scale(ShieldMath.DISC_DISTANCE))
                     .subtract(0, ShieldMath.DISC_DROP, 0);
             case SPHERE -> owner.position().add(0, 1.0, 0);
@@ -170,6 +217,7 @@ public class WaterWardConstruct extends WaterConstruct {
     }
 
     private void follow(ServerPlayer owner) {
+        if (kind() == Kind.CURTAIN) return; // it stands where it was raised
         Vec3 c = centerFor(owner);
         setPos(c.x, c.y, c.z);
         Vec3 look = owner.getLookAngle();
@@ -183,6 +231,10 @@ public class WaterWardConstruct extends WaterConstruct {
             return;
         }
         ServerLevel level = (ServerLevel) level();
+        if (kind() == Kind.CURTAIN) {
+            tickCurtain(level, owner);
+            return;
+        }
         follow(owner);
         intercept(level, owner);
         if ((isRazor() || pinwheel) && tickCount % 10 == 0) sweep(level, owner);
@@ -190,6 +242,76 @@ public class WaterWardConstruct extends WaterConstruct {
             String family = familyRoot();
             if (family != null) WaterSoundCues.playFamily(level, position(), family, "loop", 0.35f);
         }
+    }
+
+    // ---- the curtain (round-2 item 13) -------------------------------------------------------------------
+
+    private void tickCurtain(ServerLevel level, ServerPlayer owner) {
+        int t = toppleTicks();
+        if (t < 0) {
+            if (tickCount == 1) WaterSoundCues.playFamily(level, position(), familyOr("water_shield"), "windup", 0.9f);
+            if (tickCount >= BigWaterRules.RISE_TICKS) stopProjectiles(level, owner);
+            if (tickCount >= BigWaterRules.RISE_TICKS + BigWaterRules.STAND_TICKS) topple();
+            return;
+        }
+        this.entityData.set(DATA_TOPPLE, t + 1);
+        life = Math.max(life, 4);
+        if (!crashed && t + 1 >= BigWaterRules.TOPPLE_TICKS) crash(level, owner);
+        if (t + 1 >= BigWaterRules.TOPPLE_TICKS + BigWaterRules.SPREAD_TICKS) discard();
+    }
+
+    /** While it stands the wall stops other people's vanilla projectiles (they are swallowed into the water). */
+    private void stopProjectiles(ServerLevel level, ServerPlayer owner) {
+        Vec3 c = position();
+        AABB box = new AABB(c.x - 3.0, c.y, c.z - 3.0, c.x + 3.0, c.y + BigWaterRules.CURTAIN_HEIGHT, c.z + 3.0);
+        Vec3 side = new Vec3(-normal.z, 0, normal.x);
+        for (Projectile p : level.getEntitiesOfClass(Projectile.class, box, q -> interceptable(q, owner))) {
+            Vec3 rel = p.position().subtract(c);
+            if (Math.abs(rel.dot(normal)) > 0.8 || Math.abs(rel.dot(side)) > BigWaterRules.CURTAIN_WIDTH * 0.5) continue;
+            vfx().play(WaterWardVfx.parry(p.position(), normal, phase()));
+            WaterSoundCues.playFamily(level, p.position(), familyOr("water_shield"), "impact", 0.8f);
+            p.discard();
+            blocked(owner);
+        }
+    }
+
+    /**
+     * The wall hits the ground: everything in the {@link BigWaterRules#inCrashZone crash zone} (5 wide, 6 forward, 3 high)
+     * takes the crash, is shoved forward and lifted off its feet and slowed, and the water runs on as a 5 wide flood.
+     */
+    private void crash(ServerLevel level, ServerPlayer owner) {
+        crashed = true;
+        Vec3 c = position();
+        Vec3 side = new Vec3(-normal.z, 0, normal.x);
+        AABB box = new AABB(c, c).inflate(BigWaterRules.CRASH_REACH + 1.0, 0, BigWaterRules.CRASH_REACH + 1.0)
+                .expandTowards(0, BigWaterRules.CRASH_HEIGHT + 1, 0).expandTowards(0, -1, 0);
+        float damage = BigWaterRules.CRASH_DAMAGE * Math.max(0.5f, Math.min(1.6f, size()));
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, e -> crashable(e, owner))) {
+            Vec3 rel = e.position().subtract(c);
+            if (!BigWaterRules.inCrashZone(rel.dot(normal), rel.dot(side), rel.y)) continue;
+            if (e.hurt(damageSource(), damage)) {
+                e.knockback(BigWaterRules.CRASH_KNOCKBACK, -normal.x, -normal.z);
+                e.setDeltaMovement(e.getDeltaMovement().add(0, BigWaterRules.WAVE_LIFT, 0));
+                e.hurtMarked = true;
+                e.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
+                e.clearFire();
+            }
+        }
+        Vec3 foot = c.add(normal.scale(1.2));
+        vfx().play(WaterWardVfx.curtainCrash(foot, normal));
+        WaterSoundCues.playFamily(level, foot, familyOr("water_shield"), "impact", 1f);
+        WaterSoundCues.play(level, foot, WaterSoundCues.Cue.IMPACT, 1f);
+        if (owner != null) {
+            com.avatarbending.ability.water.WaterBullet.fireGroundWave(owner, abilityId(), foot, normal,
+                    BigWaterRules.FLOOD_SIZE, 0f);
+        }
+    }
+
+    private boolean crashable(LivingEntity e, ServerPlayer owner) {
+        if (!e.isAlive() || e.isSpectator()) return false;
+        if (owner == null) return !isOwnedBy(e);
+        return e != owner && !isOwnedBy(e) && e != owner.getRootVehicle() && !owner.isPassengerOfSameVehicle(e);
     }
 
     // ---- projectiles ---------------------------------------------------------------------------
@@ -332,6 +454,7 @@ public class WaterWardConstruct extends WaterConstruct {
     @Override
     protected VfxSpec vfxSpec() {
         return switch (kind()) {
+            case CURTAIN -> WaterWardVfx.curtain(position(), normal, toppleTicks(), tickCount, phase());
             case DISC -> WaterWardVfx.disc(position(), normal, radius(), compression, phase(), tickCount);
             case SPHERE -> WaterWardVfx.sphere(position(), radius(), phase(), tickCount);
             case RINGS -> WaterWardVfx.rings(position(), radius(), rings(), isRazor(), phase(), tickCount);
@@ -340,6 +463,10 @@ public class WaterWardConstruct extends WaterConstruct {
 
     @Override
     protected void onExpire() {
+        if (kind() == Kind.CURTAIN && !crashed) {
+            vfx().play(WaterWardVfx.curtainCrash(position().add(normal.scale(1.2)), normal)); // time ran out: it falls anyway
+            return;
+        }
         vfx().play(WaterWardVfx.dissolve(position(), Math.min(radius(), 2.5), phase()));
     }
 
@@ -368,6 +495,10 @@ public class WaterWardConstruct extends WaterConstruct {
         this.entityData.set(DATA_RINGS, Math.max(1, Math.min(3, tag.getInt("Rings"))));
         this.entityData.set(DATA_RAZOR, tag.getBoolean("Razor"));
         pinwheel = tag.getBoolean("Pinwheel");
+        crashed = tag.getBoolean("Crashed");
+        this.entityData.set(DATA_TOPPLE, tag.contains("Topple") ? tag.getInt("Topple") : -1);
+        double nx = tag.getDouble("FaceX"), nz = tag.getDouble("FaceZ");
+        if (nx * nx + nz * nz > 1e-9) normal = new Vec3(nx, 0, nz).normalize();
         handled.clear();
     }
 
@@ -379,5 +510,9 @@ public class WaterWardConstruct extends WaterConstruct {
         tag.putInt("Rings", rings());
         tag.putBoolean("Razor", isRazor());
         tag.putBoolean("Pinwheel", pinwheel);
+        tag.putBoolean("Crashed", crashed);
+        tag.putInt("Topple", toppleTicks());
+        tag.putDouble("FaceX", normal.x);
+        tag.putDouble("FaceZ", normal.z);
     }
 }

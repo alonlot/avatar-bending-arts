@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -66,6 +67,7 @@ public final class IceClaws extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
+        WaterSourceDraw.playFor(this, player); // the little water the claws freeze out of, to the hands
         if (variant() == AbilityVariant.PRIMARY) talons(ctx);
         // The claws, darts and gauntlet all land on the release clip's strike beat, not the press.
         WaterStrikes.onStrike(player, id(), () -> {
@@ -117,18 +119,60 @@ public final class IceClaws extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         Vec3 aim = WaterCast.aim(player, power.spreadDegrees());
+        Vec3 hands = WaterProjectileConstruct.muzzle(player, aim);
+        Vec3 right = right(player);
+        Vec3 up = new Vec3(0, 1, 0);
+        Vec3 flat = new Vec3(aim.x, 0, aim.z);
+        Vec3 fwd = flat.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : flat.normalize();
+        // Up to three creatures in the cone share the swarm.
+        List<LivingEntity> marks = Targeting.cone(player, 24, 14);
+        if (marks.size() > 3) marks = marks.subList(0, 3);
+        Vec3 cloudCentre = hands.add(aim.scale(CondensationRules.CLOUD_AHEAD));
         WaterProjectileConstruct.Kind kind = WaterProjectileConstruct.Kind.ICE_DART;
+        // The three real darts hang in the cloud with the rest and leave with it, so the hit lands as the swarm arrives.
         for (int i = 0; i < CondensationRules.DART_COUNT; i++) {
-            Vec3 dir = aim.yRot((float) Math.toRadians(CondensationRules.dartYawOffset(i)));
+            int slot = i * CondensationRules.SHARD_COUNT / CondensationRules.DART_COUNT;
+            Vec3 cloud = slotPoint(hands, fwd, right, up, slot);
+            // From its cloud slot each real dart is aimed at the creature the fan would have reached.
+            Vec3 base = marks.isEmpty() ? aim : marks.get(0).getBoundingBox().getCenter().subtract(cloud);
+            if (base.lengthSqr() < 1e-6) base = aim;
+            Vec3 dir = base.normalize().yRot((float) Math.toRadians(CondensationRules.dartYawOffset(i)));
             WaterProjectileConstruct dart = WaterConstruct.spawnFor(level, WaterEntities.WATER_PROJECTILE.get(), player,
-                    ctx.abilityId(), WaterProjectileConstruct.muzzle(player, dir), WaterProjectileConstruct.LIFE_TICKS,
+                    ctx.abilityId(), hands, WaterProjectileConstruct.LIFE_TICKS,
                     WaterPhase.ICE, DART_SIZE);
-            dart.launch(kind, dir, power.damage(kind.baseDamage()));
+            dart.launchSwarm(kind, dir, power.damage(kind.baseDamage()), cloud, CondensationRules.SHARD_GATHER_TICKS,
+                    CondensationRules.shardRelease(slot), CondensationRules.shardSpeedScale(slot));
+        }
+        for (int i = 0; i < CondensationRules.SHARD_COUNT; i++) {
+            Vec3 cloud = slotPoint(hands, fwd, right, up, i);
+            Vec3 goal;
+            if (marks.isEmpty()) {
+                goal = cloud.add(aim.scale(12)).add(right.scale(((i * 13) % 7 - 3) * 0.45)).add(0, ((i * 5) % 5 - 2) * 0.4, 0);
+            } else {
+                LivingEntity m = marks.get(i % marks.size());
+                AABB box = m.getBoundingBox();
+                goal = new Vec3(box.minX + (box.maxX - box.minX) * (((i * 31) % 10) / 9.0),
+                        box.minY + (box.maxY - box.minY) * (((i * 17) % 10) / 9.0),
+                        box.minZ + (box.maxZ - box.minZ) * (((i * 23) % 10) / 9.0));
+            }
+            Vec3 dir = goal.subtract(cloud);
+            if (dir.lengthSqr() < 1e-6) dir = aim;
+            WaterProjectileConstruct shard = WaterConstruct.spawnFor(level, WaterEntities.WATER_PROJECTILE.get(), player,
+                    ctx.abilityId(), hands, WaterProjectileConstruct.LIFE_TICKS, WaterPhase.ICE, DART_SIZE);
+            shard.launchSwarm(WaterProjectileConstruct.Kind.ICE_SHARD, dir.normalize(), 0f, cloud,
+                    CondensationRules.SHARD_GATHER_TICKS, CondensationRules.shardRelease(i),
+                    CondensationRules.shardSpeedScale(i));
         }
         // Spec 7: an ice-making press is audible as a freeze.
         WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.6f);
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", 0.9f);
-        ctx.vfx().play(IceClawsVfx.darts(WaterProjectileConstruct.muzzle(player, aim), aim));
+        ctx.vfx().play(IceClawsVfx.darts(hands, aim, cloudCentre));
+    }
+
+    /** Hang point of dagger {@code slot}: the hands plus the cloud slot's forward/right/up offsets. */
+    private static Vec3 slotPoint(Vec3 hands, Vec3 fwd, Vec3 right, Vec3 up, int slot) {
+        double[] o = CondensationRules.shardSlot(slot);
+        return hands.add(fwd.scale(o[0])).add(right.scale(o[1])).add(up.scale(o[2]));
     }
 
     private static void gauntlet(AbilityContext ctx, WaterCast.Power power) {

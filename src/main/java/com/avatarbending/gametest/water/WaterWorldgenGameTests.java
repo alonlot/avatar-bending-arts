@@ -1,6 +1,7 @@
 package com.avatarbending.gametest.water;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.gametest.world.WorldgenGameTest;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
@@ -42,6 +43,7 @@ import java.util.TreeSet;
  * (the generation runs at far chunks, AM-3); the tags are checked apart. Sizes and start heights
  * are the structure contracts' (docs/superpowers/sdd/water-world/structure-contracts.md).
  */
+@WorldgenGameTest("generates structures with the real biome source and terrain heightmaps")
 @GameTestHolder(AvatarBending.MODID)
 @PrefixGameTestTemplate(false)
 public class WaterWorldgenGameTests {

@@ -37,6 +37,33 @@ public final class DustCloudVfx {
         EarthLook.cloud(level, at, state, (float) Math.max(0.2, Math.max(spread, spreadY)), Math.max(1, count / 2));
     }
 
+    /** A VfxSpec builder that sends itself on whenever it holds {@link VfxSpec#MAX_EMITTERS} emitters (one spec holds no more). */
+    private static final class Batch {
+        private final ServerLevel level;
+        private final Vec3 at;
+        private VfxSpec.Builder b = VfxSpec.builder();
+        private int n;
+
+        Batch(ServerLevel level, Vec3 at) { this.level = level; this.at = at; }
+
+        Batch emitter(VfxSpec.Emitter.Builder e) {
+            if (n == VfxSpec.MAX_EMITTERS) flush();
+            b.emitter(e);
+            n++;
+            return this;
+        }
+
+        Batch ribbon(VfxSpec.Ribbon r) { b.ribbon(r); return this; }
+
+        Batch shake(Vec3 p, float strength, float radius) { b.shake(p, strength, radius); return this; }
+
+        void flush() {
+            EarthLook.play(level, at, b.build());
+            b = VfxSpec.builder();
+            n = 0;
+        }
+    }
+
     // ---------------------------------------------------------------- dust cloud (L)
 
     /**
@@ -59,6 +86,42 @@ public final class DustCloudVfx {
         b.shake(foot, 0.08f + 0.02f * n, 7f);
         EarthLook.play(level, foot, b.build());
         EarthParticles.crumble(level, foot.add(0, 0.12, 0), ground, 10);
+    }
+
+    /** How long the first-stamp burst's puffs live: about 4.5 s, so they carry the cloud over to the standing cloud. */
+    static final int BURST_LIFETIME = 90;
+    /** Puffs of the full-size burst (twice what a standing-cloud tick draws). */
+    static final int BURST_PUFFS = 34;
+
+    /**
+     * The full-size cloud in one go (the show: full size 0.7 s after the stamp, opaque, 2 to 3 bender heights
+     * tall): {@link #BURST_PUFFS} big soft puffs through the whole cylinder at once, thinned only round the
+     * bender ({@code caster}) so he stays readable, each living {@link #BURST_LIFETIME} ticks.
+     */
+    public static void burst(ServerLevel level, Vec3 foot, BlockState dust, double radius, @Nullable Vec3 caster) {
+        if (dust.isAir()) return;
+        RandomSource r = level.getRandom();
+        var ramp = EarthLook.rampFor(level, foot, dust);
+        Vec3 from = caster != null ? caster : foot;
+        Batch b = new Batch(level, foot);
+        for (int i = 0; i < BURST_PUFFS; i++) {
+            double a = r.nextDouble() * Math.PI * 2.0;
+            double d = Math.sqrt(r.nextDouble()) * radius;
+            double y = Math.pow(r.nextDouble(), 1.2) * (DustCloudLookMath.VISUAL_HEIGHT - 0.6);
+            Vec3 at = foot.add(Math.cos(a) * d, 0.4 + y, Math.sin(a) * d);
+            double keep = DustCloudLookMath.density(Math.hypot(at.x - from.x, at.z - from.z), DustCloudLookMath.CASTER_CLEAR, DustCloudLookMath.CASTER_FULL);
+            if (r.nextDouble() > keep) continue;
+            double[] out = DustCloudLookMath.outward(from.x, from.z, at.x, at.z);
+            Vec3 axis = new Vec3(out[0], 0.1, out[1]);
+            b.emitter(VfxSpec.Emitter.cone(at, axis, 30f).radius(0.4f).sprite(VfxSprite.SMOKE.id()).count(2)
+                    .speed(0.02f).scale(2.8f).lifetime(BURST_LIFETIME).ramp(ramp).emissive(0f));
+            if ((i & 1) == 0) {
+                b.emitter(VfxSpec.Emitter.cone(at, axis, 40f).radius(0.5f).sprite(VfxSprite.DUST.id()).count(2)
+                        .speed(0.025f).scale(2.6f).lifetime(BURST_LIFETIME - 20).ramp(ramp).emissive(0f));
+            }
+        }
+        b.shake(foot, 0.14f, 8f);
+        b.flush();
     }
 
     /** The cloud rolls up out of the shaken ground: a low wide ring of dust racing out, nothing tall. */
@@ -122,7 +185,7 @@ public final class DustCloudVfx {
     }
 
     /** How many random points a cloud tick tries; most near the bender are dropped (about 3 puffs get drawn). */
-    static final int CLOUD_TRIES = 6;
+    static final int CLOUD_TRIES = 12;
 
     private static double nearest(Vec3 at, List<Vec3> others) {
         double best = Double.MAX_VALUE;
@@ -149,6 +212,10 @@ public final class DustCloudVfx {
     static final double STORM_TURN = 0.21;
     /** Layers of the band: waist, chest, head height above the bender's feet. */
     private static final double[] BAND_Y = {0.9, 1.4, 1.9};
+    /** The sand storm's bands climb to 4 blocks (the show's sand storms tower over the bender). */
+    private static final double[] BIG_BAND_Y = {0.7, 1.5, 2.3, 3.1, 3.9};
+    /** A storm wider than this is the big sand storm. */
+    private static final double BIG_STORM = 4.0;
 
     /**
      * The storm, every tick: a band of grit turning round the bender at {@code radius} (waist to head
@@ -159,15 +226,17 @@ public final class DustCloudVfx {
     public static void storm(ServerLevel level, Vec3 feet, BlockState grit, double radius, int tick) {
         double spin = tick * STORM_TURN;
         var ramp = EarthLook.rampFor(level, feet, grit);
-        VfxSpec.Builder b = VfxSpec.builder();
+        Batch b = new Batch(level, feet);
         double speed = DustCloudLookMath.tangentialSpeed(radius, STORM_TURN);
-        int arms = 6;
-        for (int layer = 0; layer < BAND_Y.length; layer++) {
+        boolean big = radius > BIG_STORM;
+        double[] bandY = big ? BIG_BAND_Y : BAND_Y;
+        int arms = big ? 10 : 6;
+        for (int layer = 0; layer < bandY.length; layer++) {
             for (int k = 0; k < arms; k++) {
                 double a = spin + k * (Math.PI * 2.0 / arms) + layer * 0.55;
                 double rr = radius * (0.92 + 0.08 * Math.sin(a * 3 + layer));
                 double[] t = DustCloudLookMath.tangent(a);
-                Vec3 at = feet.add(Math.cos(a) * rr, BAND_Y[layer] + 0.15 * Math.sin(a * 2), Math.sin(a) * rr);
+                Vec3 at = feet.add(Math.cos(a) * rr, bandY[layer] + 0.15 * Math.sin(a * 2), Math.sin(a) * rr);
                 Vec3 dir = new Vec3(t[0], 0.0, t[1]);
                 b.emitter(VfxSpec.Emitter.cone(at, dir, 4f).radius(0.1f).sprite(VfxSprite.DEBRIS.id()).count(3)
                         .speed((float) speed).scale(1.0f).lifetime(9).ramp(ramp).emissive(0f));
@@ -181,17 +250,33 @@ public final class DustCloudVfx {
             double a0 = spin + layer * 0.55;
             for (int j = 0; j <= 7; j++) {
                 double a = a0 - j * 0.16;
-                pts.add(feet.add(Math.cos(a) * radius, BAND_Y[layer] + 0.04 * j, Math.sin(a) * radius));
+                pts.add(feet.add(Math.cos(a) * radius, bandY[layer] + 0.04 * j, Math.sin(a) * radius));
             }
             b.ribbon(new VfxSpec.Ribbon(pts, 0.2f, 4, ramp, 0.85f, 0));
         }
-        EarthLook.play(level, feet, b.build());
+        if (big) groundSpiral(b, feet, radius, spin, ramp);
+        b.flush();
         BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, grit);
         for (int i = 0; i < 4; i++) {
             double a = spin * 1.3 + i * (Math.PI / 2.0) + tick * 0.05;
             double[] t = DustCloudLookMath.tangent(a);
             level.sendParticles(crumb, feet.x + Math.cos(a) * radius, feet.y + 0.6 + ((tick * 0.13 + i * 0.5) % 1.5),
                     feet.z + Math.sin(a) * radius, 0, t[0], 0.1, t[1], 0.3);
+        }
+    }
+
+    /** Two arms of sand spiralling out along the ground from the bender to the storm's edge, turning with the storm. */
+    private static void groundSpiral(Batch b, Vec3 feet, double radius, double spin, com.avatarbending.primitive.VfxRamp ramp) {
+        int arms = 3, steps = 9;
+        for (int arm = 0; arm < arms; arm++) {
+            for (int j = 0; j < steps; j++) {
+                double rr = 1.0 + (radius - 1.0) * j / (steps - 1.0);
+                double a = spin * 0.8 + rr * 0.8 + arm * (Math.PI * 2.0 / arms);
+                double[] t = DustCloudLookMath.tangent(a);
+                Vec3 at = feet.add(Math.cos(a) * rr, 0.12, Math.sin(a) * rr);
+                b.emitter(VfxSpec.Emitter.cone(at, new Vec3(t[0], 0.03, t[1]), 10f).radius(0.12f).sprite(VfxSprite.DUST.id())
+                        .count(1).speed(0.14f).scale(1.5f).lifetime(10).ramp(ramp).emissive(0f));
+            }
         }
     }
 

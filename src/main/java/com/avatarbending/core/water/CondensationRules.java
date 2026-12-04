@@ -25,6 +25,53 @@ public final class CondensationRules {
     /** Three darts, this many degrees apart. */
     public static final int DART_COUNT = 3;
     public static final float DART_SPREAD_DEGREES = 5f;
+
+    // The darts are the head of a swarm: visual-only daggers (no damage) gather round them.
+    /** Visual-only daggers that fly with the three real darts. */
+    public static final int SHARD_COUNT = 24;
+    /** Length of one dagger (blocks). */
+    public static final float SHARD_LENGTH = 0.4f;
+    /** Flight speed of every dagger and dart: about 12 blocks a second. */
+    public static final double SHARD_BLOCKS_PER_SECOND = 12.0;
+    /** Ticks the daggers take to spread from the hands into the cloud. */
+    public static final int SHARD_GATHER_TICKS = 8;
+    /** Ticks the whole cloud hangs (counted from the launch, gather included) before the first release. */
+    public static final int SHARD_HANG_TICKS = 24;
+    /** The latest per-piece release offset, so the swarm leaves ragged, not as one volley. */
+    public static final int SHARD_STAGGER_TICKS = 5;
+    /** Cloud radius (blocks): the cloud is about 2.4 across. */
+    public static final double CLOUD_RADIUS = 1.4;
+    /** Cloud centre, blocks ahead of the hands, and its depth (+-). */
+    public static final double CLOUD_AHEAD = 2.2;
+    public static final double CLOUD_DEPTH = 0.9;
+
+    /** Blocks per tick of a dagger's flight. */
+    public static double shardBlocksPerTick() { return SHARD_BLOCKS_PER_SECOND / 20.0; }
+
+    /**
+     * Where dagger {@code index} hangs, relative to the hands, as {forward, right, up} blocks: a
+     * golden-angle disc of {@link #CLOUD_RADIUS} round a point {@link #CLOUD_AHEAD} ahead, each piece at its
+     * own depth. Pure and deterministic.
+     */
+    public static double[] shardSlot(int index) {
+        int i = Math.max(0, index);
+        double r = CLOUD_RADIUS * Math.sqrt((i % SHARD_COUNT + 0.5) / SHARD_COUNT);
+        double a = i * 2.399963;
+        double depth = ((i * 7) % 11 / 10.0 - 0.5) * 2.0 * CLOUD_DEPTH;
+        return new double[] {CLOUD_AHEAD + depth, Math.cos(a) * r, Math.sin(a) * r};
+    }
+
+    /** Extra ticks before dagger {@code index} leaves the cloud (0..{@link #SHARD_STAGGER_TICKS}). */
+    public static int shardStagger(int index) {
+        return (Math.max(0, index) * 5) % (SHARD_STAGGER_TICKS + 1);
+    }
+
+    /** Ticks from the launch until dagger {@code index} is released. */
+    public static int shardRelease(int index) { return SHARD_HANG_TICKS + shardStagger(index); }
+
+    /** A small deterministic speed variation per dagger (0.9..1.1 of the base speed). */
+    public static double shardSpeedScale(int index) { return 0.9 + 0.2 * (((Math.max(0, index) * 37) % 10) / 9.0); }
+
     /** The sheath lasts ten seconds... */
     public static final int GAUNTLET_TICKS = 200;
     /** ...or until it has turned this many blows. */
@@ -97,6 +144,54 @@ public final class CondensationRules {
 
     /** A wisp of steam lingers half as long as a boiled screen. */
     public static int steamTicks(int boiled) { return boiled <= 0 ? STEAM_TICKS / 2 : STEAM_TICKS; }
+
+    // ---- the fog bank: steam next to a large water body (Katara hiding the harbour in fog)
+
+    /** Water source blocks in reach that make a body big enough for a fog bank. */
+    public static final int FOG_MIN_WATER = 5;
+    /** The fog bank's widest radius (blocks). */
+    public static final double FOG_MAX_RADIUS = 16.0;
+    /** The small steam screen never gets wider than this; anything wider is a fog bank. */
+    public static final double STEAM_MAX_RADIUS = 6.0;
+    /** The fog stands about this tall (blocks), 3-8 in the show. */
+    public static final double FOG_HEIGHT = 6.0;
+    /** The fog lasts 30 seconds. */
+    public static final int FOG_TICKS = 600;
+    /** Ticks the fog takes to roll out to its full radius. */
+    public static final int FOG_ROLL_TICKS = 36;
+    /** The caster stays in view this long while the fog rolls out; only then does the fog hide them. */
+    public static final int FOG_HIDE_DELAY_TICKS = 40;
+    /** The dense fog's alpha (the small steam's is 0.45). */
+    public static final float FOG_ALPHA = 0.8f;
+
+    /** True when this many water sources in reach make a fog bank instead of a small steam screen. */
+    public static boolean isFogBody(int waterBlocks) { return waterBlocks >= FOG_MIN_WATER; }
+
+    /** True for a radius only a fog bank can have. */
+    public static boolean isFogRadius(double radius) { return radius > STEAM_MAX_RADIUS; }
+
+    /**
+     * The fog bank's radius from the water in reach: 7 for a pool of five, +0.27 per further source, never past
+     * {@link #FOG_MAX_RADIUS}; a bigger power scale (up to 2) widens it. Below {@link #FOG_MIN_WATER} sources this
+     * is the ordinary {@link #steamRadius}.
+     */
+    public static double fogRadius(int waterBlocks, int boiled, float scale) {
+        if (!isFogBody(waterBlocks)) return steamRadius(boiled, scale);
+        double s = Float.isFinite(scale) ? Math.max(1f, Math.min(2f, scale)) : 1f;
+        double base = 7.0 + 0.27 * (waterBlocks - FOG_MIN_WATER);
+        return Math.min(FOG_MAX_RADIUS, Math.max(STEAM_MAX_RADIUS + 0.5, base * s));
+    }
+
+    /** How long the steam lasts: a fog bank hangs for {@link #FOG_TICKS}. */
+    public static int steamTicks(int boiled, int waterBlocks) {
+        return isFogBody(waterBlocks) ? FOG_TICKS : steamTicks(boiled);
+    }
+
+    /** Fraction (0..1) of its radius the fog has rolled out to {@code age} ticks after it was blown (ease-out). */
+    public static double fogRoll(int age) {
+        double t = Math.max(0.0, Math.min(1.0, age / (double) FOG_ROLL_TICKS));
+        return 1.0 - (1.0 - t) * (1.0 - t);
+    }
 
     /** Skin charges one condensation (shift, a press) wrings out of the air. */
     public static final int CONDENSE_CHARGES = 2;

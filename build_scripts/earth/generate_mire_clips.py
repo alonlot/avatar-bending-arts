@@ -138,8 +138,36 @@ def mudbending():
     ])
 
 
+def mud_surge():
+    """1.6 s (the mud surge, mudbending on a Jing-full release): sunk knee-deep in the pool, both hands
+    gather low (0.0-0.25) -> both arms swing up and forward, raised above the shoulders (0.45) -> both palms
+    drive forward at head height in a bow stance (0.6 s = MudSurge.PUSH_TICKS 12, the beat the mud leaves on)
+    -> the push held, arms still raised, trembling (0.6-1.2) -> slow recover."""
+    sunk = horse(roll=44, knee=-24, spread=0.9, torso=(30, 0), head=(26, 0), sink=4.2,
+                 right_arm=(-30, 12), left_arm=(-30, -12),
+                 right_arm_px=(0.6, 0.6, -1.6), left_arm_px=(-0.6, 0.6, -1.6))
+    raised = horse(roll=34, knee=-16, spread=0.7, torso=(-6, 0), head=(-6, 0), sink=1.4,
+                   right_arm=(-132, 12), left_arm=(-132, -12),
+                   right_arm_px=(0.8, -0.4, -0.8), left_arm_px=(-0.8, -0.4, -0.8))
+    push = pose(right_leg=(-38, 14), left_leg=(28, -16), spread=0.6, back=0.6, torso=(12, 6), head=(0, 0), sink=1.3,
+                right_arm=(-112, 5), left_arm=(-112, -5),
+                right_arm_px=(0.4, -0.4, -2.6), left_arm_px=(-0.4, -0.4, -2.6))
+    hold = pose(right_leg=(-38, 14), left_leg=(28, -16), spread=0.6, back=0.6, torso=(14, 5), head=(2, 0), sink=1.5,
+                right_arm=(-108, 6), left_arm=(-108, -6),
+                right_arm_px=(0.4, -0.4, -2.2), left_arm_px=(-0.4, -0.4, -2.2))
+    return clip("mire_mud_surge", 1.6, [
+        (0.0, churn(0.0), "easeInOutSine"),
+        (0.25, sunk, "easeInOutQuad"),
+        (0.45, raised, "easeInExpo"),
+        (0.6, push, "easeOutCirc"),
+        (0.9, hold, "easeInOutSine"),
+        (1.2, push, "easeInOutSine"),
+        (1.6, NEUTRAL, None),
+    ])
+
+
 def main():
-    for data in (windup(), churn_loop(), release(), thick_mud(), mudbending()):
+    for data in (windup(), churn_loop(), release(), thick_mud(), mudbending(), mud_surge()):
         name = next(iter(data["animations"]))
         path = os.path.join(OUT, name + ".json")
         with open(path, "w", encoding="utf-8", newline="\n") as f:

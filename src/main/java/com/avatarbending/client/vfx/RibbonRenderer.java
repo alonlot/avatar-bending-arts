@@ -84,6 +84,8 @@ public final class RibbonRenderer {
                 renderLava(trail, segments, partialTick, view, time);
             } else if (MeshPainter.isLiquid(trail.rampKind)) {
                 renderWater(trail, segments, partialTick, view, time, false);
+            } else if (trail.rampKind == VfxRamp.SWAMP) {
+                renderVine(trail, segments, partialTick, view, time);
             } else if (trail.rampKind == VfxRamp.ICE) {
                 renderWater(trail, segments, partialTick, view, time, true);
             } else if (trail.rampKind == VfxRamp.VAPOR) {
@@ -219,6 +221,33 @@ public final class RibbonRenderer {
                 scroll * 1.5f + 0.37f, 0.8f, hot[0], hot[1], hot[2], Math.min(1f, a * 0.6f));
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, Style.GLOW_ONLY), view, pts, scaled(hw, 2.4), alpha, n,
                 scroll, 0.4f, body[0], body[1], body[2], Math.min(1f, a * 0.35f));
+    }
+
+    /**
+     * Plantbending vines: an opaque, matte, dark moss strand (no bloom, no additive glow): a dark body
+     * in the ramp's own green with a thin lighter-moss band down the middle for a rope-like twist.
+     */
+    private static void renderVine(RibbonTrail trail, int segments, float partialTick, View view, double time) {
+        int n = segments + 1;
+        double[] pts = new double[n * 3];
+        System.arraycopy(trail.centers(), 0, pts, 0, n * 3);
+        double[] halfWidths = trail.halfWidths();
+        double[] hw = new double[n];
+        float[] alpha = new float[n];
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) segments;
+            hw[i] = halfWidths[i] * 1.5;
+            alpha[i] = (float) Math.min(1.0, Math.sin(Math.PI * t + 1e-4) * 3.0);
+        }
+        float a = Math.min(1f, lifeAlpha(trail, partialTick) * 1.6f);
+        float k = Math.min(1f, trail.brightness);
+        float[] dark = trail.ramp.sample(0.55f);
+        float[] light = trail.ramp.sample(0.12f);
+        float scroll = (float) (trail.seed & 255) / 64f;
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, Style.LIQUID), view, pts, hw, alpha, n,
+                scroll, 0.3f, dark[0] * k, dark[1] * k, dark[2] * k, a);
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, Style.LIQUID), view, pts, scaled(hw, 0.4), alpha, n,
+                scroll + 0.4f, 0.3f, light[0] * k, light[1] * k, light[2] * k, a * 0.8f);
     }
 
     private static double[] scaled(double[] hw, double k) {

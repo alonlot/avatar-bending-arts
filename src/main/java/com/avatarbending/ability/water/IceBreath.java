@@ -86,6 +86,7 @@ public final class IceBreath extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
+        WaterSourceDraw.playFor(this, player);
         switch (variant()) {
             case PRIMARY -> {
                 if (held(ctx)) mist(ctx, power);
@@ -231,12 +232,35 @@ public final class IceBreath extends WaterAbility {
         Vec3 at = boiled.isEmpty()
                 ? Targeting.lookPoint(player, 3)
                 : Vec3.atCenterOf(boiled.get(0)).add(0, 1, 0);
-        double radius = CondensationRules.steamRadius(boiled.size(), power.scale());
+        // A big water body in reach makes a fog bank: the cloud sits over the body's middle and is far wider.
+        int water = WaterSources.countWater(level, player.blockPosition(), FOG_REACH, 3, 1);
+        if (CondensationRules.isFogBody(water)) at = fogCentre(level, player, water, at);
+        double radius = CondensationRules.fogRadius(water, boiled.size(), power.scale());
         VaporCloudConstruct cloud = WaterConstruct.spawnFor(level, WaterEntities.VAPOR_CLOUD.get(), player,
-                ctx.abilityId(), at, CondensationRules.steamTicks(boiled.size()), WaterPhase.VAPOR, (float) radius);
+                ctx.abilityId(), at, CondensationRules.steamTicks(boiled.size(), water), WaterPhase.VAPOR, (float) radius);
         cloud.setup(VaporCloudConstruct.Kind.STEAM, radius);
         WaterSoundCues.play(level, at, WaterSoundCues.Cue.STEAM, 1f);
         WaterSoundCues.playFamily(level, at, FAMILY, "release", 0.8f);
+    }
+
+    /** How far (blocks, horizontally) the steam looks for a water body big enough to become a fog bank. */
+    public static final int FOG_REACH = 10;
+
+    /** The fog bank's centre: just above the middle of the water sources in reach (their mean position). */
+    private static Vec3 fogCentre(ServerLevel level, ServerPlayer player, int water, Vec3 fallback) {
+        BlockPos c = player.blockPosition();
+        double sx = 0, sy = Double.NEGATIVE_INFINITY, sz = 0;
+        int n = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(c.offset(-FOG_REACH, -3, -FOG_REACH), c.offset(FOG_REACH, 1, FOG_REACH))) {
+            var s = level.getBlockState(pos);
+            if (!(s.is(Blocks.WATER) && s.getFluidState().isSource())) continue;
+            sx += pos.getX() + 0.5;
+            sz += pos.getZ() + 0.5;
+            sy = Math.max(sy, pos.getY());
+            n++;
+        }
+        if (n == 0) return fallback;
+        return new Vec3(sx / n, sy + 1.0, sz / n);
     }
 
     /** The nearest water SOURCE the bender can see within {@link #STEAM_REACH} (only liquid boils). */

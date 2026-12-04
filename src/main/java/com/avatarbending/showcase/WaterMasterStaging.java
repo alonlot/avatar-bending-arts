@@ -51,7 +51,31 @@ public final class WaterMasterStaging {
         if (take.abilityId().equals("avatarbending:ice_spear_anchor") || take.abilityId().equals("avatarbending:ice_sled_ramp")) {
             openWall(level, y0);
         }
-        if (take.abilityId().equals("avatarbending:water_shield")) shieldArrow(level, player);
+        if (bigWater() && take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY && take.holdTicks() > ShowcaseRoster.TAP_TICKS
+                && (take.abilityId().equals("avatarbending:water_bullet") || take.abilityId().equals("avatarbending:water_shield"))) {
+            bigWater(level, take, y0); // round-2 items 02 / 13: a lake beside the caster (extra takes, named *_bigwater)
+        } else if (take.abilityId().equals("avatarbending:water_shield")) {
+            shieldArrow(level, player);
+        }
+        if ((take.abilityId().equals("avatarbending:water_bullet") || take.abilityId().equals("avatarbending:water_whip"))
+                && take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY
+                && take.holdTicks() <= ShowcaseRoster.TAP_TICKS) {
+            // Fight feel 2.2: the bender already holds a mass, so the strike takes it and the water coils back.
+            Vec3 pos = player.position().add(0, 1.2, 0).add(player.getLookAngle().scale(1.6));
+            WaterMassConstruct held = WaterConstruct.spawnFor(level, WaterEntities.WATER_MASS.get(), player,
+                    new ResourceLocation("avatarbending:stream_the_water"), pos, WaterMassConstruct.LIFE_TICKS,
+                    WaterPhase.LIQUID, 1.4f);
+            held.setVolume(4);
+        }
+        if (heavyTarget() && take.abilityId().equals("avatarbending:water_whip")
+                && take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY
+                && take.holdTicks() > ShowcaseRoster.TAP_TICKS) {
+            heavyTarget(level, y0); // round-2 item 12: an iron golem where the first dummy stands
+        }
+        if (avatarState() && family.equals("avatarbending:water_spout")) {
+            // Round-2 item 15: the caster is in the Avatar State (the taller spout, the travelling tornado).
+            com.avatarbending.core.BenderData.of(player).ifPresent(d -> d.state().avatar().setStateTicks(2400));
+        }
         switch (family) {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
@@ -121,9 +145,71 @@ public final class WaterMasterStaging {
         }
     }
 
+    /** Whether the recorder swaps the first dummy of the full Water Whip take for an iron golem (env {@code AVATARBENDING_SHOWCASE_HEAVY=1}). */
+    public static boolean heavyTarget() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_HEAVY")); }
+
+    /** Whether the recorder puts the Water Spout caster in the Avatar State (env {@code AVATARBENDING_SHOWCASE_AVATAR=1}). */
+    public static boolean avatarState() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_AVATAR")); }
+
+    /** An iron golem takes the first dummy's place: still, hardy and 6 blocks ahead, so the full whip's two ropes can flip it. */
+    private static void heavyTarget(ServerLevel level, int y0) {
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, stageBox(y0))) {
+            if (mob.getCustomName() != null && "dummy 1".equals(mob.getCustomName().getString())) mob.discard();
+        }
+        net.minecraft.world.entity.animal.IronGolem golem = net.minecraft.world.entity.EntityType.IRON_GOLEM.create(level);
+        if (golem == null) return;
+        BlockPos at = rel(0, y0 + 1, 6);
+        golem.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
+        golem.setYHeadRot(180f);
+        golem.setYBodyRot(180f);
+        golem.setPersistenceRequired();
+        golem.setSilent(true);
+        golem.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        golem.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(0.0);
+        golem.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+        golem.setHealth(400f);
+        golem.setCustomName(net.minecraft.network.chat.Component.literal("dummy 1"));
+        golem.setCustomNameVisible(false);
+        level.addFreshEntity(golem);
+    }
+
+    /** Whether the recorder stages the large-source takes of Water Bullet and Water Shield (env {@code AVATARBENDING_SHOWCASE_BIGWATER=1}). */
+    public static boolean bigWater() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_BIGWATER")); }
+
+    /**
+     * Round-2 items 02 and 13: a lake of 7 x 7 sources beside the caster (49, past the 20 that make a source large).
+     * Water Bullet full: three ice steps (a rise of one block per block of run) climb to a plateau where the dummies
+     * stand, so the ground wave is seen climbing. Water Shield full: the dummies stand in the curtain's crash zone
+     * (5 wide, 6 forward of the wall, which rises 4 blocks ahead); a hardy dummy survives the crash for the whole take.
+     */
+    private static void bigWater(ServerLevel level, ShowcaseRoster.Take take, int y0) {
+        for (int x = 1; x <= 7; x++) {
+            for (int z = -5; z <= 1; z++) {
+                set(level, rel(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
+            }
+        }
+        if (take.abilityId().equals("avatarbending:water_bullet")) {
+            for (int x = -3; x <= 3; x++) {
+                for (int z = 2; z <= 14; z++) {
+                    int h = Math.min(3, z - 1); // z=2 one block, z=3 two, z>=4 three: a staircase, then a plateau
+                    for (int y = 0; y < h; y++) set(level, rel(x, y0 + y, z), Blocks.PACKED_ICE.defaultBlockState());
+                }
+            }
+            stand(level, y0, 3, "dummy 1", 0, 7, true);
+            stand(level, y0, 3, "dummy 2", 2, 9, true);
+            stand(level, y0, 3, "dummy 3", -2, 10, true);
+        } else {
+            stand(level, y0, "dummy 1", 0, 7, true);
+            stand(level, y0, "dummy 2", 2, 9, true);
+            stand(level, y0, "dummy 3", -1, 10, true);
+        }
+    }
+
     /** True when this take lays its own water, so the stage's standard pool must not be built (it would be boiled first). */
     public static boolean ownsPool(ShowcaseRoster.Take take) {
-        return "avatarbending:ice_breath_steam".equals(take.abilityId());
+        return "avatarbending:ice_breath_steam".equals(take.abilityId())
+                || WaterSourceDrawStaging.active(); // source-draw evidence: the water is staged ahead, not beside the caster
     }
 
     /**
@@ -159,15 +245,20 @@ public final class WaterMasterStaging {
     }
 
     /**
-     * Steam screen: its own small pool of three sources five blocks ahead of the caster and to its left, so the cloud
-     * rises from the water, a few blocks from the caster (the steam hides whoever stands in it; the caster must stay
-     * in view). The standard pool beside the caster is not built for this take ({@link #ownsPool}).
+     * Steam screen: its own pond of 54 sources five blocks ahead of the caster, so the steam becomes a fog bank rising
+     * from the water a few blocks from the caster (the fog hides whoever stands in it, the caster only after it has
+     * rolled out). The standard pool beside the caster is not built for this take ({@link #ownsPool}).
      */
     private static void iceBreath(ServerLevel level, ShowcaseRoster.Take take, int y0) {
-        if (!ownsPool(take)) return;
-        for (int x = 1; x <= 3; x++) {
-            set(level, rel(x, y0, 5), Blocks.WATER.defaultBlockState());
-            set(level, rel(x, y0 - 1, 5), Blocks.STONE.defaultBlockState());
+        if (!"avatarbending:ice_breath_steam".equals(take.abilityId())) return;
+        // A pond (9 x 6) six blocks ahead: a big water body, so the steam becomes a fog bank. The stage's dummies are
+        // moved out of it (they would stand in the water).
+        clearDummies(level, y0);
+        for (int x = -4; x <= 4; x++) {
+            for (int z = 5; z <= 10; z++) {
+                set(level, rel(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
+            }
         }
     }
 
@@ -207,7 +298,12 @@ public final class WaterMasterStaging {
 
     /** Moves a stage dummy to {@code lateral}/{@code forward} of the caster, facing it; {@code hardy} makes it survive the whole take. */
     private static void stand(ServerLevel level, int y0, String name, int lateral, int forward, boolean hardy) {
-        BlockPos at = rel(lateral, y0 + 1, forward);
+        stand(level, y0, 0, name, lateral, forward, hardy);
+    }
+
+    /** {@link #stand(ServerLevel, int, String, int, int, boolean)} on a platform {@code lift} blocks above the floor. */
+    private static void stand(ServerLevel level, int y0, int lift, String name, int lateral, int forward, boolean hardy) {
+        BlockPos at = rel(lateral, y0 + 1 + lift, forward);
         for (Mob mob : level.getEntitiesOfClass(Mob.class, stageBox(y0))) {
             if (mob.getCustomName() == null || !name.equals(mob.getCustomName().getString())) continue;
             mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
@@ -335,7 +431,7 @@ public final class WaterMasterStaging {
     }
 
     private static void plantbending(ServerLevel level, ServerPlayer player, ShowcaseRoster.Take take, int y0) {
-        pool(level, y0);
+        if (!WaterSourceDrawStaging.active()) pool(level, y0); // source-draw takes stage their own source ahead
         // The thicket around the first dummy (7 ahead): moss floor, grass, ferns, two leaf bushes.
         for (int x = -3; x <= 3; x++) {
             for (int z = 5; z <= 9; z++) {

@@ -2,9 +2,11 @@ package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.water.IceShardRules;
 import com.avatarbending.core.water.IceSpearRules;
 import com.avatarbending.core.water.WaterDamage;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.entity.water.IceShardsConstruct;
 import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterConstructs;
 import com.avatarbending.entity.water.WaterMassConstruct;
@@ -35,9 +37,9 @@ import java.util.List;
  *   <li>L: freeze a stream into a spike and fire it - the held mass (#1) becomes the spear, else one
  *       real source block is drawn for it; it flies true and leaves packed ice where it strikes
  *       ({@code Kind.ICE_SPEAR}).</li>
- *   <li>hold L: <b>iceberg spike</b> - packed-ice spikes erupt upward out of the water or ice beneath
- *       the target (two blocks tall, three at a full hold) on every side that has water or ice,
- *       striking it and throwing it into the air. Over dry ground nothing rises (canon: the spike
+ *   <li>hold L: <b>iceberg spike</b> - a pointed packed-ice spire (4 blocks tall, 5 at a full hold, 6
+ *       standing in deep water; 3x3 foot tapering to a single block under a cone of ice shards) erupts out of the
+ *       water or ice beneath the target, with a fountain, striking it and throwing it into the air. Over dry ground nothing rises (canon: the spike
  *       comes from water beneath).</li>
  *   <li>R: a flat fan of {@value IceSpearRules#DISC_COUNT} ice discs. The freeze is audible (spec 7).</li>
  *   <li>shift: plant a spear in the surface aimed at as a climbable anchor - a pointed ice shaft
@@ -70,6 +72,13 @@ public final class IceSpear extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.8f);
+        // Where the ice's water comes from (a held mass is the water itself; the spike needs none): to the hands by the strike.
+        boolean takesWater = switch (variant()) {
+            case PRIMARY -> !held(ctx);
+            case MODIFIER -> true;
+            case SHIFT -> Targeting.surfacePick(player, IceSpearRules.ANCHOR_REACH) != null;
+        };
+        if (takesWater && WaterConstructs.heldMass(player) == null) WaterSourceDraw.playFor(this, player);
         switch (variant()) {
             // The spear, the spike and the discs leave on the clip's strike beat (the heel kick), not the press.
             case PRIMARY -> WaterStrikes.onStrike(player, id(), () -> {
@@ -88,7 +97,6 @@ public final class IceSpear extends WaterAbility {
     private static float takeWater(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        Vec3 hands = WaterProjectileConstruct.muzzle(player, player.getLookAngle());
         WaterMassConstruct held = WaterConstructs.heldMass(player);
         if (held != null) {
             float size = held.size();
@@ -96,9 +104,9 @@ public final class IceSpear extends WaterAbility {
             return size;
         }
         BlockPos source = WaterSources.nearestDrawable(player, WaterSources.DRAW_RADIUS);
-        if (source != null && WaterWorldEdit.drawSource(level, player, source,
-                StreamTheWater.faceToward(player, source), WaterWorldEdit.budget(1))) {
-            ctx.vfx().play(StreamTheWaterVfx.draw(Vec3.atCenterOf(source), hands, 0.6f));
+        if (source != null) { // the ribbon from it was drawn during the windup (WaterSourceDraw)
+            WaterWorldEdit.drawSource(level, player, source, StreamTheWater.faceToward(player, source),
+                    WaterWorldEdit.budget(1));
         }
         return Float.NaN;
     }
@@ -131,7 +139,6 @@ public final class IceSpear extends WaterAbility {
 
     private static void spike(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
-        int height = IceSpearRules.spikeHeight(charge(ctx));
         LivingEntity target = Targeting.raycastEntity(player, IceSpearRules.SPIKE_RANGE);
         BlockPos at;
         if (target != null) {
@@ -144,37 +151,49 @@ public final class IceSpear extends WaterAbility {
             if (look.getType() != HitResult.Type.BLOCK) return;
             at = look.getBlockPos();
         }
+        int height = IceSpearRules.spikeHeight(charge(ctx), waterDepth(player.serverLevel(), at));
         icebergSpike(ctx, player, target, at, power, height);
     }
 
+    /** Blocks of water straight down from {@code at} (or from the cell under it): how deep the target stands. */
+    private static int waterDepth(ServerLevel level, BlockPos at) {
+        BlockPos p = level.getBlockState(at).is(Blocks.WATER) ? at : at.below();
+        int depth = 0;
+        while (depth < 8 && level.getBlockState(p.below(depth)).is(Blocks.WATER)) depth++;
+        return depth;
+    }
+
     /**
-     * Raises packed-ice spikes {@code height} tall around {@code feet} (the four sides, and the spot
-     * itself when no creature stands in it) wherever there is water or ice at or just below that spot,
-     * then strikes and throws {@code target}. Returns the number of columns raised (0 over dry ground).
+     * Raises the iceberg spire: a pointed stack of packed ice {@code height} blocks tall that tapers from a 3x3 foot
+     * through a plus to a single-block shaft ({@link IceSpearRules#spireCells}) around {@code feet}, in every column
+     * that has water or ice at or just below it, under a client cone mesh ({@link IceShardsConstruct}) that makes the
+     * silhouette one point; then strikes and throws {@code target}. The column the target stands in stays empty
+     * (never entomb a creature). Returns the number of columns raised (0 over dry ground).
      */
     public static int icebergSpike(AbilityContext ctx, ServerPlayer player, LivingEntity target, BlockPos feet,
                                    WaterCast.Power power, int height) {
         ServerLevel level = player.serverLevel();
-        BlockEditBudget budget = WaterWorldEdit.budget(5 * height);
+        BlockEditBudget budget = WaterWorldEdit.budget(IceSpearRules.spireBlocks(height));
         int columns = 0;
-        BlockPos[] bases = new BlockPos[5];
-        int k = 0;
-        for (Direction side : Direction.Plane.HORIZONTAL) bases[k++] = feet.relative(side);
-        bases[k] = feet;
-        for (BlockPos spot : bases) {
-            BlockPos base = waterAt(level, spot);
-            if (base == null) continue;
-            int placed = 0;
-            for (int y = 0; y < height; y++) {
-                BlockPos p = base.above(y);
-                if (occupied(level, p)) break;
-                if (!WaterWorldEdit.placeIce(level, player, p, Direction.UP, budget, power.freeze(), true,
-                        WaterWorldEdit.NO_CAP)) break;
-                placed++;
-            }
-            if (placed > 0) {
-                columns++;
-                ctx.vfx().play(IceSpearVfx.eruption(Vec3.atBottomCenterOf(base), placed));
+        BlockPos centreBase = null, anyBase = null;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos base = waterAt(level, feet.offset(dx, 0, dz));
+                if (base == null) continue;
+                int placed = 0;
+                for (int y = 0; y < height; y++) {
+                    if (!inLayer(height, y, dx, dz)) break;
+                    BlockPos p = base.above(y);
+                    if (occupied(level, p)) break;
+                    if (!WaterWorldEdit.placeIce(level, player, p, Direction.UP, budget, power.freeze(), true,
+                            WaterWorldEdit.NO_CAP)) break;
+                    placed++;
+                }
+                if (placed > 0) {
+                    columns++;
+                    if (anyBase == null) anyBase = base;
+                    if (dx == 0 && dz == 0) centreBase = base;
+                }
             }
         }
         Vec3 c = Vec3.atBottomCenterOf(feet);
@@ -184,6 +203,12 @@ public final class IceSpear extends WaterAbility {
             WaterSoundCues.play(level, c, WaterSoundCues.Cue.CREEPING_ICE, 0.7f);
             return 0;
         }
+        BlockPos root = centreBase != null ? centreBase : anyBase;
+        Vec3 foot = Vec3.atBottomCenterOf(root);
+        int melt = Math.max(60, Math.min(6000, WaterWorldEdit.meltDelay(WaterWorldEdit.temperatureAt(level, root), true,
+                power.freeze(), WaterWorldEdit.NO_CAP)));
+        IceShardsConstruct.spawn(level, player, ctx.abilityId(), IceShardRules.Kind.SPIRE, foot, height, 0, melt);
+        ctx.vfx().play(IceSpearVfx.eruption(foot, height));
         WaterSoundCues.play(level, c, WaterSoundCues.Cue.ICE_FREEZE, 1f);
         WaterSoundCues.playFamily(level, c, FAMILY, "impact", 1f);
         if (target != null && target.hurt(WaterDamage.source(player), power.damage(IceSpearRules.SPIKE_DAMAGE))) {
@@ -191,6 +216,12 @@ public final class IceSpear extends WaterAbility {
             target.hurtMarked = true;
         }
         return columns;
+    }
+
+    /** Whether the spire has a block at column (dx, dz) in layer {@code y}. */
+    private static boolean inLayer(int height, int y, int dx, int dz) {
+        for (int[] cell : IceSpearRules.spireCells(height, y)) if (cell[0] == dx && cell[1] == dz) return true;
+        return false;
     }
 
     /** The water or ice block AT {@code spot}, or just below it; null over dry ground. */

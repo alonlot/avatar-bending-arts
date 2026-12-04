@@ -1,6 +1,7 @@
 package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.gametest.world.WorldgenGameTest;
 import com.avatarbending.block.DragonStepPlateBlock;
 import com.avatarbending.block.RisingPedestalBlock;
 import com.avatarbending.core.BenderData;
@@ -85,6 +86,7 @@ import java.util.UUID;
  * "empty" template with {@link FireFistsGameTests} (see its class javadoc for the template and
  * the headless-player constraints). Later Plan 1E tasks add their tests here.
  */
+@WorldgenGameTest("samples the real chunk generator, biome source and structure starts (BADLANDS, getFirstFreeHeight)")
 @GameTestHolder(AvatarBending.MODID)
 @PrefixGameTestTemplate(false)
 public class FireWorldGameTests {

@@ -75,10 +75,10 @@ public final class AirRamps {
      */
     public static final ColorRamp AIR_BEIGE = new ColorRamp(
             new Stop(0.00f, 0.867f, 0.792f, 0.635f, 0.00f),
-            new Stop(0.10f, 0.867f, 0.792f, 0.635f, 0.85f),
-            new Stop(0.48f, 0.867f, 0.792f, 0.635f, 0.85f),
-            new Stop(0.52f, 0.702f, 0.643f, 0.569f, 0.85f),
-            new Stop(0.90f, 0.702f, 0.643f, 0.569f, 0.85f),
+            new Stop(0.10f, 0.867f, 0.792f, 0.635f, 0.95f),
+            new Stop(0.48f, 0.867f, 0.792f, 0.635f, 0.95f),
+            new Stop(0.52f, 0.702f, 0.643f, 0.569f, 0.95f),
+            new Stop(0.90f, 0.702f, 0.643f, 0.569f, 0.95f),
             new Stop(1.00f, 0.702f, 0.643f, 0.569f, 0.00f));
 
     private AirRamps() {}

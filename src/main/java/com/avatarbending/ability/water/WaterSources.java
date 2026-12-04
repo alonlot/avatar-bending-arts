@@ -1,5 +1,6 @@
 package com.avatarbending.ability.water;
 
+import com.avatarbending.core.water.BigWaterRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -43,12 +44,19 @@ public final class WaterSources {
      */
     @Nullable
     public static BlockPos nearestDrawable(ServerPlayer player, int radius) {
+        return nearestDrawable(player, radius, java.util.Set.of());
+    }
+
+    /** {@link #nearestDrawable(ServerPlayer, int)} that skips the blocks in {@code exclude} (a draw of several blocks). */
+    @Nullable
+    public static BlockPos nearestDrawable(ServerPlayer player, int radius, java.util.Set<BlockPos> exclude) {
         ServerLevel level = player.serverLevel();
         int r = Math.max(0, radius);
         Vec3 eye = player.getEyePosition();
         BlockHitResult look = level.clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(r)),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
-        if (look.getType() == HitResult.Type.BLOCK && isDrawable(level.getBlockState(look.getBlockPos()))) {
+        if (look.getType() == HitResult.Type.BLOCK && isDrawable(level.getBlockState(look.getBlockPos()))
+                && !exclude.contains(look.getBlockPos())) {
             return look.getBlockPos();
         }
         BlockPos center = player.blockPosition();
@@ -57,7 +65,7 @@ public final class WaterSources {
         double bestDist = Double.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
             double d = pos.distSqr(center);
-            if (d > maxSq || d >= bestDist) continue;
+            if (d > maxSq || d >= bestDist || exclude.contains(pos)) continue;
             if (!level.isLoaded(pos) || !isDrawable(level.getBlockState(pos))) continue;
             if (!inSight(level, player, eye, pos)) continue;
             bestDist = d;
@@ -89,6 +97,15 @@ public final class WaterSources {
             if (s.is(Blocks.WATER) && s.getFluidState().isSource()) n++;
         }
         return n;
+    }
+
+    /**
+     * Round-2 items 02 and 13: whether {@code center} is next to a LARGE source - at least
+     * {@link BigWaterRules#MIN_SOURCES} water source blocks within the draw radius (a lake, not the staged pool).
+     */
+    public static boolean isLargeSource(ServerLevel level, BlockPos center) {
+        return BigWaterRules.isLarge(countWater(level, center, BigWaterRules.SCAN_RADIUS, BigWaterRules.SCAN_DOWN,
+                BigWaterRules.SCAN_UP));
     }
 
     /** Spec #15 shift: "any water-bearing liquid (potion, stew, wine)" held in the main hand. */

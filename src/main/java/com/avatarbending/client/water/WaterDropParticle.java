@@ -22,11 +22,12 @@ public class WaterDropParticle extends TextureSheetParticle {
     private final SpriteSet sprites;
     private final ColorRamp ramp;
     private final float baseSize;
+    private final VfxRamp rampEnum;
 
     protected WaterDropParticle(ClientLevel level, double x, double y, double z,
                                 double dx, double dy, double dz, SpriteSet sprites, WaterDropOptions options) {
         super(level, x, y, z, dx, dy, dz);
-        VfxRamp rampEnum = options.rampEnum();
+        this.rampEnum = options.rampEnum();
         this.sprites = sprites;
         this.ramp = rampEnum.ramp();
         this.baseSize = 0.22f * options.scale();
@@ -35,7 +36,7 @@ public class WaterDropParticle extends TextureSheetParticle {
         this.zd = dz;
         this.lifetime = options.lifetime();
         this.hasPhysics = false;
-        this.gravity = rampEnum == VfxRamp.VAPOR ? -0.02f : 0.05f;
+        this.gravity = rampEnum == VfxRamp.VAPOR ? -0.02f : rampEnum == VfxRamp.VAPOR_FOG ? -0.002f : 0.05f;
         this.friction = 0.92f;
         this.quadSize = baseSize;
         tint();
@@ -56,6 +57,16 @@ public class WaterDropParticle extends TextureSheetParticle {
         setColor(rgba[0], rgba[1], rgba[2]);
         setAlpha(rgba[3]);
         quadSize = baseSize * (1f + 0.4f * life);
+    }
+
+    /** The fog bank is lit by the open sky wherever a sprite drifts (never the dark patches of a sprite sunk in the floor). */
+    @Override
+    protected int getLightColor(float partialTick) {
+        int light = super.getLightColor(partialTick);
+        if (rampEnum != VfxRamp.VAPOR_FOG) return light;
+        int sky = Math.max((light >> 20) & 15, 13);
+        int block = (light >> 4) & 15;
+        return (sky << 20) | (block << 4);
     }
 
     @Override
