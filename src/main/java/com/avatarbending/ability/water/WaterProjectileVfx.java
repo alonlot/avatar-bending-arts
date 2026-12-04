@@ -66,7 +66,7 @@ public final class WaterProjectileVfx {
      * blade's leading edge; {@code heading} is the way it flies. The body (a ribbon of {@link WaterCrescentRules#POINTS}
      * points on a 120 degree arc, 0.25 wide, pale cyan) is the mesh the renderer draws
      * ({@code WaterBodyRenderer.crescent}); this adds the bright leading edge as a thin white crescent mesh in the same
-     * plane (it feeds the bloom) and the droplets and mist the blade sheds from its wings and trailing.
+     * plane (it feeds the bloom) (no droplet clouds: the clean-VFX rule).
      */
     public static VfxSpec crescentFlight(Vec3 heading) {
         double[][] fr = WaterCrescentRules.frame(heading == null ? 0 : heading.x, heading == null ? 0 : heading.y,
@@ -82,16 +82,12 @@ public final class WaterProjectileVfx {
                 .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, centre).axis(normal).side(f)
                         .radius((float) WaterCrescentRules.RADIUS).length((float) WaterCrescentRules.EDGE_WIDTH)
                         .arc((float) WaterCrescentRules.ARC_DEGREES).lifetime(4).ramp(VfxRamp.VAPOR).intensity(2.2f))
-                // Droplets thrown off the two wing tips and the edge, mist hanging behind.
-                .emitter(WaterLook.spray(VfxSpec.Emitter.line(wingA, wingB), VfxRamp.WATER, WaterLook.SPRAY_SCALE * 0.8f)
-                        .count(n(4)).speed(0.03f).lifetime(8))
-                .emitter(WaterLook.spray(VfxSpec.Emitter.point(wingA).radius(0.08f), VfxRamp.VAPOR, WaterLook.SPRAY_SCALE * 0.7f)
-                        .count(1).speed(0.02f).lifetime(8))
-                .emitter(WaterLook.spray(VfxSpec.Emitter.point(wingB).radius(0.08f), VfxRamp.VAPOR, WaterLook.SPRAY_SCALE * 0.7f)
-                        .count(1).speed(0.02f).lifetime(8))
-                .emitter(WaterLook.mist(VfxSpec.Emitter.line(wingA, wingB), WaterLook.MIST_SCALE * 0.6f)
-                        .count(1).speed(0.01f).lifetime(8))
                 .build();
+    }
+
+    /** The crescent landing: the clean splash (5-10 big blobs, gone in 14 ticks, nothing left on the floor). */
+    public static VfxSpec crescentImpact(Vec3 at, Vec3 away) {
+        return WaterLook.cleanSplash(VfxSpec.builder(), at, unit(away), 0.6f, false).build();
     }
 
     /** The tap bullet's flight: {@link #flight} with a longer stretched streak of water behind the body. */

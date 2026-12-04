@@ -149,6 +149,7 @@ class WaterCrescentRulesTest {
         assertEquals(0.0, edge.axis().x * fr[1][0] + edge.axis().y * fr[1][1] + edge.axis().z * fr[1][2], 1e-6,
                 "the mesh lies in the plane the wing spans");
         assertEquals(1.0, edge.side().z, 1e-6, "its middle points the way it flies");
-        assertTrue(spec.emitters().size() >= 2, "droplets shed off the blade");
+        assertTrue(spec.emitters().isEmpty(), "no droplet clouds in flight (clean VFX)");
+        assertTrue(!WaterProjectileVfx.crescentImpact(new Vec3(0, 1, 0), new Vec3(0, 1, 0)).emitters().isEmpty(), "a clean splash on impact");
     }
 }

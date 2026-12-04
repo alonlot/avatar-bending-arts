@@ -156,8 +156,11 @@ public final class WaterRings extends WaterAbility {
         WaterPhase phase = razor ? WaterPhase.ICE : WaterPhase.LIQUID;
         float size = razor ? 0.9f * power.scale() : 1f;
         WaterProjectileConstruct shot = WaterBullet.fire(player, ctx.abilityId(), kind, phase, size, power);
-        ctx.vfx().play(WaterProjectileVfx.muzzle(WaterProjectileConstruct.muzzle(player, player.getLookAngle()),
-                shot.velocity(), phase, size));
+        // The crescent leaves clean (no cloud of droplets at the hands); the razor disc keeps its muzzle burst.
+        if (kind != WaterProjectileConstruct.Kind.CRESCENT) {
+            ctx.vfx().play(WaterProjectileVfx.muzzle(WaterProjectileConstruct.muzzle(player, player.getLookAngle()),
+                    shot.velocity(), phase, size));
+        }
     }
 
     /** The creature a hold is aimed at, within {@link WaterSnareRules#RANGE}: living, not the bender, not a construct. */

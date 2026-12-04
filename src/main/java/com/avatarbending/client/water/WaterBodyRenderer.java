@@ -1018,8 +1018,8 @@ final class WaterBodyRenderer {
     /**
      * The crescent water blade (round-1 item 03): a flat ribbon through the points of
      * {@link com.avatarbending.core.water.WaterCrescentRules#arcPoints} (the tip of the leading edge at the render
-     * origin, the wings trailing behind it), {@link com.avatarbending.core.water.WaterCrescentRules#WIDTH} wide and
-     * tapering to a point at both wings, pale cyan, with a thin bright white strip along the leading edge.
+     * origin, the wings trailing behind it), {@link com.avatarbending.core.water.WaterCrescentRules#WIDTH} thick and
+     * tapering to a point at both wings, pale cyan, with a thin bright white tube along the leading edge.
      */
     static void crescent(PoseStack pose, MultiBufferSource buffers, int light, Vec3 heading, Vec3 cam) {
         int n = 17; // the 8 control points, drawn smoothly
@@ -1032,31 +1032,27 @@ final class WaterBodyRenderer {
         double radius = com.avatarbending.core.water.WaterCrescentRules.RADIUS;
         // The circle's centre sits one radius behind the tip.
         double[] centre = {-fr[0][0] * radius, -fr[0][1] * radius, -fr[0][2] * radius};
-        float[] body = new float[n * 2 * 3];
-        float[] edge = new float[n * 2 * 3];
+        // A tube along the arc (0.25 across at its middle, tapering to a point at each wing), so it reads from every
+        // side; a thinner white tube rides the leading (outer) edge.
+        double[][] spine = new double[n][3];
+        double[][] edge = new double[n][3];
+        double[] rBody = new double[n];
+        double[] rEdge = new double[n];
         for (int i = 0; i < n; i++) {
             double s = i / (double) (n - 1);
             double taper = Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.7);
             double rx = arc[i][0] - centre[0], ry = arc[i][1] - centre[1], rz = arc[i][2] - centre[2];
             double rl = Math.sqrt(rx * rx + ry * ry + rz * rz);
             rx /= rl; ry /= rl; rz /= rl;
-            double w = com.avatarbending.core.water.WaterCrescentRules.WIDTH * taper;
-            double we = com.avatarbending.core.water.WaterCrescentRules.EDGE_WIDTH * taper;
-            for (int j = 0; j < 2; j++) {
-                double inset = j == 0 ? w : 0.0; // j = 1: the outer (leading) edge
-                double insetE = j == 0 ? we : 0.0;
-                int o = (i * 2 + j) * 3;
-                body[o] = (float) (arc[i][0] - rx * inset);
-                body[o + 1] = (float) (arc[i][1] - ry * inset);
-                body[o + 2] = (float) (arc[i][2] - rz * inset);
-                edge[o] = (float) (arc[i][0] - rx * insetE + rx * 0.01);
-                edge[o + 1] = (float) (arc[i][1] - ry * insetE + ry * 0.01);
-                edge[o + 2] = (float) (arc[i][2] - rz * insetE + rz * 0.01);
-            }
+            double half = com.avatarbending.core.water.WaterCrescentRules.WIDTH * 0.5 * taper;
+            double halfE = com.avatarbending.core.water.WaterCrescentRules.EDGE_WIDTH * 0.5 * taper;
+            spine[i] = new double[]{arc[i][0] - rx * half * 0.6, arc[i][1] - ry * half * 0.6, arc[i][2] - rz * half * 0.6};
+            edge[i] = new double[]{arc[i][0] + rx * halfE * 0.5, arc[i][1] + ry * halfE * 0.5, arc[i][2] + rz * halfE * 0.5};
+            rBody[i] = Math.max(0.01, half);
+            rEdge[i] = Math.max(0.01, halfE);
         }
-        int[] tri = grid(n, 2, false, false);
-        drawFlatColour(pose, buffers, light, body, tri, 0xBDEBF2, 0.82f);
-        drawFlatColour(pose, buffers, light, edge, tri, 0xFFFFFF, 0.97f);
+        drawFlatColour(pose, buffers, light, tube(spine, rBody, 8), grid(n, 8, false, false), 0xBDEBF2, 0.85f);
+        drawFlatColour(pose, buffers, light, tube(edge, rEdge, 6), grid(n, 6, false, false), 0xFFFFFF, 0.97f);
     }
 
     /**

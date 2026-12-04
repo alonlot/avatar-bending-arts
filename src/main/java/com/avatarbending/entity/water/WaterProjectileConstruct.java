@@ -559,7 +559,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
                 cut.add(target.getId());
                 if (damageOnce(target, candidate, hitDamage(), damageSource())) {
                     afterLandedHit(target, 1f);
-                    vfx().play(WaterProjectileVfx.impact(box.getCenter(), dir.reverse(), WaterPhase.LIQUID, 0.6f, false));
+                    vfx().play(WaterProjectileVfx.crescentImpact(box.getCenter(), dir.reverse()));
                     WaterSoundCues.playFamily(level, target.position(), "water_bullet", "impact", 0.7f);
                 }
             }
@@ -796,7 +796,8 @@ public class WaterProjectileConstruct extends WaterConstruct {
             entityData.set(DATA_LINGER, linger);
             return;
         }
-        vfx().play(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowImpact(at, away)
+        vfx().play(kind == Kind.CRESCENT ? WaterProjectileVfx.crescentImpact(at, away)
+                : kind == Kind.SNOWBALL ? WaterProjectileVfx.snowImpact(at, away)
                 : kind == Kind.BULLET ? WaterProjectileVfx.bulletImpact(at, away, phase(), size())
                 : WaterProjectileVfx.impact(at, away, phase(), size(), kind == Kind.BLAST || kind == Kind.ICE_SLUG));
         playImpact(level, at);

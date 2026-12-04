@@ -41,7 +41,7 @@ final class WaterTakeCameras {
             // rings the first dummy (7 blocks ahead, ring radius 2.75): a side view from farther back and higher.
             case "avatarbending:water_rings" -> take.holdTicks() > ShowcaseRoster.TAP_TICKS
                     ? Optional.of(new double[]{7.0, 3.0, 3.5, 0.0, 1.3, 5.5, 58.0})
-                    : Optional.of(new double[]{6.0, 2.3, 3.2, 0.0, 1.6, 3.6, 56.0});
+                    : Optional.of(new double[]{3.5, 5.0, -2.5, 0.0, 1.0, 7.0, 62.0});
             // Over the caster's right shoulder, looking down the bore: the jet, the struck face and the hole share the frame.
             case "avatarbending:water_spout_drill" -> Optional.of(new double[]{1.8, 2.2, -0.8, -0.1, 1.7, 4.5, 50.0});
             case "avatarbending:phase_change_tunnel" -> Optional.of(new double[]{-2.8, 2.1, -2.0, 0.3, 1.2, 4.5, 58.0});

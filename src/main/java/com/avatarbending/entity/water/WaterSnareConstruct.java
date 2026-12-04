@@ -155,7 +155,7 @@ public class WaterSnareConstruct extends WaterConstruct {
             target.clearFire();
         }
         Vec3 at = target.getBoundingBox().getCenter();
-        vfx().play(WaterProjectileVfx.impact(at, away.reverse(), com.avatarbending.core.water.WaterPhase.LIQUID, 1.4f, true));
+        vfx().play(WaterProjectileVfx.crescentImpact(at, away.reverse()));
         WaterSoundCues.playFamily(level, at, "water_rings", "impact", 1f);
     }
 
@@ -175,11 +175,7 @@ public class WaterSnareConstruct extends WaterConstruct {
         if (r < 0.2f) return VfxSpec.builder().build();
         return VfxSpec.builder()
                 .emitter(WaterLook.spray(VfxSpec.Emitter.ring(position(), normal, r), VfxRamp.WATER, WaterLook.SPRAY_SCALE)
-                        .count(6).speed(0.04f).lifetime(10))
-                .emitter(WaterLook.spray(VfxSpec.Emitter.ring(position(), normal, r), VfxRamp.VAPOR, WaterLook.SPRAY_SCALE * 0.8f)
-                        .count(3).speed(0.03f).lifetime(8))
-                .emitter(WaterLook.mist(VfxSpec.Emitter.ring(position(), normal, r), WaterLook.MIST_SCALE)
-                        .count(1).speed(0.01f).lifetime(12))
+                        .count(2).speed(0.03f).lifetime(8))
                 .build();
     }
 
