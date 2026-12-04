@@ -85,4 +85,28 @@ class AttackTimingTableTest {
         AttackTiming okUlt = AttackTiming.of(AttackClass.ULTIMATE, 30, 20, true);
         assertTrue(TimingValidator.validate("x", okUlt).isEmpty());
     }
+
+    @Test
+    void earthStrikeBeatsFollowTheShowShape() {
+        // fight-feel SPEC 2.3: knee raise + stomp (the tell, >= 6), rock out in 1-2 t (5 at most), hover, launch
+        for (String id : new String[] {"earth_fists", "earth_wall_rock_shield", "rock_column"}) {
+            AttackTiming t = AttackTimingTable.get("avatarbending:" + id).orElseThrow();
+            assertEquals(AttackClass.LIGHT, t.attackClass(), id);
+            assertTrue(t.windup() >= 6 && t.windup() <= 10, id + " windup tell " + t.windup());
+            assertTrue(t.strike() >= 2 && t.strike() <= 2, id + " rock out " + t.strike() + " (the rock shield was 3 before the debris pass)");
+            assertTrue(t.hold() >= 4 && t.hold() <= 6, id + " hover " + t.hold());
+            assertEquals(5, t.cancelAfter(), id);
+            assertFalse(t.estimated(), id);
+        }
+        AttackTiming bomb = AttackTimingTable.get("avatarbending:earthquake_stomp_earth_bomb").orElseThrow();
+        assertEquals(AttackClass.HEAVY, bomb.attackClass());
+        assertEquals(10, bomb.windup(), "stomp tell");
+        assertTrue(bomb.strike() <= 2, "rock out in 1-2 ticks (SPEC 2.3), was 4 before the debris pass");
+        assertTrue(bomb.hold() >= 10 && bomb.hold() <= 22, "heavy hover 10-22 t, was " + bomb.hold());
+        assertEquals(bomb.windup() + bomb.strike() + bomb.hold(), bomb.cancelAfter());
+        assertTrue(TimingValidator.validate("earth_bomb", bomb).stream().noneMatch(d -> d.field().equals("windup")
+                || d.field().equals("hold") || d.field().equals("strike") || d.field().equals("cancelAfter")));
+        AttackTiming surge = AttackTimingTable.get("avatarbending:earth_wave_outward_surge").orElseThrow();
+        assertEquals(14, surge.windup(), "the surge leaves on the clip's push beat (was recorded as 8)");
+    }
 }

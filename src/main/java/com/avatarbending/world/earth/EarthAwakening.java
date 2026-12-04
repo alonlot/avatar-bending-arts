@@ -98,7 +98,7 @@ public final class EarthAwakening {
         EarthSounds.play(level, null, stone.getX() + 0.5D, stone.getY() + 1.0D, stone.getZ() + 0.5D,
                 EarthSounds.get("earth.world.awakening"), SoundSource.PLAYERS, 1.3F, 1.0F);
         level.playSound(null, stone, SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 0.8F, 0.6F);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(stone)),
+        EarthParticles.raw(level, level.getBlockState(stone),
                 player.getX(), player.getY(), player.getZ(), 40, 0.6D, 0.1D, 0.6D, 0.15D);
         player.displayClientMessage(Component.translatable("message.avatarbending.awakened_earth"), false);
     }

@@ -135,7 +135,7 @@ public final class SandSailingBehaviour implements StatusBehaviour {
         Vec3 back = new Vec3(-s.hx, 0, -s.hz);
         Vec3 side = new Vec3(-back.z, 0, back.x);
         Vec3 feet = player.position();
-        BlockParticleOption grain = new BlockParticleOption(ParticleTypes.BLOCK, s.sand);
+        BlockState grainState = s.sand;
         double push = 0.15 + s.speed * 0.9;
         java.util.Random rnd = new java.util.Random(player.tickCount * 31L);
         for (int i = 0; i < 14; i++) {
@@ -143,14 +143,14 @@ public final class SandSailingBehaviour implements StatusBehaviour {
             double along = 0.3 + rnd.nextDouble() * 0.6;
             Vec3 origin = feet.add(back.scale(along)).add(side.scale(fan * 0.35)).add(0, 0.25 + rnd.nextDouble() * 0.5, 0);
             Vec3 v = back.scale(push).add(side.scale(fan * 0.22)).add(0, 0.12 + rnd.nextDouble() * 0.16, 0);
-            level.sendParticles(grain, origin.x, origin.y, origin.z, 0, v.x, v.y, v.z, 1.0);
+            EarthParticles.raw(level, grainState, origin.x, origin.y, origin.z, 0, v.x, v.y, v.z, 1.0);
         }
         EarthParticles.dust(level, feet.add(back.scale(0.9)).add(0, 0.5, 0), s.sand, 6, 0.7);
         // the wake spray at the feet
         Vec3 left = feet.add(side.scale(0.3)).add(back.scale(0.2));
         Vec3 right = feet.add(side.scale(-0.3)).add(back.scale(0.2));
-        level.sendParticles(grain, left.x, left.y + 0.1, left.z, 0, back.x * 0.3 + side.x * 0.2, 0.2, back.z * 0.3 + side.z * 0.2, 1.0);
-        level.sendParticles(grain, right.x, right.y + 0.1, right.z, 0, back.x * 0.3 - side.x * 0.2, 0.2, back.z * 0.3 - side.z * 0.2, 1.0);
+        EarthParticles.raw(level, grainState, left.x, left.y + 0.1, left.z, 0, back.x * 0.3 + side.x * 0.2, 0.2, back.z * 0.3 + side.z * 0.2, 1.0);
+        EarthParticles.raw(level, grainState, right.x, right.y + 0.1, right.z, 0, back.x * 0.3 - side.x * 0.2, 0.2, back.z * 0.3 - side.z * 0.2, 1.0);
         if ((player.tickCount & 1) == 0) {
             new com.avatarbending.network.ServerVfxEmitter(player, new net.minecraft.resources.ResourceLocation(ABILITY))
                     .play(com.avatarbending.ability.earth.SandSpoutVfx.sailSpec(feet, back, (float) s.speed));

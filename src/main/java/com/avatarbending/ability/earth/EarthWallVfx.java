@@ -1,5 +1,6 @@
 package com.avatarbending.ability.earth;
 
+import com.avatarbending.core.earth.EarthDebrisRules;
 import com.avatarbending.world.earth.EarthLook;
 import com.avatarbending.world.earth.EarthParticles;
 import net.minecraft.core.BlockPos;
@@ -41,22 +42,12 @@ final class EarthWallVfx {
      */
     static void tremor(ServerLevel level, List<BlockPos> line, BlockState state, int ticksHeld, double grind) {
         if (line.isEmpty() || state.isAir()) return;
-        RandomSource r = level.random;
-        for (BlockPos col : line) {
-            Vec3 top = Vec3.atCenterOf(col).add(0, 0.52, 0);
-            if (((ticksHeld + col.getX() + col.getZ()) & 1) == 0) {
-                // grit hopping out of the seam along the whole line
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
-                        top.x, top.y, top.z, 6, 0.45, 0.02, 0.45, 0.08);
-            }
-            if ((ticksHeld & 1) == 0) EarthParticles.dust(level, top.add(0, 0.15, 0), state, 5, 0.5);
-            // the seam itself: a dashed crack of crumbs flush with the ground
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
-                    top.x, top.y + 0.02, top.z, 3, 0.5, 0.0, 0.05, 0.0);
-            if (grind > 0.0 && r.nextFloat() < 0.35 + grind) {
-                throwUp(level, top, state, 2 + (int) Math.round(3 * grind), 0.9 + grind);
-            }
-        }
+        // the ground trembles: one flat puff somewhere along the line every sixth tick, a chunk or two jumping once the wall grinds up
+        if (ticksHeld % 6 != 0) return;
+        BlockPos col = line.get(level.random.nextInt(line.size()));
+        Vec3 top = Vec3.atCenterOf(col).add(0, 0.52, 0);
+        EarthLook.puffs(level, top.add(0, 0.15, 0), 1, 0.4, 2.0f, 18);
+        if (grind > 0.3) throwUp(level, top, state, 2, 0.9 + grind);
     }
 
     // ------------------------------------------------------------------ release (tap / hold L)
@@ -64,50 +55,41 @@ final class EarthWallVfx {
     /** The ground splitting along the wall line: a seam of crumbs and grit thrown to both sides. */
     static void split(ServerLevel level, BlockPos column, Direction across, BlockState state) {
         Vec3 seam = Vec3.atCenterOf(column).add(0, 0.55, 0);
-        EarthParticles.crumble(level, seam, state, 20);
-        EarthParticles.dust(level, seam, state, 12, 0.6);
+        // the ground splits: a few bold chunks thrown to both sides and two flat puffs
         for (int side = -1; side <= 1; side += 2) {
             Vec3 out = seam.add(across.getStepX() * 0.55 * side, 0, across.getStepZ() * 0.55 * side);
-            throwOut(level, out, state, across.getStepX() * side, across.getStepZ() * side, 6);
-            EarthParticles.dust(level, out.add(across.getStepX() * 0.4 * side, 0, across.getStepZ() * 0.4 * side),
-                    state, 8, 0.35);
+            throwOut(level, out, state, across.getStepX() * side, across.getStepZ() * side, 3);
         }
+        EarthLook.puffs(level, seam, 2, 0.6, 2.4f, 24);
     }
 
     /** The dust curtain hanging on both faces of a freshly risen column, from foot to top. */
     static void curtain(ServerLevel level, BlockPos foot, int height, Direction across, BlockState state, float strength) {
-        int dust = Math.max(2, Math.round(12 * strength));
-        int grit = Math.max(1, Math.round(5 * strength));
-        for (int y = 1; y <= height; y++) {
-            Vec3 c = Vec3.atCenterOf(foot.above(y));
-            for (int side = -1; side <= 1; side += 2) {
-                Vec3 face = c.add(across.getStepX() * 0.62 * side, 0, across.getStepZ() * 0.62 * side);
-                EarthParticles.dust(level, face, state, dust, 0.45);
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
-                        face.x, face.y, face.z, grit, 0.4, 0.45, 0.4, 0.02);
-            }
+        // dust hanging on the faces of the new column: one big flat puff per face, mid-height (3 to 4 puffs a column), no grit
+        Vec3 c = Vec3.atCenterOf(foot.above(Math.max(1, height / 2)));
+        for (int side = -1; side <= 1; side += 2) {
+            EarthLook.puffs(level, c.add(across.getStepX() * 0.62 * side, 0, across.getStepZ() * 0.62 * side), 1, 0.3,
+                    2.4f * Math.max(0.6f, strength), 30);
         }
     }
 
     /** Debris raining off the top edge: crumbs flung up that arc and fall back down the faces. */
     static void debris(ServerLevel level, BlockPos top, BlockState state) {
         Vec3 edge = Vec3.atCenterOf(top).add(0, 0.55, 0);
-        throwUp(level, edge, state, 8, 1.4);
-        EarthParticles.chips(level, edge, state, 12, 0.25);
-        EarthParticles.dust(level, edge, state, 6, 0.4);
+        throwUp(level, edge, state, 4, 1.2);
+        EarthLook.puffs(level, edge, 1, 0.3, 2.0f, 20);
     }
 
     /** Earth drawn out of the trench in front of a shallow wall (the extra height comes from here). */
     static void trench(ServerLevel level, BlockPos taken, BlockState state) {
         Vec3 mouth = Vec3.atCenterOf(taken).add(0, 0.5, 0);
-        EarthParticles.crumble(level, mouth, state, 6);
-        EarthParticles.dust(level, mouth, state, 3, 0.3);
+        EarthLook.chunks(level, mouth, state, 2, 0.2f, 2.8f, EarthDebrisRules.CHUNK_LIFE);
+        EarthLook.puffs(level, mouth, 1, 0.3, 2.0f, 20);
     }
 
     /** The wall's foot settling: a low dust ring along the whole base, once. */
     static void footRing(ServerLevel level, Vec3 centre, BlockState state, int width) {
-        EarthParticles.ring(level, centre, state, 0.6 + width * 0.45, 8 + 2 * width);
-        EarthParticles.ring(level, centre, state, 1.4 + width * 0.55, 16);
+        EarthLook.puffRing(level, centre.add(0, 0.2, 0), 0.6 + width * 0.45, 5, 2.4f, 28);
     }
 
     /** The wall bursting up: one big ground-coloured dust plume along the whole foot, about 1.5 blocks high and 0.5 s long. */
@@ -164,16 +146,13 @@ final class EarthWallVfx {
 
     /** The ground heaving as the dome's earth is drawn up from below the bender's feet. */
     static void shelterHeave(ServerLevel level, Vec3 feet, BlockState ground) {
-        EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 1.6, 12);
         throwUp(level, feet.add(0, 0.1, 0), ground, 4, 0.8);
         EarthLook.billowRing(level, feet.add(0, 0.05, 0), 2.6, ground);
     }
 
     /** The dome closed: a wide dust ring around its foot and dust settling off the roof. */
     static void shelterClosed(ServerLevel level, Vec3 feet, int radius, BlockState ground, BlockState roof) {
-        EarthParticles.ring(level, feet.add(0, 0.1, 0), ground, radius + 1.2, 16);
-        EarthParticles.ring(level, feet.add(0, 0.1, 0), ground, radius + 2.0, 16);
-        EarthParticles.dust(level, feet.add(0, radius + 1.2, 0), roof, 10, 0.8);
+        EarthLook.puffRing(level, feet.add(0, 0.3, 0), radius + 1.6, 6, 2.8f, 32);
     }
 
     // ------------------------------------------------------------------ primitives
@@ -184,24 +163,14 @@ final class EarthWallVfx {
      */
     private static void throwUp(ServerLevel level, Vec3 at, BlockState state, int n, double up) {
         if (state.isAir()) return;
-        RandomSource r = level.random;
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
-        for (int i = 0; i < Math.min(n, MAX_THROWN); i++) {
-            double dx = (r.nextDouble() - 0.5) * 0.6;
-            double dz = (r.nextDouble() - 0.5) * 0.6;
-            level.sendParticles(crumb, at.x + dx * 0.5, at.y, at.z + dz * 0.5, 0, dx, up, dz, 1.0);
-        }
+        EarthLook.chunks(level, at, state, Math.min(n, EarthDebrisRules.CHUNKS_MIN), (float) Math.min(0.35, 0.15 + up * 0.1), 2.8f,
+                EarthDebrisRules.CHUNK_LIFE);
     }
 
     /** Crumbs thrown sideways and up along (sx, sz). */
     private static void throwOut(ServerLevel level, Vec3 at, BlockState state, double sx, double sz, int n) {
         if (state.isAir()) return;
-        RandomSource r = level.random;
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
-        for (int i = 0; i < Math.min(n, MAX_THROWN); i++) {
-            double jitter = (r.nextDouble() - 0.5) * 0.5;
-            level.sendParticles(crumb, at.x + sz * jitter, at.y, at.z + sx * jitter, 0,
-                    sx + (r.nextDouble() - 0.5) * 0.3, 0.7, sz + (r.nextDouble() - 0.5) * 0.3, 1.0);
-        }
+        EarthLook.chunks(level, at, state, Math.min(n, EarthDebrisRules.CHUNKS_MIN), 0.22f, 2.8f, EarthDebrisRules.CHUNK_LIFE,
+                new Vec3(sx, 0.8, sz), 45f);
     }
 }

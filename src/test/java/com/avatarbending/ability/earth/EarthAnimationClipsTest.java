@@ -436,9 +436,11 @@ class EarthAnimationClipsTest {
         // ...and the foot is back down in the horse stance on the stamp (forward-angled like the deep stance, not raised)
         float down = leg.getAsJsonObject(stamp).getAsJsonArray("vector").get(0).getAsFloat();
         assertTrue(down > -40f, "planted on the stamp beat, pitch " + down);
-        // the rock's first move is the stamp, the punch follows the rise: 0.3 s apart (show: rises in about 0.3 s)
-        assertEquals(EarthFists.STAMP_TICKS + EarthFists.RISE_TICKS, EarthFists.LIFT_TICKS);
-        assertEquals(6, EarthFists.RISE_TICKS, "the rock rises in 0.3 s");
+        // the rock's first move is the stamp; it pops out in 2 ticks (show 1-2), hangs 4, the punch follows (fight-feel 2.3:
+        // same claim as before, the rock leaves on the stamp and is met on the punch beat, the rise now 2 ticks + a hover)
+        assertEquals(EarthFists.STAMP_TICKS + EarthFists.RISE_TICKS + EarthFists.HOVER_TICKS, EarthFists.LIFT_TICKS);
+        assertEquals(2, EarthFists.RISE_TICKS, "the rock comes out of the ground in 1-2 ticks");
+        assertEquals(4, EarthFists.HOVER_TICKS);
         // a hold's release has no stamp: the charge already stands in the stance
         assertEquals(EarthFists.CHARGED_LIFT_TICKS, Math.round(EarthFists.CHARGED_STRIKE_SECONDS * 20f));
         JsonObject chargedArm = raw("earth_fists_release_charged").getAsJsonObject("bones").getAsJsonObject("right_arm")
@@ -460,7 +462,7 @@ class EarthAnimationClipsTest {
         assertEquals(EarthFists.KICK_CLIP, Abilities.ANIMATIONS.get(EarthFists.KICK_BINDING).orElseThrow().release());
         JsonObject leg = raw("earth_fists_kick").getAsJsonObject("bones").getAsJsonObject("right_leg")
                 .getAsJsonObject("rotation");
-        float wind = leg.getAsJsonObject("0.1").getAsJsonArray("vector").get(0).getAsFloat();
+        float wind = leg.getAsJsonObject("0.2").getAsJsonArray("vector").get(0).getAsFloat();
         float hit = leg.getAsJsonObject(String.valueOf(EarthFists.KICK_STRIKE_SECONDS)).getAsJsonArray("vector").get(0).getAsFloat();
         assertTrue(wind > 10f, "the leg winds back first, pitch " + wind);
         assertTrue(hit < -40f, "the leg has swept forward on the kick beat, pitch " + hit);

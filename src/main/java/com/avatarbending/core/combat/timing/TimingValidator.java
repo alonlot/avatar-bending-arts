@@ -39,7 +39,8 @@ public final class TimingValidator {
     private static Range hold(AttackClass c) {
         return switch (c) {
             case LIGHT -> new Range(4, 6);
-            case HEAVY -> new Range(4, 6);
+            // heavy: 4-6 t, or the earth hover of a thrown rock (SPEC 2.3: 10-22 t)
+            case HEAVY -> new Range(4, 22);
             case ULTIMATE -> new Range(6, 10);
         };
     }

@@ -3,6 +3,7 @@ package com.avatarbending.ability.earth;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.combat.HitReaction;
 import com.avatarbending.core.earth.EarthFistsRules;
 import com.avatarbending.core.earth.EarthRules;
 import com.avatarbending.core.earth.RockShapes;
@@ -62,16 +63,17 @@ public class EarthFists extends EarthAbility {
 
     static final double SOURCE_REACH = 5.0;
     static final float PUNCH_DAMAGE = 4f;
-    static final double PUNCH_KNOCKBACK = 0.6;
     static final double PUNCH_SPEED = 1.6;
     /**
      * The tap, from the cast: {@link #STAMP_TICKS} of knee-lift (the rock sits in its hole), the stamp, then
-     * the rock rises for {@link #RISE_TICKS} (show: about 0.3 s, dust jets at its base) and the fist meets it
-     * on the release clip's punch beat, {@link #LIFT_TICKS} after the cast.
+     * the rock pops out for {@link #RISE_TICKS} (show: 1-2 ticks, dust jets at its base), hangs
+     * {@link #HOVER_TICKS} and the fist meets it on the release clip's punch beat, {@link #LIFT_TICKS} after the cast.
      */
     static final int STAMP_TICKS = 6;
-    static final int RISE_TICKS = 6;
-    static final int LIFT_TICKS = STAMP_TICKS + RISE_TICKS;
+    /** The rock comes out of the ground in 2 ticks (show: 1-2), hangs {@link #HOVER_TICKS}, then the fist meets it. */
+    static final int RISE_TICKS = 2;
+    static final int HOVER_TICKS = 4;
+    static final int LIFT_TICKS = STAMP_TICKS + RISE_TICKS + HOVER_TICKS;
     static final double LIFT_HEIGHT = 1.6;
     /** Seconds into the (tap) release clip where the straight fist is fully extended. */
     public static final float STRIKE_SECONDS = LIFT_TICKS / 20f;
@@ -82,7 +84,10 @@ public class EarthFists extends EarthAbility {
     public static final float CHARGED_STRIKE_SECONDS = CHARGED_LIFT_TICKS / 20f;
 
     /** Kick: the foot meets the rock this many ticks after the cast (seconds into {@link #KICK_CLIP}). */
-    static final int KICK_TICKS = 5;
+    static final int KICK_TICKS = 8;
+    /** The kick's rock sits in its hole while the leg winds back, then pops out (2 ticks) and hangs 1 before the kick. */
+    static final int KICK_POP_AT = 5;
+    static final int KICK_RISE_TICKS = 2;
     public static final float KICK_STRIKE_SECONDS = KICK_TICKS / 20f;
     /** Blocks per tick a kicked rock skims along the floor. */
     static final double KICK_SPEED = 1.1;
@@ -94,7 +99,6 @@ public class EarthFists extends EarthAbility {
 
     static final float COMPRESSED_MIN = 5f;
     static final float COMPRESSED_MAX = 10f;
-    static final double COMPRESSED_KNOCKBACK = 1.2;
     static final double COMPRESSED_SPEED = 1.0;
     static final int GATHER_RADIUS = 3;
     /** The chunks glide together while the dense rock rises to chest height, then it is punched. */
@@ -177,9 +181,11 @@ public class EarthFists extends EarthAbility {
         // Loose ground is flicked as a round boulder, solid rock as a rough faceted chunk (show: both).
         rock.look(RockShapes.lookForSource(net.minecraft.core.registries.BuiltInRegistries.BLOCK
                 .getKey(take.state().getBlock()).getPath()));
-        rock.damage(EarthRules.scaled(PUNCH_DAMAGE, release), PUNCH_KNOCKBACK * release)
+        rock.damage(EarthRules.scaled(PUNCH_DAMAGE, release), 0)
+                .reaction(HitReaction.SKID)
                 .aimAt(aimed(player))
                 .rise(RISE_TICKS, PUNCH_SPEED, src.face(), LIFT_HEIGHT)
+                .hover(HOVER_TICKS)
                 .delayRise(STAMP_TICKS);
         if (take.phantom()) rock.phantom();
         BlockState state = take.state();
@@ -191,7 +197,7 @@ public class EarthFists extends EarthAbility {
             EarthSoundCues.play(level, Vec3.atCenterOf(src.pos()), familyPath(), "windup", 0.9f, 1.0f);
         });
         punchAt(level, rock, LIFT_TICKS, 1.0f, false);
-        for (int t = STAMP_TICKS; t < LIFT_TICKS - 1; t += 2) {
+        for (int t = STAMP_TICKS; t < STAMP_TICKS + 1; t++) { // one set of jets as the rock leaves the ground, not a carpet
             EarthScheduler.schedule(level, t, () -> {
                 if (!rock.isRemoved()) EarthFistsVfx.riseJets(level, rock.position(), rock.carried());
             });
@@ -217,20 +223,27 @@ public class EarthFists extends EarthAbility {
             return;
         }
         BlockState state = take.state();
-        EarthFistsVfx.tearOut(level, src.pos(), state, src.face(), false);
-        EarthSoundCues.play(level, Vec3.atCenterOf(src.pos()), familyPath(), "windup", 0.8f, 0.9f);
         Vec3 heading = kickHeading(player, level);
         EarthBlockConstruct rock = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
                 Vec3.atBottomCenterOf(src.pos()), state, id(), 100);
         rock.boulder().scaled(EarthFistsRules.KICK_ROCK_SCALE)
-                .damage(EarthRules.scaled(PUNCH_DAMAGE, release), PUNCH_KNOCKBACK * release)
-                .rise(KICK_TICKS, KICK_SPEED, Direction.UP, KICK_POP)
+                .damage(EarthRules.scaled(PUNCH_DAMAGE, release), 0)
+                .reaction(HitReaction.SKID)
+                .rise(KICK_RISE_TICKS, KICK_SPEED, Direction.UP, KICK_POP)
+                .hover(KICK_TICKS - KICK_POP_AT - KICK_RISE_TICKS)
+                .delayRise(KICK_POP_AT)
                 .skim(heading);
         if (take.phantom()) rock.phantom();
         // the kick animation replaces the punch on every client (noting an emission stops the default broadcast)
         AnimationSync.broadcastPhase(player, KICK_BINDING, AnimationPhase.RELEASE);
         AnimationSync.noteVfxEmitted(player);
         Vec3 base = Vec3.atBottomCenterOf(src.pos()).add(0, 1.0, 0);
+        // the rock tears out of the ground on the beat the knee comes through, then the foot meets it
+        EarthScheduler.schedule(level, KICK_POP_AT, () -> {
+            if (rock.isRemoved()) return;
+            EarthFistsVfx.tearOut(level, src.pos(), state, src.face(), false);
+            EarthSoundCues.play(level, Vec3.atCenterOf(src.pos()), familyPath(), "windup", 0.8f, 0.9f);
+        });
         EarthScheduler.schedule(level, KICK_TICKS, () -> {
             if (rock.isRemoved()) return;
             EarthFistsVfx.kickRing(level, base, state);
@@ -291,7 +304,7 @@ public class EarthFists extends EarthAbility {
         float damage = EarthRules.compressedDamage(COMPRESSED_MIN, COMPRESSED_MAX, charge, taken, wanted, release);
         EarthBlockConstruct rock = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
                 bottom, dense, id(), 120);
-        rock.boulder().damage(damage, COMPRESSED_KNOCKBACK * release)
+        rock.boulder().damage(damage, 0).reaction(HitReaction.KNOCKDOWN)
                 .squeeze(SQUEEZE_FROM)
                 .rise(GATHER_TICKS, COMPRESSED_SPEED, Direction.UP, GATHER_RISE);
         if (phantom) rock.phantom();
@@ -309,7 +322,7 @@ public class EarthFists extends EarthAbility {
                            float release) {
         float damage = EarthRules.compressedDamage(COMPRESSED_MIN, COMPRESSED_MAX, charge, held.taken(),
                 held.planned(), release);
-        held.rock().damage(damage, COMPRESSED_KNOCKBACK * release)
+        held.rock().damage(damage, 0).reaction(HitReaction.KNOCKDOWN)
                 .aimAt(aimed(player))
                 .launchAfter(CHARGED_LIFT_TICKS, COMPRESSED_SPEED, 120);
         EarthSoundCues.play(level, held.rock().position(), familyPath(), "windup", 0.7f, 0.7f);

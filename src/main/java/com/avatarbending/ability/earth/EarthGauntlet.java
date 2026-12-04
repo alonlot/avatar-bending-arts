@@ -4,6 +4,7 @@ import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.ChargeClock;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.EarthReactionRules;
 import com.avatarbending.core.earth.EarthRules;
 import com.avatarbending.entity.earth.RockBindingConstruct;
 import com.avatarbending.primitive.Targeting;
@@ -57,8 +58,6 @@ public class EarthGauntlet extends EarthAbility {
     static final double AIM_CONE = 25.0;
     static final float ONE_DAMAGE = 5f;
     static final float BOTH_DAMAGE = 8f;
-    static final double ONE_KNOCKBACK = 1.5;
-    static final double BOTH_KNOCKBACK = 2.4;
     static final int ARMOUR_TICKS = 60;
     /** The sheath stays on the fist through the punch and its follow-through. */
     static final int SHEATH_TICKS = 24;
@@ -120,12 +119,11 @@ public class EarthGauntlet extends EarthAbility {
         held.live(SHEATH_TICKS);
         EarthSoundCues.play(level, player.position(), familyPath(), "release", 0.8f, both ? 0.75f : 1.0f);
         float damage = EarthRules.scaled(both ? BOTH_DAMAGE : ONE_DAMAGE, release);
-        double knock = (both ? BOTH_KNOCKBACK : ONE_KNOCKBACK) * release;
-        EarthScheduler.schedule(level, STRIKE_TICKS, () -> strike(player, level, rock, both, damage, knock));
+        EarthScheduler.schedule(level, STRIKE_TICKS, () -> strike(player, level, rock, both, damage));
     }
 
     /** On the strike beat: whoever is at arm's length in front takes the blow. */
-    private void strike(ServerPlayer player, ServerLevel level, BlockState rock, boolean both, float damage, double knock) {
+    private void strike(ServerPlayer player, ServerLevel level, BlockState rock, boolean both, float damage) {
         if (player.isRemoved() || !player.isAlive()) return;
         LivingEntity target = aim(player, REACH);
         if (target == null) {
@@ -133,10 +131,8 @@ public class EarthGauntlet extends EarthAbility {
             EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.5f, 1.3f);
             return;
         }
-        target.hurt(EarthDamage.source(player), damage);
-        Vec3 look = EarthTargets.horizontalLook(player);
-        target.knockback(knock, -look.x, -look.z);
-        target.hurtMarked = true;
+        // one gauntlet skids, both knock down (SPEC 1.3); the reaction replaces the raw knockback
+        EarthHits.hurt(target, EarthDamage.source(player), damage, EarthReactionRules.gauntlet(both));
         Vec3 chest = target.position().add(0, target.getBbHeight() * 0.55, 0);
         EarthGauntletVfx.impact(level, chest, target.position(), rock, both);
         EarthGauntletVfx.emit(player, id(), EarthGauntletVfx.impactSpec(chest, target.position(), both));

@@ -4,6 +4,7 @@ import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityRegistry;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.combat.HitReaction;
 import com.avatarbending.core.earth.ColumnTravel;
 import com.avatarbending.core.earth.EarthRules;
 import com.avatarbending.core.earth.StompPlate;
@@ -218,13 +219,9 @@ public class EarthquakeStomp extends EarthAbility {
             if (under != null && EarthTargets.bendableAt(level, under)) {
                 EarthquakeStompVfx.plate(level, player, id(), new Vec3(p.x, under.getY() + 1.0, p.z), heading, state);
             }
-            target.hurt(EarthDamage.source(player), damage);
+            // the plate tips and throws them off balance: a heavy hit, knockdown (the reaction replaces the raw jolt)
+            EarthHits.hurt(target, EarthDamage.source(player), damage, HitReaction.KNOCKDOWN);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, QUAKE_SLOW_TICKS, 2));
-            double[] skid = StompPlate.skid(heading.x, heading.z, (target.getId() & 1) == 0 ? 1 : -1);
-            Vec3 v = target.getDeltaMovement();
-            // jolted up to a fixed hop and skidded off the ramp sideways (the blow's own knockback lifted them a little)
-            target.setDeltaMovement(v.x + skid[0], Math.max(v.y, QUAKE_JOLT), v.z + skid[1]);
-            target.hurtMarked = true;
             EarthquakeStompVfx.thrown(level, target.position(), state);
         });
     }
@@ -308,10 +305,9 @@ public class EarthquakeStomp extends EarthAbility {
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box,
                         e -> e != player && e.isAlive() && !e.isSpectator())) {
                     if (!struck.add(e.getUUID())) continue;
-                    e.hurt(EarthDamage.source(player), damage);
+                    // a seam cell knocks them off their feet along the seam: a skid (no raw push)
+                    EarthHits.hurt(e, EarthDamage.source(player), damage, HitReaction.SKID);
                     e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, FISSURE_SLOW_TICKS, 3));
-                    e.setDeltaMovement(e.getDeltaMovement().add(forward.scale(0.15)).add(0, 0.3, 0));
-                    e.hurtMarked = true;
                     EarthquakeStompVfx.thrown(level, e.position(), state);
                 }
             });

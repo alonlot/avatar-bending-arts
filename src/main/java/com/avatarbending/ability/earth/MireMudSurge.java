@@ -1,6 +1,9 @@
 package com.avatarbending.ability.earth;
 
+import com.avatarbending.core.Element;
+import com.avatarbending.core.combat.HitReaction;
 import com.avatarbending.core.earth.MudSurge;
+import com.avatarbending.server.combat.HitReactions;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.network.AnimationSync;
 import com.avatarbending.primitive.AnimationPhase;
@@ -214,17 +217,16 @@ final class MireMudSurge {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box(now, 0.85, 2.0).inflate(0, 0.3, 0),
                     x -> x != player && x.isAlive() && !x.isSpectator())) {
                 boolean first = shoved.add(e.getUUID());
+                // the wall's first touch is a skid along its run (no raw knockback); a body it carries then keeps pace
+                if (first) HitReactions.apply(e, HitReaction.SKID, e.position().subtract(dir), Element.EARTH);
                 if (e instanceof Player) {
-                    // a player's own movement is theirs: a steady push along the wall's speed
-                    e.setDeltaMovement(dir.x * (first ? MudSurge.KNOCK : MudSurge.SPEED_PER_TICK * 1.5),
-                            first ? MudSurge.KNOCK_LIFT : e.getDeltaMovement().y,
-                            dir.z * (first ? MudSurge.KNOCK : MudSurge.SPEED_PER_TICK * 1.5));
-                    e.hurtMarked = true;
-                } else {
-                    if (first) {
-                        e.setDeltaMovement(dir.x * MudSurge.KNOCK, MudSurge.KNOCK_LIFT, dir.z * MudSurge.KNOCK);
+                    if (!first) {
+                        // a player's own movement is theirs: a steady push along the wall's speed
+                        e.setDeltaMovement(dir.x * MudSurge.SPEED_PER_TICK * 1.5, e.getDeltaMovement().y,
+                                dir.z * MudSurge.SPEED_PER_TICK * 1.5);
                         e.hurtMarked = true;
                     }
+                } else {
                     e.move(MoverType.SELF, dir.scale(MudSurge.SPEED_PER_TICK + 0.02));
                 }
                 e.fallDistance = 0f;
