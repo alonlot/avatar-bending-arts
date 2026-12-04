@@ -1,7 +1,7 @@
 # Lane ability-ui: progress
 
 ## Resume point
-T1-T5 code done (unit 2889/0). T6 (UI screenshot mode `run_showcase.sh ui`) running. Then: lane reviews shots, full GameTest run, merge origin/dev, READY.
+READY sent after merging origin/dev (bfe6b3d): unit 2904/0, GameTests 1597 required passed. Next (if the coordinator asks): swap on drop instead of move; stronger stance dim; redraw soft icons (leg_forms, ice_breath, earth_armor, air_shield). No WIP branches.
 
 ## Tasks
 - T1 core loadout model, packets, server rules, client prediction, tests: DONE (e42b4f2; unit 2863/0; GameTests 1587 run, 1 required failure earthwaveearthelevatorgrindsupthefaceandsetsaledge, not this lane, to check against dev). Deviations accepted: per-element `custom` flag stops fillDefaults refilling a hand-arranged bar (cost: new abilities not auto-slotted there); LoadoutRules.reconcile; packets carry element names.
@@ -26,7 +26,7 @@ T1-T5 code done (unit 2889/0). T6 (UI screenshot mode `run_showcase.sh ui`) runn
 - T1 review finding (fixed in T3): ackSeq is persisted but the client seq counter restarts each session, so after a relog every prediction looks acked. Client seeds its counter from the synced ackSeq.
 - T1 review note: Avatar setBarElement to a bar whose active slot is empty leaves the old equipped; reconcile then moves the bar back. T3 makes the client skip such elements when cycling.
 
-- Logic review (Opus reviewer, read-only): 3 bugs + 1 server gap (active-slot clear refilled by reconcile; Avatar bar switch to an element whose same-index slot is empty; stale static prediction across worlds; equip/assign not refused while charging). Fix task running.
+- Logic review (Opus reviewer, read-only): 3 bugs + 1 server gap (active-slot clear refilled by reconcile; Avatar bar switch to an element whose same-index slot is empty; stale static prediction across worlds; equip/assign not refused while charging). Fixed in c6b396c with unit + GameTests (also: stale equipped cleared by reconcile; spectators keep vanilla scroll/number keys).
 
 ## Open findings
 - Assigning a card that is already in another slot onto an occupied slot moves it and drops the occupant (no swap). Seen in bar_cooldown.jpg (slot 3 empty after the shot driver put Lightning in slot 1). A swap would be friendlier.
