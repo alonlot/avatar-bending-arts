@@ -23,9 +23,9 @@ public final class FireFistsCurve {
     public static final double RANGE = 18.0;
 
     /** Tap speed in blocks per tick (1.5 = 30 blocks/s: 12 blocks in 8 ticks, the fight-feel range of 1.5-3 blocks/tick). */
-    public static final double TAP_SPEED = 1.5;
+    public static final double TAP_SPEED = FireTimings.FIRE_FISTS_TAP_SPEED;
     /** A full charge flies at this fraction of the tap speed. */
-    public static final double CHARGED_SPEED_FACTOR = 0.8;
+    public static final double CHARGED_SPEED_FACTOR = FireTimings.FIRE_FISTS_CHARGED_SPEED_FACTOR;
 
     public static final float BASE_DAMAGE = 3.0f;
     public static final float CHARGED_DAMAGE = 9.0f;

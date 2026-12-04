@@ -40,7 +40,7 @@ public final class LegFormsMath {
      * caster about 0.7 blocks ({@code v / (1 - 0.546)}, ground drag 0.6 x 0.91), the fight-feel kick chain's
      * "step forward 0.5-1 block per kick".
      */
-    public static final double KICK_STEP_SPEED = 0.32;
+    public static final double KICK_STEP_SPEED = FireTimings.LEG_KICK_STEP_SPEED;
 
     /** The kick's step for a caster facing {@code yawDegrees}: {@link #KICK_STEP_SPEED} straight ahead, never up. */
     public static double[] kickStep(double yawDegrees) {

@@ -122,7 +122,7 @@ public class LegForms implements ServerAbility {
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 9f; }
     /** 14 t: a kick chain lands one kick every 13-15 ticks (fight feel M2); chi 9 still limits a burst. */
-    @Override public int cooldownTicks() { return 14; }
+    @Override public int cooldownTicks() { return FireTimings.LEG_KICK_COOLDOWN_TICKS; }
 
     /**
      * Registers the family (root + dropkick + fire bomb) and its animation clips: the ONE call

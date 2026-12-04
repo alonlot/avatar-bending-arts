@@ -45,7 +45,7 @@ class FireLightTimingTest {
         for (var e : LIGHT_RELEASES.entrySet()) {
             JsonObject anim = clip(e.getKey());
             double length = anim.get("animation_length").getAsDouble();
-            assertTrue(length <= 0.95 + 1e-9, e.getKey() + " ends at " + length + " s, light class is <= 0.95 s");
+            assertTrue(length <= FireTimings.LIGHT_RELEASE_MAX_SECONDS + 1e-6, e.getKey() + " ends at " + length + " s, light class is <= 0.95 s");
             String strike = String.valueOf((double) Math.round(e.getValue() * 100) / 100.0);
             boolean found = false;
             for (var bone : anim.getAsJsonObject("bones").entrySet()) {

@@ -131,10 +131,10 @@ public final class FireFistsAnimation {
     private FireFistsAnimation() {}
 
     public static final float WINDUP_SECONDS = 0.8f;
-    public static final float RELEASE_SECONDS = 0.5f;
+    public static final float RELEASE_SECONDS = FireTimings.FIRE_FISTS_RELEASE_SECONDS;
     public static final float CHARGE_LOOP_SECONDS = 1.5f;
     /** The fully charged double-palm thrust (spec: "Charged: ... then a double-palm thrust"). */
-    public static final float CHARGED_RELEASE_SECONDS = 1.0f;
+    public static final float CHARGED_RELEASE_SECONDS = FireTimings.FIRE_FISTS_CHARGED_RELEASE_SECONDS;
     /**
      * Seconds into the CHARGED_RELEASE clip at which both palms are fully out: the release opens with
      * a 0.3 s cock-back (the hips wind further, the stance sinks, the fists draw to the waist, the
@@ -142,7 +142,7 @@ public final class FireFistsAnimation {
      * this many ticks after the cast ({@code FireFists.CHARGED_LAUNCH_DELAY_TICKS}). A tap keeps the
      * snappy {@link #STRIKE_SECONDS}.
      */
-    public static final float CHARGED_STRIKE_SECONDS = 0.2f;
+    public static final float CHARGED_STRIKE_SECONDS = FireTimings.FIRE_FISTS_CHARGED_STRIKE_SECONDS;
 
     /**
      * Seconds into the RELEASE clip (and the CHARGED_RELEASE clip) at which the blow lands: the
@@ -155,7 +155,7 @@ public final class FireFistsAnimation {
      * STRIKE_SECONDS)} puts the fist in front of the body. Whole ticks: the clip loader truncates
      * keyframe times to ticks, so an off-tick value here would silently disagree with the JSON.
      */
-    public static final float STRIKE_SECONDS = 0.15f;
+    public static final float STRIKE_SECONDS = FireTimings.FIRE_FISTS_STRIKE_SECONDS;
 
     /** The three clips, in the order of the JSON files' animation names. */
     public enum Clip {

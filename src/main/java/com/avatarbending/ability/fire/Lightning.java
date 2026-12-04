@@ -74,7 +74,7 @@ public class Lightning implements ServerAbility {
      * over the head, the weight on the rear leg, 0.1 s) and then chops down to point; the bolt leaves
      * on the point (lightning.py, COCK -> POINT). Must match the clip's POINT keyframe.
      */
-    public static final float STRIKE_SECONDS = 0.2f;
+    public static final float STRIKE_SECONDS = FireTimings.LIGHTNING_STRIKE_SECONDS;
     /** {@link #STRIKE_SECONDS} in server ticks (as {@code AnimationBinding.strikeTicks} rounds it). */
     public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
 
