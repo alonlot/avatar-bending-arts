@@ -23,6 +23,10 @@ public final class IcePrisonRules {
     public static final int SHACKLE_ICE_TICKS = 100;
     /** Full encasement binds the arms this long (spec 2.1: a bound bender loses arm bending). */
     public static final int ENCASE_BIND_TICKS = 160;
+    /** Joint flash-freeze (show: Katara frozen with Azula in one block of ice): the target must be within this many blocks of the caster... */
+    public static final double JOINT_REACH = 2.0;
+    /** ...and the caster breaks out of her own ice after this long (1.5 s) while the target stays bound for {@link #ENCASE_BIND_TICKS}. */
+    public static final int JOINT_CASTER_FREE_TICKS = 30;
     public static final int DOME_RADIUS = 2;
     public static final int LINE_LENGTH = 8;
     public static final float LINE_DAMAGE = 4f;
@@ -141,4 +145,12 @@ public final class IcePrisonRules {
 
     /** The ice line rises one column per this many ticks, racing away from the bender. */
     public static final int LINE_TICKS_PER_COLUMN = 2;
+
+    /**
+     * Whether an encasement also freezes the caster: she stands in water (or on a water source) and the target is within
+     * {@link #JOINT_REACH} blocks. Otherwise it is the normal single encasement.
+     */
+    public static boolean isJoint(boolean casterInWater, double distanceToTarget) {
+        return casterInWater && distanceToTarget >= 0 && distanceToTarget <= JOINT_REACH;
+    }
 }

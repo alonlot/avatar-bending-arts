@@ -110,6 +110,11 @@ public final class IcePrisonVfx {
     }
 
     /** The encasement's frost flash: a bright crystal burst at the feet and rings of frost rising up the body. */
+    /** The caster of a joint freeze breaking out: the shared steam puff of a phase change, big (the ice boils off her). */
+    public static VfxSpec breakOutSteam(Vec3 centre) {
+        return PhaseChangeVfx.steamPuff(centre, 1f);
+    }
+
     public static VfxSpec encaseFlash(Vec3 feet, double height) {
         VfxSpec.Builder b = VfxSpec.builder();
         b.emitter(drop(VfxSpec.Emitter.sphere(feet.add(0, 0.3, 0), 0.5f), VfxRamp.ICE)

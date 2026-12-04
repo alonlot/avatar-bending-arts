@@ -37,4 +37,25 @@ class IceSledRulesTest {
         assertTrue(IceSledRules.pillarRise(IceSledRules.MIST_ICE_TICKS - 3) < 1.0, "sinking before it melts");
         assertEquals(0.0, IceSledRules.pillarRise(IceSledRules.MIST_ICE_TICKS), 1e-9);
     }
+
+    @Test
+    void aPushedBoatRunsAtSledSpeedAlongTheHeadingForFiveSeconds() {
+        assertEquals(IceSledRules.SLED_SPEED, IceSledRules.BOAT_SPEED, 1e-9);
+        assertEquals(100, IceSledRules.BOAT_JET_TICKS);
+        double[] south = IceSledRules.boatStep(0, IceSledRules.BOAT_SPEED);
+        assertEquals(0.0, south[0], 1e-9);
+        assertEquals(IceSledRules.BOAT_SPEED, south[1], 1e-9, "yaw 0 runs +z");
+        double[] west = IceSledRules.boatStep(90, 0.5);
+        assertEquals(-0.5, west[0], 1e-9, "yaw 90 runs -x");
+        assertEquals(0.0, west[1], 1e-9);
+    }
+
+    @Test
+    void theBoatJetThrowsTwiceTheSledSpray() {
+        for (double speed : new double[] {0.3, IceSledRules.SLED_SPEED, 1.0}) {
+            assertEquals(2 * IceSledRules.waterSprayCount(speed, 1), IceSledRules.waterSprayCount(speed, IceSledRules.BOAT_SPRAY_FACTOR), 1);
+            assertEquals(2 * IceSledRules.chipSprayCount(speed, 1), IceSledRules.chipSprayCount(speed, IceSledRules.BOAT_SPRAY_FACTOR), 1);
+        }
+        assertEquals(10 + 14 * 0.55, IceSledRules.waterSprayCount(IceSledRules.SLED_SPEED, 1), 0.51, "the sled's own count is unchanged");
+    }
 }

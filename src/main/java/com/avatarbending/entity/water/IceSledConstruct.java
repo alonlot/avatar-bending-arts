@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,7 +42,7 @@ import org.jetbrains.annotations.Nullable;
  * </ul>
  */
 public class IceSledConstruct extends WaterConstruct {
-    public enum Kind { SLED, MIST_STEP, PILLAR }
+    public enum Kind { SLED, MIST_STEP, PILLAR, BOAT_JET }
 
     private static final EntityDataAccessor<Integer> DATA_KIND =
             SynchedEntityData.defineId(IceSledConstruct.class, EntityDataSerializers.INT);
@@ -82,7 +83,7 @@ public class IceSledConstruct extends WaterConstruct {
     @Override public boolean rendersAsBlock() { return kind() == Kind.SLED; }
 
     /** A pillar is drawn by the client only; it carries no cold vapour of its own. */
-    @Override protected boolean usesConstructVfx() { return kind() != Kind.PILLAR; }
+    @Override protected boolean usesConstructVfx() { return kind() != Kind.PILLAR && kind() != Kind.BOAT_JET; }
 
     @Override
     public double getPassengersRidingOffset() { return RIDE_HEIGHT; }
@@ -98,7 +99,48 @@ public class IceSledConstruct extends WaterConstruct {
         }
         if (kind() == Kind.PILLAR) return; // stands for its life, then melts with the ice under it
         if (kind() == Kind.MIST_STEP) mistStep((ServerLevel) level(), owner);
+        else if (kind() == Kind.BOAT_JET) boatJet((ServerLevel) level(), owner);
         else sled((ServerLevel) level(), owner);
+    }
+
+    /**
+     * The water jet of a boat ride: while the caster still sits in a vanilla boat, the boat is pushed along the caster's
+     * heading at {@link IceSledRules#BOAT_SPEED} with a white wake jet streaming from its stern. A boat that runs into
+     * something ends the push with a clean splash; the caster leaving the boat ends it quietly.
+     * <p>A boat carrying a connected player is driven by that player's client, so the server only hands it the motion
+     * (a vanilla motion packet, applied each tick); a boat whose rider has no connection (a test player) is moved here.
+     */
+    private void boatJet(ServerLevel level, ServerPlayer owner) {
+        if (!(owner.getVehicle() instanceof Boat boat) || !boat.isAlive()) {
+            discard();
+            return;
+        }
+        setPos(boat.getX(), boat.getY(), boat.getZ());
+        // The effects hang on the boat itself (the entity the rider's client always tracks), not on this marker.
+        com.avatarbending.ability.VfxEmitter jet = com.avatarbending.network.ServerVfxEmitter.forEntity(boat, owner, abilityId());
+        double speed = IceSledRules.BOAT_SPEED;
+        double[] step = IceSledRules.boatStep(owner.getYRot(), speed);
+        Vec3 heading = new Vec3(step[0], 0, step[1]).normalize();
+        boat.setYRot(owner.getYRot());
+        if (tickCount > 2 && boat.horizontalCollision) {
+            jet.play(IceSledVfx.boatBurst(boat.position().add(heading.scale(0.9)).add(0, 0.3, 0), heading.reverse(), 0.8f));
+            WaterSoundCues.play(level, boat.position(), WaterSoundCues.Cue.SLED, 0.8f);
+            discard();
+            return;
+        }
+        if (isDriven(owner)) {
+            boat.setDeltaMovement(step[0], boat.getDeltaMovement().y, step[1]);
+            boat.hurtMarked = true;
+        } else {
+            boat.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(step[0], boat.isInWater() ? 0 : -0.05, step[1]));
+        }
+        owner.fallDistance = 0;
+        if (tickCount % 2 == 0) jet.play(IceSledVfx.boatJet(boat.position(), heading, speed));
+        if (tickCount % 20 == 1) WaterSoundCues.play(level, boat.position(), WaterSoundCues.Cue.SLED, 0.6f);
+    }
+
+    private static boolean isDriven(ServerPlayer owner) {
+        return owner.connection != null && owner.connection.connection != null && owner.connection.connection.isConnected();
     }
 
     private void sled(ServerLevel level, ServerPlayer owner) {

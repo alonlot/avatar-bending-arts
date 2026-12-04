@@ -97,6 +97,52 @@ public final class WaterMasterStaging {
             default -> { }
         }
         if (take.abilityId().equals("avatarbending:water_rings_suspend_rain")) suspendRain(level, player, y0);
+        if (boatJet() && take.abilityId().equals("avatarbending:ice_sled")) boatJet(level, player, y0);
+        if (jointFreeze() && take.abilityId().equals("avatarbending:ice_prison_encase")) jointFreeze(level, player, y0);
+    }
+
+    /** Whether the recorder stages the boat take of Ice Sled (env {@code AVATARBENDING_SHOWCASE_BOATJET=1}). */
+    public static boolean boatJet() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_BOATJET")); }
+
+    /** Whether the recorder stages the joint flash-freeze take of Ice Prison encase (env {@code AVATARBENDING_SHOWCASE_JOINTFREEZE=1}). */
+    public static boolean jointFreeze() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_JOINTFREEZE")); }
+
+    /**
+     * Ice Sled L from a boat (show: vessels surging on white wake jets): a dark channel of water runs 30 blocks ahead of
+     * the caster, who sits in a boat on it; the stage's dummies and walls are out of the way, so the boat runs the whole take.
+     */
+    private static void boatJet(ServerLevel level, ServerPlayer player, int y0) {
+        clearDummies(level, y0);
+        for (net.minecraft.world.entity.vehicle.Boat old : level.getEntitiesOfClass(net.minecraft.world.entity.vehicle.Boat.class, stageBox(y0))) old.discard();
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 34; z++) {
+                set(level, rel(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
+                for (int y = 1; y <= 4; y++) set(level, rel(x, y0 + y, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        net.minecraft.world.entity.vehicle.Boat boat = EntityType.BOAT.create(level);
+        if (boat == null) return;
+        boat.moveTo(player.getX(), y0 + 1.0, player.getZ(), player.getYRot(), 0f);
+        level.addFreshEntity(boat);
+        player.startRiding(boat, true);
+    }
+
+    /**
+     * Ice Prison R as a joint flash-freeze (show: Katara frozen with Azula): the caster stands in a shallow pool and the
+     * first dummy stands one block ahead of her in it, hardy enough to hold the whole take.
+     */
+    private static void jointFreeze(ServerLevel level, ServerPlayer player, int y0) {
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -2; z <= 4; z++) {
+                set(level, rel(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
+            }
+        }
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, stageBox(y0))) {
+            if (mob.getCustomName() == null || !"dummy 1".equals(mob.getCustomName().getString())) mob.discard();
+        }
+        stand(level, y0, "dummy 1", 0, 2, true);
     }
 
     /**
