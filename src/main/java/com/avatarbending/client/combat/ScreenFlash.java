@@ -94,6 +94,49 @@ public final class ScreenFlash {
         }
     }
 
+    /**
+     * With the GUI hidden (F1, or a recording) vanilla skips Gui.render and with it the overlay, so
+     * the flash is drawn here instead, at the very end of the frame and before any frame grab
+     * (HIGHEST: the showcase capture listens at normal priority on the same event). When the GUI is
+     * visible the overlay draws it, so this never draws a second time.
+     */
+    @Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
+    public static final class HiddenGuiDraw {
+        private HiddenGuiDraw() {}
+
+        @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+        public static void onRenderTickEnd(TickEvent.RenderTickEvent event) {
+            if (event.phase != TickEvent.Phase.END || !active) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (!mc.options.hideGui || mc.screen != null || mc.level == null) return;
+            float alpha = currentAlpha(event.renderTickTime);
+            if (alpha <= 0.004f) return;
+            var window = mc.getWindow();
+            int w = window.getGuiScaledWidth();
+            int h = window.getGuiScaledHeight();
+            var prevProjection = com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix();
+            var prevSorting = com.mojang.blaze3d.systems.RenderSystem.getVertexSorting();
+            var modelView = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+            modelView.pushPose();
+            try {
+                com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(
+                        new org.joml.Matrix4f().setOrtho(0f, w, h, 0f, 1000f, 21000f),
+                        com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+                modelView.setIdentity();
+                modelView.translate(0f, 0f, -11000f);
+                com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+                GuiGraphics graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+                int a = Math.min(255, Math.round(alpha * 255f));
+                graphics.fill(0, 0, w, h, (a << 24) | rgb);
+                graphics.flush();
+            } finally {
+                modelView.popPose();
+                com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+                com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(prevProjection, prevSorting);
+            }
+        }
+    }
+
     private static void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int width, int height) {
         float alpha = currentAlpha(partialTick);
         if (alpha <= 0.004f) return;
