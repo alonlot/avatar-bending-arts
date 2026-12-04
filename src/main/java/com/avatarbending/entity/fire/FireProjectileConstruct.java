@@ -461,10 +461,13 @@ public class FireProjectileConstruct extends BendingConstruct {
     private boolean canHit(Entity candidate) {
         Entity root = resolve(candidate);
         if (!(root instanceof LivingEntity) || root instanceof BendingConstruct) return false;
-        if (!root.isAlive() || root.isSpectator() || isOwner(root)) return false;
+        if (!root.isAlive() || root.isSpectator() || isOwner(root) || isHitExempt(root)) return false;
         if (!(candidate instanceof PartEntity<?>) && !candidate.isPickable()) return false;
         return !isOwnersVehicleFamily(root);
     }
+
+    /** Extension point: an entity this projectile passes through as if it were not there (default none). */
+    protected boolean isHitExempt(Entity root) { return false; }
 
     /** True for the owner's root vehicle and everything sharing it (the mount, a boat's other
      *  passengers): vanilla {@code Projectile.canHitEntity} excludes the same set. */
