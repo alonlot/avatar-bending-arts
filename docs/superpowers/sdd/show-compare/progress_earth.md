@@ -22,7 +22,7 @@ Facts checked at start:
 ## Resume point
 READY (code 75667585). Merged origin/dev at 0ac71c44. Unit 2991 tests, 0 failed (lane run on 0ac71c44, agent run on 75667585). GameTests on 75667585: all 1637 required passed (lane run). On 0ac71c44 one run failed the air test aBladeCutsTimberWithinItsBudgetAndStopsAtMetal ("no drops", under server overload) and the rerun passed; not caused by earth edits (EarthEditSession suppresses drops); a possible source is the air batch's own pie ItemEntity. Flaky elevator test: arena chunks held entity-ticking before the cast (EarthTestSupport.whenArenaHeld), no assertion changed; cause inferred, not reproduced in 41 and 61 isolated copies.
 Tally: 21 fixed (round 1: 14; round 2: 7, of which 03 dome only partly), 2 not fixed (r2-01 topple, r2-09 mud look), 3 new variants (sand_spout_sail, flying island, mud surge), r2-04 KEPT OURS.
-Next (queued): fight-feel SPEC section 2.3 with the shared earth landing break.
+Fight-feel 2.3 started (coordinator 07:55; origin/dev 40bd1013 with lane-combat-core, already includes this lane). Part A: timing table + HitReactions for earth strikes (running). Part B next: debris 6-10 chunks / 3-4 slabs, flat DUST_LIGHT/DUST_DARK puffs, the shared landing break. Rules: test + GameTests green, 10 fps side strips with the fighter >= 1/4 frame, READY with sha, counts, paths. Do not retry stone pin a 4th time with the same method.
 
 ## Rulings
 - Owner rule (coordinator 17:43): KEEP our version where it is clearly cooler and still recognisable; mark "KEPT OURS: <why>" in the gap list.
