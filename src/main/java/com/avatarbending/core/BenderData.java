@@ -45,6 +45,7 @@ public class BenderData implements INBTSerializable<CompoundTag> {
         state.restoreLearned(restored.getLearned());
         state.avatar().copyFrom(restored.avatar());
         state.restoreEquipped(restored.getEquipped());
+        state.loadout().copyFrom(restored.loadout());
         state.chi().setMax(restored.chi().getMax());
         state.chi().setAbsolute(restored.chi().get());
         state.cooldowns().restore(restored.cooldowns().snapshot());
@@ -73,6 +74,7 @@ public class BenderData implements INBTSerializable<CompoundTag> {
         }
         tag.put(BenderCodec.COOLDOWNS, cooldowns);
         if (flat.get(BenderCodec.AVATAR) instanceof Map<?, ?> avatar) tag.put(BenderCodec.AVATAR, mapToTag(avatar));
+        if (flat.get(BenderCodec.LOADOUT) instanceof Map<?, ?> lo) tag.put(BenderCodec.LOADOUT, mapToTag(lo));
         return tag;
     }
 
@@ -132,6 +134,7 @@ public class BenderData implements INBTSerializable<CompoundTag> {
             flat.put(BenderCodec.COOLDOWNS, cooldowns);
         }
         if (tag.contains(BenderCodec.AVATAR)) flat.put(BenderCodec.AVATAR, tagToMap(tag.getCompound(BenderCodec.AVATAR)));
+        if (tag.contains(BenderCodec.LOADOUT)) flat.put(BenderCodec.LOADOUT, tagToMap(tag.getCompound(BenderCodec.LOADOUT)));
         return flat;
     }
 }

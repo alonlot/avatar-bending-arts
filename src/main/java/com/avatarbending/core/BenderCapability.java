@@ -110,10 +110,26 @@ public class BenderCapability {
 
     public static void sync(ServerPlayer player) {
         BenderData.of(player).ifPresent(data -> {
+            prepareLoadout(data.state());
             data.state().markChiSynced();
             Net.sendToClient(player, new SSyncBenderPacket(data.serializeNBT()));
         });
         com.avatarbending.network.FireLookSync.onSync(player);
+    }
+
+    /** Settles the ability bar before it is written: legacy equipped placed, defaults filled, equipped == active slot. */
+    static void prepareLoadout(BenderState state) {
+        if (!state.getElement().isBender()) return;
+        LoadoutRules.reconcile(state); // places a legacy equipped ability first so defaults fill around it
+        for (Element e : Element.values()) {
+            if (!e.isBender() || !state.bends(e)) continue;
+            java.util.List<String> roots = new java.util.ArrayList<>();
+            for (var a : com.avatarbending.ability.Abilities.REGISTRY.available(state)) {
+                if (a.element() == e) roots.add(a.id());
+            }
+            LoadoutRules.fillDefaults(state, roots, e);
+        }
+        LoadoutRules.reconcile(state);
     }
 
     private static class Provider implements ICapabilityProvider, INBTSerializable<CompoundTag> {
