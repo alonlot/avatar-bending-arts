@@ -468,3 +468,104 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Round-2 gap lists committed (text only): fire 12, water 16, earth 10, air 11 items. KEEP OURS decisions in show-compare/README.md.
 - Avatar State glow correction (white/cyan, not yellow) sent to lane-show-air at ~18:25Z before the commit.
 - Lanes told to do round 2 after round 1 step 2 (before the MISSING step), with round-2 MISSING merged into their step 3.
+
+## Batch 48: trailer v3 (2026-12-03 ~19:00Z)
+- Merged lane-trailer-v2 4659681a (READY 18:41Z, inside the 18:45Z time box). v3: 105.3 s, 1080p 53.9 MB, 720p 30.7 MB, 2.39:1, -16 LUFS.
+- Coordinator check: overview at 0.5 fps; 10 fps over 0:17-0:22 (fire ring, water card cut); 5 fps over 1:26-1:36 (story fight, Avatar climax). Heads and limbs attached in all checked frames.
+- Weak spots seen: Avatar State climax seen from behind (1:34, a brown back fills the frame); black blocky particles at the left edge 0:17-0:19; fire set is daylight, not dusk; dense snow hides the water caster in 2-3 shots.
+- Tests on the merge: unit exit 0; GameTests 1572/1572 required passed.
+- Trailer session left open pending the owner's choice on the two fixes.
+
+## Batch 49: distributed jar was not reobfuscated (2026-12-03 ~19:55Z)
+- Owner's real client (Forge 47.4.28, GeckoLib 4.8.6) crashed at mod construction: NoSuchFieldError ARMOR_EQUIP_IRON
+  in EarthArmorMaterials.<clinit>. Cause: build.gradle reobfuscated the plain `jar` (reobfJar) but NOT the `jarJar`
+  output, which is the jar we distribute. It kept Mojang names. Dev runs and GameTests use named mappings, so no test
+  ever caught it. Every jarJar jar built before this batch is broken outside the dev environment.
+- Fix: `jarJar` finalizedBy `reobfJarJar` plus `reobf { jarJar { } }`. Checked: EarthArmorMaterials now references
+  SRG names (f_11677_ ...) instead of ARMOR_EQUIP_*.
+
+## Batch 50: creative tabs per nation (2026-12-03 ~20:55Z)
+- Owner saw only 2 mod tabs in a real client (Water Tribes, Creatures); fire/earth/air/scroll/Avatar/festival items were in vanilla tabs.
+- Merged lane-creative-tabs 8a4359d4 (session_01RfGAouhyNKU1WzTTpueLvX): registry/ModCreativeTabs.java with 6 tabs (Fire Nation,
+  Water Tribes, Earth Kingdom, Air Nomads, Spirits & Creatures, Avatar & World); spawn eggs also in vanilla Spawn Eggs. Guard
+  CreativeTabsGameTests: every avatarbending item in exactly one tab, hidden list empty.
+- Coordinator checked docs/superpowers/evidence/creative-tabs/contact.jpg: all 6 tabs, textures present, names translated. Fire Nation
+  sits on creative page 1 (Forge fills the free slot); the other 5 on page 2. Accepted.
+- Tests on the merge: unit exit 0; GameTests 1574/1574.
+- Also: owner request "each water ability shows where it takes the water from, animated to the caster" sent to lane-show-water as top priority.
+
+## Batch 51: lane-show-air round 1 + round 2 (2026-12-03 ~21:45Z)
+- Merged lane-show-air ed8e1267 (session_01RfGAouBv6ja9oCMX2ZQb7K), fast-forward onto dev. Lane report: 22 fixed (round 1:
+  01 02 04 05 06 07 08 11 12 13 14 15; round 2: R2-01 02 03 05 06 07 08 09 10 11), not fixed: 10 wall-to-wall kicks, R2-04 swipe
+  lens. New: wind_run leap, seated scooter, Avatar State element rings.
+- Coordinator checked sheets: air_scooter.jpg (ball visible in all 6 takes; the earlier rejection is closed), avatar_state_all_close
+  (white glow, four element rings), energybending_r2 (blue and orange beams, target loses bending). Not seen: energybending wide shot.
+- Finding sent back: air_blades_primary_tap shows the boulder already broken with dust at tick 7, before release at tick 13
+  (leftover state from an earlier take), so the rock-split beat is not proven.
+- Separate: playtest 4851980b GameTests 1591/1591 passed (first run had died from a shell error, rerun clean).
+- Tests on the merge: unit 2836 tests, 0 failures; GameTests 1582/1582 required passed.
+
+## Batch 52: fight-feel spec (2026-12-03 ~22:55Z)
+- Owner re-uploaded the 13 parts (byte-identical to the 17:43Z upload) with a new request: fights must feel like the show.
+- Three local analysis agents measured 113 beats in 23 fights (fire 38, water/earth 39, air/Avatar 36). Reports and the
+  combined spec are in docs/superpowers/sdd/fight-feel/ (text only; footage and frames stay in the scratchpad).
+- Spec decisions: hit-stop is optional (default off), flash replaces most camera shake, clash table, visible dodges,
+  shared timing table, duel showcase scenes as acceptance evidence. VfxRamp 50-51 reserved for lane-combustion, 52-55 for
+  lane-combat-core.
+- New lanes started: lane-combustion (owner request "add combustion bending"), lane-ability-ui (owner request: faster
+  switching and a visual selection GUI), lane-combat-core (this spec, sections 1.x).
+
+## Batch 53: lane-show-air follow-up (2026-12-03 ~23:47Z)
+- Merged lane-show-air c6820947 (fast-forward). Fixed: blades rock-split clean take (checked: rock whole before release,
+  destroyed by the blade at about +0.3 s; it turns to dust, the show splits it: sent to fight-feel 2.4), energybending wide
+  shot, wall-to-wall kicks (runner still crosses backwards), Avatar State flight in the bubble. Not fixed: R2-04 swipe lens
+  after 3 rounds (needs a renderer change).
+- Water source-draw (lane-show-water 9d7e7bc9) reviewed and accepted on water_whip_water / water_whip_snow; merge waits for
+  the lane's READY with origin/dev merged. Finding: the draw arc stays visible after the strike (overlaps the whip).
+- Tests on the merge: unit 2842 tests, 0 failures; GameTests 1586/1586 required passed.
+
+## Batch 54: lane-ability-ui (2026-12-04 ~00:27Z)
+- Owner request: faster, cleaner ability switching and a visual selection GUI. Merged lane-ability-ui 50d6d1eb
+  (session_01RfGAottzcM1dBujsKFxr9q), fast-forward.
+- Delivered: 5-slot bending bar with icons and cooldowns; Alt+scroll / Alt+1..5 / G stance switching with client prediction;
+  icon wheel (R) with two rings and details; loadout screen (K) with categories, search and drag-assign; 61 generated icons;
+  Avatar State element stepping (Alt+scroll); switching refused while charging.
+- Coordinator checked wheel_fire, bar_cooldown, loadout, icons_32: clean and readable. Sent back (same branch): swap on an
+  occupied slot, stronger stance dim, 4 soft 16 px icons + fire_blade reads as a sword, capitalised descriptions, uneven
+  outer-ring spacing.
+- Not verified: real keyboard/mouse input in a client (screens were driven by dev hooks).
+- Tests on the merge: unit 2904 tests, 0 failures; GameTests 1597/1597 required passed.
+- Known risk: GameTests run on natural terrain with a fixed seed, so new tests move other tests' plots (water lane saw 3
+  non-water failures from falling gravel). Water lane isolates those 3 plots.
+
+## Batch 55: lane-ability-ui follow-ups (2026-12-04 ~01:11Z)
+- Merged lane-ability-ui e6b1963b (fast-forward): swap on an occupied slot, stance dim 0xC8 above the items, flame-edged
+  fire_blade plus 4 redrawn icons, capitalised descriptions, one even wheel ring when it fits (two balanced rings on small
+  screens), vanilla hotbar/hearts/food hidden while the wheel is open.
+- Coordinator checked wheel_fire (even ring) and stance (grey hotbar, "Stance" label). Still weak: leg_forms and ice_breath
+  at 16 px after 3 rounds. Real input still not tested.
+- Tests on the merge: unit 2912 tests, 0 failures; GameTests 1598/1598 required passed.
+
+## Batch 56: lane-show-air fight-feel 2.4 (2026-12-04 ~01:50Z)
+- Merged lane-show-air 340cca45 with a merge commit (8dc37cef); the lane had merged dev before batch 55, so a fast-forward
+  was not possible. The first test run on this batch tested dev without the merge (my --ff-only failed and the chain did not
+  stop): discarded; the run below is on 8dc37cef.
+- Fixed (lane, checked by coordinator on air_blades_primary_tap_strip10fps and air_bomb_primary_full): one crescent per throw,
+  cut rock = 2 slabs + flat beige puff; Air Bomb flat beige puffs (AIR_BEIGE, VfxRamp 40), no grey; cocoon 3 strokes; swipe
+  1.3-block crescent; Air Blades cooldown 24 t -> 5 t; counters at 3 t; 12 light release clips 0.8-0.95 s.
+- Decisions sent back: swipe visual must cover its 3-6 block hit (fan of 2-3 strokes); ground V dust must read clearly.
+  Earth landing chips (8-10 lingering dark chips) passed to lane-show-earth for 2.3.
+- Not built yet: SPEC 1.1 timing table / cancel point (waits for lane-combat-core); 2.5 big Avatar moves.
+- Tests on the merge: unit 2925 tests, 0 failures; GameTests 1598/1598 required passed.
+
+## Batch 57: lane-combustion (2026-12-04 ~02:05Z)
+- Owner request "add combustion bending". Merged lane-combustion 65d394f4 (session_01RfGAovCTNAhHqA2QidtN2w). One conflict
+  in LavaLookTest (air AIR_BEIGE vs combustion ids 50/51): kept both. VfxRamp ids checked unique (38, 39, 40, 50, 51).
+- Delivered: `combustion` (hold, forehead streak up to 40 blocks, radius 3.5 blast, block damage only with mobGriefing),
+  `combustion_spark` (radius 1.5), misfire on hurt or head in water (blast at the head, hurts the caster), original master
+  Vessa Kaitan in Caldera Town, scroll_combustion, 3 clips, 3 sound cues (14 credits).
+- Coordinator checked combustion_full_wide, combustion_misfire_wide, combustion_charge_close. Sent back: rings form a disc
+  that hides the head for ~1.7 s (want a forehead mark + thin rings around the head), stance not readable from the side,
+  blast mostly white (want #f9e144 / #fef8d1), grey smoke lingers past 1.5 s, missing misfire self-damage GameTest.
+- Not done: barrage, master skin, scroll in loot (FireScrollResourcesTest forbids Master fire scrolls).
+- Tests on the merge: unit 2935 tests, 0 failures; GameTests 1612/1612 required passed.

@@ -69,8 +69,18 @@ public enum VfxRamp {
     // Plan 4B air (ruling R4B-RAMP, drift E23). Wire ids 8-15 are reserved for air; earth takes 4-7.
     // Stop tables live in primitive/air/AirRamps.
     AIR(10, com.avatarbending.primitive.air.AirRamps.AIR),
+    AIR_CYAN(9, com.avatarbending.primitive.air.AirRamps.AIR_CYAN),
     AIR_STREAK(11, com.avatarbending.primitive.air.AirRamps.AIR_STREAK),
     AIR_DUST(12, com.avatarbending.primitive.air.AirRamps.AIR_DUST),
+    AIR_BILLOW(13, com.avatarbending.primitive.air.AirRamps.AIR_BILLOW),
+    AIR_TEAL(14, com.avatarbending.primitive.air.AirRamps.AIR_TEAL),
+    AIR_GREY(15, com.avatarbending.primitive.air.AirRamps.AIR_GREY),
+    /** Wire id 38 (the coordinator reserves 32-33; 38 and up for new ramps): the sand-loaded column of an Avatar State spout. */
+    AIR_SAND(38, com.avatarbending.primitive.air.AirRamps.AIR_SAND),
+    /** Wire id 39: Air Swipe's flat lens band (show: #BFE3E8, about 80 % opaque, a bright white core line over it). */
+    AIR_LENS(39, com.avatarbending.primitive.air.AirRamps.AIR_LENS),
+    /** Wire id 40: flat two-tone beige dust (fight feel 1.7): air dust puffs and billow plumes; 52-55 stay reserved for combat-core. */
+    AIR_BEIGE(40, com.avatarbending.primitive.air.AirRamps.AIR_BEIGE),
 
     // Plan 2D water (Task 15): plantbending swamp ramp.
     SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),
@@ -79,7 +89,7 @@ public enum VfxRamp {
     SPIRIT_DUSK(22, solid(0.30f, 0.22f, 0.90f)),
 
     /** Energybending: the Avatar's blue-white light, one hue end to end (additive glow). */
-    ENERGY_BLUE(23, solid(0.35f, 0.65f, 1.00f)),
+    ENERGY_BLUE(23, solid(0.38f, 0.78f, 0.93f)),
 
     // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
     // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.
@@ -88,10 +98,14 @@ public enum VfxRamp {
     WHIP_LICKS(26, solid(0.92f, 0.5f, 0.05f)),
     WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f)),
 
-    // Energybending's orange beam keeps the whip's old colours (the whip ramps were retuned). Wire ids 32 and 33
-    // are taken here: every id 0-31 is in use or reserved across the lanes.
+    /** Energybending's orange (the target's light), kept apart from the fire whip (the whip ramps were retuned). */
     ENERGY_ORANGE_BODY(32, solid(1.00f, 0.416f, 0.10f)),
-    ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f));
+    ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f)),
+
+    /** Combustion blast body (wire id 50): the fireball's yellow, #f9e144, one hue end to end. */
+    COMBUSTION_BLAST(50, solid(0.976f, 0.882f, 0.267f)),
+    /** Combustion core (wire id 51): the blast's white-yellow heart, #fef8d1. */
+    COMBUSTION_CORE(51, solid(0.996f, 0.973f, 0.820f));
 
     private final int wireId;
     private final ColorRamp ramp;

@@ -63,7 +63,7 @@ public class FireRosterGameTests {
     private static final String[] ROOTS = {
             P + "fire_fists", P + "fire_stream", P + "fireball_barrage", P + "flame_knives",
             P + "blazing_ring", P + "fire_whip", P + "fire_blade", P + "flame_shield", P + "leg_forms",
-            P + "flame_charge", P + "fire_breathing", P + "jet_propulsion", P + "lightning"};
+            P + "flame_charge", P + "fire_breathing", P + "jet_propulsion", P + "lightning", P + "combustion"};
 
     // One list per family (root first, then its variants): every id cast by the family's test below.
     private static final String[] FIRE_FISTS = {P + "fire_fists"};
@@ -86,9 +86,11 @@ public class FireRosterGameTests {
             P + "jet_propulsion_wall_run"};
     private static final String[] LIGHTNING = {P + "lightning", P + "lightning_redirect"};
 
+    private static final String[] COMBUSTION = {P + "combustion", P + "combustion_spark"};
+
     private static final String[][] FAMILIES = {FIRE_FISTS, FIRE_STREAM, FIREBALL_BARRAGE, FLAME_KNIVES,
             BLAZING_RING, FIRE_WHIP, FIRE_BLADE, FLAME_SHIELD, LEG_FORMS, FLAME_CHARGE, FIRE_BREATHING,
-            JET_PROPULSION, LIGHTNING};
+            JET_PROPULSION, LIGHTNING, COMBUSTION};
 
     private FireRosterGameTests() {}
 
@@ -248,6 +250,12 @@ public class FireRosterGameTests {
         castFamily(helper, LIGHTNING);
     }
 
+    // A tap fizzles (no blast), so this only pins registration, chi, cooldown and tier; the blast has CombustionGameTests.
+    @GameTest(template = "empty", batch = BATCH)
+    public static void combustionAndSparkCastAtMaster(GameTestHelper helper) {
+        castFamily(helper, COMBUSTION);
+    }
+
     // ------------------------------------------------------------------ the guards
 
     // Every registered Fire ability id is in a family list above (and so is cast by the tests above); the
@@ -307,7 +315,7 @@ public class FireRosterGameTests {
         // Adept + Master abilities of the roster: 13 roots - 5 Novice roots = 8 roots, plus their variants
         // that are not Novice: whip barrage, blade disc, shield wall + sphere, dropkick, fire bomb, recoil,
         // breathing wall + smoke, air walk, wall run, redirect = 12.
-        helper.assertTrue(checked == 20, "expected 20 non-Novice Fire abilities to be tier-checked, got " + checked);
+        helper.assertTrue(checked == 22, "expected 22 non-Novice Fire abilities to be tier-checked, got " + checked);
         helper.succeed();
     }
 }

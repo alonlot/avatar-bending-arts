@@ -104,15 +104,16 @@ class AirBladesDefinitionTest {
     void theFlyingBladeIsAThinRazorCrescent() {
         VfxSpec f = AirVfx.bladeFlight(0.35f, NORTH, 0.5f);
         assertAir(f);
-        assertTrue(f.hasAnchorTrail(), "the current's trail");
-        assertTrue(f.ribbons().stream().anyMatch(rb -> !rb.isAnchorTrail() && rb.points().size() >= 9 && rb.width() <= 0.36f && rb.width() >= 0.2f),
-                "the crescent: a bright edge about 0.3 wide, readable at recorder distance");
+        assertTrue(!f.hasAnchorTrail(), "fight feel 2.4: no trail behind the crescent");
+        assertEquals(1, f.ribbons().size(), "ONE stroke: a single bright edge, no echoes or wake");
+        assertTrue(f.meshes().isEmpty() && f.emitters().isEmpty(), "nothing else: the bold body is the entity's");
+        assertTrue(f.ribbons().get(0).lifetimeTicks() >= 3 && f.ribbons().get(0).lifetimeTicks() <= 5, "lives 3-5 ticks");
         for (VfxSpec.Emitter e : f.emitters()) {
             assertTrue(e.baseCount() >= 1 && e.baseCount() <= 6, "sustained per-tick counts stay small");
         }
         VfxSpec wide = AirVfx.bladeFlight(1.2f, NORTH, 0.5f);
         List<Vec3> edge = wide.ribbons().stream().filter(rb -> !rb.isAnchorTrail()).findFirst().orElseThrow().points();
-        assertEquals(2.4, Math.abs(edge.get(edge.size() - 1).x - edge.get(0).x), 1e-6, "the staff crescent spans its width");
+        assertEquals(2.4, Math.abs(edge.get(edge.size() - 1).x - edge.get(0).x), 1e-6, "the staff crescent spans its width (its hit width)");
     }
 
     @Test
@@ -123,10 +124,10 @@ class AirBladesDefinitionTest {
                 "a thin bright ring");
         assertTrue(i.meshes().stream().noneMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.FLASH
                 || m.kind() == com.avatarbending.primitive.MeshKind.SHOCKWAVE), "none of the soft generic burst");
-        assertTrue(i.ribbons().size() >= 2, "two crossed slashes");
-        assertTrue(i.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.CRESCENT && m.lifetimeTicks() >= 10
-                        && m.ramp() == com.avatarbending.primitive.VfxRamp.AIR_STREAK && m.length() >= 0.45f),
-                "a bold crescent lingers where the blade spent itself");
+        assertEquals(1, i.ribbons().size(), "ONE slash across the point");
+        assertTrue(i.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.CRESCENT && m.lifetimeTicks() >= 3
+                        && m.lifetimeTicks() <= 5 && m.ramp() == com.avatarbending.primitive.VfxRamp.AIR_STREAK && m.length() >= 0.4f),
+                "a bold crescent stays where the blade spent itself for 3-5 ticks");
         assertTrue(i.emitters().stream().anyMatch(e -> AirVfx.CRIT.equals(e.sprite())), "sparks along the cut");
     }
 
@@ -135,7 +136,7 @@ class AirBladesDefinitionTest {
         VfxSpec c = AirVfx.bladeCut(new Vec3(0.5, 2.5, -4.5), NORTH);
         assertAir(c);
         assertFalse(c.ribbons().isEmpty(), "the slash across the cut");
-        assertTrue(c.emitters().stream().anyMatch(e -> AirVfx.DUST.equals(e.sprite()) && e.axis().normalize().z < -0.9),
+        assertTrue(c.emitters().stream().anyMatch(e -> AirVfx.DUST.equals(e.sprite()) && e.ramp() == com.avatarbending.primitive.VfxRamp.AIR_BEIGE && e.axis().normalize().z < -0.9),
                 "chips flung along the heading");
     }
 }

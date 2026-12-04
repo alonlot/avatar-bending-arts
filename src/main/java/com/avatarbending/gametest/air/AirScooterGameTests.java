@@ -7,6 +7,7 @@ import com.avatarbending.ability.air.AirScooter;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.air.bending.ChannelRules;
+import com.avatarbending.core.air.bending.ScooterSeat;
 import com.avatarbending.entity.air.AirScooterConstruct;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -155,6 +156,50 @@ public class AirScooterGameTests {
         getOff(p, s);
         helper.assertFalse(p.isPassenger(), "the channel's end still puts the rider down");
         helper.assertTrue(ball.isRemoved(), "and the ball goes");
+        helper.succeed();
+    }
+
+    // Red if: ScooterChannel.seat's ScooterSeat.next(...) is replaced by a constant, or the seated offset is dropped.
+    @GameTest(template = "empty", batch = BATCH)
+    public static void aRiderStillForASecondSitsOnTheBallAndStandsWhenMoving(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 3, 1, 3, 0f, 0f);
+        BenderState s = freshAirState(MasteryTier.ADEPT, AirScooter.ID);
+        cast(p, s, AirScooter.ID, 0f);
+        AirScooterConstruct ball = (AirScooterConstruct) p.getVehicle();
+        helper.assertTrue(ball != null && ball.mode() == AirScooterConstruct.Mode.RIDE, "a tap rides");
+        tickChannels(p, s, ScooterSeat.STILL_TICKS - 1);
+        helper.assertFalse(ball.seated(), "not yet a second");
+        helper.assertTrue(ball.riderFeetOffset() == AirScooterConstruct.RIDE_OFFSET, "still standing on the ball top");
+        tickChannels(p, s, 2);
+        helper.assertTrue(ball.seated(), "still for a second: sits");
+        double drop = AirScooterConstruct.RIDE_OFFSET - ball.riderFeetOffset();
+        helper.assertTrue(Math.abs(drop - ScooterSeat.SIT_DROP) < 1e-9, "lowered onto the ball by " + drop);
+        helper.assertTrue(ball.riderFeetOffset() > 0.3, "the legs rest on the top, not inside the ball");
+        p.zza = 0.98f; // a key pressed
+        tickChannels(p, s, 1);
+        helper.assertFalse(ball.seated(), "moving again stands the rider up");
+        helper.assertTrue(ball.riderFeetOffset() == AirScooterConstruct.RIDE_OFFSET, "back on top of the ball");
+        p.zza = 0f;
+        tickChannels(p, s, 10);
+        helper.assertFalse(ball.seated(), "the second starts over");
+        tickChannels(p, s, 12);
+        helper.assertTrue(ball.seated(), "and sits again");
+        getOff(p, s);
+        helper.succeed();
+    }
+
+    // Red if: the `passenger != null || mode == WHEEL` guard in ScooterChannel.seat is deleted.
+    @GameTest(template = "empty", batch = BATCH)
+    public static void theAirWheelRiderNeverSits(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 3, 1, 3, 0f, 0f);
+        BenderState s = freshAirState(MasteryTier.ADEPT, AirScooter.ID);
+        cast(p, s, AirScooter.WHEEL, 0f);
+        AirScooterConstruct ball = (AirScooterConstruct) p.getVehicle();
+        tickChannels(p, s, 40);
+        helper.assertTrue(ball != null && !ball.seated(), "the wheel spins round a standing runner");
+        getOff(p, s);
         helper.succeed();
     }
 }

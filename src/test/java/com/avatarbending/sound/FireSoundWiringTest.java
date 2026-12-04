@@ -86,6 +86,9 @@ class FireSoundWiringTest {
         WIRING.put("lightning_charge", "lightning.charge");
         WIRING.put("lightning_strike", "lightning.cast");
         WIRING.put("lightning_redirect", "lightning_redirect.cast");
+        WIRING.put("combustion_charge", "combustion.charge");
+        WIRING.put("combustion_release", "combustion.cast");
+        WIRING.put("combustion_explosion", "combustion.impact");
         WIRING.put("ran_shaw_roar", "ran_shaw.roar");
         WIRING.put("ran_shaw_rainbow_fire", "ran_shaw.fire");
         WIRING.put("awakening", "awakening");
@@ -168,9 +171,9 @@ class FireSoundWiringTest {
     // ------------------------------------------------------------------ (c) abilities <-> cues
 
     @Test
-    void everyOneOfTheThirtyOneAbilitiesStillHasCuesAndEveryBeatResolvesToARealCue() {
+    void everyOneOfTheThirtyThreeAbilitiesStillHasCuesAndEveryBeatResolvesToARealCue() {
         List<Ability> abilities = fireAbilities();
-        assertEquals(31, abilities.size());
+        assertEquals(33, abilities.size());
         List<String> problems = new ArrayList<>();
         for (Ability a : abilities) {
             if (FireCueTable.ABILITY_CUES.getOrDefault(a.id(), List.of()).isEmpty()) problems.add(a.id() + " has no cues");

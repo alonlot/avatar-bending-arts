@@ -36,7 +36,7 @@ class AirClipJsonTest {
     private static final Path DIR = Path.of("src/main/resources/assets/avatarbending/player_animation");
     private static final String NS = "avatarbending:";
     /** 4A Task 11's glide clip: bound by AirClips, authored elsewhere (GliderClipTest pins it). */
-    private static final Set<String> NOT_GENERATED = Set.of("air_glider_glide");
+    private static final Set<String> NOT_GENERATED = Set.of("air_glider_glide", "air_leap_tuck", "air_leap_land", "air_scooter_sit", "air_wall_kick");
     private static final List<String> BONES =
             List.of("head", "torso", "right_arm", "left_arm", "right_leg", "left_leg", "body");
     private static final double EPS = 1e-6;
@@ -94,7 +94,7 @@ class AirClipJsonTest {
 
     @Test
     void sixtyFiveClipsAreGeneratedBesidesTheShippedGlidePose() {
-        assertEquals(66, allClips().size());
+        assertEquals(70, allClips().size());
         assertEquals(65, generated().size());
     }
 
@@ -169,6 +169,8 @@ class AirClipJsonTest {
                         clip + " windup " + s);
             } else if (AirClips.LOOPING.contains(clip)) {
                 assertTrue(s >= AirClips.LOOP_MIN_SECONDS - 1e-6f, clip + " loop cycle " + s);
+            } else if (AirClips.LIGHT_RELEASES.contains(clip)) {
+                assertTrue(s < AirClips.LIGHT_RELEASE_MAX_SECONDS, clip + " light release " + s);
             } else {
                 assertTrue(s >= AirClips.RELEASE_MIN_SECONDS - 1e-6f, clip + " release " + s);
             }

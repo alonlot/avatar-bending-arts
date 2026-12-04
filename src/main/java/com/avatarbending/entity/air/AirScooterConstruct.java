@@ -3,6 +3,7 @@ package com.avatarbending.entity.air;
 import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.air.bending.HoverMath;
+import com.avatarbending.core.air.bending.ScooterSeat;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.TargetingMath;
 import com.avatarbending.registry.AirAbilityEntities;
@@ -46,6 +47,9 @@ public class AirScooterConstruct extends BendingConstruct {
     /** Synced: the sneak held at the mount is still held (both sides refuse a sneak-dismount meanwhile). */
     private static final EntityDataAccessor<Boolean> SNEAK_LOCK =
             SynchedEntityData.defineId(AirScooterConstruct.class, EntityDataSerializers.BOOLEAN);
+    /** Synced: the rider sits on the ball (still for a second), lowered onto its top; see {@link ScooterSeat}. */
+    private static final EntityDataAccessor<Boolean> SEATED =
+            SynchedEntityData.defineId(AirScooterConstruct.class, EntityDataSerializers.BOOLEAN);
     /** CONSTANT: server ticks the rider's sneak must stay let go before the lock opens (the client re-sends a held key). */
     public static final int SNEAK_LOCK_RELEASE_TICKS = 4;
     /** CONSTANT: top speed (blocks/tick) of the ride and of the wheel; the rider's keys reach it in a few ticks. */
@@ -53,8 +57,8 @@ public class AirScooterConstruct extends BendingConstruct {
     public static final double WHEEL_SPEED = 0.45;
     /** CONSTANT: fraction of the way to the wanted velocity the ball goes each tick (its responsiveness). */
     public static final double ACCEL = 0.22;
-    /** CONSTANT: height of the rider's feet above the ball's base (the ball's diameter), and in the wheel. */
-    public static final double RIDE_OFFSET = 0.8;
+    /** CONSTANT: height of the rider's feet above the ball's base (the ball's diameter, 2 x BALL_RADIUS), and in the wheel. */
+    public static final double RIDE_OFFSET = 1.0;
     public static final double WHEEL_OFFSET = 0.15;
     /** CONSTANT: how high the held ball levitates above the ground (blocks). */
     public static final double HOVER_HEIGHT = 0.9;
@@ -108,6 +112,18 @@ public class AirScooterConstruct extends BendingConstruct {
         super.defineSynchedData();
         entityData.define(MODE, Mode.RIDE.ordinal());
         entityData.define(SNEAK_LOCK, false);
+        entityData.define(SEATED, false);
+    }
+
+    /** True while the rider sits cross-legged on the ball (a still, lone rider); synced to every viewer. */
+    public boolean seated() { return entityData.get(SEATED); }
+
+    /** Server side: sit the rider on the ball or stand them up. */
+    public void setSeated(boolean seated) { entityData.set(SEATED, seated); }
+
+    /** Height of the lone bender's feet above the ball's base: standing on top, or lowered by {@link ScooterSeat#SIT_DROP} when seated. */
+    public double riderFeetOffset() {
+        return RIDE_OFFSET - (seated() && mode() != Mode.WHEEL && getPassengers().size() <= 1 ? ScooterSeat.SIT_DROP : 0.0);
     }
 
     /** Starts (or re-aims) the ball's anchored look; it is stopped when the ball goes. Server side. */
@@ -215,7 +231,11 @@ public class AirScooterConstruct extends BendingConstruct {
     @Override
     protected void positionRider(Entity passenger, MoveFunction move) {
         if (!hasPassenger(passenger)) return;
-        double y = getY() + getPassengersRidingOffset() + passenger.getMyRidingOffset();
+        // The standing rider's soles are placed exactly RIDE_OFFSET above the ball's base (the ball top); the
+        // player's own riding offset (-0.35) would sink the feet into the ball. The wheel keeps its old placement.
+        double y = getY() + getPassengersRidingOffset()
+                + (mode() == Mode.WHEEL || ridesSeated(passenger) ? passenger.getMyRidingOffset() : 0.0);
+        if (mode() != Mode.WHEEL && getPassengers().size() <= 1) y = getY() + riderFeetOffset(); // lowered onto the ball when seated
         Vec3 at = new Vec3(getX(), y, getZ());
         if (ridesSeated(passenger)) {
             at = new Vec3(getX(), getY() + PASSENGER_SEAT, getZ()); // sitting on the ball's top, not standing in it

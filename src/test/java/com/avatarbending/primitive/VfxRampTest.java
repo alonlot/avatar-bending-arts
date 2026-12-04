@@ -96,4 +96,19 @@ class VfxRampTest {
         assertEquals(32, VfxRamp.ENERGY_ORANGE_BODY.wireId());
         assertEquals(33, VfxRamp.ENERGY_ORANGE_CORE.wireId());
     }
+
+    // Red if: the combustion ramps move off ids 50/51 or lose their canon colours (#f9e144 body, #fef8d1 core).
+    @Test
+    void combustionRampsKeepTheirIdsAndColours() {
+        assertEquals(50, VfxRamp.COMBUSTION_BLAST.wireId());
+        assertEquals(51, VfxRamp.COMBUSTION_CORE.wireId());
+        float[] blast = VfxRamp.COMBUSTION_BLAST.ramp().sample(0.3f);
+        assertEquals(0xf9 / 255f, blast[0], 0.01f);
+        assertEquals(0xe1 / 255f, blast[1], 0.01f);
+        assertEquals(0x44 / 255f, blast[2], 0.01f);
+        float[] core = VfxRamp.COMBUSTION_CORE.ramp().sample(0.3f);
+        assertEquals(0xfe / 255f, core[0], 0.01f);
+        assertEquals(0xf8 / 255f, core[1], 0.01f);
+        assertEquals(0xd1 / 255f, core[2], 0.01f);
+    }
 }

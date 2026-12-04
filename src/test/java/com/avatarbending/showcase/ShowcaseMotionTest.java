@@ -80,4 +80,49 @@ class ShowcaseMotionTest {
         }
         assertTrue(ticks > 8 && ticks <= 16, "about 7 blocks of open floor, not into the far wall: " + ticks);
     }
+
+    @Test
+    void theLeapTakeRunsStraightJumpsOnceMidRunAndThenStops() {
+        int jumpPresses = 0, forwardTicks = 0;
+        boolean was = false;
+        for (long t = 0; t < 120; t++) {
+            ShowcaseMotion.Input in = ShowcaseMotion.at(ShowcaseMotion.LEAP_TAKE, "tap", t);
+            if (in.jump() && !was) jumpPresses++;
+            was = in.jump();
+            if (in.forward()) {
+                forwardTicks++;
+                assertTrue(in.sprint(), "a run-up, not a walk");
+                assertEquals(0f, in.yawDelta(), "straight: the leap is judged along one line");
+            }
+        }
+        assertEquals(1, jumpPresses, "one jump");
+        assertTrue(ShowcaseMotion.at(ShowcaseMotion.LEAP_TAKE, "tap", ShowcaseMotion.LEAP_JUMP_TICK).jump(), "jumps mid-run");
+        assertTrue(forwardTicks > ShowcaseMotion.LEAP_JUMP_TICK + 20, "keeps running through the flight");
+        assertFalse(ShowcaseMotion.at(ShowcaseMotion.LEAP_TAKE, "tap", 120).any());
+        assertTrue(ShowcaseMotion.minFollow(ShowcaseMotion.LEAP_TAKE, "tap") >= 60);
+    }
+
+    @Test
+    void theRosterBuildsOneLeapTakeOfItsOwnFolderThatCastsWindRun() {
+        com.avatarbending.ability.Abilities.bootstrap();
+        var takes = ShowcaseRoster.build(com.avatarbending.ability.Abilities.REGISTRY, "wind_run_leap");
+        assertEquals(1, takes.size());
+        assertEquals("avatarbending:wind_run", takes.get(0).family());
+        assertEquals(ShowcaseMotion.LEAP_TAKE, takes.get(0).abilityId());
+        assertEquals("wind_run_leap", takes.get(0).familyDir(), "its own folder, apart from the wind_run takes");
+        var plain = ShowcaseRoster.build(com.avatarbending.ability.Abilities.REGISTRY, "wind_run");
+        assertTrue(plain.stream().noneMatch(t -> ShowcaseMotion.LEAP_TAKE.equals(t.abilityId())), "the plain target does not add it");
+    }
+
+    @Test
+    void everyScooterTakeEndsTheRideWithAFreshSneakInsideTheTake() {
+        for (String id : new String[] {"avatarbending:air_scooter", "avatarbending:air_scooter_passenger", "avatarbending:air_scooter_wheel"}) {
+            for (String kind : new String[] {"tap", "full"}) {
+                long sneakAt = -1;
+                for (long t = 0; t < 200 && sneakAt < 0; t++) if (ShowcaseMotion.at(id, kind, t).sneak()) sneakAt = t;
+                assertTrue(sneakAt > 0, id + " " + kind + " dismounts");
+                assertTrue(ShowcaseMotion.minFollow(id, kind) >= sneakAt + 20, id + " " + kind + " keeps recording past the burst");
+            }
+        }
+    }
 }

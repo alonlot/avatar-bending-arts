@@ -73,7 +73,7 @@ class GliderClipTest {
         TreeMap<Double, double[]> body = rotation("body");
         for (Map.Entry<Double, double[]> e : body.entrySet()) {
             double lean = e.getValue()[0];
-            assertTrue(lean >= 30 && lean <= 60, "body pitched forward under the glider at " + e.getKey());
+            assertTrue(lean >= 65 && lean <= 75, "body pitched forward under the glider at " + e.getKey());
             for (String arm : List.of("right_arm", "left_arm")) {
                 double[] a = rotation(arm).get(e.getKey());
                 assertNotNull(a, arm + " keyed with the body at " + e.getKey());

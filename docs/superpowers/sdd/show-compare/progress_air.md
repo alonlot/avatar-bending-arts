@@ -1,0 +1,56 @@
+# lane-show-air progress
+
+Branch `lane-show-air` from origin/dev 275bc0a6. Source: `gaps_air.md` (show comparison).
+
+## Plan
+- Step 1 (Top fixes, GAP): 01 scooter ball + crouch, 02 mount/dismount, 04 blast stream, 11 Avatar State glow
+  (warm white, no END_ROD) recorded on an airbender, systemic AIR_BILLOW ramp, 15 bomb billows, 14 push billow,
+  13 tornado tall/narrow, 05 kick ground sweep.
+- Step 2 (CLOSE with a concrete gap): 06 cocoon bands, 07 wind run foot wisps, 08 glider colour + pitch,
+  10 red particles after wall run.
+- Step 3 (MISSING): 03 seated scooter, 09 air-boosted high leap, 12 Avatar State wind sphere + levitation.
+
+## Process
+- Coding by sonnet sub-agents; every Gradle call under `flock /tmp/avatar-gradle.lock` (one build at a time).
+- Recording: `SHOWCASE_GRADLE_LOCK=/tmp/avatar-gradle.lock build_scripts/showcase/run_showcase.sh <id>`.
+
+## Round 2 (origin/dev 6cf8bd03 merged)
+- Coordinator order: finish round-1 steps 1+2, then round-2 GAP/CLOSE (top: energybending light at show scale,
+  cyan-grey air colour, blast as widening cyan tube with a fan of curls), then all MISSING moves of both rounds as
+  step 3 (incl. Avatar State orbiting element rings R2-09, air jump, seated scooter).
+- KEEP OURS (coordinator): bold air blades crescent (add the rock-split-to-dust beat); energybending 55 ticks.
+
+## Resume point (21:30, READY)
+- All lane work merged into lane-show-air with origin/dev; unit 2836/0 failures, GameTest 1582 required passed.
+- Fix lines: end of gaps_air.md and gaps_air_2.md. Evidence: docs/superpowers/evidence/air/.
+- Open findings (next session):
+  - R2-04 air swipe lens band: code added, NOT visible on the sheet (camera behind the caster).
+  - 10 wall-to-wall kicks not done; red particles are the recorder's RED_CONCRETE marks.
+  - R2-09 flying bubble not done (needs a design ok).
+  - Energybending wide shot not recorded (scene camera overrides SHOWCASE_CAMERA).
+  - Leap measured 4.5 up / 9.9 across (target 3.5-4 / 6-8); landing pose weak.
+  - Scooter shadow faint; dismount checked for primary_tap only; cocoon drilling orientation not seen.
+  - Tornado bands still brighter than the show's grey.
+
+## Follow-up after ACCEPT (21:28, batch 51)
+- Coordinator: blades sheet shows the rock already broken at tick 7 (before release 13): fix staging/reset.
+- In flight: main tree (blades clean take, energybending wide shot, R2-04 swipe lens band);
+  worktree branch lane-show-air-fly (10 wall-to-wall kicks, R2-09 flight in the bubble, scene avatar_state_fly).
+- Done after accept: blades clean take FIXED b667f197 (rock trail hid the split), energybending wide FIXED b667f197, R2-04 swipe lens NOT FIXED after 3 rounds (34b35333; wind_fill texture alpha, needs a renderer change).
+- QUEUED NEXT (coordinator 22:30): fight feel, dev 41fe07fe docs/superpowers/sdd/fight-feel/SPEC.md sections 2.4 (air) and 2.5 (Avatar), with fight_feel_air_avatar.md. Start after the kicks + bubble flight branch is merged. Dodges belong to lane-combat-core (use its API); element switch: coordinate with lane-ability-ui (session_01RfGAottzcM1dBujsKFxr9q); VfxRamp 52-55 reserved for combat-core.
+- Follow-up READY (23:32): wall-to-wall kicks FIXED (runner crosses the gap backwards: yaw is client-owned, server teleport yaw broke the climb), Avatar State flight in the bubble FIXED (follow camera, impact dome seen), blades take, energybending wide FIXED; R2-04 NOT FIXED. Unit 2842/0, GameTest 1586 passed. Next: fight-feel SPEC 2.4/2.5 (fresh session from this resume point).
+
+## Fight feel (coordinator go 23:32)
+- 2.4 air pass with a sub-agent in the main tree (strokes, crescent size/life, bomb dust, ground gust V, rock split into 2-4 slabs, blades cooldown 5 t, counters 2-4 t, release clips < 1.0 s). SPEC 1.1 timing table / cancel point waits for lane-combat-core.
+- 2.5: asked lane-ability-ui (session_01RfGAottzcM1dBujsKFxr9q) about one bar slot per element in the Avatar State. Rings + flight done earlier. Big moves 25-60 t windup + control: not started.
+- 2.5 element switch: owned by lane-ability-ui (ruling R-UI-2: Alt+scroll steps the bar element in the Avatar State, 0 menu ticks; API LoadoutRules.setBarElement / LoadoutClient.selectBarElement). Do not edit their files; an optional switch cue can hook their handler after merge.
+
+## Fight feel 2.4 (air)
+
+Commits: e1e37f63 (code), 3f00fc01 (tests, clips), then the blast GameTest window and the sheets. Recorded once (round 1 of 2 used).
+
+1. Clean strokes: DONE e1e37f63. Cocoon is 3 band strokes and nothing else (edge bands and wisps removed; gather = 1 ring + 3 dust puffs, fling = 1 flat ring + 4 puffs). Blade: ONE bold crescent (WindPainter ghosts, echoes and halo removed; the thin razor twin is no longer drawn for blades) plus ONE edge ribbon, 4 ticks. Crescent chord 1.3 (hand blade), swipe and counter crescents 0.9-1.3, life 4 ticks (AirLook.CRESCENT_*). Blade flight 5 ticks (speed 3.4 over 16 blocks, staff 4.25 over 20) and swipe 5 ticks (2.9 over 14). Blast: ONE tube (flight = 2 ribbons, no curls, swirl, streaks, 7 stacked crescent ribbons gone), STREAM_LIFE 17, tube up to 16 blocks. Impact burst cut to 4-6 streaks + 3 fan strokes. Sheets: air_blades_primary_tap(.jpg, _strip10fps), air_shield_shift_tap, air_blast_modifier_tap. Seen: one crescent leaves the hand and one flies to the rock; the cocoon is a few thin arcs, caster clear (reads faint). NOT changed: the staff crescent keeps its 3.2 chord (its hit width is 2.4); the swipe crescent is drawn 1.3 long while its hit width is 3-6 blocks (visual and hitbox now differ).
+2. Air Bomb: DONE e1e37f63. New VfxRamp.AIR_BEIGE (wire id 40, flat two-tone #DDCAA2 / #B3A491). Plumes (6 jets + ring, 10 puffs, 14 ticks) use it; no AIR_BILLOW, AIR_GREY or poof in any bomb variant (unit test); bomb streak/wisp emitters cut to 3-10. Seen in air_bomb_primary_full.jpg ticks 70-82: beige flat puffs, gone by tick 82, no grey.
+3. Ground gust V: DONE e1e37f63 (AirVfx.groundV, 2 beige ribbons + puffs, 16 ticks, 28 degrees each side): kick sweep trail, sustained push, blast impact. Seen in air_blast_modifier_tap.jpg: beige dust at the kicker's feet; the V along the path reads only faintly on the sheet (thin on the floor). Concussive wake and other gusts NOT changed.
+4. Rock split: DONE e1e37f63. EarthBlockConstruct.splitAcross: 2-4 thrown slab pieces (EarthLookMath.splitSlabs by size, splitVelocities fly apart left and right, existing chunk tumble code) plus a small 3 puff beige dust (AirVfx.rockSplit) instead of 12 billows. Chunks are not split again. Seen in air_blades_primary_tap.jpg and its strip: dark chips fly apart with a small dust puff. Pieces are small cubes, not flat slabs.
+5. Faster: DONE e1e37f63 / 3f00fc01. Air Blades cooldown 24 -> 5 t (both rows; chi per crescent unchanged 9 and 10). Counters strike 3 t after input (redirect, stance, catch: strike 0.15 s). Twelve light release clips are now 0.8-0.95 s (blast 0.9, kick 0.9, ball 0.95, swipe 0.95, redirect 0.8, pull 0.95, augment 0.9, stance 0.8, acu 0.9, catch 0.8, blades 0.8, staff 0.95), retimed by build_scripts/air/retime_light_releases.py with the strike key kept; blast strikes at 3 t, kick 4 t. Signature, channel and heavy releases keep their length. TODO hook: the shared timing table / cancel point / input buffer (SPEC 1.1, lane-combat-core) is not built; AirClips.LIGHT_RELEASES and STRIKES are where an air ability would register its timing.

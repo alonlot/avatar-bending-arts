@@ -182,6 +182,9 @@ public final class ShowcaseDirector {
             // High 3/4 front from the caster's right: the ring is seen from above, so the band rolling out to 5 blocks
             // reads as a band on the floor and not an edge-on line.
             ShowcaseCamera.frame(new double[]{3.6, 5.6, 5.4, 0.0, 0.3, 0.2, 68.0});
+        } else if (ShowcaseRoster.PROFILE_WALL_SHAFT.equals(roster.get(index).profile())) {
+            // Side-on from the caster's right, level with the gap: both walls are thin slabs, the zig-zag crosses the frame.
+            ShowcaseCamera.frame(new double[]{6.5, 2.6, -1.0, 0.0, 2.2, -1.0, 62.0});
         } else if (ShowcaseRoster.PROFILE_LIGHTNING_INCOMING.equals(roster.get(index).profile())) {
             // High 3/4 front from the caster's left (so the bolt in from the right and the bolt out along the look make a clear angle): the hurler stands 7 blocks to the caster's right (the catch arm's
             // side), so the bolt in, the catch arm, the path through the body and the out-arm all show in one frame.
@@ -204,6 +207,11 @@ public final class ShowcaseDirector {
             // High 3/4 front from the caster's right: the fireball arrives at the disc from the camera's side and the
             // two flame ribbons round the caster's shoulders are seen across the body, not edge-on.
             ShowcaseCamera.frame(new double[]{3.6, 3.6, 3.4, -0.2, 1.2, 0.5, 60.0});
+        } else if (ShowcaseRoster.PROFILE_COMBUSTION_FAR.equals(roster.get(index).profile())
+                || ShowcaseRoster.PROFILE_COMBUSTION_MISFIRE.equals(roster.get(index).profile())) {
+            // Wide, from the caster's right at the middle of the 15 block line: the caster at the left edge (head, rings and
+            // streak seen from the side), the target and the whole fireball at the right, the floor between.
+            ShowcaseCamera.frame(new double[]{13.0, 3.2, 7.5, 0.0, 1.6, 7.5, 62.0});
         } else if ("avatarbending:flame_shield".equals(roster.get(index).abilityId())) {
             // side 3/4 (about 55 degrees off the facing) from the caster's right: the disc is seen at an angle beside the caster, so its round face
             // reads as a shield and the guard pose is seen from the front.
@@ -837,6 +845,21 @@ public final class ShowcaseDirector {
 
     /** Client ticks since the bend key was released in the current take, or -1 outside FOLLOW. */
     public static long ticksSinceRelease() { return state == State.FOLLOW ? ticks - releaseTick : -1; }
+
+    /**
+     * Seconds of game time since the take's release for the keyframed camera ({@link CameraPaths}): the real release once
+     * it happened, else the predicted one (windup + hold), else -infinity (before the windup, settling: the path's first key).
+     * NaN when no run is active.
+     */
+    static double cameraSeconds(float partial) {
+        if (state == State.IDLE) return Double.NaN;
+        if (recorder == null || (state != State.PREROLL && state != State.HOLD && state != State.FOLLOW)) return Double.NEGATIVE_INFINITY;
+        double ref;
+        if (releaseTick >= 0) ref = releaseTick + 1;
+        else if (windupTick >= 0 && index < roster.size()) ref = windupTick + roster.get(index).holdTicks() + 1;
+        else return Double.NEGATIVE_INFINITY;
+        return (ticks + partial - ref) / 20.0;
+    }
 
     static void log(String msg, Object... args) { AvatarBending.LOGGER.info("[showcase] " + msg, args); }
 }

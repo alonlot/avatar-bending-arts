@@ -71,7 +71,7 @@ public class AirBlastGameTests {
         ServerPlayer p = caster(helper, 2, 1, 1, 0f, 0f);
         BenderState s = freshAirState(MasteryTier.NOVICE, AirBlast.ID);
         int strike = strike(AirBlast.ID);
-        helper.assertTrue(strike >= 4, "the release clip has an anticipation before its strike, was " + strike);
+        helper.assertTrue(strike >= 2, "the release clip strikes after the key-up (fight feel 2.4: 2-4 ticks), was " + strike);
         helper.assertTrue(cast(p, s, AirBlast.ID, 0f), "cast accepted");
         helper.assertTrue(packets(helper, p).isEmpty(), "nothing leaves the fist on the key-up");
         helper.runAfterDelay(strike - 2, () ->

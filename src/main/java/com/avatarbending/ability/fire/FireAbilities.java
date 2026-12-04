@@ -30,5 +30,6 @@ public final class FireAbilities {
         JetPropulsion.register(registry, animations);
         FireBreathing.register(registry, animations);
         Lightning.register(registry, animations);
+        Combustion.register(registry, animations);
     }
 }
