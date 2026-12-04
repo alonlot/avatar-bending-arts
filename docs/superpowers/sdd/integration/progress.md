@@ -846,3 +846,14 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Cause of the named failure: HYPOTHESIS (slow chunk promotion under load), supported by the sibling repro, not proven. If
   it recurs: log both CastResults and the ray target.
 - Tests: unit 3409, 0 failures; flat 1754/1754, worldgen 38/38 (first run).
+
+## Batch 82: lane-show-water CF8 held mass (2026-12-04 ~12:49Z)
+- Merged lane-show-water f5305434 (READY c3af93d2). Rings, spout, ice prison, ice breath, stream the water and shield disc
+  (WaterChargeVisual.HELD_MASS) keep the whip/bullet orb at the lead palm from the draw's arrival to the release; charge
+  capped at 0.5 (~0.6 block); the orb stops at the cast start, no second pop. 4 new WaterHeldMassTest cases.
+- Coordinator checked water_shield_full_cf8 (mass at the hands frames 13-27, shield forms at 28: PASS) and
+  water_rings_full_cf8 (mass frames 13-24, then NO rings in frames 27-83). Sent CF9 to the lane: find whether the scene never
+  releases or the full-charge rings cast has no visual or does not fire; same check for spout.
+- Weak (lane): shield blobs sit at the feet frames 16-27; spout close camera mass covers the chest; empty-hands windup beat
+  on shield (3 frames) and spout (4 frames); ice breath and stream the water not recorded.
+- Tests: unit 3413, 0 failures; flat 1754/1754, worldgen 38/38 (first run).
