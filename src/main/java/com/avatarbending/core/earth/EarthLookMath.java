@@ -35,6 +35,15 @@ public final class EarthLookMath {
     public static final int SPLIT_MIN_SLABS = 2;
     public static final int SPLIT_MAX_SLABS = 4;
 
+    /** Face size (blocks) of a cut slab on its two long axes, and its thickness range across the cut. */
+    public static final float SLAB_FACE = 0.85f;
+    public static final float SLAB_THICK_MIN = 0.25f, SLAB_THICK_MAX = 0.30f;
+
+    /** Thickness of slab number {@code i}: varies a little within {@link #SLAB_THICK_MIN}..{@link #SLAB_THICK_MAX}. */
+    public static float slabThickness(int i) {
+        return SLAB_THICK_MIN + (SLAB_THICK_MAX - SLAB_THICK_MIN) * ((Math.floorMod(i, 3)) / 2f);
+    }
+
     private EarthLookMath() {}
 
     /** How many slabs a rock drawn at {@code renderScale} splits into: 2 under 0.7, 3 under 1.0, else 4. */

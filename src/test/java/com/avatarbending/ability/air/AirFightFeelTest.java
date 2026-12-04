@@ -155,4 +155,18 @@ class AirFightFeelTest {
         assertTrue(puff <= 4, "a small puff, not a cloud: " + puff);
         assertTrue(split.emitters().stream().allMatch(e -> e.ramp() == VfxRamp.AIR_BEIGE));
     }
+
+    @Test
+    void cutSlabsAreFlatSlicesNotCubes() {
+        for (float scale : new float[]{0.3f, 0.5f, 0.8f, 1.0f, 1.6f}) {
+            int n = EarthLookMath.splitSlabs(scale);
+            assertTrue(n >= 2 && n <= 4, "2-4 slabs: " + n);
+            for (int i = 0; i < n; i++) {
+                float t = EarthLookMath.slabThickness(i);
+                assertTrue(t >= 0.25f && t <= 0.30f, "slab thickness " + t);
+                assertTrue(t < EarthLookMath.SLAB_FACE / 2.5f, "much thinner than its face");
+            }
+        }
+        assertEquals(0.85f, EarthLookMath.SLAB_FACE, 1e-6);
+    }
 }
