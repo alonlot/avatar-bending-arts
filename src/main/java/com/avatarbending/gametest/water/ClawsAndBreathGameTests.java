@@ -95,9 +95,6 @@ public class ClawsAndBreathGameTests {
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "ice_claws");
         Zombie far = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
-        // The flat GameTest world has open sky: a bare zombie burns in the daylight and loses health.
-        far.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,
-                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
         float before = far.getHealth();
         h.assertTrue(cast(caster, state, "ice_claws", 0f), "the rake is accepted even when it whiffs");
         h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_claws")) + 2, () -> {

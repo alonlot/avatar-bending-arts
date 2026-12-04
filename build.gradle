@@ -532,10 +532,14 @@ tasks.matching { it.name == 'runClient' || it.name == 'runServer' || it.name == 
 // GameTests run in one shared world. A persistent world leaked state between runs (the clock left
 // on an eclipse night, structures placed by the worldgen tests), so every run starts from a deleted
 // world with no natural spawning.
-// - runGameTestServer: superflat (bedrock, 2 dirt, grass: the same layers the GameTest framework
-//   writes under a cleared plot), plains, no features, lakes or structures. On normal terrain the
+// - runGameTestServer: superflat, plains, no features, lakes or structures. On normal terrain the
 //   plots (near y=-60) moved onto caves, gravel and mineshafts whenever a lane added tests; falling
-//   gravel and popped rails then broke unrelated tests.
+//   gravel and popped rails then broke unrelated tests. Layers: bedrock, 2 dirt, grass (y -64..-61,
+//   the same layers the GameTest framework writes under a cleared plot), air up to y=59, then a
+//   solid stone roof (y 60..63) under a grass surface at y=64. The tests were written for plots
+//   under rock with the sky far above: plots stay dark, see no sky and get no rain or sunburn, and
+//   AbilityGameTestSupport.relYAboveSurface still finds the surface above. The tallest GameTest
+//   template is 45 high and the framework clears 20 blocks above a plot, so no plot reaches the roof.
 // - runGameTestServerWorldgen: normal terrain with a fixed seed, for the @WorldgenGameTest tests
 //   that sample the real generator, biome source or structures.
 def writeGameTestServerProperties = { String dirName, List<String> worldLines ->
@@ -555,7 +559,7 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     doFirst {
         writeGameTestServerProperties('run-gametest', [
                 'level-type=minecraft\\:flat',
-                'generator-settings={"layers"\\:[{"block"\\:"minecraft\\:bedrock","height"\\:1},{"block"\\:"minecraft\\:dirt","height"\\:2},{"block"\\:"minecraft\\:grass_block","height"\\:1}],"biome"\\:"minecraft\\:plains","features"\\:false,"lakes"\\:false,"structure_overrides"\\:[]}',
+                'generator-settings={"layers"\\:[{"block"\\:"minecraft\\:bedrock","height"\\:1},{"block"\\:"minecraft\\:dirt","height"\\:2},{"block"\\:"minecraft\\:grass_block","height"\\:1},{"block"\\:"minecraft\\:air","height"\\:120},{"block"\\:"minecraft\\:stone","height"\\:4},{"block"\\:"minecraft\\:grass_block","height"\\:1}],"biome"\\:"minecraft\\:plains","features"\\:false,"lakes"\\:false,"structure_overrides"\\:[]}',
         ])
     }
 }

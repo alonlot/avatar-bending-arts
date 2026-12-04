@@ -1,7 +1,6 @@
 package com.avatarbending.gametest.creatures;
 
 import com.avatarbending.AvatarBending;
-import com.avatarbending.gametest.world.WorldgenGameTest;
 import com.avatarbending.core.creatures.GlideModel;
 import com.avatarbending.entity.creatures.WingedLemurEntity;
 import com.avatarbending.gametest.air.AirTestSupport;
@@ -186,7 +185,6 @@ public class WingedLemurGameTests {
         });
     }
 
-    @WorldgenGameTest("needs natural rock above the plot: it reads sky light (dark / indoors / no sky), and a roof the test builds is not lit until a later tick")
     @GameTest(template = "empty", batch = BATCH)
     public static void wildLemursSpawnInTheLightOnGrassOrTrees(GameTestHelper helper) {
         AirTestSupport.buildFloor(helper, Blocks.STONE);

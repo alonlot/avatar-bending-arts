@@ -1,7 +1,6 @@
 package com.avatarbending.gametest.water;
 
 import com.avatarbending.AvatarBending;
-import com.avatarbending.gametest.world.WorldgenGameTest;
 import com.avatarbending.config.WaterConfig;
 import com.avatarbending.core.ChiPool;
 import com.avatarbending.core.water.LunarCalendar;
@@ -237,7 +236,6 @@ public class WaterSourceGameTests {
      * player is stood above the real surface for open sky; the same player inside the plot, in the
      * same rain, sees no rain. The column's biome is pinned to plains (it precipitates) and put back.
      */
-    @WorldgenGameTest("needs natural rock above the plot: it reads sky light (dark / indoors / no sky), and a roof the test builds is not lit until a later tick")
     @GameTest(template = "empty", batch = WaterGameTestSupport.BATCH_RAIN)
     public static void rainUnderOpenSkyIsASourceAndUnderRockIsNot(GameTestHelper helper) {
         WaterGameTestSupport.rainyDay(helper);
