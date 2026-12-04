@@ -814,3 +814,15 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   ClashRegistry.liveCount while ~30 parallel plots register and expire bodies. Sent to the air lane: count the caster's own
   bodies, keep the meaning.
 - Tests: unit 3406, 0 failures; flat 1745/1745, worldgen 38/38 (first run).
+
+## Batch 79: lane-show-water CF7 draw on hold (2026-12-04 ~12:14Z)
+- Merged lane-show-water bf4715dd (READY 6ee717fd). The merge tree differs from the lane tree by exactly the dev changes since
+  the lane base 25837ed9 (batch 78).
+- Bullet, rings, spout, ice prison, ice breath, stream the water and shield disc now play the source draw from hold tick 2
+  (WaterChargeVisual.DRAW_ON_HOLD, WaterSourceDraw.playHeld); one draw per cast; strike timing and taps unchanged. Bullet
+  falls back to plants. Plant blobs stop halfway through the stream. New WaterDrawOnHoldTest (3) and 9 SourceDrawGameTests.
+- Coordinator checked water_rings_full_cf7, ice_prison_full_cf7 and water_spout_full_cf7: the pool arc reaches the caster in
+  frames 8-11 in each: CF7 MET.
+- OPEN, CF8 (sent to the lane, deadline 13:30Z): from about frame 18 the hands are empty until the release, so the drawn
+  water seems to vanish. A held water mass must stay at the hands until the release.
+- Tests: unit 3409, 0 failures; flat 1754/1754, worldgen 38/38 (first run).
