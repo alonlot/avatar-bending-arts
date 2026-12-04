@@ -45,6 +45,12 @@ class AvatarLookTest {
     }
 
     @Test
+    void duringABigMoveTheRibbonsAreThinnerAndFurtherOutSoTheBodyReads() {
+        assertTrue(AvatarStateVfx.MOVE_RIBBON_WIDTH < AvatarStateVfx.AIR_RIBBON_WIDTH);
+        assertTrue(AvatarStateVfx.MOVE_RIBBON_RADIUS > AvatarStateVfx.SHELL_RADIUS + 0.5);
+    }
+
+    @Test
     void orbitStaysInsideTheSphereAndRisesOnlyAFewTenths() {
         for (double a = 0; a < Math.PI * 2; a += 0.3) {
             Vec3 p = AvatarStateVfx.orbitPoint(a, AvatarStateVfx.ORBIT_RADIUS, AvatarStateVfx.ORBIT_TILT, 0);

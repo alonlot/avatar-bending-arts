@@ -17,11 +17,11 @@ import java.util.List;
 /**
  * Effects of the Avatar State's big moves (fight feel 2.5) with the VFX toolkit. Every effect is a handful of thin
  * strokes and flat meshes sent as short one-shot specs; none of them sits over the head or the chest of the caster
- * or the target for more than a moment (white water wraps the legs and trunk, rocks lie on the floor, the dome is a
+ * or the target for more than a moment (the water wraps the legs and trunk, rocks lie on the floor, the dome is a
  * third opaque).
  *
  * <ul>
- *   <li>Water carry: one arm sweep draws a white-water stream from the caster's hand to the target (windup); then
+ *   <li>Water carry: one arm sweep draws a blue stream with white foam edges from the caster's hand to the target (windup); then
  *       ribbons wind round the target's body and a wake streams behind it (control).</li>
  *   <li>Stone pin: two rocks gather from the ground to the caster's hands (windup); then one white ground ring rolls
  *       out once and rock pieces press down round the target and shiver as it struggles (control).</li>
@@ -89,8 +89,8 @@ public final class AvatarBigMoveVfx {
         Vec3 dir = d.scale(1.0 / dist);
         double len = Math.max(1.2, dist * smooth(p * 1.1));
         Vec3 tip = root.add(dir.scale(len));
-        b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(root, tip, 0.5 + 0.5 * (1 - p), 12), 0.34f, PULSE + 3, VfxRamp.WATER_WHITE, 1.1f));
-        b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(root, tip.add(0, 0.25, 0), -0.25, 12), 0.18f, PULSE + 3, VfxRamp.WATER_WHITE, 0.9f));
+        b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(root, tip, 0.5 + 0.5 * (1 - p), 12), 0.32f, PULSE + 3, VfxRamp.WATER, 1.1f));
+        b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(root, tip.add(0, 0.25, 0), -0.25, 12), 0.18f, PULSE + 3, VfxRamp.WATER, 0.9f));
         if (age == 0) {
             b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, caster.position().add(0, 0.08, 0)).axis(UP).radius(1.8f)
                     .lifetime(10).ramp(VfxRamp.WATER_WHITE).intensity(1.0f));
@@ -178,14 +178,14 @@ public final class AvatarBigMoveVfx {
                 double a = phase + i * 0.65;
                 pts.add(c.add(Math.cos(a) * 0.55, 0.1 + i * 0.15, Math.sin(a) * 0.55));
             }
-            b.ribbon(new VfxSpec.Ribbon(pts, 0.14f, PULSE + 3, VfxRamp.WATER_WHITE, 1.0f));
+            b.ribbon(new VfxSpec.Ribbon(pts, 0.2f, PULSE + 3, VfxRamp.WATER, 1.0f));
         }
         Vec3 hand = hand(caster, 1, 0.4, 0.5, 1.2);
-        b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(hand, c.add(0, 0.6, 0), 0.9, 14), 0.26f, PULSE + 3, VfxRamp.WATER_WHITE, 1.0f));
+        b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(hand, c.add(0, 0.6, 0), 0.9, 14), 0.28f, PULSE + 3, VfxRamp.WATER, 1.0f));
         Vec3 away = c.subtract(start);
         Vec3 behind = new Vec3(away.x, 0, away.z);
         behind = behind.lengthSqr() < 1e-4 ? Vec3.ZERO : behind.normalize().scale(-2.6);
-        b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(c.add(0, 0.25, 0), c.add(behind).add(0, 0.2, 0), 0.15, 8), 0.3f, PULSE + 4, VfxRamp.WATER_WHITE, 0.9f));
+        b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(c.add(0, 0.25, 0), c.add(behind).add(0, 0.2, 0), 0.15, 8), 0.3f, PULSE + 4, VfxRamp.WATER, 0.9f));
     }
 
     /** Rock pieces press down round the pinned target, then shiver with its struggle. */
