@@ -1,6 +1,9 @@
 package com.avatarbending.entity.earth;
 
+import com.avatarbending.core.combat.HitReaction;
 import com.avatarbending.core.earth.EarthFistsRules;
+import com.avatarbending.core.earth.EarthReactionRules;
+import com.avatarbending.server.combat.HitReactions;
 import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.core.earth.MetalCrumple;
@@ -130,6 +133,10 @@ public class EarthBlockConstruct extends BendingConstruct {
     private double launchSpeed = 1.5;
     private float damage;
     private double knockback;
+    /** The hit reaction this rock gives (null: derived from the knockback it was given, see {@link EarthReactionRules#choose}). */
+    @Nullable private HitReaction reaction;
+    /** Ticks the risen rock hangs before it launches (the show's hover: 4-6 light, 10-22 heavy). */
+    private int hoverTicks;
     private boolean resolves = true;
     /** A staged prop rock in flight sheds no dust trail (the recorder shows a whole rock until it is struck). */
     private boolean quietFlight;
@@ -186,6 +193,18 @@ public class EarthBlockConstruct extends BendingConstruct {
     }
 
     // ---------------------------------------------------------------- configuration
+
+    /** The reaction (flinch, skid, knockdown) a hit by this rock gives; replaces any raw knockback. */
+    public EarthBlockConstruct reaction(HitReaction kind) {
+        this.reaction = kind;
+        return this;
+    }
+
+    /** The risen rock hangs for {@code ticks} before it launches (after the rise, before the throw). */
+    public EarthBlockConstruct hover(int ticks) {
+        this.hoverTicks = Math.max(0, ticks);
+        return this;
+    }
 
     public EarthBlockConstruct damage(float amount, double knock) {
         this.damage = Math.max(0f, amount);
@@ -595,6 +614,10 @@ public class EarthBlockConstruct extends BendingConstruct {
             riseDelay--;
             return;
         }
+        if (riseTicks <= 0) {
+            if (--hoverTicks <= 0) finishRise();
+            return;
+        }
         int done = riseTotal - riseTicks;
         double h = riseHeight;
         double step = h * (easeOut((done + 1) / (double) riseTotal) - easeOut(done / (double) riseTotal));
@@ -606,6 +629,11 @@ public class EarthBlockConstruct extends BendingConstruct {
         if (crumples) setBend(MetalCrumple.riseProgress(done, riseTotal, BEND_AT_LIFT));
         if (riseHeight > 0.0) EarthConstructVfx.rising((ServerLevel) level(), position(), carried(), done);
         if (--riseTicks > 0) return;
+        if (hoverTicks > 0) return;
+        finishRise();
+    }
+
+    private void finishRise() {
         ServerPlayer owner = owner();
         if (owner == null || launchSpeed <= 0) {
             fall();
@@ -762,10 +790,9 @@ public class EarthBlockConstruct extends BendingConstruct {
     private void applyImpact(LivingEntity target) {
         switch (impact) {
             case DAMAGE -> {
-                if (knockback > 0 && velocity.lengthSqr() > 1.0E-6) {
-                    Vec3 push = velocity.normalize();
-                    target.knockback(knockback, -push.x, -push.z);
-                }
+                // no raw knockback: the hit reaction (flinch, skid, knockdown) carries the body
+                HitReaction kind = EarthReactionRules.choose(reaction, knockback);
+                if (kind != null) HitReactions.overrideQueued(target, kind);
             }
             case GRAB -> EarthBindings.bind(target, EarthBindings.Kind.GLOVE_GRAB, grabTicks, owner());
             case MUD_BLIND -> {
@@ -910,10 +937,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         DamageSource source = EarthDamage.source(level, this, owner);
         for (LivingEntity t : Targeting.sphere(level, centre, bombRadius, owner)) {
             t.hurt(source, damage);
-            Vec3 away = t.position().subtract(centre);
-            Vec3 dir = away.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : away.normalize();
-            t.setDeltaMovement(t.getDeltaMovement().add(dir.x * 0.8, 0.5, dir.z * 0.8));
-            t.hurtMarked = true;
+            HitReactions.overrideQueued(t, HitReaction.KNOCKDOWN);
         }
         EarthConstructVfx.blast(level, centre, level.getBlockState(struck), bombRadius);
         EarthSoundCues.hero(level, centre, "earthquake_thud", 1.0f, 1.0f);

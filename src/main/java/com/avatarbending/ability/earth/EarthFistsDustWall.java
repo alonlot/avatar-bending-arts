@@ -124,8 +124,9 @@ public final class EarthFistsDustWall {
             double mid = e.getY() + e.getBbHeight() * 0.3;
             if (!EarthFistsRules.wallCovers(foot.x, foot.y, foot.z, dir.x, dir.z, e.getX(), mid, e.getZ())) continue;
             already.add(e.getUUID());
-            e.knockback(EarthFistsRules.WALL_SHOVE, -dir.x, -dir.z);
-            e.hurtMarked = true;
+            // the rolling dust wall shoves: a skid away from its travel (no raw knockback)
+            com.avatarbending.server.combat.HitReactions.apply(e, com.avatarbending.core.combat.HitReaction.SKID,
+                    e.position().subtract(dir.x, 0, dir.z), com.avatarbending.core.Element.EARTH);
             synchronized (EarthFistsDustWall.class) { RECENT.add(e.getUUID()); }
             n++;
         }

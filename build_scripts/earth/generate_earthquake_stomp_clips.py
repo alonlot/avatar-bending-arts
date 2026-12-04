@@ -19,7 +19,7 @@ rising out of the sunk stance, throws it, and drives both fists down in a deep s
 Server beats (copied by hand into the Java constants, checked by EarthquakeStompDefinitionTest):
   earthquake_stomp_release / _fissure  heel lands 0.5 s   = EarthquakeStomp.STRIKE_SECONDS (10 ticks)
   earthquake_stomp_hammer              head lands 0.6 s   = EarthquakeStomp.HAMMER_STRIKE_SECONDS (12 ticks)
-  earthquake_stomp_earth_bomb          palms throw 0.7 s  = EarthquakeStompEarthBomb.LAUNCH_SECONDS (14 ticks)
+  earthquake_stomp_earth_bomb          palms throw 1.2 s  = EarthquakeStompEarthBomb.LAUNCH_SECONDS (24 ticks)
 """
 import json
 import os
@@ -132,20 +132,22 @@ SCOOP = READY.but(sink=3.1, lean=22, head=(26, 0, 0), ra=(-32, 8, 10), la=(-32, 
 LIFT = NEUTRAL.but(rf=("g", 4.6, 0.0), lf=("g", -4.6, 0.0), lean=-8, tpitch=-4, sink=0.0, rise=0.5, head=(-22, 0, 0),
                    ra=(-158, 10, 8), la=(-158, 10, 8), shrug=0.5)
 THROW = LIFT.but(ra=(-124, 6, 6), la=(-124, 6, 6), lean=0, tpitch=0, head=(-12, 0, 0), rise=0.2)
-clip("earthquake_stomp_earth_bomb", 1.9, [
+clip("earthquake_stomp_earth_bomb", 2.4, [
     (0.0, READY, "easeInOutQuad"),
-    # sink: weight into the legs, palms low under the rock
-    (0.25, SCOOP, "easeInQuad"),
-    # the lift: legs straighten, onto the toes, both palms rise over the head with the rock
-    (0.55, LIFT, "easeOutBack"),
-    # the throw (beat): palms push the rock over the target
-    (0.7, THROW, "easeInOutSine"),
+    # sink: the knee-and-stomp windup, weight into the legs, palms low under the rock; the stomp at 0.5 s tears it out
+    (0.5, SCOOP, "easeInQuad"),
+    # the lift: the rock is out of the ground in 4 ticks, legs straighten, onto the toes, both palms rise over the head
+    (0.7, LIFT, "easeOutBack"),
+    # the hover (0.7-1.15 s): the rock hangs over the head while the palms hold it
+    (1.15, LIFT.but(ra=(-150, 8, 7), la=(-150, 8, 7), rise=0.6, head=(-20, 0, 0)), "easeInOutSine"),
+    # the throw (beat, 1.2 s): palms push the rock over the target
+    (1.2, THROW, "easeInOutSine"),
     # holding it out: arms follow the rock as it flies
-    (1.1, THROW.but(ra=(-118, 6, 6), la=(-118, 6, 6), rise=0.0, sink=0.6, head=(-8, 0, 0)), "easeInQuart"),
+    (1.6, THROW.but(ra=(-118, 6, 6), la=(-118, 6, 6), rise=0.0, sink=0.6, head=(-8, 0, 0)), "easeInQuart"),
     # the drive down: both fists to the hips in a deep stomp as the rock lands
-    (1.3, SLAM.but(sink=3.1, lean=12), "easeOutBack"),
-    (1.5, SLAM.but(sink=2.9, lean=9), "easeInOutCubic"),
-    (1.9, NEUTRAL, None)], strike=0.7)
+    (1.8, SLAM.but(sink=3.1, lean=12), "easeOutBack"),
+    (2.0, SLAM.but(sink=2.9, lean=9), "easeInOutCubic"),
+    (2.4, NEUTRAL, None)], strike=1.2)
 
 
 # ------------------------------------------------------------------ writer (water_clips' solver contract)

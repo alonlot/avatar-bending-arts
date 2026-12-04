@@ -3,6 +3,7 @@ package com.avatarbending.ability.earth;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.combat.HitReaction;
 import com.avatarbending.core.earth.EarthRules;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.network.AnimationSync;
@@ -14,8 +15,11 @@ import com.avatarbending.world.earth.EarthScheduler;
 import com.avatarbending.world.earth.EarthSoundCues;
 import com.avatarbending.world.earth.EarthTargets;
 import com.avatarbending.world.earth.EarthWorldEdit;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,6 +40,9 @@ public class EarthWallRockShield extends EarthAbility {
     public static final String HURL_CLIP = "avatarbending:earth_wall_rock_shield_hurl";
     /** Ticks the slab is lifted before it is caught in front of the bender: the clip's catch beat. */
     public static final int LIFT_TICKS = 9;
+    /** Knee raise and stomp before the slab moves (the slab sits in its hole), then it is out of the ground in 3 ticks. */
+    public static final int STOMP_TICKS = 6;
+    public static final int OUT_TICKS = LIFT_TICKS - STOMP_TICKS;
     public static final float STRIKE_SECONDS = LIFT_TICKS / 20f;
 
     static final double SOURCE_REACH = 5.0;
@@ -46,7 +53,6 @@ public class EarthWallRockShield extends EarthAbility {
     static final double LIFT_HEIGHT = 1.5;
     static final double SEARCH = 6.0;
     static final float HURL_DAMAGE = 6f;
-    static final double HURL_KNOCKBACK = 0.9;
     static final double HURL_SPEED = 1.6;
     static final int HURL_LIFE = 100;
     static final int SHIELD_LIFE = 400;
@@ -83,8 +89,8 @@ public class EarthWallRockShield extends EarthAbility {
 
     private void hurl(ServerPlayer player, ServerLevel level, EarthBlockConstruct held, float release) {
         Vec3 centre = held.position().add(0, held.getBbHeight() / 2.0, 0);
-        held.hurl(player.getLookAngle().scale(HURL_SPEED), EarthRules.scaled(HURL_DAMAGE, release),
-                HURL_KNOCKBACK * release, HURL_LIFE);
+        held.reaction(HitReaction.SKID).hurl(player.getLookAngle().scale(HURL_SPEED), EarthRules.scaled(HURL_DAMAGE, release),
+                0, HURL_LIFE);
         EarthWallVfx.hurl(level, centre, held.carried());
         EarthSoundCues.play(level, centre, familyPath(), "release", 1.0f, 1.15f);
         String id = id();
@@ -112,13 +118,21 @@ public class EarthWallRockShield extends EarthAbility {
                 EarthWallVfx.fizzle(level, player.position(), EarthWall.groundState(player));
                 return null;
             }
-            EarthWallVfx.shieldTearOut(level, src.pos(), src.face(), take.state());
+            final BlockPos srcPos = src.pos();
+            final Direction srcFace = src.face();
+            final BlockState srcState = take.state();
             slab = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
                     Vec3.atBottomCenterOf(src.pos()), take.state(), abilityId, SHIELD_LIFE);
             slab.drawScale(SLAB_WIDTH, SLAB_HEIGHT, SLAB_THICKNESS).facing(player.getYRot())
-                    .rise(LIFT_TICKS, 0.0, src.face(), LIFT_HEIGHT);
+                    .rise(OUT_TICKS, 0.0, src.face(), LIFT_HEIGHT).delayRise(STOMP_TICKS);
             if (take.phantom()) slab.phantom();
-            EarthSoundCues.play(level, Vec3.atCenterOf(src.pos()), "earth_wall", "windup", 0.9f, 1.05f);
+            final EarthBlockConstruct tearing = slab;
+            // the stomp: the ground tears and the slab is out of it in 3 ticks
+            EarthScheduler.schedule(level, STOMP_TICKS, () -> {
+                if (tearing.isRemoved()) return;
+                EarthWallVfx.shieldTearOut(level, srcPos, srcFace, srcState);
+                EarthSoundCues.play(level, Vec3.atCenterOf(srcPos), "earth_wall", "windup", 0.9f, 1.05f);
+            });
         }
         // Caught one tick before the lift would end (a rise with no launch speed drops the rock).
         EarthScheduler.schedule(level, LIFT_TICKS - 1, () -> {
