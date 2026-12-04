@@ -248,6 +248,7 @@ UPDATES round-1 item 02 (water whip): the new reference shows twin whips and an 
   - The rope is thin (round 1), so a wrap under a large target cannot read.
 - Suggested fix: with the twin-whip full (item 07), if the target is large (bounding box at least 1.4 wide: iron golem, ravager) or a boat or minecart, hook both ropes under it and toss it up 1.5 blocks with a half roll instead of a single lash (`WaterWhip` full path; the ropes end under the target's feet).
 - Priority: L.
+- FIXED 1c851535: a full-hold water_whip on a heavy target (box >= 1.4 wide, or a boat or minecart) sends both ropes under its two edges and tosses it 1.5 blocks with a 180-degree half roll; white spray at the hooks; a small mob or a tap keeps the lash. Seen in evidence/water/final/water_whip_primary_full_flip_10fps.jpg (two thick ropes arch to the golem's feet, golem lifted and turned; caster whole in every frame). Limits: from the side camera the two ropes overlap into one arch, so 'from both sides' reads weakly; ropes are the standard water blue, not pale #d8e4ec; the hook spray is small.
 
 ## 13 Huge water curtain crashing on soldiers (W23)
 
@@ -293,6 +294,7 @@ UPDATES round-1 item 15 (and touches item 14): the new footage shows the large-s
   - `core/water/SpoutMath.cappedHeight`: in the Avatar State, raise MAX_HEIGHT to 20 and halve WATER_PER_BLOCK (pass a flag from `WaterSpout`).
   - water_spout_maelstrom in the Avatar State: render the funnel standing up (`WaterBodyRenderer.funnel` stretched to 6 tall, radius 0.6 at the base to 2.5 at the top) and move it forward at 3 blocks/s for 4 s, pulling and throwing what it passes.
 - Priority: L (Avatar State only, but it is the first big Avatar State image of the series).
+- FIXED 1c851535: in the Avatar State the spout reaches 20 blocks for half the water (normal cap 12 unchanged), and the shift maelstrom becomes an upright TORNADO funnel (6 tall, radius 0.6 to 2.5) that travels 3 blocks/s for 4 s (12 blocks), climbs steps, pulls in and throws bodies (2 damage). Seen in evidence/water/final/water_spout_shift_avatar_tornado_10fps.jpg (upright spiral funnel travels down the lane and swallows the dummies; caster whole). Limits: the camera crops the funnel top; the body reads grey-blue translucent, not #639eb8; the throw reads as pull-and-spin with a short fling; the 20-block spout is proven by GameTest only, not recorded.
 
 ## 16 Ocean Spirit tendril drags the offender (V02)
 
