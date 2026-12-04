@@ -4,6 +4,8 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.StilettoEntity;
 import com.avatarbending.entity.fire.BlazingRingConstruct;
 import com.avatarbending.entity.fire.BlazingRingFlamesConstruct;
+import com.avatarbending.entity.fire.CampRingConstruct;
+import com.avatarbending.entity.fire.FirePillarConstruct;
 import com.avatarbending.entity.fire.FireBladeDiscConstruct;
 import com.avatarbending.entity.fire.FireCrescentConstruct;
 import com.avatarbending.entity.fire.FireKickWaveConstruct;
@@ -118,6 +120,29 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(20)
                             .build("blazing_ring_flames"));
+
+    /**
+     * {@code avatarbending:fire_pillar_construct}: one column of the fire pillar (fire_stream SHIFT). Stationary,
+     * fire immune, tracked like the ring so viewers in range see the column.
+     */
+    public static final RegistryObject<EntityType<FirePillarConstruct>> FIRE_PILLAR_CONSTRUCT =
+            ENTITY_TYPES.register("fire_pillar_construct", () ->
+                    EntityType.Builder.<FirePillarConstruct>of(FirePillarConstruct::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(20)
+                            .build("fire_pillar_construct"));
+
+    /** {@code avatarbending:camp_ring_construct}: Blazing Ring's full hold, a stationary breathing ring of fire. */
+    public static final RegistryObject<EntityType<CampRingConstruct>> CAMP_RING_CONSTRUCT =
+            ENTITY_TYPES.register("camp_ring_construct", () ->
+                    EntityType.Builder.<CampRingConstruct>of(CampRingConstruct::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(20)
+                            .build("camp_ring_construct"));
 
     /**
      * {@code avatarbending:fire_dart}: one dart of Fireball Barrage (Task 7), a

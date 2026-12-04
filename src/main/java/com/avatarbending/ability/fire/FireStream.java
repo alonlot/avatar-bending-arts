@@ -122,7 +122,11 @@ public class FireStream implements ServerAbility {
         FireStream root = new FireStream();
         registry.register(root);
         registry.register(new FireStreamTrack());
-        animations.register(root.id(), new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, RELEASE_CLIP, null), STRIKE_SECONDS);
+        registry.register(new FireStreamPillar());
+        animations.register(root.id(), new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, RELEASE_CLIP, FireStreamPillar.RELEASE_CLIP), STRIKE_SECONDS);
+        // The pillar's cast-time flare is stamped with its own id, so it plays its own release clip.
+        animations.register(FireStreamPillar.ID, new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, FireStreamPillar.RELEASE_CLIP, null),
+                FireStreamPillar.STRIKE_SECONDS);
     }
 
     @Override

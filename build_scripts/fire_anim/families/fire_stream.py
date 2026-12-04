@@ -71,4 +71,27 @@ RELEASE = Clip("fire_stream_release", 2.9, [
     (2.9, NEUTRAL, None),
 ])
 
-CHAINS = [{"windup": WINDUP, "loop": LOOP, "releases": [RELEASE], "signature": False}]
+# The fire pillar (SHIFT variant, FireStreamPillar): from the hold stance the weight sinks and both hands are drawn low
+# and back (the anticipation), then flung up and out with open palms (arms overhead, chest open, chin up), and swept
+# down and across into a deep bow stance on 0.7 s (FireStreamPillar.STRIKE_SECONDS): the columns erupt on the
+# downward sweep. The stance is held while the columns stand, then a slow recovery.
+SINK = Pose(ra=(42, 0, 28), la=(42, 0, -28), torso=(12, -20, 0), head=(10, -8, 0), **lunge(26, 22, 20))
+FLING = Pose(ra=(-172, 0, 38), la=(-172, 0, -38), torso=(-14, 24, 0), head=(-22, 6, 0), **lunge(10, 8, 16))
+SLAM = Pose(ra=(-48, -32, 6), la=(-48, 32, -6), torso=(34, -26, 0), head=(26, 0, 0), **lunge(38, 34, 20))
+PILLAR_RELEASE = Clip("fire_stream_pillar_release", 2.4, [
+    (0.0, HOLD, ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
+    (0.25, SINK, ease("easeOutExpo", "easeOutCubic", "easeOutExpo")),
+    # arms thrown up and out, palms open; the head leads up (0.2 s)
+    (0.45, FLING, ease("easeOutBack", "easeOutCubic", "easeOutExpo")),
+    # a held beat at the top, then the sweep down and across: the strike lands on 0.7 s
+    (0.55, FLING.but(ra=(-176, 0, 42), la=(-176, 0, -42), torso=(-16, 28, 0), head=(-24, 8, 0)),
+     ease("easeInQuint", "easeInCubic", "easeInCubic")),
+    (0.7, SLAM, ease("easeOutCubic", "easeOutCubic", "easeOutExpo")),
+    (1.4, SLAM.but(ra=(-44, -28, 6), la=(-44, 28, -6), torso=(30, -22, 0), head=(22, 0, 0)),
+     ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
+    (1.9, Pose(ra=(-20, -10, 4), la=(-20, 10, -4), torso=(8, -10, 0), head=(8, 0, 0), **lunge(14, 12, 8)),
+     ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
+    (2.4, NEUTRAL, None),
+])
+
+CHAINS = [{"windup": WINDUP, "loop": LOOP, "releases": [RELEASE, PILLAR_RELEASE], "signature": False}]

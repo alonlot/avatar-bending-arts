@@ -85,4 +85,25 @@ SUN_RELEASE = Clip("blazing_ring_sun_warrior_release", 1.1, [
     (1.1, NEUTRAL, None),
 ])
 
-CHAINS = [{"windup": WINDUP, "loop": None, "releases": [RELEASE, SUN_RELEASE], "signature": True}]
+# The camp ring (the full hold, BlazingRing's CAMP_RELEASE_CLIP): the player rises out of the coil into a calm, upright
+# standing stance (feet shoulder-width, no spin) and breathes while the ring stands: the arms lift and the chin rises
+# on each inhale, the arms sink and the head bows on each exhale. The ring appears on 0.45 s (the strike beat, the
+# start of its first exhale) and breathes with a 1.8 s period (0.8 s exhale, 1.0 s inhale: BlazingRingCampMath), 7 s
+# in all; the clip is that long and ends neutral.
+IN = Pose(ra=(-78, 0, 40), la=(-78, 0, -40), rl=(0, 0, 9), ll=(0, 0, -9), torso=(-5, 12, 0), head=(-14, 0, 0))
+OUT = Pose(ra=(-18, 0, 36), la=(-18, 0, -36), rl=(0, 0, 9), ll=(0, 0, -9), torso=(8, -12, 0), head=(16, 0, 0))
+BREATHE = "easeInOutSine"
+CAMP = Clip("blazing_ring_camp_release", 7.45, [
+    (0.0, COIL.but(body_rot=(0, 0, 0)), ease("easeOutCubic", torso="easeOutCubic", head="easeOutCubic")),
+    (0.45, IN, ease(BREATHE)),
+    (1.25, OUT, ease(BREATHE)),
+    (2.25, IN, ease(BREATHE)),
+    (3.05, OUT, ease(BREATHE)),
+    (4.05, IN, ease(BREATHE)),
+    (4.85, OUT, ease(BREATHE)),
+    (5.85, IN, ease(BREATHE)),
+    (6.65, OUT, ease(BREATHE)),
+    (7.45, NEUTRAL, None),
+])
+
+CHAINS = [{"windup": WINDUP, "loop": None, "releases": [RELEASE, SUN_RELEASE], "followups": [CAMP], "signature": True}]

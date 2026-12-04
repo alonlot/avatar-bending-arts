@@ -83,6 +83,8 @@ public class BlazingRing implements ServerAbility {
     static final String WINDUP_CLIP = "avatarbending:blazing_ring_windup";
     static final String RELEASE_CLIP = "avatarbending:blazing_ring_release";
     static final String SUN_RELEASE_CLIP = "avatarbending:blazing_ring_sun_warrior_release";
+    /** The camp ring's release (the full hold): a calm breathing stance for as long as the ring stands. */
+    static final String CAMP_RELEASE_CLIP = "avatarbending:blazing_ring_camp_release";
 
     /**
      * Seconds into {@code blazing_ring_release} at which the kicking leg is fully extended and the
@@ -105,6 +107,8 @@ public class BlazingRing implements ServerAbility {
     @Override public MasteryTier requiredTier() { return MasteryTier.NOVICE; }
     @Override public float chiCost() { return 10f; }
     @Override public int cooldownTicks() { return 30; }
+    /** A full hold raises the camp ring (radius grows with the hold), so chi is billed for the charge too. */
+    @Override public boolean usesCharge() { return true; }
 
     /**
      * Registers the family (root + Sun Warrior variant) and the animation clips: the ONE call
@@ -125,12 +129,18 @@ public class BlazingRing implements ServerAbility {
                 new AnimationClipSet(WINDUP_CLIP, null, RELEASE_CLIP, SUN_RELEASE_CLIP), STRIKE_SECONDS);
         animations.register(sun.id(),
                 new AnimationClipSet(WINDUP_CLIP, null, SUN_RELEASE_CLIP, null), SUN_STRIKE_SECONDS);
+        // A full hold plays the calm camp-ring clip instead of the spin kick (the server picks it from its charge).
+        animations.registerChargedRelease(root.id(), CAMP_RELEASE_CLIP, BlazingRingCampMath.THRESHOLD);
     }
 
     @Override
     public void execute(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
+        if (BlazingRingCampMath.isCampHold(ctx.charge())) {
+            campRing(ctx, player, level);
+            return;
+        }
         // The cast tick settles chi and cooldown (AbilityCaster); the sweep itself waits for the
         // release clip's strike beat, after the chamber. The kicker's position is read THEN.
         // Everything the cast decides (stance/sun/tier scaling, blue fire) is fixed NOW.
@@ -146,6 +156,25 @@ public class BlazingRing implements ServerAbility {
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip
         // (the client holds the flare itself until the strike beat).
         ctx.vfx().play(BlazingRingVfx.sweep(player.position(), ramp));
+    }
+
+    /**
+     * The full hold: a stationary breathing ring of fire round the caster's feet, radius 3.5 to 8 with the hold
+     * ({@link BlazingRingCampMath}), standing {@value BlazingRingCampMath#LIFE_TICKS} ticks. It appears on the
+     * release clip's strike beat, once the caster has risen from the coil into the calm stance.
+     */
+    private static void campRing(AbilityContext ctx, ServerPlayer player, ServerLevel level) {
+        float damage = FireDamage.scale(player, ctx.state(), BlazingRingCampMath.DAMAGE);
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
+        double radius = BlazingRingCampMath.radiusFor(ctx.charge());
+        DelayedCasts.schedule(player.server, STRIKE_TICKS, player, () -> {
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            com.avatarbending.entity.fire.CampRingConstruct.spawnRing(player, ctx.abilityId(), player.position(), damage,
+                    radius, ramp, BlazingRingCampMath.LIFE_TICKS);
+            FireCues.play(level, player, "blazing_ring.charged_cast");
+        });
+        // The cast-time play carries the (charged) release clip; the ring itself draws from its construct.
+        ctx.vfx().play(BlazingRingCampVfx.gather(player.position(), ramp));
     }
 
     /** The kick's effect, on the strike beat: the hurt sweep, the ground flames, the cue and the kiai. */
