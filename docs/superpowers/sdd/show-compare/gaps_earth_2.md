@@ -223,6 +223,7 @@ Catalogue corrections found while extracting:
   creatures and stops at walls; standing in the pool while charging lifts the caster on a 2-block mud mesa
   (elevator logic from `EarthWaveEarthElevator`).
 - Priority: L (one scene, two benders, not a duel move).
+- ADDED, look NOT FIXED b9dee4f3, 91fa6522 (new form): mire_mudbending (SHIFT) with a Jing-full release (no held charge; the tap bolus is unchanged) from a mire pool or mud soil pushes a 3x2 mud wall of 6 lumps at 3 blocks/s for 4 to 8 blocks, carries creatures, stops and slumps at walls and leaves a 5 s thick-mud patch; a caster standing in the pool rides a 3x3, 2-block mesa of mud blocks that holds 70 ticks (MudSurgeTest, 5 GameTests). mire_mudbending_mud_surge.jpg @20-40 the mesa rises under the caster, @27-86 a dark lumpy mass travels to the husks and shoves one, @93-132 it slumps to a patch. Gameplay works, but a show viewer would not read it as mud: the mesa is a flat dark-grey box, the wall a cluster of dark cubes, with no gloss, drip shape or slumped profile.
 
 ## 10 Seismic sense, clearer reference (Toph's first sight; Aang finding Ozai)  ->  seismic_sense, primary tap; UPDATES round-1 item 08
 - Show: part6_2 0:22.0 to 0:29.0. 0:22.0 to 0:22.8: bare foot plants, the image goes grey. 0:23.6 (overhead):

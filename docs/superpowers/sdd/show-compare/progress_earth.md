@@ -20,7 +20,7 @@ Facts checked at start:
 | H | 12b sand sailing (new variant sand_spout_sail) | FIXED de25fc8a..913fe2c1 (unit 2843, GameTests 1590 per agent) |
 
 ## Resume point
-Steps 1 and 2 and the round-2 GAP/CLOSE items are done (last code c6d34cc4). Step 3: sand sailing done (913fe2c1). Flying island done (c16a7177, GameTests 1592 per agent). Next mud surge (r2-09). Queued after the lane steps: fight-feel SPEC section 2.3 (dev 41fe07fe), including the shared earth landing break (coordinator 01:21: today a landed slab breaks into 8-10 small dark chips that linger about 0.5 s; SPEC 1.7 wants 3-4 slabs from a boulder or 6-10 chunks from a head-size rock, plus one flat two-tone dust puff, nothing lingering; seen on air_blades_primary_tap_strip10fps.jpg, lane-show-air 340cca45).
+Steps 1 and 2 and the round-2 GAP/CLOSE items are done (last code c6d34cc4). Step 3: sand sailing done (913fe2c1). Flying island done (c16a7177, GameTests 1592 per agent). Mud surge added (91fa6522), look not fixed. Next: merge origin/dev, full unit + GameTest run, READY. Queued after the lane steps: fight-feel SPEC section 2.3 (dev 41fe07fe), including the shared earth landing break (coordinator 01:21: today a landed slab breaks into 8-10 small dark chips that linger about 0.5 s; SPEC 1.7 wants 3-4 slabs from a boulder or 6-10 chunks from a head-size rock, plus one flat two-tone dust puff, nothing lingering; seen on air_blades_primary_tap_strip10fps.jpg, lane-show-air 340cca45).
 
 ## Rulings
 - Owner rule (coordinator 17:43): KEEP our version where it is clearly cooler and still recognisable; mark "KEPT OURS: <why>" in the gap list.
