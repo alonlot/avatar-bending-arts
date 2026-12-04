@@ -211,7 +211,8 @@ public final class AirVfx {
     public static final float GUST_V_LENGTH = 3.2f;
     /** CONSTANTS (fight feel 2.4): the V's floor band width and each puff's scale, bigger so it reads from the recorder camera. */
     static final float GUST_V_BAND = 0.9f;
-    static final float GUST_V_PUFF = 2.0f;
+    static final float GUST_V_PUFF = 1.3f;
+    static final double GUST_V_GAP = 0.9;
 
     /**
      * Flat two-tone beige dust puffs ({@link VfxRamp#AIR_BEIGE}, the cloud sprite, never grey smoke): {@code count} puffs
@@ -242,11 +243,11 @@ public final class AirVfx {
         double a = Math.toRadians(GUST_V_HALF_ANGLE);
         for (int k = -1; k <= 1; k += 2) {
             Vec3 arm = d.scale(-Math.cos(a)).add(sideV.scale(k * Math.sin(a))).normalize();
-            Vec3 start = from.add(0, 0.06, 0);
+            Vec3 start = from.add(0, 0.06, 0).add(arm.scale(GUST_V_GAP)); // the arms start clear of the bodies at the apex
             Vec3 end = start.add(arm.scale(length));
             // a wide flat band on the floor plus big puffs spread along the arm (fight feel 2.4: it must read on a contact sheet)
             b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(start, end, 0.0, 6), GUST_V_BAND, GUST_V_LIFE, VfxRamp.AIR_BEIGE, 1.6f));
-            for (double f : new double[] {0.3, 0.65, 1.0}) {
+            for (double f : new double[] {0.35, 0.7, 1.0}) {
                 beigeDust(b, start.add(arm.scale(length * f)), arm, 14f, 0.2f, 1, 0.03f, GUST_V_PUFF, GUST_V_LIFE);
             }
         }
@@ -786,7 +787,7 @@ public final class AirVfx {
         float p = clamp(power);
         // the strokes are the flying fan itself (swipeFlight / the entity body): the release adds only the dust of the turn
         VfxSpec.Builder b = VfxSpec.builder();
-        return beigeDust(b, feet.add(0, 0.1, 0), UP, 70f, 0.5f, 2 + Math.round(p * 2f), 0.05f, 1.0f, 14).build();
+        return beigeDust(b, feet.add(0, 0.1, 0), UP, 70f, 0.5f, 1 + Math.round(p), 0.05f, 0.5f, 10).build();
     }
 
     /**

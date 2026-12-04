@@ -280,6 +280,8 @@ public final class AirLook {
     public static final float SWIPE_FAN_YAW_DEG = 15f;
     /** CONSTANT: the swipe's hit radius around its half width (AirSwipe.crescent): the hit box is {@code 2 * (halfWidth + this)} wide. */
     public static final float SWIPE_HIT_RADIUS = 0.3f;
+    /** CONSTANT: how far each stroke's plane is banked toward the side (lean of the plane normal), so a camera behind the caster sees its face. */
+    static final double SWIPE_BANK_LEAN = 0.5;
 
     /**
      * One stroke of the swipe's fan: its {@code mesh} (a flat crescent, offsets from the current), the lateral
@@ -307,12 +309,13 @@ public final class AirLook {
             double a = t * yaw;                                    // wings yawed outward
             Vec3 dir = flat.scale(Math.cos(a)).add(side.scale(Math.sin(a)));
             double span = slot * 1.02;                             // a hair of overlap: no gap between strokes
-            double chord = span / Math.max(0.5, Math.cos(a));      // tips are across the yawed stroke
+            double chord = span / Math.max(0.5, Math.cos(a)) / Math.cos(Math.atan(SWIPE_BANK_LEAN)); // tips are across the yawed, banked stroke
             float arc = 140f;
             float radius = (float) (chord / (2.0 * Math.sin(Math.toRadians(arc / 2.0))));
             double lateral = t * slot;
             Vec3 belly = side.scale(lateral).add(flat.scale(-0.3 * Math.abs(t)));
-            VfxSpec.Mesh m = crescentMesh(belly, dir, UP, radius, 0.2f + 0.08f * clamp(power), arc, CRESCENT_LIFE, power);
+            Vec3 plane = UP.add(side.scale(SWIPE_BANK_LEAN)).normalize();
+            VfxSpec.Mesh m = crescentMesh(belly, dir, plane, radius, 0.25f + 0.05f * clamp(power), arc, CRESCENT_LIFE, power);
             out.add(new FanStroke(m, lateral, span));
         }
         return out;

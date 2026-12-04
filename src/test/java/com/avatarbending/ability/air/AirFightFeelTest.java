@@ -150,7 +150,7 @@ class AirFightFeelTest {
         VfxSpec v = AirVfx.groundV(VfxSpec.builder(), Vec3.ZERO, N, AirVfx.GUST_V_LENGTH).build();
         assertEquals(2, v.ribbons().size());
         for (var r : v.ribbons()) assertTrue(r.width() >= 0.8f, "a wide band on the floor");
-        assertTrue(v.emitters().size() >= 6 && v.emitters().stream().allMatch(e -> e.scale() >= 1.5f), "big puffs");
+        assertTrue(v.emitters().size() >= 6 && v.emitters().stream().allMatch(e -> e.scale() >= 1.2f), "big puffs (was 0.9)");
         double x0 = v.ribbons().get(0).points().get(5).x, x1 = v.ribbons().get(1).points().get(5).x;
         assertTrue(x0 * x1 < 0, "both sides of the path");
         for (var r : v.ribbons()) {
