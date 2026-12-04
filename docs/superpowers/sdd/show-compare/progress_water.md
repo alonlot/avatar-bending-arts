@@ -64,3 +64,4 @@ Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.
 - 2026-12-04 m3 merged: 14 joint freeze FIXED, 11 boat jet NOT FIXED (look, wake is spaced balls). Running: CF5.
 - 2026-12-04 CF5 merged (70023d38): droplets fixed; CF6 open (draw readability). Next: merge dev, full test + gameTestAll, READY.
 - 2026-12-04 READY sent for cf8ea5bd (test 3394/0/0/0; gameTestAll 1743 + 38). Resume point: CF6 draw readability re-record, then crescent and boat jet looks if the coordinator asks.
+- 2026-12-04 CF6 MET (6b1c8e36) merged by fast-forward; merging dev, then full tests and READY.
