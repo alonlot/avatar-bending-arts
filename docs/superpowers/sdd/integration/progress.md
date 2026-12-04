@@ -606,3 +606,11 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   earth_fists_primary_tap (stomp, rock out of the ground, flight, hit at t30).
 - Flaky elevator test: setup now holds arena chunks entity-ticking before the cast; no assertion changed; cause inferred only.
 - Tests: unit 2991, 0 failures; flat 1600/1600; worldgen 38/38 (registered 1638).
+
+## Batch 62: lane-show-air (2026-12-04 ~06:00Z)
+- Merged lane-show-air dfbc8d7d (code 772e422b; merge commit 28528fea, no conflicts; en_us.json and LavaLookTest auto-merged).
+- VfxRamp wire ids checked after the merge: no duplicates (air adds 41 WATER_WHITE, 42 RING_WHITE, 43 DOME_GLASS).
+- Coordinator checked air_swipe_primary_full_strip10fps: 4-frame windup, then one white crescent fan across the full hit line,
+  hits on all 3 targets. The swipe visual now matches its hit width (earlier finding closed).
+- Still open from the air lane: swipe lens NOT FIXED; fight-feel 2.4/2.5 timing waits on lane-combat-core.
+- Tests: unit 3001, 0 failures; flat 1608/1608; worldgen 38/38 (registered 1646).
