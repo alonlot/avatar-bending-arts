@@ -87,6 +87,8 @@ public final class AbilityGameTestSupport {
         return surface - helper.absolutePos(BlockPos.ZERO).getY() + clearance;
     }
     public static final int DEPTH = 12;
+    /** Height {@link #buildFloor} clears to air above the floor (leftover blocks and falling blocks above the test). */
+    public static final int CLEAR_HEIGHT = 24;
 
     public static final String FIRE_FISTS_ID = "avatarbending:fire_fists";
 
@@ -210,8 +212,10 @@ public final class AbilityGameTestSupport {
         // origin) would stand in the way of this test's fireballs: clear them first.
         // Blocks left in this slot by an earlier batch's test (same reason): clear the volume to air with no
         // neighbour updates and no drops, so nothing pops an item later. The floor is rebuilt below.
+        // CLEAR_HEIGHT reaches well above the test: a gravel column left there by a taller template (the earth
+        // arena) otherwise loses its support here and falls into this test a few ticks later.
         for (int x = 0; x < WIDTH; x++) {
-            for (int y = 0; y < 8; y++) {
+            for (int y = 0; y < CLEAR_HEIGHT; y++) {
                 for (int z = 0; z < DEPTH; z++) {
                     BlockPos p = helper.absolutePos(new BlockPos(x, y, z));
                     if (!helper.getLevel().getBlockState(p).isAir()) {
@@ -225,7 +229,7 @@ public final class AbilityGameTestSupport {
         }
         // discard(), NOT kill(): killing a leftover husk drops rotten flesh into this test's volume.
         helper.getLevel().getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO),
-                        helper.absolutePos(new BlockPos(WIDTH, 8, DEPTH))).inflate(1.0),
+                        helper.absolutePos(new BlockPos(WIDTH, CLEAR_HEIGHT, DEPTH))).inflate(1.0),
                 e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(e -> e.discard());
         for (int x = 0; x < WIDTH; x++) {
             for (int z = 0; z < DEPTH; z++) {
