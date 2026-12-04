@@ -223,9 +223,27 @@ public final class AbilityGameTestSupport {
                 }
             }
         }
-        // discard(), NOT kill(): killing a leftover husk drops rotten flesh into this test's volume.
+        // The GameTest world has normal terrain, so a plot can sit under natural gravel or sand (or under a block an
+        // earlier batch left above this slot). Clearing the volume below takes away its support: later it falls into
+        // the test as Falling Gravel and hurts or blocks what the test watches. Swap every gravity block in the
+        // 16 layers above the footprint (and a 1-block rim) for stone, silently, so nothing above can fall in.
+        for (int x = -1; x <= WIDTH; x++) {
+            for (int y = 8; y < 24; y++) {
+                for (int z = -1; z <= DEPTH; z++) {
+                    BlockPos p = helper.absolutePos(new BlockPos(x, y, z));
+                    if (helper.getLevel().getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.FallingBlock) {
+                        helper.getLevel().setBlock(p, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),
+                                net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                                        | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE
+                                        | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
+                    }
+                }
+            }
+        }
+        // discard(), NOT kill(): killing a leftover husk drops rotten flesh into this test's volume. The box reaches
+        // up to the top of the swept layers so a block already falling from above is removed too.
         helper.getLevel().getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO),
-                        helper.absolutePos(new BlockPos(WIDTH, 8, DEPTH))).inflate(1.0),
+                        helper.absolutePos(new BlockPos(WIDTH, 24, DEPTH))).inflate(1.0),
                 e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(e -> e.discard());
         for (int x = 0; x < WIDTH; x++) {
             for (int z = 0; z < DEPTH; z++) {
