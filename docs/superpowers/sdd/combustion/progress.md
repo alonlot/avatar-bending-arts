@@ -1,15 +1,8 @@
 # Lane combustion: progress
 
 ## Resume point
-- 65d394f ACCEPTED by the coordinator (batch 57). Follow-ups on this branch (coordinator, 2026-12-04 01:47Z):
-  1. Charge look: the rings read as a big disc hiding the head t14-t48. Third eye = small bright mark ON the forehead, plus
-     2-3 thin rings AROUND the head (not in front of the face); the face must stay visible.
-  2. Widen the stance in combustion_charge.json so it reads from the side camera.
-  3. The blast reads mostly white: shift bloom to the show colours (mid #f9e144, core #fef8d1); cut the grey smoke that stays
-     from t68 past t84 to about 20 ticks (fight-feel SPEC 1.7).
-  4. GameTest that asserts misfire self-damage.
-  5. After the coordinator merges 65d394f: the water lane changes AbilityGameTestSupport.buildFloor for a falling-gravel cause;
-     check whether the lemur barrier walls are still needed, keep only one fix.
+- Follow-ups 1-4 done (second READY sent at f4905a2). Open: item 5 (after the water lane's AbilityGameTestSupport.buildFloor
+  change reaches dev, check whether the lemur barrier walls are still needed; keep one fix) and the stance (WEAK, see Round 4).
 
 ## Rulings
 - Ruling C-1: teacher name "Master Vessa Kaitan" (original). Cost if wrong: a lang/name rename.
@@ -84,3 +77,13 @@ What I saw (10 fps sheets, evidence overwritten):
 - Explosion: ball reads yellow with a pale centre in the first 6 ticks (t50-t56), then yellow flames; no big white disc. Grey smoke
   appears about t62 and is gone by about t70 (about 20 ticks after impact at t49). PASS.
 - Misfire: yellow-white blast at the head, caster flashes red, one grey puff gone about t40 (20 ticks). PASS.
+
+## Round 4 lane-owner review (sheets at 2ab15b8)
+- Charge: PASS. Face and eyes visible the whole charge; small bright forehead dot; faint thin rings round the head.
+- Explosion: PASS. Yellow ball with a pale centre, no white disc; grey smoke gone by about t70 (about 20 t after impact).
+- Spark: PASS. Straight streak, small yellow blast.
+- Stance: WEAK. Legs only a little apart from the recorder's 3/4 side camera; the clip change did not read.
+- Misfire self-damage GameTest found a real bug: with PvP off the misfire never hurt its caster (player-caused hit on a
+  player). Fixed in CombustionBlast (8ad3196).
+- The same test left its player in the level; 3 water NPC GameTests then never cast. Fixed (f4905a2): the test removes the
+  player in a finally block. After the fix: GameTests 1613/1613 required passed; unit 2935/0 at the dev merge 1564afe.
