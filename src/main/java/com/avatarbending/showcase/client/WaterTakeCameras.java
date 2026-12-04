@@ -29,7 +29,7 @@ final class WaterTakeCameras {
         }
         // Round-2 item 09: the sphere release from behind the caster's right shoulder, high, the dummies round the caster in frame.
         if (com.avatarbending.showcase.WaterMasterStaging.crashWave() && take.abilityId().equals("avatarbending:water_shield_sphere")) {
-            return Optional.of(new double[]{5.0, 7.5, -6.0, -0.3, 0.4, 2.0, 64.0});
+            return Optional.of(new double[]{4.0, 10.0, -9.0, -0.2, 0.0, 2.0, 66.0});
         }
         return switch (take.abilityId()) {
             // The staging moves the wall to four blocks ahead (WaterMasterStaging.openWall): from behind the caster's

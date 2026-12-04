@@ -883,8 +883,8 @@ final class WaterBodyRenderer {
     }
 
     /** The crash ring's body (#46949c), its shade (#24656e), both lifted a little for the facet shading, and white foam. */
-    private static final float[] CRASH_BODY_RGB = {0.30f, 0.62f, 0.66f};
-    private static final float[] CRASH_SHADE_RGB = {0.16f, 0.44f, 0.48f};
+    private static final float[] CRASH_BODY_RGB = {0.52f, 0.94f, 1.0f};
+    private static final float[] CRASH_SHADE_RGB = {0.30f, 0.70f, 0.76f};
 
     /**
      * The crash wave (round-2 item 09): a closed tube ring round the render origin, {@code radii[i]} out and standing on a
@@ -907,8 +907,8 @@ final class WaterBodyRenderer {
                     {0.45, 0.22, 0.22, 0, 0.66},
                     {0.2, 0.46, 0.23, 1, 0.62},
                     {-0.05, 0.68, 0.20, 1, 0.6},
-                    {-0.4, 0.16, 0.14, 1, 0.56},
-                    {-0.1, 0.94, 0.0, 2, 0.88}};
+                    {-0.4, 0.16, 0.14, 2, 0.7},
+                    {-0.15, 0.95, 0.0, 2, 0.95}};
             for (double[] ly : layers) {
                 double[][] c = new double[n][3];
                 double[] tr = new double[n];
@@ -925,7 +925,7 @@ final class WaterBodyRenderer {
                     c[i][0] = Math.cos(a) * rr;
                     c[i][1] = cy;
                     c[i][2] = Math.sin(a) * rr;
-                    double r = crest ? CREST_RADIUS * (0.85 + 0.3 * Math.sin(i * 1.3 + time * 1.2 + phase))
+                    double r = crest ? 1.8 * CREST_RADIUS * (0.85 + 0.3 * Math.sin(i * 1.3 + time * 1.2 + phase))
                             : height * ly[2] * wob;
                     tr[i] = Math.max(0.05, r * (1 - 0.6 * fade));
                 }

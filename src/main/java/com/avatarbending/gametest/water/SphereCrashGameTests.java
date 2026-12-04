@@ -52,6 +52,7 @@ public class SphereCrashGameTests {
     private static Zombie dummy(GameTestHelper h, int x, int z) {
         Zombie z0 = h.spawn(EntityType.ZOMBIE, new BlockPos(x, 1, z));
         z0.setPersistenceRequired();
+        z0.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 100000, 0)); // no sunburn in the open arena
         z0.goalSelector.removeAllGoals(goal -> true);
         z0.targetSelector.removeAllGoals(goal -> true);
         return z0;
@@ -148,17 +149,19 @@ public class SphereCrashGameTests {
         boolean[] counted = {false};
         float[] last = {hp};
         int[] drops = {0};
+        float[] lost = {0};
         h.onEachTick(() -> {
             for (WaterWardConstruct w : kind(h, WaterWardConstruct.Kind.CRASH)) counted[0] |= w.hasHit(zombie.getUUID());
-            if (zombie.getHealth() < last[0] - 1e-4f) drops[0]++;
+            // (past the arena's edge it falls to the terrain below: that damage is the fall's, not the wave's)
+            if (zombie.getX() < h.absoluteVec(new net.minecraft.world.phys.Vec3(WIDTH - 1.0, 0, 0)).x
+                    && zombie.getHealth() < last[0] - 1e-4f) { drops[0]++; lost[0] += last[0] - zombie.getHealth(); }
             last[0] = zombie.getHealth();
         });
         sphereThenSecondTap(h, caster, state);
         h.runAfterDelay(allDone(), () -> {
             h.assertTrue(counted[0], "the wave counted the zombie as struck");
             h.assertTrue(drops[0] == 1, "its health dropped once, not on every tick the ring passed it: " + drops[0]);
-            h.assertTrue(hp - zombie.getHealth() <= CrashWaveRules.DAMAGE * 1.6f + 1e-3f,
-                    "damage taken once, lost " + (hp - zombie.getHealth()));
+            h.assertTrue(lost[0] <= CrashWaveRules.DAMAGE * 1.6f + 1e-3f, "damage taken once, lost " + lost[0]);
             h.assertTrue(zombie.getHealth() < hp, "and it was hit");
             h.succeed();
         });
