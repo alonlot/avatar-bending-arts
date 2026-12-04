@@ -835,3 +835,14 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   accepted version keeps the original timing (option a).
 - Not run in a loop by the lane; proven by reasoning and green full runs.
 - Tests: unit 3409, 0 failures; flat 1754/1754, worldgen 38/38 (first run).
+
+## Batch 81: lane-show-earth shackles flake (2026-12-04 ~12:42Z)
+- Merged lane-show-earth 5a122937. EarthTestSupport.whenArenaHeld waits until every arena chunk reports
+  isPositionEntityTicking (was a fixed 5 ticks); all 8 slab shackles tests that cast at tick 3 run through it. Only
+  timeouts and start ticks moved (one check now at t0 + 12, the same window); no assertion values changed, no retries.
+- Lane evidence: the named test did not fail in 0/30 alone, ~0/368 in full runs and 0/183 under 6 CPU hogs; under 8 CPU
+  hogs the sibling slabShacklesConstructsBreakWhenTheBindingBreaks failed with the same symptom (the aimed cast found no
+  husk; chunks not yet entity-ticking). After: 0/30 copies, stressed full run 1805/1805.
+- Cause of the named failure: HYPOTHESIS (slow chunk promotion under load), supported by the sibling repro, not proven. If
+  it recurs: log both CastResults and the ray target.
+- Tests: unit 3409, 0 failures; flat 1754/1754, worldgen 38/38 (first run).
