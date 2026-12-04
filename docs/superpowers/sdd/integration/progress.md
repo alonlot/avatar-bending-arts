@@ -681,3 +681,15 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   PASS; flames at the target read as a cloud t63-t101: NOT FIXED, as the lane reports). Charge orb still white-hot (minor).
 - Not re-recorded after the palette change: knives, pillar, ring, blue stream, blazing ring, jet propulsion (tests only).
 - Tests: unit 3329, 0 failures; flat 1711/1711; worldgen 38/38.
+
+## Batch 68: lane-show-air combat-core hookup (2026-12-04 ~08:44Z)
+- Merged lane-show-air cb581a02 (the lane had merged dev 14694ab7; merge tree equals the lane tree). VfxRamp: no duplicates.
+- Air timing rows in AttackTimingTable read AirClips.strikeTicks and AirTuning.cooldown (one source, AirTimingRowsTest);
+  stance moved to LIGHT (3 t counter). Air swipe fan is in the ClashRegistry (AirClash): the registry settles swipe vs
+  fire shot by strength (gameplay change: the fan no longer eats a fire shot by itself). Avatar State bar element switch
+  takes effect in the same server tick; the B key uses it (server path only; Alt+scroll client input not tested).
+- Coordinator checked: air_bomb_primary_full_strip10fps (landing ring, flat beige puffs ~16 t, targets thrown, no grey smoke:
+  PASS); avatar_bigmove_water_strip10fps (Avatar State flash, stream to the target in ~24 t, target held 40+ t: PASS for
+  timing; WEAK: the water reads as a thin white line, not blue water). Lane-reported weak: swipe scene camera cuts the
+  caster's legs; Avatar State rings cover the Avatar's body. Swipe lens not touched (no new method).
+- Tests: unit 3333, 0 failures; flat 1714/1714; worldgen 38/38 (registered 1752).
