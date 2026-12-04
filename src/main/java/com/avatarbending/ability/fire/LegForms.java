@@ -106,7 +106,7 @@ public class LegForms implements ServerAbility {
      * Seconds into {@code leg_forms_wave_release} at which the leg snaps out (the kick wave leaves the
      * foot): after a 0.35 s chamber, whole ticks (7).
      */
-    public static final float WAVE_STRIKE_SECONDS = 0.35f;
+    public static final float WAVE_STRIKE_SECONDS = 0.3f;
     /** Server ticks between the cast and the wave leaving the foot: the clip's strike beat. */
     public static final int WAVE_DELAY_TICKS = Math.round(WAVE_STRIKE_SECONDS * 20);
     /** The airborne caster is rising (a jump's ascent) above this vertical speed: that is "jump+L", the spiral. */

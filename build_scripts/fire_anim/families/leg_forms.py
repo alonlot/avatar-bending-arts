@@ -13,7 +13,7 @@ forward, rear fist chambered, torso leaning back). From there:
 
   * leg_forms_wave_release - the GROUNDED primary: a standing chambered kick. A low crouch with the
     knee up (0.15 s), then a straight side-front kick with the sole forward at the strike
-    (WAVE_STRIKE_SECONDS = 0.35); the server sends a long low sheet of fire off the foot on that beat.
+    (WAVE_STRIKE_SECONDS = 0.3); the server sends a long low sheet of fire off the foot on that beat.
 
 Sizes follow the in-game measurement (poses read MILD from the recorder camera): bow stances use
 leg pitch about -40 / +35 plus roll 15, horse stance roll 35+, torso yaw 35-50 on the strike
@@ -123,11 +123,11 @@ WAVE = Clip("leg_forms_wave_release", 0.95, [
     (0.0, CHAMBER, ease("easeOutCubic", **ARMS_BACK)),
     # the chamber: sink low, the kicking knee tight against the body, the lead hand guarding
     # (the easing on a key shapes the segment that LEAVES it: this one is the snap out to the kick)
-    (0.15, CROUCH, ease("easeOutExpo", right_arm="easeOutBack", left_arm="easeOutBack", torso="easeOutCubic")),
-    # the strike beat (WAVE_STRIKE_SECONDS = 0.35): the leg is straight out, sole forward
-    (0.35, KICK, "easeInOutSine"),
+    (0.1, CROUCH, ease("easeInOutCubic", right_arm="easeOutBack", left_arm="easeOutBack", torso="easeOutCubic")),
+    # the strike beat (WAVE_STRIKE_SECONDS = 0.3): the leg is straight out, sole forward
+    (0.3, KICK, "easeInOutSine"),
     # the leg holds out while the sheet runs, then comes back down into the guard
-    (0.55, KICK.but(rl=(-86, 0, 12), ra=(6, 0, 70), la=(-22, 0, -64), torso=(-12, -30, 0), head=(-2, 14, 0)),
+    (0.5, KICK.but(rl=(-86, 0, 12), ra=(6, 0, 70), la=(-22, 0, -64), torso=(-12, -30, 0), head=(-2, 14, 0)),
      "easeInOutSine"),
     (0.75, GUARD, "easeInOutCubic"),
     (0.95, NEUTRAL, None),

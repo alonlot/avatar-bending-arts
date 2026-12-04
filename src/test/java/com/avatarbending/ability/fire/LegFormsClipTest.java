@@ -273,17 +273,17 @@ class LegFormsClipTest {
     void theWaveKickChambersLowThenSnapsTheLegOutOnTheStrikeBeat() throws IOException {
         var wave = load(WAVE);
         double beat = seconds(LegForms.WAVE_STRIKE_SECONDS);
-        assertEquals(0.35, beat, 1e-9, "the chamber is 0.35 s");
+        assertEquals(0.3, beat, 1e-9, "the chamber is 0.3 s (6 ticks, light windup; was 0.35 with the leg out 3 ticks before the fire)");
         assertEquals(LegForms.WAVE_STRIKE_SECONDS * 20, LegForms.WAVE_DELAY_TICKS, 1e-9, "the server beat is whole ticks");
         assertTrue(wave.get("right_leg").get("rotation").containsKey(beat), "the strike beat is a keyframe of the kicking leg");
         assertTrue(wave.get("right_leg").get("rotation").get(beat)[0] <= -90.0,
                 "the kicking leg is straight out, level or higher, sole forward");
-        double[] chamber = wave.get("right_leg").get("rotation").get(0.15);
+        double[] chamber = wave.get("right_leg").get("rotation").get(0.1);
         assertTrue(chamber != null && chamber[0] > -70.0 && chamber[0] <= -45.0,
                 "at the chamber the knee is up but the leg is still tucked, got " + java.util.Arrays.toString(chamber));
-        assertTrue(wave.get("left_leg").get("rotation").get(0.15)[0] >= 25.0, "a low crouch on the standing leg");
+        assertTrue(wave.get("left_leg").get("rotation").get(0.1)[0] >= 25.0, "a low crouch on the standing leg");
         assertTrue(wave.get("torso").get("rotation").get(beat)[0] < 0, "the body leans back into the kick");
-        assertEquals("easeOutExpo", easingAt(WAVE, "right_leg", "rotation", 0.15), "the kick snaps out");
+        assertEquals("easeInOutCubic", easingAt(WAVE, "right_leg", "rotation", 0.1), "the leg arrives on the strike beat, not ticks before the fire");
         assertFalse(wave.get("body").get("rotation") != null
                         && wave.get("body").get("rotation").values().stream().anyMatch(v -> Math.abs(v[0]) > 1 || Math.abs(v[1]) > 1),
                 "a standing kick: the body never flips or spins");
