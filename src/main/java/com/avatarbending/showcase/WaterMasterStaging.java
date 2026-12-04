@@ -112,6 +112,7 @@ public final class WaterMasterStaging {
      */
     private static void boatJet(ServerLevel level, ServerPlayer player, int y0) {
         clearDummies(level, y0);
+        for (net.minecraft.world.entity.vehicle.Boat old : level.getEntitiesOfClass(net.minecraft.world.entity.vehicle.Boat.class, stageBox(y0))) old.discard();
         for (int x = -4; x <= 4; x++) {
             for (int z = -4; z <= 34; z++) {
                 set(level, rel(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
@@ -137,7 +138,10 @@ public final class WaterMasterStaging {
                 set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
             }
         }
-        stand(level, y0, "dummy 1", 0, 1, true);
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, stageBox(y0))) {
+            if (mob.getCustomName() == null || !"dummy 1".equals(mob.getCustomName().getString())) mob.discard();
+        }
+        stand(level, y0, "dummy 1", 0, 2, true);
     }
 
     /**

@@ -57,16 +57,19 @@ public final class IceSledVfx {
      */
     public static VfxSpec boatJet(Vec3 boat, Vec3 heading, double speed) {
         Vec3 d = unit(heading);
-        Vec3 back = d.reverse().add(0, 0.55, 0);
-        Vec3 stern = boat.subtract(d.scale(IceSledRules.BOAT_STERN)).add(0, 0.15, 0);
+        Vec3 back = d.reverse().add(0, 0.8, 0);
+        Vec3 stern = boat.subtract(d.scale(IceSledRules.BOAT_STERN)).add(0, 0.55, 0);
         float s = (float) IceSledRules.sprayStrength(speed);
         return VfxSpec.builder()
                 .emitter(drop(VfxSpec.Emitter.cone(stern, back, 18f), VfxRamp.WATER_WHITE)
                         .count(IceSledRules.waterSprayCount(speed, IceSledRules.BOAT_SPRAY_FACTOR))
-                        .speed(0.2f * s + 0.08f).scale(0.9f).lifetime(14))
+                        .speed(0.2f * s + 0.12f).scale(1.2f).lifetime(16))
                 .emitter(drop(VfxSpec.Emitter.cone(stern, back, 28f), VfxRamp.WATER_WHITE)
                         .count(IceSledRules.chipSprayCount(speed, IceSledRules.BOAT_SPRAY_FACTOR))
-                        .speed(0.16f * s + 0.05f).scale(0.6f).lifetime(12))
+                        .speed(0.16f * s + 0.08f).scale(0.85f).lifetime(14))
+                // The body of the jet: big solid white blobs (the clean-splash shape), so it reads at a distance.
+                .emitter(WaterLook.blob(VfxSpec.Emitter.cone(stern, back, 22f), 2.3f).ramp(VfxRamp.WATER_WHITE)
+                        .count(5).speed(0.22f * s + 0.1f))
                 .build();
     }
 

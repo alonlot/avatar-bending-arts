@@ -33,11 +33,11 @@ final class WaterTakeCameras {
         }
         // Water-jet propulsion (round-2 item 11): a side view from the right, behind the hull, so the boat and the white wake jet share the frame while the camera follows the ride.
         if (com.avatarbending.showcase.WaterMasterStaging.boatJet() && take.abilityId().equals("avatarbending:ice_sled")) {
-            return Optional.of(new double[]{5.0, 2.2, -1.5, 0.0, 0.9, 1.5, 58.0});
+            return Optional.of(new double[]{4.2, 1.7, 0.2, 0.0, 0.9, -1.2, 62.0});
         }
         // Joint flash-freeze (round-2 item 14): caster and target one block apart; a side view from the caster's right, level with the shells.
         if (com.avatarbending.showcase.WaterMasterStaging.jointFreeze() && take.abilityId().equals("avatarbending:ice_prison_encase")) {
-            return Optional.of(new double[]{4.2, 1.7, 0.5, 0.0, 1.0, 0.5, 50.0});
+            return Optional.of(new double[]{5.5, 1.9, 1.0, 0.0, 1.0, 1.0, 50.0});
         }
         return switch (take.abilityId()) {
             // The staging moves the wall to four blocks ahead (WaterMasterStaging.openWall): from behind the caster's

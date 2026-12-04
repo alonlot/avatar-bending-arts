@@ -116,12 +116,14 @@ public class IceSledConstruct extends WaterConstruct {
             return;
         }
         setPos(boat.getX(), boat.getY(), boat.getZ());
+        // The effects hang on the boat itself (the entity the rider's client always tracks), not on this marker.
+        com.avatarbending.ability.VfxEmitter jet = com.avatarbending.network.ServerVfxEmitter.forEntity(boat, owner, abilityId());
         double speed = IceSledRules.BOAT_SPEED;
         double[] step = IceSledRules.boatStep(owner.getYRot(), speed);
         Vec3 heading = new Vec3(step[0], 0, step[1]).normalize();
         boat.setYRot(owner.getYRot());
         if (tickCount > 2 && boat.horizontalCollision) {
-            vfx().play(IceSledVfx.boatBurst(boat.position().add(heading.scale(0.9)).add(0, 0.3, 0), heading.reverse(), 0.8f));
+            jet.play(IceSledVfx.boatBurst(boat.position().add(heading.scale(0.9)).add(0, 0.3, 0), heading.reverse(), 0.8f));
             WaterSoundCues.play(level, boat.position(), WaterSoundCues.Cue.SLED, 0.8f);
             discard();
             return;
@@ -133,7 +135,7 @@ public class IceSledConstruct extends WaterConstruct {
             boat.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(step[0], boat.isInWater() ? 0 : -0.05, step[1]));
         }
         owner.fallDistance = 0;
-        if (tickCount % 2 == 0) vfx().play(IceSledVfx.boatJet(boat.position(), heading, speed));
+        if (tickCount % 2 == 0) jet.play(IceSledVfx.boatJet(boat.position(), heading, speed));
         if (tickCount % 20 == 1) WaterSoundCues.play(level, boat.position(), WaterSoundCues.Cue.SLED, 0.6f);
     }
 
