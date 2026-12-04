@@ -49,6 +49,19 @@ public final class ScreenFlash {
         active = true;
     }
 
+    /**
+     * A hit near the viewer (SPEC 1.4): the server sent every player within 32 blocks, this decides
+     * with the CAMERA position, so a recording camera that is not at the player's body still counts.
+     */
+    public static void onHitCandidate(com.avatarbending.network.combat.SHitFlashPacket hit) {
+        net.minecraft.world.phys.Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double distance = cam.distanceTo(new net.minecraft.world.phys.Vec3(hit.x(), hit.y(), hit.z()));
+        if (!ImpactFlash.screenFlashFor(hit.heavy(), distance, hit.viewerIsTarget(), hit.damage())) return;
+        com.avatarbending.AvatarBending.LOGGER.info("[combat] screen flash {} ticks, camera {} blocks from the hit",
+                hit.ticks(), String.format(java.util.Locale.ROOT, "%.1f", distance));
+        trigger(hit.rgb(), hit.ticks(), 1.0f);
+    }
+
     /** Alpha now (0 when nothing runs); {@code partial} is the render partial tick. */
     public static float currentAlpha(float partial) {
         if (!active) return 0f;

@@ -41,6 +41,7 @@ public final class ReactionRenderer {
         LivingEntity entity = event.getEntity();
         if (!whitePass && ClientImpact.isFlashing(entity)) {
             event.setCanceled(true);
+            if (ClientImpact.firstRender(entity)) AvatarBending.LOGGER.info("[combat] white flash render {}", entity.getId());
             whitePass = true;
             try {
                 float yaw = Mth.lerp(event.getPartialTick(), entity.yRotO, entity.getYRot());

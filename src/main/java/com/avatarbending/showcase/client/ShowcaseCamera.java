@@ -73,12 +73,61 @@ public final class ShowcaseCamera {
 
     /** Lock the camera on a caster staged at {@code feet}, facing {@code yaw}. */
     public static void lock(Vec3 feet, float yaw) {
+        duelTrack = false;
         anchor = feet;
         anchorYaw = yaw;
         active = true;
     }
 
     public static void unlock() { active = false; }
+
+    // ---- duel tracking (NPC duels where the fighters are thrown apart) -----------------------
+    private static boolean duelTrack;
+    private static double trackStamp = Double.NaN, trackShift, trackDist;
+
+    /**
+     * The ordinary framing, but the camera slides along the fighters' line to their midpoint and
+     * dollies back when they are far apart ({@link DuelFraming}), smoothed to 0.25 blocks a tick.
+     */
+    public static void trackFighters() {
+        duelTrack = true;
+        trackStamp = Double.NaN;
+    }
+
+    /** Shifts the base eye and aim to keep both NPC fighters in frame. */
+    private static Vec3[] duelAdjust(Vec3 baseEye, Vec3 baseLook, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        double hx = baseLook.x - baseEye.x, hz = baseLook.z - baseEye.z;
+        double base = Math.sqrt(hx * hx + hz * hz);
+        if (mc.level == null || base < 1.0E-3) return new Vec3[]{baseEye, baseLook};
+        double fx = hx / base, fz = hz / base;
+        double px = -fz, pz = fx; // along the fighters' line
+        double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+        int n = 0;
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(baseLook, baseLook).inflate(30, 10, 30);
+        for (com.avatarbending.npc.NpcBenderEntity npc : mc.level.getEntitiesOfClass(com.avatarbending.npc.NpcBenderEntity.class, box)) {
+            Vec3 p = npc.getPosition(partial);
+            double l = (p.x - baseLook.x) * px + (p.z - baseLook.z) * pz;
+            lo = Math.min(lo, l);
+            hi = Math.max(hi, l);
+            n++;
+        }
+        double wantShift = n >= 2 ? (lo + hi) / 2 : 0.0;
+        double wantDist = n >= 2 ? DuelFraming.distance(base, hi - lo) : base;
+        double now = mc.level.getGameTime() + partial;
+        if (Double.isNaN(trackStamp) || now < trackStamp) {
+            trackShift = wantShift;
+            trackDist = wantDist;
+        } else {
+            double dt = now - trackStamp;
+            trackShift = DuelFraming.approach(trackShift, wantShift, dt);
+            trackDist = DuelFraming.approach(trackDist, wantDist, dt);
+        }
+        trackStamp = now;
+        Vec3 aim = new Vec3(baseLook.x + px * trackShift, baseLook.y, baseLook.z + pz * trackShift);
+        Vec3 eyeNow = new Vec3(aim.x - fx * trackDist, baseEye.y, aim.z - fz * trackDist);
+        return new Vec3[]{eyeNow, aim};
+    }
 
     public static boolean isActive() { return active; }
 
@@ -338,6 +387,11 @@ public final class ShowcaseCamera {
             Vec3 shift = follow(partial);
             eyePos = anchor.add(toWorld(eye, anchorYaw)).add(shift);
             target = anchor.add(toWorld(look, anchorYaw)).add(shift);
+            if (duelTrack) {
+                Vec3[] v = duelAdjust(eyePos, target, partial);
+                eyePos = v[0];
+                target = v[1];
+            }
         }
         Vec3 d = target.subtract(eyePos);
         double horiz = Math.sqrt(d.x * d.x + d.z * d.z);
