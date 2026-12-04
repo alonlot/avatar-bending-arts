@@ -7,7 +7,7 @@ Put only ONE of these jars in `mods`:
 
 | File | What it is |
 |---|---|
-| `avatarbending-0.1.0-DEV-40bd1013.jar` | **Newest (2026-12-04).** The `dev` branch: merged and fully tested. Has the new fight feel (hit reactions, clashes, dodges), faster fire, the new ability selection, combustion bending, the water source-draw, and the water, earth, air and fire show fixes (see below). |
+| `avatarbending-0.1.0-DEV-e3aa95f1.jar` | **Newest (2026-12-04).** The `dev` branch: merged and fully tested. Has the new fight feel (hit reactions, clashes, dodges) with earth, fire and air tuned on it, flat show-style fire, the new ability selection, combustion bending, the water source-draw, and the water, earth, air and fire show fixes (see below). |
 | `avatarbending-0.1.0-PLAYTEST-4851980b.jar` | Older. Unfinished fire/water/earth show fixes from 2026-12-03. Does NOT have the new ability selection, and has the V key clash (each bend also tries the Avatar State). Not recommended. |
 
 ## New ability selection
@@ -26,6 +26,17 @@ In the Avatar State, Left Alt + mouse wheel switches the element. Keys can be ch
 Settings: `config/avatarbending-ui-client.toml`.
 
 Not tested yet with a real keyboard and mouse: please report any key that does not work.
+
+## What is new in DEV-e3aa95f1
+
+- **Earth:** stomp first, the rock comes out of the ground in 2 ticks, then launches; feet stay planted. Tapped rocks make
+  the target skid; charged rocks, columns, the earth bomb and the stomp knock it down. Rocks break into a few chunks or
+  slabs with flat beige/brown dust that clears in under 3 s; a rock that hits a creature breaks and leaves nothing.
+- **Fire:** flat show colours (yellow core, orange, dark red rim) in place of the white-hot glow; 3-8 sparks per hit; no grey
+  smoke; the kick shows a flame on the foot up to the fire sheet; fewer flames at the stream target.
+- **Air:** air attacks use the shared timing; air swipe now clashes with other attacks (the stronger one wins).
+- **Avatar:** the water big move is a thick blue water body; the Avatar State rings stay thin during big moves.
+- Known weak: the knives and whip crack still have a soft glow; earth dust can hide the target for about 1.5 s.
 
 ## New fight feel (DEV-40bd1013)
 
@@ -66,11 +77,11 @@ mobGriefing game rule is on.
 
 ## Verification
 
-DEV-40bd1013: 3322 unit tests and 1749 in-game tests pass; it started on a real Forge 1.20.1-47.4.28 dedicated server
+DEV-e3aa95f1: 3350 unit tests and 1756 in-game tests pass; it started on a real Forge 1.20.1-47.4.28 dedicated server
 with GeckoLib 4.8.4 without errors. PLAYTEST-4851980b: 1591 in-game tests pass; it also started on that server. The
 client side of both was not tested in a real launcher.
 
 The first builds (DEV-909a3766, PLAYTEST-ca85dfb2) crashed a real client (not reobfuscated). They are removed.
-DEV-b07a7e90 (V key clash), DEV-8e578367 and DEV-9abf8f6c are replaced by DEV-40bd1013.
+DEV-b07a7e90 (V key clash), DEV-8e578367, DEV-9abf8f6c and DEV-40bd1013 are replaced by DEV-e3aa95f1.
 
 To download: click the jar name, then click the download button (arrow) at the top right of the file view.
