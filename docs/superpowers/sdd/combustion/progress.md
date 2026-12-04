@@ -64,3 +64,23 @@
 - Master Vessa Kaitan uses a standard fire NPC skin (the skin system has 2 skins per nation).
 - combustion_barrage not built.
 - The teaching demonstration casts a real combustion blast toward the sky (up to 40 blocks out).
+
+## Round 4 (lane owner)
+Changed:
+- Charge look (CombustionVfx.charge): the forehead mark stays a small ORB/FLASH (radius <= 0.18); the three rings are now thin
+  (length 0.01), faint (intensity 0.35-0.6) and centred on the head centre with radii 0.45/0.6/0.75, axis = look; 2-3 sparks per pulse.
+- Stance (combustion_charge and the loop): legs split front/back (right leg x -28, left +22) and sideways (z +-48), body lowered
+  to -2.6, torso lean -13/-15 -> about -17.5/-20.
+- Blast (CombustionVfx.explosion): no FireLook.impact any more (its big white flash, 34 tick smoke and 28 tick embers are gone).
+  Ball and particles use COMBUSTION_BLAST; the pale core is a small orb (0.3 of the ball, 7 ticks) and 7 particles; flash is
+  0.7 ball radius for 2 ticks in the blast ramp; smoke is 4 big puffs living 18 ticks. Misfire and spark share the code.
+- GameTest theMisfireExplosionHurtsItsOwnCaster: the caster is added to the level and the real misfire path runs. Two causes of the
+  old "no self damage" were found: the detached test player is not in the level, so the blast scan never saw it, and the blast
+  used the caster as the cause, which ServerPlayer.hurt refuses when PvP is off (PvP-off servers would never have hurt the caster).
+  CombustionBlast now hurts the caster with a source that has no player cause.
+What I saw (10 fps sheets, evidence overwritten):
+- Charge: the face and eyes stay visible all through the charge; a bright dot on the forehead and faint thin halo rings around the head.
+  PASS. Wide stance: the legs are only slightly apart and the knees barely read; the camera is 3/4, not a pure side view. WEAK, still open.
+- Explosion: ball reads yellow with a pale centre in the first 6 ticks (t50-t56), then yellow flames; no big white disc. Grey smoke
+  appears about t62 and is gone by about t70 (about 20 ticks after impact at t49). PASS.
+- Misfire: yellow-white blast at the head, caster flashes red, one grey puff gone about t40 (20 ticks). PASS.
