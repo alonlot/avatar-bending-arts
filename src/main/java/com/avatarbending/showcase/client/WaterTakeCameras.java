@@ -36,8 +36,12 @@ final class WaterTakeCameras {
             // The disc faces the crosshair, so from the side it is edge-on: from behind the caster's right shoulder it
             // reads as a round pane held at the hands, the staged arrow flying into it ahead.
             case "avatarbending:water_shield" -> Optional.of(new double[]{2.6, 2.3, -2.8, -0.2, 1.2, 2.4, 58.0});
-            // The three rings span about three blocks round the bender: a closer front view keeps them all in frame.
-            case "avatarbending:water_rings" -> Optional.of(new double[]{3.4, 2.0, 4.4, 0.0, 1.2, 0.0, 52.0});
+            // The tap throws a crescent down the lane through a leaf curtain at the first dummy: a side view from the
+            // caster's right, level with the blade, keeps the bender, the curtain and the dummy in one frame. The hold
+            // rings the first dummy (7 blocks ahead, ring radius 2.75): a side view from farther back and higher.
+            case "avatarbending:water_rings" -> take.holdTicks() > ShowcaseRoster.TAP_TICKS
+                    ? Optional.of(new double[]{7.0, 3.0, 3.5, 0.0, 1.3, 5.5, 58.0})
+                    : Optional.of(new double[]{3.5, 5.0, -2.5, 0.0, 1.0, 7.0, 62.0});
             // Over the caster's right shoulder, looking down the bore: the jet, the struck face and the hole share the frame.
             case "avatarbending:water_spout_drill" -> Optional.of(new double[]{1.8, 2.2, -0.8, -0.1, 1.7, 4.5, 50.0});
             case "avatarbending:phase_change_tunnel" -> Optional.of(new double[]{-2.8, 2.1, -2.0, 0.3, 1.2, 4.5, 58.0});

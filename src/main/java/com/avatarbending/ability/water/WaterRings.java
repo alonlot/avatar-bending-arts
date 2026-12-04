@@ -3,6 +3,10 @@ package com.avatarbending.ability.water;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.core.water.WaterSnareRules;
+import com.avatarbending.entity.water.WaterSnareConstruct;
+import com.avatarbending.primitive.Targeting;
+import net.minecraft.world.entity.LivingEntity;
 import com.avatarbending.entity.water.SuspendedRainConstruct;
 import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterConstructs;
@@ -29,6 +33,12 @@ import java.util.List;
  *   <li>shift: suspending rain (D7) - during rain every droplet nearby freezes in place and
  *       projectiles through the field stop dead; refused without rain (the cast gate).</li>
  * </ul>
+ * <p>Two variants of the ring: a TAP with rings up throws one as a <b>crescent water blade</b> (Katara's cut of the
+ * chain: {@link WaterProjectileConstruct.Kind#CRESCENT}, a thin 120 degree arc flying at 2 blocks a tick that hurts
+ * what it passes and cuts soft blocks); a HOLD aimed at a creature within {@link WaterSnareRules#RANGE} blocks raises
+ * <b>Pakku's snare</b> round the TARGET instead ({@link WaterSnareConstruct}): a tilted tube that holds it, then
+ * tightens and knocks it down (on the next tap of L, or after 4.5 s). A hold with no creature aimed keeps the rings.
+ *
  * Every effect lands on the animation's strike beat ({@link WaterStrikes}).
  *
  * <p>Animation reference (spec): arms sweep in horizontal circles at three heights - waist, chest,
@@ -106,6 +116,19 @@ public final class WaterRings extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         WaterWardConstruct rings = ringsOf(player);
+        // Pakku's snare: a tap while it holds someone lets it close; a hold aimed at a creature raises one round it.
+        WaterSnareConstruct snare = snareOf(player);
+        if (snare != null && !held(ctx)) {
+            snare.closeNow();
+            return;
+        }
+        if (held(ctx)) {
+            LivingEntity target = snareTarget(player);
+            if (target != null) {
+                snare(ctx, player, level, target);
+                return;
+            }
+        }
         // A tap with rings up launches one: the firing platform. A hold re-forms them.
         if (rings != null && !held(ctx)) {
             fireOne(ctx, power, rings);
@@ -128,12 +151,42 @@ public final class WaterRings extends WaterAbility {
         ServerPlayer player = ctx.player();
         boolean razor = rings.isRazor();
         if (!rings.spendRing()) return;
-        WaterProjectileConstruct.Kind kind = razor ? WaterProjectileConstruct.Kind.ICE_DISC : WaterProjectileConstruct.Kind.BLAST;
+        // A water ring leaves as a crescent blade; a razor ring stays a spinning ice disc.
+        WaterProjectileConstruct.Kind kind = razor ? WaterProjectileConstruct.Kind.ICE_DISC : WaterProjectileConstruct.Kind.CRESCENT;
         WaterPhase phase = razor ? WaterPhase.ICE : WaterPhase.LIQUID;
-        float size = razor ? 0.9f * power.scale() : 0.6f * power.scale();
+        float size = razor ? 0.9f * power.scale() : 1f;
         WaterProjectileConstruct shot = WaterBullet.fire(player, ctx.abilityId(), kind, phase, size, power);
-        ctx.vfx().play(WaterProjectileVfx.muzzle(WaterProjectileConstruct.muzzle(player, player.getLookAngle()),
-                shot.velocity(), phase, size));
+        // The crescent leaves clean (no cloud of droplets at the hands); the razor disc keeps its muzzle burst.
+        if (kind != WaterProjectileConstruct.Kind.CRESCENT) {
+            ctx.vfx().play(WaterProjectileVfx.muzzle(WaterProjectileConstruct.muzzle(player, player.getLookAngle()),
+                    shot.velocity(), phase, size));
+        }
+    }
+
+    /** The creature a hold is aimed at, within {@link WaterSnareRules#RANGE}: living, not the bender, not a construct. */
+    @Nullable
+    static LivingEntity snareTarget(ServerPlayer player) {
+        LivingEntity t = Targeting.raycastEntity(player, WaterSnareRules.RANGE,
+                e -> e != player && !e.isSpectator()
+                        && e != player.getRootVehicle() && !player.isPassengerOfSameVehicle(e));
+        return t != null && WaterSnareRules.inRange(t.distanceTo(player)) ? t : null;
+    }
+
+    @Nullable
+    static WaterSnareConstruct snareOf(ServerPlayer player) {
+        for (WaterSnareConstruct s : WaterConstructs.ownedBy(player, WaterSnareConstruct.class)) {
+            if (!s.isClosing()) return s;
+        }
+        return null;
+    }
+
+    /** Pakku's snare: one ring round the target (any earlier snare of this bender dissolves). */
+    private static void snare(AbilityContext ctx, ServerPlayer player, ServerLevel level, LivingEntity target) {
+        for (WaterSnareConstruct old : WaterConstructs.ownedBy(player, WaterSnareConstruct.class)) old.discard();
+        WaterSnareConstruct ring = WaterConstruct.spawnFor(level, WaterEntities.WATER_SNARE.get(), player,
+                ctx.abilityId(), target.position(), WaterSnareRules.lifeTicks(), WaterPhase.LIQUID, 1f);
+        ring.setup(target);
+        ctx.vfx().play(WaterWardVfx.forming(ring.position(), (float) WaterSnareRules.RADIUS, WaterPhase.LIQUID));
     }
 
     private static void razor(AbilityContext ctx, WaterCast.Power power) {

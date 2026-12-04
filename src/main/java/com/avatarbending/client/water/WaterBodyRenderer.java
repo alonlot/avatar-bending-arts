@@ -1,6 +1,7 @@
 package com.avatarbending.client.water;
 
 import com.avatarbending.core.water.SpoutColumnLook;
+import com.avatarbending.core.water.WaterSnareRules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -1011,6 +1012,104 @@ final class WaterBodyRenderer {
             drawIce(pose, buffers, light, pos, grid(segs, sides, true, true), centre, 0.5f, cam, 1f, ICE_RGB, 0f);
         } else {
             drawLiquid(pose, buffers, light, pos, grid(segs, sides, true, false, true), centre, time, cam, 0.62f, false);
+        }
+    }
+
+    /**
+     * The crescent water blade (round-1 item 03): a flat ribbon through the points of
+     * {@link com.avatarbending.core.water.WaterCrescentRules#arcPoints} (the tip of the leading edge at the render
+     * origin, the wings trailing behind it), {@link com.avatarbending.core.water.WaterCrescentRules#WIDTH} thick and
+     * tapering to a point at both wings, pale cyan, with a thin bright white tube along the leading edge.
+     */
+    static void crescent(PoseStack pose, MultiBufferSource buffers, int light, Vec3 heading, Vec3 cam) {
+        int n = 17; // the 8 control points, drawn smoothly
+        double[][] arc = com.avatarbending.core.water.WaterCrescentRules.arcPoints(heading.x, heading.y, heading.z,
+                com.avatarbending.core.water.WaterCrescentRules.TILT_DEGREES,
+                com.avatarbending.core.water.WaterCrescentRules.RADIUS,
+                com.avatarbending.core.water.WaterCrescentRules.ARC_DEGREES, n);
+        double[][] fr = com.avatarbending.core.water.WaterCrescentRules.frame(heading.x, heading.y, heading.z,
+                com.avatarbending.core.water.WaterCrescentRules.TILT_DEGREES);
+        double radius = com.avatarbending.core.water.WaterCrescentRules.RADIUS;
+        // The circle's centre sits one radius behind the tip.
+        double[] centre = {-fr[0][0] * radius, -fr[0][1] * radius, -fr[0][2] * radius};
+        // A tube along the arc (0.25 across at its middle, tapering to a point at each wing), so it reads from every
+        // side; a thinner white tube rides the leading (outer) edge.
+        double[][] spine = new double[n][3];
+        double[][] edge = new double[n][3];
+        double[] rBody = new double[n];
+        double[] rEdge = new double[n];
+        for (int i = 0; i < n; i++) {
+            double s = i / (double) (n - 1);
+            double taper = Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.7);
+            double rx = arc[i][0] - centre[0], ry = arc[i][1] - centre[1], rz = arc[i][2] - centre[2];
+            double rl = Math.sqrt(rx * rx + ry * ry + rz * rz);
+            rx /= rl; ry /= rl; rz /= rl;
+            double half = com.avatarbending.core.water.WaterCrescentRules.WIDTH * 0.5 * taper;
+            double halfE = com.avatarbending.core.water.WaterCrescentRules.EDGE_WIDTH * 0.5 * taper;
+            spine[i] = new double[]{arc[i][0] - rx * half * 0.6, arc[i][1] - ry * half * 0.6, arc[i][2] - rz * half * 0.6};
+            edge[i] = new double[]{arc[i][0] + rx * halfE * 0.5, arc[i][1] + ry * halfE * 0.5, arc[i][2] + rz * halfE * 0.5};
+            rBody[i] = Math.max(0.01, half);
+            rEdge[i] = Math.max(0.01, halfE);
+        }
+        drawFlatColour(pose, buffers, light, tube(spine, rBody, 8), grid(n, 8, false, false), 0xBDEBF2, 0.85f);
+        drawFlatColour(pose, buffers, light, tube(edge, rEdge, 6), grid(n, 6, false, false), 0xFFFFFF, 0.97f);
+    }
+
+    /**
+     * Pakku's snare ring (round-2 item 01): a closed round tube ({@link WaterSnareRules#TUBE_THICKNESS} thick, a real
+     * torus with a circular section) of major radius {@code radius} round the render origin, in the plane
+     * perpendicular to {@code normal} (tilted and precessing, the caller's job). Opaque and glossy: lit per vertex from
+     * the shade through the body to the highlight ({@link WaterSnareRules#colourAt}), with a bright specular spot.
+     */
+    static void snareRing(PoseStack pose, MultiBufferSource buffers, int light, float radius, Vec3 normal, float time,
+                          Vec3 cam) {
+        if (radius < 0.05f) return;
+        Vec3[] f = frame(normal);
+        Vec3 n = f[0], u = f[1], v = f[2];
+        int segs = 56, sides = 14;
+        double tube = WaterSnareRules.TUBE_THICKNESS * 0.5;
+        // The tube swells a little where it closes (it is tightening): never thinner than the spec.
+        float[] pos = new float[segs * sides * 3];
+        float[] nrm = new float[segs * sides * 3];
+        for (int j = 0; j < segs; j++) {
+            double a = 2 * Math.PI * j / segs;
+            double ripple = 1 + 0.05 * Math.sin(5 * a - time * 0.35);
+            Vec3 c = u.scale(Math.cos(a)).add(v.scale(Math.sin(a)));
+            for (int k = 0; k < sides; k++) {
+                double phi = 2 * Math.PI * k / sides;
+                Vec3 out = c.scale(Math.cos(phi)).add(n.scale(Math.sin(phi)));
+                Vec3 p = c.scale(radius).add(out.scale(tube * ripple));
+                int o = (j * sides + k) * 3;
+                pos[o] = (float) p.x; pos[o + 1] = (float) p.y; pos[o + 2] = (float) p.z;
+                nrm[o] = (float) out.x; nrm[o + 1] = (float) out.y; nrm[o + 2] = (float) out.z;
+            }
+        }
+        int[] tri = grid(segs, sides, true, false, true);
+        PoseStack.Pose last = pose.last();
+        TextureAtlasSprite white = sprite(WHITE);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
+        Vec3 sun = new Vec3(0.45, 0.8, 0.35).normalize();
+        float uu = white.getU(8), vv = white.getV(8);
+        int lit = Math.max(light, 0xC800C8);
+        for (int t = 0; t < tri.length; t += 3) {
+            for (int q = 0; q < 4; q++) {
+                int i = tri[t + Math.min(q, 2)];
+                float nx = nrm[i * 3], ny = nrm[i * 3 + 1], nz = nrm[i * 3 + 2];
+                double diffuse = 0.5 + 0.5 * (nx * sun.x + ny * sun.y + nz * sun.z);
+                double vx = cam.x - pos[i * 3], vy = cam.y - pos[i * 3 + 1], vz = cam.z - pos[i * 3 + 2];
+                double vl = Math.max(1e-6, Math.sqrt(vx * vx + vy * vy + vz * vz));
+                double facing = (nx * vx + ny * vy + nz * vz) / vl;
+                double hx = sun.x + vx / vl, hy = sun.y + vy / vl, hz = sun.z + vz / vl;
+                double hl = Math.max(1e-6, Math.sqrt(hx * hx + hy * hy + hz * hz));
+                double spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hl), 28);
+                double rim = Math.pow(1 - Math.min(1, Math.abs(facing)), 2);
+                double l = Math.min(1.0, 0.18 + 0.62 * diffuse + 0.2 * rim + 0.55 * spec);
+                int rgb = WaterSnareRules.colourAt(l);
+                vc.vertex(last.pose(), pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
+                        .color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, 1f)
+                        .uv(uu, vv).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(lit)
+                        .normal(last.normal(), nx, ny, nz).endVertex();
+            }
         }
     }
 
