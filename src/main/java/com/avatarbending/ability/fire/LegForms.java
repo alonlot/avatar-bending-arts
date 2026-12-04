@@ -121,7 +121,8 @@ public class LegForms implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 9f; }
-    @Override public int cooldownTicks() { return 25; }
+    /** 14 t: a kick chain lands one kick every 13-15 ticks (fight feel M2); chi 9 still limits a burst. */
+    @Override public int cooldownTicks() { return 14; }
 
     /**
      * Registers the family (root + dropkick + fire bomb) and its animation clips: the ONE call
@@ -178,6 +179,13 @@ public class LegForms implements ServerAbility {
 
         DelayedCasts.schedule(player.server, WAVE_DELAY_TICKS, player, () -> {
             if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            // The kick steps forward (about 0.7 block) so a chain advances on its target.
+            if (player.onGround()) {
+                double[] step = LegFormsMath.kickStep(player.getYRot());
+                Vec3 v = player.getDeltaMovement();
+                player.setDeltaMovement(v.x + step[0], v.y, v.z + step[2]);
+                player.hurtMarked = true;
+            }
             double[] d = FireSheetMath.horizontal(
                     new double[] {player.getLookAngle().x, player.getLookAngle().y, player.getLookAngle().z},
                     player.getYRot());

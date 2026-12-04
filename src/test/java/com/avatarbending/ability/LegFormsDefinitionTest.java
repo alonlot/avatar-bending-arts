@@ -82,7 +82,7 @@ class LegFormsDefinitionTest {
     void costsAndCooldownsFollowThePlan() {
         Abilities.bootstrap();
         assertEquals(9f, Abilities.REGISTRY.get(ROOT).orElseThrow().chiCost());
-        assertEquals(25, Abilities.REGISTRY.get(ROOT).orElseThrow().cooldownTicks());
+        assertEquals(14, Abilities.REGISTRY.get(ROOT).orElseThrow().cooldownTicks(), "a kick every 13-15 t (was 25)");
         assertEquals(8f, Abilities.REGISTRY.get(DROPKICK).orElseThrow().chiCost());
         assertEquals(20, Abilities.REGISTRY.get(DROPKICK).orElseThrow().cooldownTicks());
         assertEquals(13f, Abilities.REGISTRY.get(FIRE_BOMB).orElseThrow().chiCost());

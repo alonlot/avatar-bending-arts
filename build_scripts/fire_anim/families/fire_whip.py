@@ -45,7 +45,7 @@ FOLLOW = CRACK.but(ra=(-92, -92, 0), la=(-70, 30, -10), torso=(18, -66, 0), head
 # and the arm sweeps through low -> across over the next three ticks (the lash's unfurl).
 COCK = Pose(ra=(112, 52, 36), la=(-160, 0, -38), torso=(10, 58, 0), head=(8, -12, 0), **bow(34, 40, 15))
 
-RELEASE = Clip("fire_whip_release", 1.6, [
+RELEASE = Clip("fire_whip_release", 0.95, [
     # anticipation: the lash arm loads far back behind the shoulder, the torso winds further, the weight
     # sinks onto the rear leg and the head turns to the target (Northern Shaolin: cock, then explode)
     (0.0, WOUND, {"*": "easeInOutSine", "torso": "easeOutCubic", "head": "easeOutCubic"}),
@@ -56,9 +56,9 @@ RELEASE = Clip("fire_whip_release", 1.6, [
     # follow-through: the torso whips on past the strike, the arm carries across and down
     (0.75, FOLLOW, "easeInOutSine"),
     # recoil: the head snaps back up as the body unwinds
-    (1.1, FOLLOW.but(ra=(-52, -50, 0), la=(-30, 10, -6), torso=(8, -30, 0), head=(-8, -10, 0), **bow(28, 25, 10)),
+    (0.85, FOLLOW.but(ra=(-52, -50, 0), la=(-30, 10, -6), torso=(8, -30, 0), head=(-8, -10, 0), **bow(28, 25, 10)),
      "easeInOutCubic"),
-    (1.6, NEUTRAL, None),
+    (0.95, NEUTRAL, None),
 ])
 
 # The barrage: a 0.3 s cock-back (both arms loaded behind the shoulders, weight sunk), then five
