@@ -59,3 +59,4 @@ Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.
 - 2026-12-04 m1 merged into lane-show-water (after dev merge e7abc716): snare FIXED, crescent NOT FIXED (look, blade not visible at 10 fps; cap reached). m2 crash wave still running. Next: m2 review, then CF1-CF3, then 11/14/16.
 - 2026-12-04 m2 merged (round-2 09 crash wave FIXED, colour note). Next: CF1-CF3, then 11/14/16.
 - 2026-12-04 CF1-CF3 merged (5a994160), all fixed; new CF4 whip spray open. m3 (11, 14) running.
+- 2026-12-04 CF4 merged (84e7e87e) fixed; CF5 source-draw spray open.
