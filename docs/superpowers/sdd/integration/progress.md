@@ -693,3 +693,12 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   timing; WEAK: the water reads as a thin white line, not blue water). Lane-reported weak: swipe scene camera cuts the
   caster's legs; Avatar State rings cover the Avatar's body. Swipe lens not touched (no new method).
 - Tests: unit 3333, 0 failures; flat 1714/1714; worldgen 38/38 (registered 1752).
+
+## Batch 69: lane-show-air coordinator findings (2026-12-04 ~09:13Z)
+- Merged lane-show-air 832c2a4d (merge tree equals the lane tree).
+- Fixed: Avatar water carry is a blue water body with foam edges (VfxRamp.WATER), wraps legs and trunk; Avatar State aura is
+  thin and low during a big move; swipe scene camera shows the whole caster and yields to SHOWCASE_CAMERA; Alt+scroll element
+  switch in the Avatar State verified in a recorded client (UiShotDriver, real BendingInput.onScroll), not as a unit test.
+- Coordinator checked avatar_bigmove_water_strip10fps (PASS; weak: orbiting rocks and gold dots add clutter) and
+  air_swipe_primary_full_strip10fps (whole caster in frame, fan at t150, 3 targets thrown: PASS).
+- Tests: unit 3334, 0 failures; flat 1714/1714; worldgen 38/38.
