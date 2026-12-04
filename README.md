@@ -7,11 +7,30 @@ Put only ONE of these jars in `mods`:
 
 | File | What it is |
 |---|---|
-| `avatarbending-0.1.0-DEV-16443297.jar` | The `dev` branch: merged and fully tested. |
-| `avatarbending-0.1.0-PLAYTEST-4851980b.jar` | The `playtest` branch: dev plus the unfinished show-accuracy fixes. Work in progress. |
+| `avatarbending-0.1.0-DEV-02a217d9.jar` | **Newest.** The `dev` branch: merged and fully tested. Has the new ability selection (see below) and the air show fixes. |
+| `avatarbending-0.1.0-PLAYTEST-4851980b.jar` | Older. Unfinished fire/water/earth show fixes from 2026-12-03. Does NOT have the new ability selection. |
 
-The first builds (DEV-909a3766, PLAYTEST-ca85dfb2) crashed a real client with `NoSuchFieldError` because the
-distributed jar was not reobfuscated. They are removed. These builds are reobfuscated. Both builds have the 6 creative tabs (one per nation, plus Spirits & Creatures and Avatar & World). The PLAYTEST jar was started
-on a real Forge 1.20.1-47.4.28 dedicated server with GeckoLib 4.8.4 without errors, and all 1591 automated in-game tests pass on it. The client side was not tested in a real launcher.
+## New ability selection (DEV-02a217d9)
+
+| Key | What it does |
+|---|---|
+| V | Bend (tap or hold) with the ability in the active slot |
+| Left Alt + mouse wheel, or Left Alt + 1..5 | Switch the active bending slot |
+| G | Bending stance on/off: plain 1..5 and the mouse wheel select bending slots instead of items |
+| R (hold) | Icon wheel: aim at an icon and release R to put it in the active slot |
+| K | Loadout screen: drag an ability onto a slot, or click it and then a slot; right-click a slot to clear it |
+
+In the Avatar State, Left Alt + mouse wheel switches the element. Keys can be changed in Options > Controls.
+Settings: `config/avatarbending-ui-client.toml`.
+
+Not tested yet with a real keyboard and mouse: please report any key that does not work.
+
+## Verification
+
+DEV-02a217d9: 2904 unit tests and 1597 in-game tests pass; it started on a real Forge 1.20.1-47.4.28 dedicated server
+with GeckoLib 4.8.4 without errors. PLAYTEST-4851980b: 1591 in-game tests pass; it also started on that server. The
+client side of both was not tested in a real launcher.
+
+The first builds (DEV-909a3766, PLAYTEST-ca85dfb2) crashed a real client (not reobfuscated). They are removed.
 
 To download: click the jar name, then click the download button (arrow) at the top right of the file view.
