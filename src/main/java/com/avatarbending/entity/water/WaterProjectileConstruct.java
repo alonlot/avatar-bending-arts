@@ -7,6 +7,7 @@ import com.avatarbending.ability.water.WaterSoundCues;
 import com.avatarbending.ability.water.WaterWorldEdit;
 import com.avatarbending.core.water.BigWaterRules;
 import com.avatarbending.core.water.CounterOrbit;
+import com.avatarbending.core.water.WaterCrescentRules;
 import com.avatarbending.core.water.PhaseChangeRules;
 import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.core.water.WaterPhase;
@@ -118,7 +119,14 @@ public class WaterProjectileConstruct extends WaterConstruct {
          * single, so it keeps running through the crowd.
          */
         GROUND_WAVE(BigWaterRules.WAVE_DAMAGE, BigWaterRules.WAVE_SPEED, BigWaterRules.WAVE_KNOCKBACK, 0.9,
-                BigWaterRules.WAVE_RANGE, 0.0, false, 1);
+                BigWaterRules.WAVE_RANGE, 0.0, false, 1),
+        /**
+         * The crescent water blade (round-1 item 03): the ring launched by a tap of water rings. A thin 120 degree arc
+         * flying at 2 blocks a tick ({@link WaterCrescentRules}); it hurts everything its arc sweeps through, cuts the
+         * soft blocks in its way within a budget and stops on anything else solid.
+         */
+        CRESCENT(WaterCrescentRules.DAMAGE, WaterCrescentRules.SPEED, WaterCrescentRules.KNOCKBACK, 0.15,
+                WaterCrescentRules.RANGE, 0.0, false, 1);
 
         private final float baseDamage;
         private final double speed;
@@ -433,6 +441,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
             flight = vfx().startAnchored(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowFlight(size())
                     : kind == Kind.ICE_DISC ? WaterProjectileVfx.discFlight()
                     : kind == Kind.ICE_DART ? WaterProjectileVfx.dartFlight()
+                    : kind == Kind.CRESCENT ? WaterProjectileVfx.crescentFlight(velocity)
                     : kind == Kind.GROUND_WAVE ? WaterProjectileVfx.groundWave(Vec3.ZERO, velocity, BigWaterRules.waveWidth(size()),
                             BigWaterRules.waveHeight(size()))
                     : kind == Kind.BLAST && phase() == WaterPhase.LIQUID ? WaterProjectileVfx.torrentFlight(size())
@@ -448,6 +457,10 @@ public class WaterProjectileConstruct extends WaterConstruct {
 
         if (kind == Kind.GROUND_WAVE) {
             tickGroundWave(level, owner);
+            return;
+        }
+        if (kind == Kind.CRESCENT) {
+            tickCrescent(level, owner);
             return;
         }
         if (kind == Kind.ICE_SHARD) weave();
@@ -491,6 +504,106 @@ public class WaterProjectileConstruct extends WaterConstruct {
             onExpire();
             discard();
         }
+    }
+
+    // ---- the crescent water blade ------------------------------------------------------------------
+
+    /** Creatures the blade has already cut (it hurts each once and flies on). */
+    private final java.util.Set<Integer> cut = new java.util.HashSet<>();
+    @Nullable private BlockEditBudget cutBudget;
+    private int blocksCut;
+
+    /** Soft blocks this blade has removed so far. */
+    public int blocksCut() { return blocksCut; }
+
+    /**
+     * One step of the crescent: cut the soft blocks the arc sweeps through (within the budget), stop at the first
+     * other solid block any point of the arc meets, hurt every creature the arc sweeps through once, and fly on.
+     */
+    private void tickCrescent(ServerLevel level, @Nullable ServerPlayer owner) {
+        Vec3 dir = velocity.normalize();
+        double length = Math.min(kind.speed() * speedScale, remaining);
+        Vec3 from = position();
+        Vec3 step = dir.scale(length);
+        double[][] arc = WaterCrescentRules.arcPoints(dir.x, dir.y, dir.z);
+        if (owner != null) cutSoftBlocks(level, owner, from, step, arc);
+
+        // The first non-cut block any point of the arc meets stops the whole blade.
+        double blockT = ProjectileMath.MISS;
+        BlockHitResult wall = null;
+        for (double[] o : arc) {
+            Vec3 a = from.add(o[0], o[1], o[2]);
+            BlockHitResult hit = level.clip(new ClipContext(a, a.add(step), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, this));
+            if (hit.getType() == HitResult.Type.MISS) continue;
+            double t = ProjectileMath.blockHitFraction(a.distanceTo(hit.getLocation()), length);
+            if (t >= 0 && (blockT < 0 || t < blockT)) {
+                blockT = t;
+                wall = hit;
+            }
+        }
+        double reach = blockT >= 0 ? blockT : 1.0;
+        Vec3 usedStep = step.scale(reach);
+
+        if (owner != null) {
+            double[] tip = {from.x, from.y, from.z};
+            double[] s = {usedStep.x, usedStep.y, usedStep.z};
+            AABB broad = new AABB(from, from.add(usedStep)).inflate(WaterCrescentRules.chord() * 0.5 + 0.6);
+            for (Entity candidate : level.getEntities(this, broad, this::canHit)) {
+                LivingEntity target = (LivingEntity) resolve(candidate);
+                if (cut.contains(target.getId())) continue;
+                AABB box = candidate.getBoundingBox();
+                double t = WaterCrescentRules.entryFraction(arc, tip, s,
+                        new double[]{box.minX, box.minY, box.minZ}, new double[]{box.maxX, box.maxY, box.maxZ});
+                if (t < 0) continue;
+                cut.add(target.getId());
+                if (damageOnce(target, candidate, hitDamage(), damageSource())) {
+                    afterLandedHit(target, 1f);
+                    vfx().play(WaterProjectileVfx.impact(box.getCenter(), dir.reverse(), WaterPhase.LIQUID, 0.6f, false));
+                    WaterSoundCues.playFamily(level, target.position(), "water_bullet", "impact", 0.7f);
+                }
+            }
+        }
+
+        if (wall != null) {
+            Vec3 at = from.add(usedStep);
+            conclude(level, at, Vec3.atLowerCornerOf(wall.getDirection().getNormal()));
+            return;
+        }
+        Vec3 to = from.add(step);
+        if (level.hasChunkAt(BlockPos.containing(to)) && !level.isOutsideBuildHeight(BlockPos.containing(to))) {
+            setPos(to);
+            remaining -= length;
+            setDeltaMovement(velocity);
+        } else {
+            onExpire();
+            discard();
+        }
+    }
+
+    /** Removes the soft blocks ({@code avatarbending:water_cuttable}) the arc sweeps through this step, within the edit budget. */
+    private void cutSoftBlocks(ServerLevel level, ServerPlayer owner, Vec3 from, Vec3 step, double[][] arc) {
+        if (cutBudget == null) cutBudget = WaterWorldEdit.budget(WaterCrescentRules.EDIT_BUDGET);
+        java.util.Set<BlockPos> seen = new java.util.LinkedHashSet<>();
+        int sub = 4;
+        for (double[] o : arc) {
+            for (int k = 0; k <= sub; k++) {
+                seen.add(BlockPos.containing(from.x + o[0] + step.x * k / sub, from.y + o[1] + step.y * k / sub,
+                        from.z + o[2] + step.z * k / sub));
+            }
+        }
+        int cutNow = 0;
+        for (BlockPos pos : seen) {
+            if (cutBudget.exhausted()) break;
+            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+            if (state.isAir() || !state.is(WaterWorldEdit.Tags.CUTTABLE)) continue;
+            if (com.avatarbending.primitive.FireWorldEdit.breakBlock(level, owner, pos, state, cutBudget)) {
+                blocksCut++;
+                cutNow++;
+                com.avatarbending.ability.water.PlantbendingVfx.debris(level, Vec3.atCenterOf(pos), state, 6, 0.25);
+            }
+        }
+        if (cutNow > 0) WaterSoundCues.playFamily(level, position(), "water_rings", "impact", 0.5f);
     }
 
     // ---- the big-source ground wave ----------------------------------------------------------------

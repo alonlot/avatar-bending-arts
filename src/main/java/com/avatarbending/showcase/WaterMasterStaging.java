@@ -76,6 +76,10 @@ public final class WaterMasterStaging {
             // Round-2 item 15: the caster is in the Avatar State (the taller spout, the travelling tornado).
             com.avatarbending.core.BenderData.of(player).ifPresent(d -> d.state().avatar().setStateTicks(2400));
         }
+        if (take.abilityId().equals("avatarbending:water_rings") && take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY
+                && take.holdTicks() <= ShowcaseRoster.TAP_TICKS) {
+            crescentStage(level, player, y0);
+        }
         switch (family) {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
@@ -91,6 +95,23 @@ public final class WaterMasterStaging {
             default -> { }
         }
         if (take.abilityId().equals("avatarbending:water_rings_suspend_rain")) suspendRain(level, player, y0);
+    }
+
+    /**
+     * Water Rings tap (round-1 item 03, the crescent water blade): the bender already has three rings up (the tap
+     * throws one), and a curtain of leaves hangs across the line of fire three blocks ahead, so the blade is seen to
+     * cut through them on its way to the first dummy.
+     */
+    private static void crescentStage(ServerLevel level, ServerPlayer player, int y0) {
+        com.avatarbending.entity.water.WaterWardConstruct rings = WaterConstruct.spawnFor(level, WaterEntities.WATER_WARD.get(),
+                player, new ResourceLocation("avatarbending:water_rings"), player.position().add(0, 1.1, 0),
+                com.avatarbending.ability.water.WaterRings.RING_TICKS, WaterPhase.LIQUID, 1f);
+        rings.setup(com.avatarbending.entity.water.WaterWardConstruct.Kind.RINGS, 1f, 3);
+        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (int x = -2; x <= 2; x++) {
+            for (int y = 1; y <= 3; y++) set(level, rel(x, y0 + y, 3), leaves);
+        }
     }
 
     /**

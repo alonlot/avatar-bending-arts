@@ -1,7 +1,9 @@
 package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.water.WaterCrescentRules;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.core.water.WaterSplashRules;
 import com.avatarbending.core.water.WaterTorrentRules;
 import com.avatarbending.primitive.VfxRamp;
@@ -56,6 +58,39 @@ public final class WaterProjectileVfx {
                 .emitter(WaterLook.spray(VfxSpec.Emitter.sphere(at, 0.15f), VfxRamp.VAPOR, 2.4f)
                         .count(n(16)).speed(0.12f).lifetime(18))
                 .emitter(WaterLook.chips(VfxSpec.Emitter.cone(at, n, 60f), 2.0f).count(n(8)).speed(0.18f).lifetime(18))
+                .build();
+    }
+
+    /**
+     * The crescent water blade in flight (round-1 item 03), anchored to the projectile, which sits at the middle of the
+     * blade's leading edge; {@code heading} is the way it flies. The body (a ribbon of {@link WaterCrescentRules#POINTS}
+     * points on a 120 degree arc, 0.25 wide, pale cyan) is the mesh the renderer draws
+     * ({@code WaterBodyRenderer.crescent}); this adds the bright leading edge as a thin white crescent mesh in the same
+     * plane (it feeds the bloom) and the droplets and mist the blade sheds from its wings and trailing.
+     */
+    public static VfxSpec crescentFlight(Vec3 heading) {
+        double[][] fr = WaterCrescentRules.frame(heading == null ? 0 : heading.x, heading == null ? 0 : heading.y,
+                heading == null ? 1 : heading.z, WaterCrescentRules.TILT_DEGREES);
+        Vec3 f = new Vec3(fr[0][0], fr[0][1], fr[0][2]);
+        Vec3 normal = new Vec3(fr[2][0], fr[2][1], fr[2][2]);
+        double[][] arc = WaterCrescentRules.arcPoints(f.x, f.y, f.z);
+        Vec3 wingA = new Vec3(arc[0][0], arc[0][1], arc[0][2]);
+        Vec3 wingB = new Vec3(arc[arc.length - 1][0], arc[arc.length - 1][1], arc[arc.length - 1][2]);
+        Vec3 centre = f.scale(-WaterCrescentRules.RADIUS);
+        return VfxSpec.builder()
+                // The white leading edge: a thin full-brightness crescent riding the bulge of the arc.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, centre).axis(normal).side(f)
+                        .radius((float) WaterCrescentRules.RADIUS).length((float) WaterCrescentRules.EDGE_WIDTH)
+                        .arc((float) WaterCrescentRules.ARC_DEGREES).lifetime(4).ramp(VfxRamp.VAPOR).intensity(2.2f))
+                // Droplets thrown off the two wing tips and the edge, mist hanging behind.
+                .emitter(WaterLook.spray(VfxSpec.Emitter.line(wingA, wingB), VfxRamp.WATER, WaterLook.SPRAY_SCALE * 0.8f)
+                        .count(n(4)).speed(0.03f).lifetime(8))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.point(wingA).radius(0.08f), VfxRamp.VAPOR, WaterLook.SPRAY_SCALE * 0.7f)
+                        .count(1).speed(0.02f).lifetime(8))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.point(wingB).radius(0.08f), VfxRamp.VAPOR, WaterLook.SPRAY_SCALE * 0.7f)
+                        .count(1).speed(0.02f).lifetime(8))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.line(wingA, wingB), WaterLook.MIST_SCALE * 0.6f)
+                        .count(1).speed(0.01f).lifetime(8))
                 .build();
     }
 

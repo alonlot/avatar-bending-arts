@@ -12,6 +12,7 @@ import com.avatarbending.entity.water.WaterCloakConstruct;
 import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterMassConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct;
+import com.avatarbending.entity.water.WaterSnareConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct.Kind;
 import com.avatarbending.entity.water.WaterSpoutConstruct;
 import com.avatarbending.entity.water.WaterWardConstruct;
@@ -101,9 +102,9 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         // Also the big ones: a tall spout, a wide maelstrom and the rain field reach far outside their small box.
         return entity instanceof WaterMassConstruct || entity instanceof WaterSpoutConstruct
                 || entity instanceof SuspendedRainConstruct || entity instanceof WaterCloakConstruct
-                || entity instanceof IceGauntletConstruct || entity instanceof IceSledConstruct
+                || entity instanceof IceGauntletConstruct || entity instanceof IceSledConstruct || entity instanceof WaterSnareConstruct
                 || entity instanceof com.avatarbending.entity.water.IceWhipConstruct
-                || (entity instanceof WaterProjectileConstruct shot && (shot.syncedKind() == Kind.BLAST || shot.syncedKind() == Kind.GROUND_WAVE))
+                || (entity instanceof WaterProjectileConstruct shot && (shot.syncedKind() == Kind.BLAST || shot.syncedKind() == Kind.GROUND_WAVE || shot.syncedKind() == Kind.CRESCENT))
                 || (entity instanceof WaterWardConstruct curtain && curtain.kind() == WaterWardConstruct.Kind.CURTAIN)
                 || super.shouldRender(entity, frustum, x, y, z);
     }
@@ -119,6 +120,10 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 renderHeld(mass, phase, partialTicks, time, origin, cam, pose, buffers, light);
             } else if (entity instanceof WaterProjectileConstruct shot) {
                 renderShot(shot, phase, partialTicks, time, cam, pose, buffers, light);
+            } else if (entity instanceof WaterSnareConstruct snare) {
+                double[] n = com.avatarbending.core.water.WaterSnareRules.normalAt(snare.tickCount + partialTicks);
+                WaterBodyRenderer.snareRing(pose, buffers, light, (float) snare.radiusNow(partialTicks),
+                        new Vec3(n[0], n[1], n[2]), time, cam);
             } else if (entity instanceof WaterSpoutConstruct spout) {
                 switch (spout.kind()) {
                     case SPOUT -> WaterBodyRenderer.column(pose, buffers, light, spout.columnHeight(), time, cam, spout.getId());
@@ -360,6 +365,10 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         if (heading.lengthSqr() < 1e-6) heading = shot.getDeltaMovement();
         long seed = shot.getId();
         Vec3 c = Vec3.ZERO;
+        if (kind == Kind.CRESCENT) {
+            if (heading.lengthSqr() > 1e-6) WaterBodyRenderer.crescent(pose, buffers, light, heading, cam);
+            return;
+        }
         if (kind == Kind.SNOWBALL) {
             WaterBodyRenderer.snow(pose, buffers, light, c, 0.7f * size, seed); // a fist-sized clump, readable at range
             return;

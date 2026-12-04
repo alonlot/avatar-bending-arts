@@ -519,6 +519,27 @@ clip("water_rings_release", 1.9, [
     (0.8, CHEST12, "easeInOutSine"),
     (1.2, HIGH12, "easeInOutCubic"),
     (1.9, NEUTRAL, None)], strike=0.8)
+# Pakku's snare ring (round-2 item 01): a HOLD aimed at a foe. Both hands circle round each other in front of the
+# chest like winding a reel (each hand on its own vertical circle, half a turn apart), the weight rocking side to
+# side; at the strike beat both palms push out at the target; the winding goes on while the ring holds.
+# Hand circle as (pitch, inward yaw): top A, inner-down B, bottom C, outer-up D. Right arm yaw = -inward, left = +inward.
+def REEL(ra, la, tyaw, hip):
+    return READY12.but(ra=(ra[0], -ra[1], 0), la=(la[0], la[1], 0), tyaw=tyaw, hip=hip, head=(4, 0, 0), sink=1.0)
+REEL_A, REEL_B, REEL_C, REEL_D = (-105, 5), (-80, 28), (-58, 8), (-82, -14)
+SNARE1 = REEL(REEL_A, REEL_C, 12, (0.8, 0))
+SNARE2 = REEL(REEL_B, REEL_D, -10, (-0.8, 0))
+SNARE3 = REEL(REEL_C, REEL_A, 12, (0.8, 0))
+SNARE4 = REEL(REEL_D, REEL_B, -10, (-0.8, 0))
+clip("water_rings_snare_release", 1.9, [
+    (0.0, READY12, "easeInOutSine"),
+    (0.2, SNARE1, "easeInOutSine"),
+    (0.4, SNARE2, "easeInOutSine"),
+    (0.6, SNARE3, "easeInOutSine"),
+    (0.8, READY12.but(ra=(-92, 4, 0), la=(-92, -4, 0), tyaw=0, hip=(0, 0), head=(2, 0, 0), sink=1.3, lean=6), "easeInOutSine"),
+    (1.0, SNARE4, "easeInOutSine"),
+    (1.2, SNARE1, "easeInOutSine"),
+    (1.4, SNARE2, "easeInOutSine"),
+    (1.9, NEUTRAL, None)], strike=0.8)
 clip("water_rings_razor_release", 1.4, [
     (0.0, READY12, "easeInOutSine"),
     (0.3, READY12.but(tyaw=34, ra=(-90, 60, 0), la=(-90, -20, 0), hip=(1.0, -0.6), head=(0, 20, 0)), "easeInCubic"),
