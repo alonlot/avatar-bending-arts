@@ -208,7 +208,10 @@ public final class AirVfx {
     public static final int GUST_V_LIFE = 16;
     /** CONSTANT: how far each arm of a ground gust's V opens from the path (degrees) and its default length (blocks). */
     static final double GUST_V_HALF_ANGLE = 28.0;
-    public static final float GUST_V_LENGTH = 2.6f;
+    public static final float GUST_V_LENGTH = 3.2f;
+    /** CONSTANTS (fight feel 2.4): the V's floor band width and each puff's scale, bigger so it reads from the recorder camera. */
+    static final float GUST_V_BAND = 0.9f;
+    static final float GUST_V_PUFF = 2.0f;
 
     /**
      * Flat two-tone beige dust puffs ({@link VfxRamp#AIR_BEIGE}, the cloud sprite, never grey smoke): {@code count} puffs
@@ -241,8 +244,11 @@ public final class AirVfx {
             Vec3 arm = d.scale(-Math.cos(a)).add(sideV.scale(k * Math.sin(a))).normalize();
             Vec3 start = from.add(0, 0.06, 0);
             Vec3 end = start.add(arm.scale(length));
-            b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(start, end, 0.0, 6), 0.34f, GUST_V_LIFE, VfxRamp.AIR_BEIGE, 1.0f));
-            beigeDust(b, start.add(arm.scale(length * 0.4)), arm, 12f, 0.1f, 1, 0.05f, 0.9f, GUST_V_LIFE);
+            // a wide flat band on the floor plus big puffs spread along the arm (fight feel 2.4: it must read on a contact sheet)
+            b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(start, end, 0.0, 6), GUST_V_BAND, GUST_V_LIFE, VfxRamp.AIR_BEIGE, 1.6f));
+            for (double f : new double[] {0.3, 0.65, 1.0}) {
+                beigeDust(b, start.add(arm.scale(length * f)), arm, 14f, 0.2f, 1, 0.03f, GUST_V_PUFF, GUST_V_LIFE);
+            }
         }
         return b;
     }
@@ -778,13 +784,8 @@ public final class AirVfx {
      */
     public static VfxSpec swipeRelease(Vec3 hand, Vec3 dir, Vec3 feet, float halfWidth, float power) {
         float p = clamp(power);
-        Vec3 d = safe(dir);
-        Vec3 centre = hand.add(d.scale(0.8));
-        // ONE crescent (fight feel 2.4): the bold body at the show's 0.9-1.3 blocks, 4 ticks, and one edge stroke
-        VfxSpec.Builder b = AirLook.crescentBlade(VfxSpec.builder(), centre.add(d.scale(0.3)), d, UP.add(side(d).scale(0.18)),
-                        AirLook.CRESCENT_RADIUS_MIN + (AirLook.CRESCENT_RADIUS_MAX - AirLook.CRESCENT_RADIUS_MIN) * p,
-                        0.25f + 0.15f * p, 140f, AirLook.CRESCENT_LIFE, p)
-                .ribbon(new VfxSpec.Ribbon(crescentEdge(centre, d, AirLook.CRESCENT_HALF_CHORD, 9), 0.3f, AirLook.CRESCENT_LIFE, VfxRamp.AIR, 1.2f));
+        // the strokes are the flying fan itself (swipeFlight / the entity body): the release adds only the dust of the turn
+        VfxSpec.Builder b = VfxSpec.builder();
         return beigeDust(b, feet.add(0, 0.1, 0), UP, 70f, 0.5f, 2 + Math.round(p * 2f), 0.05f, 1.0f, 14).build();
     }
 
@@ -796,14 +797,9 @@ public final class AirVfx {
      */
     public static VfxSpec swipeFlight(float halfWidth, Vec3 heading, float power) {
         Vec3 d = safe(heading);
-        // The show's slice is ONE solid lens band (cyan, about 80 % opaque, #BFE3E8) kept flat and horizontal, 0.9-1.3 blocks
-        // long, with a thin white core line over it: two strokes, 4 ticks (fight feel 2.4). The entity draws the bold
-        // crescent body; nothing else trails it.
-        List<Vec3> chord = flatChord(d, AirLook.CRESCENT_HALF_CHORD, 7);
-        return VfxSpec.builder()
-                .ribbon(new VfxSpec.Ribbon(chord, 0.3f, AirLook.CRESCENT_LIFE, VfxRamp.AIR_LENS, 4.0f))
-                .ribbon(new VfxSpec.Ribbon(chord, 0.07f, AirLook.CRESCENT_LIFE, VfxRamp.AIR_STREAK, 4.0f))
-                .build();
+        // The drawn fan (AirLook.swipeFan: 3 thin flat strokes spanning the hit width, 4 ticks) is painted by the entity
+        // body; nothing else trails it, so what the player sees is what hits.
+        return VfxSpec.builder().build();
     }
 
     /**

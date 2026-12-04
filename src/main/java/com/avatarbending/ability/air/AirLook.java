@@ -220,8 +220,8 @@ public final class AirLook {
             case BALL -> ballMesh(Vec3.ZERO, Math.max(0.45f, hw * 0.9f), d, Math.min(room, 1.2f), 6, p);
             case WAKE -> ballMesh(Vec3.ZERO, Math.max(0.55f, hw * 0.8f), d, Math.min(room, 1.5f), 6, p);
             // banked well off flat so a side-on viewer sees the blade, not its edge
-            case CRESCENT -> crescentMesh(Vec3.ZERO, d, tiltedUp(d, 0.55),
-                    CRESCENT_RADIUS_MIN + (CRESCENT_RADIUS_MAX - CRESCENT_RADIUS_MIN) * p, 0.4f + 0.25f * p, 140f, CRESCENT_LIFE, p);
+            // (the swipe is drawn as the fan of {@link #swipeFan}; this is its middle stroke)
+            case CRESCENT -> swipeFan(d, hw < 0.3f ? 1.5f : hw, p).get(1).mesh();
             // the staff's two-handed reaping crescent (half width over 0.8) is longer, thicker and brighter than the hand's razor
             case BLADE -> hw > 0.8f
                     ? crescentMesh(Vec3.ZERO, d, tiltedUp(d, 1.2), hw * 2.2f, 1.2f + 0.1f * p, 160f, 4, 1f)
@@ -274,6 +274,49 @@ public final class AirLook {
     public static final float CRESCENT_RADIUS_MIN = 0.48f;
     public static final float CRESCENT_RADIUS_MAX = 0.69f;
     public static final float CRESCENT_HALF_CHORD = CRESCENT_CHORD_MAX / 2f;
+
+    /** CONSTANTS (fight feel 2.4): the swipe is drawn as a fan of this many strokes, each yawed this far off the heading at the wings. */
+    public static final int SWIPE_STROKES = 3;
+    public static final float SWIPE_FAN_YAW_DEG = 15f;
+    /** CONSTANT: the swipe's hit radius around its half width (AirSwipe.crescent): the hit box is {@code 2 * (halfWidth + this)} wide. */
+    public static final float SWIPE_HIT_RADIUS = 0.3f;
+
+    /**
+     * One stroke of the swipe's fan: its {@code mesh} (a flat crescent, offsets from the current), the lateral
+     * {@code centre} of its tips across the heading and the {@code span} its tips cover across the heading.
+     */
+    public record FanStroke(VfxSpec.Mesh mesh, double centre, double span) {}
+
+    /**
+     * The swipe's crescent as a FAN of {@link #SWIPE_STROKES} thin flat strokes that together span the full hit width
+     * ({@code 2 * (halfWidth + SWIPE_HIT_RADIUS)}) across {@code heading}: the middle stroke straight ahead, the wings yawed out
+     * {@link #SWIPE_FAN_YAW_DEG} degrees and trailing a little, each a quarter of the width over a third of it so the
+     * tips meet. What is drawn is what hits: the hit is a box that wide. Pure.
+     */
+    public static java.util.List<FanStroke> swipeFan(Vec3 heading, float halfWidth, float power) {
+        Vec3 d = safe(heading);
+        Vec3 flat = new Vec3(d.x, 0, d.z);
+        flat = flat.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : flat.normalize();
+        Vec3 side = flat.cross(UP).normalize();
+        float w = Math.max(0.3f, Math.min(4f, halfWidth)) + SWIPE_HIT_RADIUS;
+        double slot = 2.0 * w / SWIPE_STROKES;
+        double yaw = Math.toRadians(SWIPE_FAN_YAW_DEG);
+        java.util.List<FanStroke> out = new java.util.ArrayList<>(SWIPE_STROKES);
+        for (int i = 0; i < SWIPE_STROKES; i++) {
+            double t = i - (SWIPE_STROKES - 1) / 2.0;            // -1, 0, 1
+            double a = t * yaw;                                    // wings yawed outward
+            Vec3 dir = flat.scale(Math.cos(a)).add(side.scale(Math.sin(a)));
+            double span = slot * 1.02;                             // a hair of overlap: no gap between strokes
+            double chord = span / Math.max(0.5, Math.cos(a));      // tips are across the yawed stroke
+            float arc = 140f;
+            float radius = (float) (chord / (2.0 * Math.sin(Math.toRadians(arc / 2.0))));
+            double lateral = t * slot;
+            Vec3 belly = side.scale(lateral).add(flat.scale(-0.3 * Math.abs(t)));
+            VfxSpec.Mesh m = crescentMesh(belly, dir, UP, radius, 0.2f + 0.08f * clamp(power), arc, CRESCENT_LIFE, power);
+            out.add(new FanStroke(m, lateral, span));
+        }
+        return out;
+    }
 
     /** The chord (tip to tip) of a crescent mesh. */
     public static double chordOf(VfxSpec.Mesh m) {
