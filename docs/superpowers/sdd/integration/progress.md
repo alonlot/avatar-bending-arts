@@ -826,3 +826,12 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - OPEN, CF8 (sent to the lane, deadline 13:30Z): from about frame 18 the hands are empty until the release, so the drawn
   water seems to vanish. A held water mass must stay at the hands until the release.
 - Tests: unit 3409, 0 failures; flat 1754/1754, worldgen 38/38 (first run).
+
+## Batch 80: lane-show-air clash test flake (2026-12-04 ~12:28Z)
+- Merged lane-show-air 820c96eb. New read-only ClashRegistry.liveCountOwnedBy(level, owner);
+  everyAirShotRegistersAClashBody compares the caster's own live bodies, not the level-wide count that races with the
+  parallel test plots. Same single read at strike+1 as before.
+- Coordinator refused the first version (7ee73474): it passed on any tick up to strike+6, which loosened the timing. The
+  accepted version keeps the original timing (option a).
+- Not run in a loop by the lane; proven by reasoning and green full runs.
+- Tests: unit 3409, 0 failures; flat 1754/1754, worldgen 38/38 (first run).
