@@ -110,6 +110,45 @@ public class CastRefusalGameTests {
     }
 
     // ------------------------------------------------------------------
+    // Fight-feel 1.3: a bender held by an EARTH binding can cast only earth (earth cancels earth). A bound
+    // firebender's cast and charge are refused with nothing spent while the trap lasts; once it ends the same
+    // cast works.
+    // Red if canAct(player, element) lets a bound non-earth bender cast or charge, or never frees it.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "castrefusal", timeoutTicks = 200)
+    public static void aFirebenderHeldByAnEarthBindingCannotCastUntilItEnds(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer player = caster(helper);
+        BenderState state = freshFireState();
+        BenderState own = stateOf(player);
+        own.equip(FIRE_FISTS_ID);
+        float chi = state.chi().get();
+
+        com.avatarbending.world.earth.EarthBindings.bind(player,
+                com.avatarbending.world.earth.EarthBindings.Kind.ROCK_CUFFS, 40, null);
+        helper.assertTrue(com.avatarbending.world.earth.EarthBindings.isBound(player), "setup: the bender is bound");
+        helper.assertTrue(castResult(player, state, FIRE_FISTS_ID, 0f).refusal() == CastRules.Refusal.CANNOT_ACT,
+                "a bound firebender's cast is refused with CANNOT_ACT");
+        helper.assertTrue(state.chi().get() == chi, "a refused cast must spend no chi");
+        helper.assertTrue(state.cooldowns().isReady(FIRE_FISTS_ID), "a refused cast must start no cooldown");
+        helper.assertTrue(projectilesOf(helper, player).isEmpty(), "a refused cast must launch nothing");
+        helper.assertFalse(CBeginChargePacket.begin(player, FIRE_FISTS_ID), "a bound firebender cannot start a charge");
+        helper.assertTrue(own.chargeStart() == null, "and no charge start is stamped");
+
+        helper.onEachTick(() -> {
+            if (com.avatarbending.world.earth.EarthBindings.isBound(player)
+                    || com.avatarbending.server.combat.HitReactions.isIncapacitated(player)) {
+                helper.assertTrue(castResult(player, state, FIRE_FISTS_ID, 0f).refusal() == CastRules.Refusal.CANNOT_ACT,
+                        "still refused while the binding holds");
+                return;
+            }
+            helper.assertTrue(cast(player, state, FIRE_FISTS_ID, 0f), "the cast works once the binding ended");
+            projectilesOf(helper, player).forEach(p -> p.discard());
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
     // Beginning a charge is refused for a spectator and for a dead player (and leaves no start
     // stamped, so a later release has charge 0 and, being refused too, fires nothing); a living
     // player's begin is accepted.

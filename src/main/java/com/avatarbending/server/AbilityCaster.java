@@ -26,13 +26,24 @@ public final class AbilityCaster {
      * Whether {@code player} is in a condition to bend at all: alive and not dying, and not a
      * spectator. A dead player's connection can still deliver a queued cast/charge packet for a
      * tick or two (the death screen), and a spectator is not part of the world; neither may cast
-     * or start charging. A body that is knocked down or trapped ({@code HitReactions}) cannot act either,
-     * except a bender held by an earth binding: earth is cancelled by earth, so it may still cast the smash that breaks it.
+     * or start charging. A body that is knocked down or trapped ({@code HitReactions}) cannot act either
+     * (see {@link #canAct(ServerPlayer, Element)} for the earth-binding exception).
      */
     public static boolean canAct(ServerPlayer player) {
+        return canAct(player, null);
+    }
+
+    /**
+     * {@link #canAct(ServerPlayer)} for a cast or charge of an ability of {@code element}. The one exception to a
+     * trapped body staying blocked: a bender held by an earth binding ({@code EarthBindings.isBound}) may still
+     * cast EARTH abilities, because earth cancels earth (the smash that breaks the binding). Every other element
+     * (and an unknown one, {@code null}) stays refused while the trap lasts; a body trapped or downed by
+     * anything but an earth binding is blocked for every element.
+     */
+    public static boolean canAct(ServerPlayer player, Element element) {
         return player.isAlive() && !player.isDeadOrDying() && !player.isSpectator()
                 && (!com.avatarbending.server.combat.HitReactions.isIncapacitated(player)
-                    || com.avatarbending.world.earth.EarthBindings.isBound(player));
+                    || (element == Element.EARTH && com.avatarbending.world.earth.EarthBindings.isBound(player)));
     }
 
     /**
@@ -50,8 +61,8 @@ public final class AbilityCaster {
      */
     public static CastResult cast(ServerPlayer player, BenderState state, String abilityId,
                                   float rawCharge) {
-        if (!canAct(player)) return CastResult.refused(Refusal.CANNOT_ACT, "");
         var maybe = Abilities.REGISTRY.get(abilityId);
+        if (!canAct(player, maybe.map(a -> a.element()).orElse(null))) return CastResult.refused(Refusal.CANNOT_ACT, "");
         if (maybe.isEmpty()) return CastResult.refused(Refusal.UNKNOWN_ABILITY, "");
         if (!(maybe.get() instanceof ServerAbility ability)) return CastResult.refused(Refusal.UNKNOWN_ABILITY, "");
         // A solar eclipse negates fire: the cast is refused outright with nothing spent (scaling the

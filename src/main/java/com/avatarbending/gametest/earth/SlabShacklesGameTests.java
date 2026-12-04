@@ -194,14 +194,17 @@ public class SlabShacklesGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 40)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 60)
     public static void slabShacklesCloseOnACuffedTargetAndSettleBack(GameTestHelper h) {
         java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
-        h.runAtTickTime(3, () -> {
+        // The two casts aim by an entity query: the husk must be in an entity-ticking chunk when they run, or the
+        // query can miss it and neither cast binds (the old flake: "a cuffed target can be shackled").
+        EarthTestSupport.whenArenaHeld(h, () -> {
+            long t0 = h.getTick();
             EarthTestSupport.cast(caster, "slab_shackles", 0f);
             EarthTestSupport.cast(caster, "slab_shackles_slab_shackles", 0f);
             h.assertTrue(EarthBindings.kind(husk) == EarthBindings.Kind.SLAB_SHACKLES, "a cuffed target can be shackled");
@@ -210,13 +213,13 @@ public class SlabShacklesGameTests {
                     "the two slabs are torn out of the real ground on either side of the target");
             h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES).size() == 1, "the slabs are a visible construct");
             h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES_FAIL).isEmpty(), "a landed cast shows no failing slabs");
-            h.runAtTickTime(12, () -> {
+            h.runAtTickTime(t0 + 9, () -> {
                 var slabs = bindings(h, RockBindingConstruct.Shape.SHACKLES);
                 h.assertTrue(slabs.size() == 1 && slabs.get(0).targetEntityId() == husk.getId()
                         && slabs.get(0).distanceTo(husk) < 0.5, "the slabs stay locked on the target while it is held");
             });
-            h.runAtTickTime(15, () -> EarthBindings.release(husk));
-            h.runAtTickTime(20, () -> {
+            h.runAtTickTime(t0 + 12, () -> EarthBindings.release(husk));
+            h.runAtTickTime(t0 + 17, () -> {
                 h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES).isEmpty(), "released: the slabs let go");
                 h.assertTrue(EarthTestSupport.at(h, 7, 4, 9).is(Blocks.STONE) && EarthTestSupport.at(h, 9, 4, 9).is(Blocks.STONE),
                         "and settle back into their holes");
