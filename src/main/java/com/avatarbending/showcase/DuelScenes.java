@@ -56,7 +56,7 @@ import java.util.TreeMap;
 final class DuelScenes {
     private static final String NO_TEMPLATE = "";
     private static final int LENGTH = 595;
-    private static final double GAP = 5.0;
+    private static final double GAP = 4.5;
     /** Light attacks are cast at a low charge (a full charge of a fireball is a knockdown on its own). */
     private static final float LIGHT_CHARGE = 0.3f;
 
@@ -65,11 +65,11 @@ final class DuelScenes {
     static void register() {
         // caster/camera are in arena coordinates; the recording player is the camera body and stands behind the camera
         // in the three NPC duels (unseen), and is the Avatar (visible, at the left mark) in the fourth.
-        double[] eye = {0, 2.3, 14.5}, look = {0, 1.55, 0};
-        WaterScenes.addStory("duel_agni_kai", NO_TEMPLATE, new double[]{0, 1, 13}, 180f, eye, look, 44, 100, LENGTH, 8, DuelScenes::agniKai);
-        WaterScenes.addStory("duel_fire_water", NO_TEMPLATE, new double[]{0, 1, 13}, 180f, eye, look, 44, 100, LENGTH, 8, DuelScenes::fireWater);
-        WaterScenes.addStory("duel_earth_air", NO_TEMPLATE, new double[]{0, 1, 13}, 180f, eye, look, 44, 100, LENGTH, 8, DuelScenes::earthAir);
-        WaterScenes.addStory("duel_avatar_fire", NO_TEMPLATE, new double[]{-GAP, 1, 0}, 270f, eye, look, 44, 100, LENGTH, 8, DuelScenes::avatarFire);
+        double[] eye = {0, 2.3, 16.0}, look = {0, 1.55, 0};
+        WaterScenes.addStory("duel_agni_kai", NO_TEMPLATE, new double[]{0, 1, 14.5}, 180f, eye, look, 56, 100, LENGTH, 8, DuelScenes::agniKai);
+        WaterScenes.addStory("duel_fire_water", NO_TEMPLATE, new double[]{0, 1, 14.5}, 180f, eye, look, 56, 100, LENGTH, 8, DuelScenes::fireWater);
+        WaterScenes.addStory("duel_earth_air", NO_TEMPLATE, new double[]{0, 1, 14.5}, 180f, eye, look, 56, 100, LENGTH, 8, DuelScenes::earthAir);
+        WaterScenes.addStory("duel_avatar_fire", NO_TEMPLATE, new double[]{-GAP, 1, 0}, 270f, eye, look, 56, 100, LENGTH, 8, DuelScenes::avatarFire);
     }
 
     // ------------------------------------------------------------------ fighters
@@ -192,6 +192,27 @@ final class DuelScenes {
         return (int) Math.round(meet - dist / f.speed() - f.delay());
     }
 
+    /** The wall a guard cast raised comes down {@code after} ticks later, block by block breaking (so it does not shut the lane for good). */
+    private static void crumble(Duel d, int k, F who, double ahead, int after) {
+        d.at(k + after, () -> {
+            double dir = Math.signum(who.foe.body().getX() - who.body().getX());
+            double cx = who.markX + dir * ahead;
+            int n = 0;
+            for (int x = (int) Math.floor(cx - 2.5); x <= (int) Math.ceil(cx + 2.5); x++) {
+                for (int z = -5; z <= 5; z++) {
+                    for (int y = 1; y <= 7; y++) {
+                        BlockPos pos = d.origin.offset(x, y, z);
+                        if (!d.level.getBlockState(pos).isAir()) {
+                            d.level.destroyBlock(pos, false);
+                            n++;
+                        }
+                    }
+                }
+            }
+            d.log("the wall crumbles (" + n + " blocks)");
+        });
+    }
+
     /** From tick {@code k} the fighter dodges when a shot closes in within {@code radius} blocks (once). */
     private static void dodge(Duel d, int k, F who, DodgeKind kind, double radius, String tag) {
         d.at(k, () -> { d.log(tag + ": " + who.name + " watches for a shot (" + kind + ")"); d.armed.add(new Armed(who, kind, radius)); });
@@ -247,7 +268,7 @@ final class DuelScenes {
                         double dx = d.origin.getX() + f.markX - f.npc.getX(), dz = d.origin.getZ() - f.npc.getZ();
                         double dist = Math.sqrt(dx * dx + dz * dz);
                         if (dist > 0.1 && f.npc.onGround()) {
-                            double step = Math.min(0.2, dist) / dist;
+                            double step = Math.min(0.3, dist) / dist;
                             f.npc.setPos(f.npc.getX() + dx * step, f.npc.getY(), f.npc.getZ() + dz * step);
                         }
                     }
@@ -334,17 +355,18 @@ final class DuelScenes {
         F b = npc(d, level, StoryScenes::fire, "Rhe", GAP, 90f, 1, NpcRole.WARRIOR, fire);
         a.foe = b;
         b.foe = a;
+        // blocker = Kaen (flame shield), the other = Rhe
         clash(d, 52, a, "fire_fists", b, "fire_fists", 12, "CLASH 1");
         dodge(d, 80, a, DodgeKind.SIDESTEP_LEFT, 10.5, "DODGE");
         shoot(d, 95, b, "fire_fists", 12, "DODGE");
         block(d, 128, a, "flame_shield", 0, 10, "BLOCK");
         shoot(d, 140, b, "fire_fists", 12, "BLOCK");
-        shoot(d, 182, a, "fire_fists", 10, "LIGHT");
-        shoot(d, 193, a, "fire_fists", 0, "LIGHT");
-        shoot(d, 218, b, "fire_fists", 10, "LIGHT");
-        shoot(d, 229, b, "fire_fists", 0, "LIGHT");
-        heavy(d, 275, a, "fire_blade_disc", 12, "KNOCKDOWN");
-        heavy(d, 410, b, "fire_blade_disc", 12, "KNOCKDOWN");
+        shoot(d, 160, a, "fire_fists", 10, "LIGHT");
+        shoot(d, 171, a, "fire_fists", 0, "LIGHT");
+        heavy(d, 215, a, "fire_blade_disc", 12, "KNOCKDOWN");
+        shoot(d, 340, b, "fire_fists", 10, "LIGHT");
+        shoot(d, 351, b, "fire_fists", 0, "LIGHT");
+        heavy(d, 400, b, "fire_blade_disc", 12, "KNOCKDOWN");
         clash(d, 553, a, "fire_fists", b, "fire_fists", 12, "CLASH 2");
         run(d);
     }
@@ -362,17 +384,18 @@ final class DuelScenes {
                 "avatarbending:water_bullet", "avatarbending:water_bullet_snowball", "avatarbending:water_shield");
         a.foe = b;
         b.foe = a;
+        // blocker = Nuuk (water shield), the other = Kaen
         clash(d, 58, a, "fire_fists", b, "water_bullet", 12, "CLASH 1");
         dodge(d, 80, a, DodgeKind.SIDESTEP_RIGHT, 10.5, "DODGE");
         shoot(d, 100, b, "water_bullet", 12, "DODGE");
-        block(d, 132, b, "water_shield", 0, 10, "BLOCK");
-        shoot(d, 144, a, "fire_fists", 12, "BLOCK");
-        shoot(d, 186, a, "fire_fists", 10, "LIGHT");
-        shoot(d, 197, a, "fire_fists", 0, "LIGHT");
-        shoot(d, 222, b, "water_bullet", 11, "LIGHT");
-        shoot(d, 240, b, "water_bullet", 0, "LIGHT");
-        heavy(d, 285, a, "fire_blade_disc", 12, "KNOCKDOWN");
-        heavy(d, 420, b, "water_bullet", 12, "KNOCKDOWN");
+        block(d, 128, b, "water_shield", 0, 10, "BLOCK");
+        shoot(d, 140, a, "fire_fists", 12, "BLOCK");
+        shoot(d, 160, b, "water_bullet", 11, "LIGHT");
+        shoot(d, 177, b, "water_bullet", 0, "LIGHT");
+        heavy(d, 248, b, "water_bullet", 12, "KNOCKDOWN");
+        shoot(d, 372, a, "fire_fists", 10, "LIGHT");
+        shoot(d, 383, a, "fire_fists", 0, "LIGHT");
+        heavy(d, 430, a, "fire_blade_disc", 12, "KNOCKDOWN");
         clash(d, 560, a, "fire_fists", b, "water_bullet", 12, "CLASH 2");
         run(d);
     }
@@ -389,17 +412,20 @@ final class DuelScenes {
                 "avatarbending:air_swipe", "avatarbending:air_blast");
         a.foe = b;
         b.foe = a;
+        // blocker = Doru (earth wall), the other = Sela
+        // blocker = Doru (earth wall), the other = Sela
         clash(d, 58, a, "earth_fists", b, "air_blast", 12, "CLASH 1");
-        dodge(d, 80, b, DodgeKind.AIR_BACKFLIP, 11.0, "DODGE");
-        shoot(d, 95, a, "earth_fists", 12, "DODGE");
-        block(d, 130, a, "earth_wall", 3.0, 10, "BLOCK");
-        shoot(d, 144, b, "air_blast", 12, "BLOCK");
-        shoot(d, 186, b, "air_blast", 10, "LIGHT");
-        shoot(d, 198, b, "air_swipe", 0, "LIGHT");
-        shoot(d, 224, a, "earth_fists", 10, "LIGHT");
-        shoot(d, 236, a, "earth_fists", 0, "LIGHT");
-        heavy(d, 290, a, "earth_fists", 12, "KNOCKDOWN");
-        heavy(d, 425, b, "air_blast", 12, "KNOCKDOWN");
+        dodge(d, 80, a, DodgeKind.SIDESTEP_LEFT, 10.5, "DODGE");
+        shoot(d, 95, b, "air_blast", 12, "DODGE");
+        block(d, 128, a, "earth_wall", 3.0, 10, "BLOCK");
+        crumble(d, 128, a, 3.0, 40);
+        shoot(d, 142, b, "air_blast", 12, "BLOCK");
+        shoot(d, 175, a, "earth_fists", 10, "LIGHT");
+        shoot(d, 187, a, "earth_fists", 0, "LIGHT");
+        heavy(d, 240, a, "earth_fists", 12, "KNOCKDOWN");
+        shoot(d, 370, b, "air_blast", 10, "LIGHT");
+        shoot(d, 382, b, "air_swipe", 0, "LIGHT");
+        heavy(d, 430, b, "air_blast", 12, "KNOCKDOWN");
         clash(d, 560, a, "earth_fists", b, "air_blast", 12, "CLASH 2");
         run(d);
     }
@@ -439,19 +465,22 @@ final class DuelScenes {
                 "avatarbending:fire_fists", "avatarbending:fire_blade_disc");
         a.foe = b;
         b.foe = a;
+        // blocker = the Avatar (earth wall), the other = Rhe
+        // blocker = the Avatar (earth wall), the other = Rhe
         clash(d, 52, a, "fire_fists", b, "fire_fists", 12, "CLASH 1");
         dodge(d, 80, b, DodgeKind.SIDESTEP_RIGHT, 11.0, "DODGE");
         shoot(d, 95, a, "air_blast", 12, "DODGE");
-        block(d, 130, a, "earth_wall", 3.0, 10, "BLOCK");
-        shoot(d, 144, b, "fire_fists", 12, "BLOCK");
-        shoot(d, 186, a, "air_swipe", 10, "LIGHT");
-        shoot(d, 198, a, "fire_fists", 0, "LIGHT");
-        shoot(d, 224, b, "fire_fists", 10, "LIGHT");
-        shoot(d, 235, b, "fire_fists", 0, "LIGHT");
-        d.at(262, () -> d.log("Avatar State -> " + AvatarState.tryEnter(player, false)));
-        heavy(d, 300, a, "earth_fists", 12, "KNOCKDOWN");
-        shoot(d, 440, a, "earth_fists", 12, "LIGHT");
-        clash(d, 553, a, "fire_fists", b, "fire_fists", 12, "CLASH 2");
+        block(d, 128, a, "earth_wall", 3.0, 10, "BLOCK");
+        crumble(d, 128, a, 3.0, 40);
+        shoot(d, 142, b, "fire_fists", 12, "BLOCK");
+        shoot(d, 175, a, "air_swipe", 10, "LIGHT");
+        shoot(d, 187, a, "fire_fists", 0, "LIGHT");
+        d.at(210, () -> d.log("Avatar State -> " + AvatarState.tryEnter(player, false)));
+        heavy(d, 250, a, "earth_fists", 12, "KNOCKDOWN");
+        shoot(d, 370, b, "fire_fists", 10, "LIGHT");
+        shoot(d, 381, b, "fire_fists", 0, "LIGHT");
+        shoot(d, 420, a, "air_swipe", 12, "LIGHT");
+        clash(d, 560, a, "fire_fists", b, "fire_fists", 12, "CLASH 2");
         run(d);
     }
 }
