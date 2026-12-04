@@ -23,15 +23,26 @@ public record CEquipAbilityPacket(String abilityId) {
     public static void handle(CEquipAbilityPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null) return;
-            BenderData.of(player).ifPresent(data -> {
-                // Equip family roots only: a variant id is never equippable (it is chosen at
-                // cast time from the equipped root), whatever the learned set contains.
-                if (!Abilities.REGISTRY.isFamilyRoot(msg.abilityId())) return;
-                // equip() refuses anything not learned, so the client cannot equip a stolen id
-                if (data.state().equip(msg.abilityId())) BenderCapability.sync(player);
-            });
+            if (player != null) equip(player, msg.abilityId());
         });
         ctx.get().setPacketHandled(true);
+    }
+
+    /** The server logic, callable from GameTests. @return true if the ability was equipped. */
+    public static boolean equip(ServerPlayer player, String abilityId) {
+        BenderData data = BenderData.of(player).resolve().orElse(null);
+        if (data == null) return false;
+        // Equip family roots only: a variant id is never equippable (it is chosen at
+        // cast time from the equipped root), whatever the learned set contains.
+        if (!Abilities.REGISTRY.isFamilyRoot(abilityId)) return false;
+        // Ruling R-UI-1: refused while a charge is held; still sync so the client reconciles.
+        if (data.state().chargeStart() != null) {
+            BenderCapability.sync(player);
+            return false;
+        }
+        // equip() refuses anything not learned, so the client cannot equip a stolen id
+        boolean ok = data.state().equip(abilityId);
+        if (ok) BenderCapability.sync(player);
+        return ok;
     }
 }

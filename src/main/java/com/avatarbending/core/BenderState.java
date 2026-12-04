@@ -3,6 +3,7 @@ package com.avatarbending.core;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Everything the mod knows about one player's bending, with no Minecraft types.
@@ -18,6 +19,29 @@ public class BenderState {
     private final Set<String> learned = new LinkedHashSet<>();
     private String equipped = "";
     private boolean blueFireEnabled;
+
+    private final AbilityLoadout loadout = new AbilityLoadout();
+    private static volatile Function<String, Element> elementResolver;
+
+    /** Set by {@code Abilities.bootstrap()}: id to the registry element (null/NONE if unknown). */
+    public static void setElementResolver(Function<String, Element> resolver) { elementResolver = resolver; }
+
+    /** The element of an ability id through the resolver; NONE when there is none or the id is unknown. */
+    public static Element elementOf(String id) {
+        Function<String, Element> r = elementResolver;
+        if (r == null || id == null) return Element.NONE;
+        Element e = r.apply(id);
+        return e == null ? Element.NONE : e;
+    }
+
+    /** The ability bar (see {@link AbilityLoadout}). */
+    public AbilityLoadout loadout() { return loadout; }
+
+    /** The element whose bar shows: the chosen one if still bent, else the birth element. */
+    public Element effectiveBarElement() {
+        Element b = loadout.barElement();
+        return b.isBender() && bends(b) ? b : element;
+    }
 
     private final ChiPool chi = new ChiPool(DEFAULT_MAX_CHI);
     private final AvatarData avatar = new AvatarData();
@@ -60,6 +84,7 @@ public class BenderState {
             avatar.setAvatar(false);
             learned.clear();
             equipped = "";
+            loadout.reset();
             tier = MasteryTier.NOVICE;
         }
     }
@@ -100,6 +125,13 @@ public class BenderState {
     public boolean equip(String abilityId) {
         if (!learned.contains(abilityId)) return false;
         equipped = abilityId;
+        Element e = elementOf(abilityId);
+        if (e.isBender()) {
+            loadout.setBarElement(e);
+            int idx = loadout.indexOf(e, abilityId);
+            if (idx >= 0) loadout.setActiveSlot(idx);
+            else loadout.set(e, loadout.activeSlot(), abilityId);
+        }
         return true;
     }
 

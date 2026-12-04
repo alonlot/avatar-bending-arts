@@ -156,6 +156,16 @@ public final class Net {
                 com.avatarbending.network.earth.SMetalCablePacket::decode,
                 com.avatarbending.network.earth.SMetalCablePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // Ability bar lane - appended last: slot select / assign / bar element (client to server only).
+        CHANNEL.registerMessage(id++, CSelectSlotPacket.class,
+                CSelectSlotPacket::encode, CSelectSlotPacket::decode, CSelectSlotPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(id++, CAssignSlotPacket.class,
+                CAssignSlotPacket::encode, CAssignSlotPacket::decode, CAssignSlotPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(id++, CSetBarElementPacket.class,
+                CSetBarElementPacket::encode, CSetBarElementPacket::decode, CSetBarElementPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
         // Water source draw - appended last. Pinned PLAY_TO_CLIENT: the handler reaches the client-only draw renderer.
         CHANNEL.registerMessage(id++, com.avatarbending.network.water.SWaterSourceDrawPacket.class,
                 com.avatarbending.network.water.SWaterSourceDrawPacket::encode,

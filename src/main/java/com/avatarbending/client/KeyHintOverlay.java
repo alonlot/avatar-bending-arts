@@ -61,12 +61,8 @@ public final class KeyHintOverlay {
     private static final int GREYED_COLOR = 0xFF7A7A7A;
     private static final int NO_CHI_COLOR = 0xFFFF5555;
 
-    @SubscribeEvent
-    public static void register(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("ability_key_hints", KeyHintOverlay::render);
-    }
-
-    private static void render(ForgeGui gui, GuiGraphics graphics, float partialTick,
+    /** Registered by BendingBarOverlay.BarRegistration right above the bending bar (gui.rightHeight is final then). */
+    static void render(ForgeGui gui, GuiGraphics graphics, float partialTick,
                                int screenWidth, int screenHeight) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.screen != null || mc.player.isSpectator()
@@ -103,10 +99,13 @@ public final class KeyHintOverlay {
         int height = PAD * 2 + LINE_HEIGHT * (1 + lines.size()) + (charging ? BAR_GAP + BAR_HEIGHT : 0);
 
         graphics.pose().pushPose();
-        float scaledW = width * SCALE;
-        float scaledH = height * SCALE;
-        graphics.pose().translate(screenWidth - MARGIN - scaledW, screenHeight - MARGIN - scaledH, 0);
-        graphics.pose().scale(SCALE, SCALE, 1f);
+        float bottom = screenHeight - (Math.max(gui.leftHeight, gui.rightHeight) + 4); // the bar sits above the taller side
+        float scale = SCALE;
+        if (height * scale > bottom - MARGIN) scale = Math.max(0.3f, (bottom - MARGIN) / height);
+        float scaledW = width * scale;
+        float scaledH = height * scale;
+        graphics.pose().translate(screenWidth - MARGIN - scaledW, bottom - scaledH, 0);
+        graphics.pose().scale(scale, scale, 1f);
 
         graphics.fill(0, 0, width, height, BACKGROUND);
         int y = PAD;
