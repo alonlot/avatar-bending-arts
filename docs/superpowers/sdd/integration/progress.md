@@ -702,3 +702,14 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Coordinator checked avatar_bigmove_water_strip10fps (PASS; weak: orbiting rocks and gold dots add clutter) and
   air_swipe_primary_full_strip10fps (whole caster in frame, fan at t150, 3 targets thrown: PASS).
 - Tests: unit 3334, 0 failures; flat 1714/1714; worldgen 38/38.
+
+## Batch 70: lane-show-fire round G3 (2026-12-04 ~09:20Z)
+- Merged lane-show-fire 7cf229c3 on top of batch 69 (no conflicts). VfxRamp: 47 ramps, no duplicates.
+- Re-recorded only the moves whose look changed (knives, pillar, camp ring, blue stream, blazing ring, jet propulsion).
+  Heavy-hit smoke = flat DUST_LIGHT/DUST_DARK puffs; charge orb drawn on the flat ramp (no white heart); stream target
+  emitters cut (PARTLY FIXED: a flame mass stays at the target during the beam; the rest is vanilla fire).
+- Coordinator checked fire_stream_shift_tap_strip10fps (pillar: tall flat columns, no ember cloud: PASS) and
+  flame_knives_primary_tap_strip10fps (slash at the caster, gone in ~6 frames; WEAK: soft fuzzy halo, same as the whip crack).
+- Timing table hookup not done: the coordinator told the lane to follow the air pattern (row helper in AttackTimingTable
+  reading FireTimings windup and cooldown, pinned by a test).
+- Tests: unit 3334, 0 failures; flat 1714/1714; worldgen 38/38.
