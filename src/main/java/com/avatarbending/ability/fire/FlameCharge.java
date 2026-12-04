@@ -85,7 +85,7 @@ public class FlameCharge implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 11f; }
-    @Override public int cooldownTicks() { return 40; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
 
     /**
      * Registers the family root, its recoil variant and the animation clips (ruling R-MS: the one call

@@ -49,7 +49,7 @@ public class LegFormsDropkick implements ServerAbility {
     public static final String ID = "avatarbending:leg_forms_dropkick";
 
     /** Seconds into {@code leg_forms_dropkick_release} at which both legs are fully thrust (3 ticks). */
-    public static final float STRIKE_SECONDS = 0.15f;
+    public static final float STRIKE_SECONDS = FireTimings.LEG_FORMS_DROPKICK_STRIKE_SECONDS;
 
     @Override public String id() { return ID; }
     @Override public String family() { return LegForms.ID; }
@@ -57,7 +57,7 @@ public class LegFormsDropkick implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 8f; }
-    @Override public int cooldownTicks() { return 20; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
 
     @Override
     public void execute(AbilityContext ctx) {

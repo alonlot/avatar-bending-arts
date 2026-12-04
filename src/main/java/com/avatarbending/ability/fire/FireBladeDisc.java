@@ -54,7 +54,7 @@ public class FireBladeDisc implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 12f; }
-    @Override public int cooldownTicks() { return 35; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
 
     @Override
     public void execute(AbilityContext ctx) {

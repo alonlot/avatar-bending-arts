@@ -50,6 +50,16 @@ final class MeshPainter {
             WindPainter.paint(m, x, y, z, time, life, fade, seed, view, q, oneShot);
             return;
         }
+        VfxDrawQueue.flatScope(m.ramp().flat());
+        try {
+            paintKind(m, x, y, z, time, life, fade, seed, view, q, oneShot);
+        } finally {
+            VfxDrawQueue.flatScope(false);
+        }
+    }
+
+    private static void paintKind(VfxSpec.Mesh m, double x, double y, double z, double time, float life, float fade,
+                                  long seed, View view, VfxQuality q, boolean oneShot) {
         VfxTextures.Palette pal = VfxTextures.palette(m.ramp());
         float k = Math.min(2f, m.intensity());
         switch (m.kind()) {
@@ -87,6 +97,8 @@ final class MeshPainter {
 
     // ---------------------------------------------------------------- ORB
 
+    private static float[] rgb(float[] c) { return new float[] {c[0], c[1], c[2]}; }
+
     private static void orb(VfxSpec.Mesh m, double x, double y, double z, double time, float a, long seed,
                             View view, VfxTextures.Palette pal, VfxQuality q, double swell) {
         double r = m.radius() * swell;
@@ -117,6 +129,16 @@ final class MeshPainter {
             for (int i = 0; i < n; i++) hw[i] *= 0.45;
             StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.GLOW), view, pts, hw, al, n, scroll * 1.3f, 0.6f,
                     hot[0], hot[1], hot[2], 0.8f * a);
+        }
+        if (m.ramp().flat()) { // flat fire (fight feel 2.1): stacked cel discs in the ramp's tones, no white heart
+            float[][] tone = {rim, rgb(m.ramp().ramp().sample(0.7f)), body, rgb(m.ramp().ramp().sample(0.3f)), hot};
+            double[] size = {1.5, 1.25, 1.0, 0.65, 0.34};
+            for (int i = 0; i < tone.length; i++) {
+                Billboards.quad(VfxDrawQueue.sink(VfxTextures.ORB_BODY, Style.BODY), view, x, y, z, r * size[i] * flick,
+                        (i % 2 == 0 ? 1 : -1) * time * (2.2 + 0.4 * i) + seed * (1 + i * 0.3), 0, 0, 1, 1,
+                        tone[i][0], tone[i][1], tone[i][2], 0.97f * a);
+            }
+            return;
         }
         // Body: two counter-rotating flame-ringed discs.
         Billboards.quad(VfxDrawQueue.sink(VfxTextures.ORB_BODY, Style.BODY), view, x, y, z, r * 1.3 * flick,

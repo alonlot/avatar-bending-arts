@@ -59,7 +59,7 @@ public class FireStreamTrack implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.NOVICE; }
     @Override public float chiCost() { return 10f; }
-    @Override public int cooldownTicks() { return 30; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
     @Override public String family() { return FireStream.ID; }
     @Override public AbilityVariant variant() { return AbilityVariant.MODIFIER; }
 

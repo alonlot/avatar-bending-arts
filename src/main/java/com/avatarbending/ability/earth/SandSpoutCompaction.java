@@ -85,7 +85,7 @@ public class SandSpoutCompaction extends EarthAbility {
             Vec3 from = Vec3.atBottomCenterOf(src.pos());
             EarthBlockConstruct rock = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
                             from, take.state(), id(), 100)
-                    .damage(EarthRules.scaled(DAMAGE, release), 0.8 * release)
+                    .damage(EarthRules.scaled(DAMAGE, release), 0).reaction(com.avatarbending.core.combat.HitReaction.SKID)
                     .hold(from, SQUEEZE_FROM);
             if (take.phantom()) rock.phantom();
             List<LivingEntity> seen = Targeting.cone(player, EarthCastContext.range(player, SandSpout.RANGE), Mire.CONE_DEGREES);

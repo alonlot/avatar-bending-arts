@@ -73,6 +73,7 @@ public final class AvatarParticleRenderTypes {
             shader.safeGetUniform("Opacity").set(EMISSIVE_OPACITY);
             shader.safeGetUniform("HotCore").set(1f);
             shader.safeGetUniform("Emission").set(1f);
+            shader.safeGetUniform("Flat").set(0f);
             RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
             RenderSystem.enableBlend();
             RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
@@ -91,6 +92,50 @@ public final class AvatarParticleRenderTypes {
         @Override
         public String toString() {
             return "avatarbending:vfx_emissive";
+        }
+    };
+
+    /**
+     * Flat fire (fight feel 2.1, ramps with {@code VfxRamp.flat()}): the same shader with a hard-edged cel
+     * silhouette, the ramp's tone unshaded, no white-hot band and nearly opaque cover, so a flame is a flat
+     * shape in the ramp's tones instead of an additive glow. Without the shader it falls back to plain alpha blending.
+     */
+    public static final ParticleRenderType VFX_FLAT = new ParticleRenderType() {
+        @Override
+        public void begin(BufferBuilder buffer, TextureManager textureManager) {
+            ShaderInstance shader = VfxShaders.particle();
+            if (shader == null) {
+                RenderSystem.setShader(GameRenderer::getParticleShader);
+                RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
+                RenderSystem.enableBlend();
+                RenderSystem.defaultBlendFunc();
+                RenderSystem.depthMask(false);
+                buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+                return;
+            }
+            RenderSystem.setShader(VfxShaders::particle);
+            shader.safeGetUniform("Opacity").set(1f);
+            shader.safeGetUniform("HotCore").set(0f);
+            shader.safeGetUniform("Emission").set(1f);
+            shader.safeGetUniform("Flat").set(1f);
+            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            RenderSystem.depthMask(false);
+            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+        }
+
+        @Override
+        public void end(Tesselator tesselator) {
+            tesselator.end();
+            RenderSystem.depthMask(true);
+            RenderSystem.disableBlend();
+            RenderSystem.defaultBlendFunc();
+        }
+
+        @Override
+        public String toString() {
+            return "avatarbending:vfx_flat";
         }
     };
 

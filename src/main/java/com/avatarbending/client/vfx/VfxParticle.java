@@ -33,6 +33,7 @@ public class VfxParticle extends TextureSheetParticle {
     private final VfxSprite kind;
     private final SpriteSet sprites;
     private final ColorRamp ramp;
+    private final boolean flat;
     private final float baseSize;
     private final double turbulence;
     private final boolean emissive;
@@ -45,6 +46,7 @@ public class VfxParticle extends TextureSheetParticle {
         this.kind = o.sprite();
         this.sprites = sprites;
         this.ramp = o.ramp().ramp();
+        this.flat = o.ramp().flat();
         this.turbulence = o.turbulence();
         this.emissive = kind.emissive() && o.emissive() > 0.5f;
         this.xd = dx;
@@ -142,7 +144,7 @@ public class VfxParticle extends TextureSheetParticle {
         } else {
             super.render(consumer, camera, partialTick);
         }
-        if (emissive) VfxDrawQueue.glowSprite(px, py, pz, Math.max(0.15, quadSize * 2.0), rCol, gCol, bCol, alpha * 0.3f);
+        if (emissive) VfxDrawQueue.glowSprite(px, py, pz, Math.max(0.15, quadSize * 2.0), rCol, gCol, bCol, alpha * (flat ? 0.08f : 0.3f));
     }
 
     /** A quad stretched along the velocity, turned to face the camera (sparks, wind lines). */
@@ -169,7 +171,7 @@ public class VfxParticle extends TextureSheetParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return emissive ? AvatarParticleRenderTypes.VFX_EMISSIVE : ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+        return emissive ? (flat ? AvatarParticleRenderTypes.VFX_FLAT : AvatarParticleRenderTypes.VFX_EMISSIVE) : ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 
     /** The provider registered for every {@link VfxSprite} particle type. */

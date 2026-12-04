@@ -37,7 +37,7 @@ public class FlameChargeRecoil implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 9f; }
-    @Override public int cooldownTicks() { return 30; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
     @Override public String family() { return FlameCharge.ID; }
     @Override public AbilityVariant variant() { return AbilityVariant.MODIFIER; }
 

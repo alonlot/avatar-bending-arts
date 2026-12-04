@@ -294,6 +294,14 @@ public final class AirClips {
         return s;
     }
 
+    /**
+     * Whole ticks from the input to the blow of an air technique: the strike keyframe of its release clip.
+     * The shared attack timing table reads its air windups from here.
+     */
+    public static int strikeTicks(String abilityId) {
+        return Math.round(strikeSeconds(of(abilityId).release()) * 20f);
+    }
+
     /** Authored length of a clip, namespaced ({@code avatarbending:air_blast_release}) or not. */
     public static float seconds(String clip) {
         String name = clip.startsWith(NS) ? clip.substring(NS.length()) : clip;

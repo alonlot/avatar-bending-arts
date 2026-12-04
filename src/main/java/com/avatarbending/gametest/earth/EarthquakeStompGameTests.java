@@ -163,7 +163,9 @@ public class EarthquakeStompGameTests {
                             && c.stretch().x > 1.2f),
                     "a 3x3 plate is tipped " + StompPlate.PITCH_DEG + " degrees under the target: "
                             + hops(h).stream().map(c -> c.getXRot() + "/" + c.stretch()).toList());
-            h.assertTrue(Math.abs(husk.getX() - x0) > 0.3, "the target skids off sideways, dx " + (husk.getX() - x0));
+            // fight-feel 2.3: the plate hit is a knockdown reaction (thrown away from the plate) instead of a raw sideways skid
+            h.assertTrue(com.avatarbending.server.combat.HitReactions.isDown(husk),
+                    "the tipped plate knocks the target down, dx " + (husk.getX() - x0));
             h.succeed();
         });
     }

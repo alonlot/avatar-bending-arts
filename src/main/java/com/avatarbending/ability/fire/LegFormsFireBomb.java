@@ -51,7 +51,7 @@ public class LegFormsFireBomb implements ServerAbility {
     public static final String ID = "avatarbending:leg_forms_fire_bomb";
 
     /** Seconds into {@code leg_forms_fire_bomb_release} at which the stamp lands (10 ticks). */
-    public static final float STRIKE_SECONDS = 0.5f;
+    public static final float STRIKE_SECONDS = FireTimings.LEG_FORMS_FIRE_BOMB_STRIKE_SECONDS;
     /** The blast's tick after the cast: the landing, on the clip's strike beat. */
     public static final int IMPACT_TICKS = 10;
 
@@ -61,7 +61,7 @@ public class LegFormsFireBomb implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 13f; }
-    @Override public int cooldownTicks() { return 45; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
 
     @Override
     public void execute(AbilityContext ctx) {

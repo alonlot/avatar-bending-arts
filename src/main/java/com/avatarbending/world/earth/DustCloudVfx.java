@@ -256,11 +256,11 @@ public final class DustCloudVfx {
         }
         if (big) groundSpiral(b, feet, radius, spin, ramp);
         b.flush();
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, grit);
+        BlockState crumbState = grit;
         for (int i = 0; i < 4; i++) {
             double a = spin * 1.3 + i * (Math.PI / 2.0) + tick * 0.05;
             double[] t = DustCloudLookMath.tangent(a);
-            level.sendParticles(crumb, feet.x + Math.cos(a) * radius, feet.y + 0.6 + ((tick * 0.13 + i * 0.5) % 1.5),
+            EarthParticles.raw(level, crumbState, feet.x + Math.cos(a) * radius, feet.y + 0.6 + ((tick * 0.13 + i * 0.5) % 1.5),
                     feet.z + Math.sin(a) * radius, 0, t[0], 0.1, t[1], 0.3);
         }
     }

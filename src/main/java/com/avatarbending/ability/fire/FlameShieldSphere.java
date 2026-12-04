@@ -41,7 +41,7 @@ public class FlameShieldSphere implements ServerAbility {
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.MASTER; }
     @Override public float chiCost() { return 16f; }
-    @Override public int cooldownTicks() { return 100; }
+    @Override public int cooldownTicks() { return FireTimings.cooldown(id()); }
 
     @Override
     public void execute(AbilityContext ctx) {

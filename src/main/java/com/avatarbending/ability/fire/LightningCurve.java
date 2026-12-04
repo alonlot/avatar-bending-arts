@@ -20,9 +20,9 @@ public final class LightningCurve {
     // ---- costs -------------------------------------------------------------------------------
 
     public static final float CHI_COST = 30f;
-    public static final int COOLDOWN_TICKS = 200;
+    public static final int COOLDOWN_TICKS = FireTimings.cooldown("avatarbending:lightning");
     public static final float REDIRECT_CHI_COST = 12f;
-    public static final int REDIRECT_COOLDOWN_TICKS = 120;
+    public static final int REDIRECT_COOLDOWN_TICKS = FireTimings.cooldown("avatarbending:lightning_redirect");
 
     // ---- the bolt ----------------------------------------------------------------------------
 

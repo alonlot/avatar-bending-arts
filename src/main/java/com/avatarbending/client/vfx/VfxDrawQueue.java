@@ -59,7 +59,10 @@ public final class VfxDrawQueue {
          *  bright sky or a pale floor, never white-hot, almost no bloom (air is not light). */
         WIND(0.72f, 0.0f, 0.05f, true, false),
         /** Fainter wind layers (inner shells, ghosts, puffs). */
-        WIND_SOFT(0.45f, 0.0f, 0.03f, true, false);
+        WIND_SOFT(0.45f, 0.0f, 0.03f, true, false),
+        /** Flat fire (ramps with {@code VfxRamp.flat()}): a cel shape in the ramp's own tones, opaque, hard edged,
+         *  no white-hot band, only a faint bloom. */
+        FLAT(0.97f, 0.0f, 0.08f, true, false);
 
         final float opacity, hotCore, glow;
         final boolean main;
@@ -122,10 +125,19 @@ public final class VfxDrawQueue {
     private static int queuedVertices;
     private static boolean overflowReported;
 
+    private static boolean flatScope;
+
+    /** While true (set by the painters around a flat ramp's geometry), BODY/SOFT/GLOW layers are drawn FLAT. */
+    public static void flatScope(boolean on) { flatScope = on; }
+
     private VfxDrawQueue() {}
 
     /** A sink for geometry with {@code texture} drawn in {@code style}; reuse it for the whole frame. */
     public static MeshSink sink(ResourceLocation texture, Style style) {
+        if (flatScope && (style == Style.BODY || style == Style.SOFT || style == Style.GLOW)) {
+            // A flat ramp is a cel shape: a soft halo texture would be a plain disc, so it only feeds the bloom.
+            style = texture == VfxTextures.GLOW ? Style.GLOW_ONLY : Style.FLAT;
+        }
         Key key = new Key(texture, style);
         Batch batch = BATCHES.get(key);
         if (batch == null) {
@@ -259,6 +271,7 @@ public final class VfxDrawQueue {
             set(custom, "Opacity", glowPass ? 0f : style.opacity);
             set(custom, "HotCore", style.hotCore);
             set(custom, "Emission", glowPass ? style.glow : 1f);
+            set(custom, "Flat", style == Style.FLAT && !glowPass ? 1f : 0f);
             custom.apply();
             RenderSystem.enableBlend();
             if (glowPass) {
