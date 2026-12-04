@@ -88,7 +88,7 @@ public final class AbilityGameTestSupport {
     }
     public static final int DEPTH = 12;
     /** Height {@link #buildFloor} clears to air above the floor (leftover blocks and falling blocks above the test). */
-    public static final int CLEAR_HEIGHT = 24;
+    public static final int CLEAR_HEIGHT = 40;
 
     public static final String FIRE_FISTS_ID = "avatarbending:fire_fists";
 
