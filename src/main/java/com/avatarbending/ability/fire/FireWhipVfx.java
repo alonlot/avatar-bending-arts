@@ -43,10 +43,10 @@ public final class FireWhipVfx {
 
     /** The lash is drawn this much thicker than its hit width: a rope of fire, not a wire. */
     static final float LASH_THICKNESS = 2.4f;
-    /** The outer, red layer of the rope is this much wider than its body, the licks this much narrower. */
-    static final float OUTER_WIDTH = 2.0f, LICK_WIDTH = 0.5f;
+    /** The outer, dark layer of the rope is this much wider than its body (a hard-edged band, no halo; fight feel 1.7), the licks this much narrower. */
+    static final float OUTER_WIDTH = 1.2f, LICK_WIDTH = 0.5f;
     /** A barrage lash's outer layer: only a little wider than its body. */
-    static final float SLIM_OUTER_WIDTH = 1.35f;
+    static final float SLIM_OUTER_WIDTH = 1.1f;
     /** The hot core is a quarter of the body's width. */
     static final float CORE_WIDTH = 0.25f;
 

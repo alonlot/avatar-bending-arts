@@ -19,24 +19,17 @@ class FireStreamVfxTest {
     private static final Vec3 MUZZLE = new Vec3(10.5, 65.0, -3.5);
     private static final Vec3 END = new Vec3(10.5, 65.0, 16.5);
 
-    private static VfxSpec.Emitter line(VfxSpec spec) {
-        return spec.emitters().stream().filter(e -> e.shape() == EmitterShape.LINE).findFirst().orElseThrow();
-    }
-
-    private static VfxSpec.Emitter cone(VfxSpec spec) {
-        return spec.emitters().stream().filter(e -> e.shape() == EmitterShape.CONE).findFirst().orElseThrow();
-    }
-
     @Test
-    void theJetIsALineOfEmbersAConeOfPressureAndARibbonAlongTheSameAxis() {
+    void theJetIsOneSolidFlameVolumeAndARibbonAlongTheSameAxis() {
         VfxSpec spec = FireStreamVfx.beam(MUZZLE, END, VfxRamp.FIRE, 0.5f, false);
 
-        VfxSpec.Emitter line = line(spec);
-        assertEquals(MUZZLE, line.origin());
-        assertEquals(END.subtract(MUZZLE), line.axis(), "the line runs muzzle to end");
-        VfxSpec.Emitter cone = cone(spec);
+        assertTrue(spec.emitters().stream().noneMatch(e -> e.shape() == EmitterShape.LINE),
+                "no embers scattered along the beam: they read as pale discs next to the solid flame");
+        assertTrue(spec.emitters().stream().noneMatch(e -> e.shape() == EmitterShape.CONE),
+                "no flame particles streamed from the palm: they hang below the beam as soft pale discs");
+        var cone = spec.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE).findFirst().orElseThrow();
         assertEquals(MUZZLE, cone.origin());
-        assertEquals(1.0, cone.axis().z, 1e-9, "the cone streams along the jet");
+        assertEquals(1.0, cone.axis().z, 1e-9, "the flame volume runs along the jet");
         assertEquals(0.0, cone.axis().x, 1e-9);
 
         assertEquals(1, spec.ribbons().size());
@@ -61,22 +54,18 @@ class FireStreamVfxTest {
         VfxSpec tap = FireStreamVfx.beam(MUZZLE, END, VfxRamp.FIRE, 0f, false);
         VfxSpec full = FireStreamVfx.beam(MUZZLE, END, VfxRamp.FIRE, 1f, false);
 
-        assertTrue(line(full).radius() > line(tap).radius(), "wider scatter");
-        assertTrue(line(full).baseCount() > line(tap).baseCount(), "denser body");
-        assertTrue(line(full).scale() > line(tap).scale(), "bigger embers");
-        assertTrue(cone(full).halfAngleDegrees() > cone(tap).halfAngleDegrees(), "wider spray");
-        assertTrue(cone(full).speed() > cone(tap).speed(), "more pressure");
-        assertTrue(cone(full).baseCount() > cone(tap).baseCount());
         assertTrue(full.ribbons().get(0).width() > tap.ribbons().get(0).width());
         assertTrue(full.ribbons().get(0).brightness() > tap.ribbons().get(0).brightness());
         assertTrue(full.heatSources().get(0).intensity() > tap.heatSources().get(0).intensity());
     }
 
     @Test
-    void aLongerJetHasMoreEmbersAlongIt() {
+    void aLongerJetHasALongerFlameVolume() {
         VfxSpec shortJet = FireStreamVfx.beam(MUZZLE, MUZZLE.add(0, 0, 4), VfxRamp.FIRE, 0f, false);
         VfxSpec longJet = FireStreamVfx.beam(MUZZLE, MUZZLE.add(0, 0, 14), VfxRamp.FIRE, 0f, false);
-        assertTrue(line(longJet).baseCount() > line(shortJet).baseCount());
+        var shortCone = shortJet.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE).findFirst().orElseThrow();
+        var longCone = longJet.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE).findFirst().orElseThrow();
+        assertTrue(longCone.length() > shortCone.length());
     }
 
     @Test
@@ -115,8 +104,8 @@ class FireStreamVfxTest {
     void nanChargeBehavesAsATap() {
         VfxSpec nan = FireStreamVfx.beam(MUZZLE, END, VfxRamp.FIRE, Float.NaN, false);
         VfxSpec tap = FireStreamVfx.beam(MUZZLE, END, VfxRamp.FIRE, 0f, false);
-        assertEquals(line(tap).baseCount(), line(nan).baseCount());
-        assertEquals(cone(tap).halfAngleDegrees(), cone(nan).halfAngleDegrees());
+        assertEquals(tap.ribbons().get(0).width(), nan.ribbons().get(0).width());
+        assertEquals(tap.ribbons().get(0).width(), nan.ribbons().get(0).width());
     }
 
     @Test
