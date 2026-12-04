@@ -883,6 +883,65 @@ final class WaterBodyRenderer {
         }
     }
 
+    /** The crash ring's body (#46949c), its shade (#24656e), both lifted a little for the facet shading, and white foam. */
+    private static final float[] CRASH_BODY_RGB = {0.52f, 0.94f, 1.0f};
+    private static final float[] CRASH_SHADE_RGB = {0.30f, 0.70f, 0.76f};
+
+    /**
+     * The crash wave (round-2 item 09): a closed tube ring round the render origin, {@code radii[i]} out and standing on a
+     * floor {@code lift[i]} above the origin at sample {@code i}, {@code height} tall. Five tubes: a dark shade tube low and
+     * inside, the body, a spilling lip on the outside, and the white foam crest curling over the top.
+     * {@code fade} 0..1 thins it out at the end of the run.
+     */
+    static void crashRing(PoseStack pose, MultiBufferSource buffers, int light, double[] radii, double[] lift, float height,
+                          float fade, float time, Vec3 cam, long seed) {
+        int n = radii.length;
+        if (n < 3 || fade >= 1f) return;
+        float phase = (seed % 1000) * 0.37f;
+        float[] prevTint = liquidTint;
+        float prevAlpha = tintAlpha;
+        float prevRim = rimGain;
+        try {
+            rimGain = 0.45f;
+            // {inward offset, centre height fraction, radius fraction, tint (0 shade, 1 body, 2 foam), alpha}
+            double[][] layers = {
+                    {0.45, 0.22, 0.22, 0, 0.66},
+                    {0.2, 0.46, 0.23, 1, 0.62},
+                    {-0.05, 0.68, 0.20, 1, 0.6},
+                    {-0.4, 0.16, 0.14, 2, 0.7},
+                    {-0.15, 0.95, 0.0, 2, 0.95}};
+            for (double[] ly : layers) {
+                double[][] c = new double[n][3];
+                double[] tr = new double[n];
+                boolean crest = ly[3] == 2;
+                for (int i = 0; i < n; i++) {
+                    double a = 2 * Math.PI * (i + 0.5) / n;
+                    double wob = 1 + 0.07 * Math.sin(i * 0.9 - time * 0.8 + phase) + 0.04 * Math.sin(i * 2.3 + time * 1.3);
+                    double rr = Math.max(0.2, radii[i] - ly[0] * (0.9 + 0.1 * Math.sin(time * 0.5 + i * 0.4)));
+                    double cy = lift[i] + height * ly[1];
+                    if (crest) {
+                        rr += 0.15 * Math.sin(i * 0.7 - time * 0.9 + phase);
+                        cy += 0.04 * Math.sin(i * 1.7 + time * 1.1);
+                    }
+                    c[i][0] = Math.cos(a) * rr;
+                    c[i][1] = cy;
+                    c[i][2] = Math.sin(a) * rr;
+                    double r = crest ? 1.8 * CREST_RADIUS * (0.85 + 0.3 * Math.sin(i * 1.3 + time * 1.2 + phase))
+                            : height * ly[2] * wob;
+                    tr[i] = Math.max(0.05, r * (1 - 0.6 * fade));
+                }
+                liquidTint = ly[3] == 0 ? CRASH_SHADE_RGB : ly[3] == 1 ? CRASH_BODY_RGB : FOAM_RGB;
+                tintAlpha = (float) ly[4] * (1 - 0.8f * fade);
+                Vec3 mid = new Vec3(c[0][0], c[0][1], c[0][2]);
+                drawLiquid(pose, buffers, light, tube(c, tr, 10), grid(n, 10, true, false), mid, time, cam, 0.72f, false);
+            }
+        } finally {
+            liquidTint = prevTint;
+            tintAlpha = prevAlpha;
+            rimGain = prevRim;
+        }
+    }
+
     /**
      * The water curtain (round-2 item 13): a thick wall of translucent water {@code width} blocks wide and {@code height} tall
      * (already scaled by its rise) standing at the render origin and leaning forward toward {@code facing} by {@code leanDeg}

@@ -2,9 +2,11 @@ package com.avatarbending.entity.water;
 
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.ability.water.WaterCast;
+import com.avatarbending.ability.water.WaterLook;
 import com.avatarbending.ability.water.WaterSoundCues;
 import com.avatarbending.ability.water.WaterWardVfx;
 import com.avatarbending.core.water.BigWaterRules;
+import com.avatarbending.core.water.CrashWaveRules;
 import com.avatarbending.core.water.ShieldMath;
 import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
@@ -67,7 +69,14 @@ public class WaterWardConstruct extends WaterConstruct {
          * (facing = this entity's yaw), stops vanilla projectiles while it stands, and topples forward - on a second
          * cast, or by itself - crashing on everything in a 5 x 6 area and running on as a foam flood.
          */
-        CURTAIN
+        CURTAIN,
+        /**
+         * Round-2 item 09: the release of the water sphere. A tube ring of water, foam-crested, runs outward along
+         * the ground from {@link CrashWaveRules#START_RADIUS} to {@link CrashWaveRules#END_RADIUS} blocks, hugging steps,
+         * breaking on walls, and shoves everyone it passes outward once (the caster and allies are spared).
+         * {@link #crashTicks()} is the ticks since the release.
+         */
+        CRASH
     }
 
     public static final float RAZOR_DAMAGE = 4f;
@@ -88,6 +97,8 @@ public class WaterWardConstruct extends WaterConstruct {
             SynchedEntityData.defineId(WaterWardConstruct.class, EntityDataSerializers.INT);
 
     private boolean crashed;
+    private CrashWaveRules.Front front;
+    private final CrashWaveRules.HitOnce hits = new CrashWaveRules.HitOnce();
     private float compression = 1f;
     private boolean pinwheel;
     private int deflected;
@@ -120,6 +131,38 @@ public class WaterWardConstruct extends WaterConstruct {
 
     /** Ticks since the curtain began to topple (-1 standing); on the client too. */
     public int toppleTicks() { return this.entityData.get(DATA_TOPPLE); }
+
+    /** Ticks since the crash wave was released (the same synced counter the curtain's topple uses); -1 before. */
+    public int crashTicks() { return kind() == Kind.CRASH ? this.entityData.get(DATA_TOPPLE) : -1; }
+
+    /** Starts the crash wave (kind {@link Kind#CRASH}) running outward from where this construct stands. */
+    public void startCrash() {
+        this.entityData.set(DATA_TOPPLE, 0);
+    }
+
+    /** Targets the crash wave has struck (each once). */
+    public int crashHits() { return hits.count(); }
+
+    /** Whether the crash wave has struck {@code id}. */
+    public boolean hasHit(UUID id) { return hits.has(id); }
+
+    /**
+     * The crash ring's sectors, advanced to the current radius against the world's floor. Both sides call it (the
+     * server to decide hits, the client to draw where the ring broke), and the probe is deterministic, so they agree.
+     */
+    public CrashWaveRules.Front crashFront(float partial) {
+        Level lvl = level();
+        if (front == null) {
+            double f = WaterProjectileConstruct.floorAt(lvl, getX(), getY() + 0.3, getZ());
+            front = new CrashWaveRules.Front(Double.isFinite(f) ? f : getY());
+        }
+        CrashWaveRules.Front fr = front;
+        fr.advance(CrashWaveRules.radius(Math.max(0, crashTicks()) + partial), (k, r) -> {
+            double a = CrashWaveRules.angleOf(k);
+            return WaterProjectileConstruct.floorAt(lvl, getX() + Math.cos(a) * r, fr.floor(k) + 0.3, getZ() + Math.sin(a) * r);
+        });
+        return fr;
+    }
 
     /** True while a curtain is still standing (not yet toppling). */
     public boolean isStanding() { return kind() == Kind.CURTAIN && toppleTicks() < 0; }
@@ -199,6 +242,7 @@ public class WaterWardConstruct extends WaterConstruct {
     public double radius() {
         return switch (kind()) {
             case CURTAIN -> BigWaterRules.CURTAIN_WIDTH * 0.5;
+            case CRASH -> CrashWaveRules.radius(Math.max(0, crashTicks()));
             case DISC -> ShieldMath.discRadius(compression, size());
             case SPHERE -> ShieldMath.SPHERE_RADIUS;
             case RINGS -> isRazor() ? Math.max(ShieldMath.ringsRadius(rings()), WaterWardVfx.RAZOR_RING_RADIUS)
@@ -208,7 +252,7 @@ public class WaterWardConstruct extends WaterConstruct {
 
     private Vec3 centerFor(ServerPlayer owner) {
         return switch (kind()) {
-            case CURTAIN -> position();
+            case CURTAIN, CRASH -> position();
             case DISC -> owner.getEyePosition().add(owner.getLookAngle().scale(ShieldMath.DISC_DISTANCE))
                     .subtract(0, ShieldMath.DISC_DROP, 0);
             case SPHERE -> owner.position().add(0, 1.0, 0);
@@ -217,7 +261,7 @@ public class WaterWardConstruct extends WaterConstruct {
     }
 
     private void follow(ServerPlayer owner) {
-        if (kind() == Kind.CURTAIN) return; // it stands where it was raised
+        if (kind() == Kind.CURTAIN || kind() == Kind.CRASH) return; // it stays where it was raised
         Vec3 c = centerFor(owner);
         setPos(c.x, c.y, c.z);
         Vec3 look = owner.getLookAngle();
@@ -235,6 +279,10 @@ public class WaterWardConstruct extends WaterConstruct {
             tickCurtain(level, owner);
             return;
         }
+        if (kind() == Kind.CRASH) {
+            tickCrash(level, owner);
+            return;
+        }
         follow(owner);
         intercept(level, owner);
         if ((isRazor() || pinwheel) && tickCount % 10 == 0) sweep(level, owner);
@@ -242,6 +290,60 @@ public class WaterWardConstruct extends WaterConstruct {
             String family = familyRoot();
             if (family != null) WaterSoundCues.playFamily(level, position(), family, "loop", 0.35f);
         }
+    }
+
+    // ---- the crash wave (round-2 item 09) ----------------------------------------------------------------
+
+    private void tickCrash(ServerLevel level, ServerPlayer owner) {
+        int t = crashTicks();
+        if (t < 0) return;
+        this.entityData.set(DATA_TOPPLE, t + 1);
+        life = Math.max(life, 4);
+        CrashWaveRules.Front fr = crashFront(0f);
+        Vec3 c = position();
+        double reach = CrashWaveRules.END_RADIUS + CrashWaveRules.REACH;
+        AABB box = new AABB(c.x - reach, c.y - 2.5, c.z - reach, c.x + reach, c.y + 3.5, c.z + reach);
+        float damage = CrashWaveRules.DAMAGE * Math.max(0.5f, Math.min(1.6f, size()));
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> crashable(e, owner) && !WaterCast.isAlly(owner, e))) {
+            double dx = e.getX() - c.x, dz = e.getZ() - c.z;
+            int k = CrashWaveRules.sectorOf(dx, dz);
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (!CrashWaveRules.reached(fr.radius(k), dist)) continue;
+            double floor = WaterProjectileConstruct.floorAt(level, e.getX(), Math.max(e.getY(), fr.floor(k)) + 0.3, e.getZ());
+            if (!CrashWaveRules.inHeight(e.getY(), Double.isFinite(floor) ? floor : fr.floor(k))) continue;
+            if (!hits.first(e.getUUID())) continue;
+            e.hurt(damageSource(), damage);
+            double[] out = CrashWaveRules.outward(dx, dz);
+            // FIGHTFEEL-CORE: a staggered / soaked hit reaction beyond the shove belongs to the fight-feel core.
+            e.knockback(CrashWaveRules.KNOCKBACK, -out[0], -out[1]);
+            e.setDeltaMovement(e.getDeltaMovement().add(0, CrashWaveRules.LIFT, 0));
+            e.hurtMarked = true;
+            e.clearFire();
+            vfx().play(WaterLook.cleanSplash(VfxSpec.builder(), e.position().add(0, 0.6, 0), new Vec3(out[0], 0.5, out[1]),
+                    0.5f, false).build());
+        }
+        if (t == 0) {
+            WaterSoundCues.playFamily(level, c, familyOr("water_shield"), "impact", 1f);
+            WaterSoundCues.play(level, c, WaterSoundCues.Cue.IMPACT, 0.9f);
+        }
+        if (t + 1 >= CrashWaveRules.DURATION_TICKS) {
+            endSplash(level, fr);
+            discard();
+        }
+    }
+
+    /** The run ends: a clean splash (5-10 blobs, gone within 14 ticks, nothing left on the floor) at four points of the rim. */
+    private void endSplash(ServerLevel level, CrashWaveRules.Front fr) {
+        Vec3 c = position();
+        int step = CrashWaveRules.SECTORS / 4;
+        for (int i = 0; i < 4; i++) {
+            int k = (i * step + step / 2) % CrashWaveRules.SECTORS;
+            double a = CrashWaveRules.angleOf(k), r = fr.radius(k);
+            Vec3 at = new Vec3(c.x + Math.cos(a) * r, fr.floor(k) + 0.1, c.z + Math.sin(a) * r);
+            vfx().play(WaterLook.cleanSplash(VfxSpec.builder(), at, new Vec3(0, 1, 0), 0.6f, false).build());
+        }
+        WaterSoundCues.play(level, c, WaterSoundCues.Cue.IMPACT, 0.6f);
     }
 
     // ---- the curtain (round-2 item 13) -------------------------------------------------------------------
@@ -455,6 +557,7 @@ public class WaterWardConstruct extends WaterConstruct {
     protected VfxSpec vfxSpec() {
         return switch (kind()) {
             case CURTAIN -> WaterWardVfx.curtain(position(), normal, toppleTicks(), tickCount, phase());
+            case CRASH -> VfxSpec.builder().build(); // the ring is the mesh the renderer draws
             case DISC -> WaterWardVfx.disc(position(), normal, radius(), compression, phase(), tickCount);
             case SPHERE -> WaterWardVfx.sphere(position(), radius(), phase(), tickCount);
             case RINGS -> WaterWardVfx.rings(position(), radius(), rings(), isRazor(), phase(), tickCount);
@@ -463,6 +566,7 @@ public class WaterWardConstruct extends WaterConstruct {
 
     @Override
     protected void onExpire() {
+        if (kind() == Kind.CRASH) return;
         if (kind() == Kind.CURTAIN && !crashed) {
             vfx().play(WaterWardVfx.curtainCrash(position().add(normal.scale(1.2)), normal)); // time ran out: it falls anyway
             return;

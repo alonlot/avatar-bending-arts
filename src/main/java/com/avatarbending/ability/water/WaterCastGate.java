@@ -28,6 +28,7 @@ public final class WaterCastGate implements CastGates.Gate {
     @Override
     public CastGates.Verdict check(ServerPlayer player, BenderState state, ServerAbility ability, float charge) {
         if (!(ability instanceof WaterAbility water)) return CastGates.Verdict.ALLOW;
+        if (ability.isToggleOff(player)) return CastGates.Verdict.ALLOW; // letting a standing sphere go needs no water
         ServerLevel level = player.serverLevel();
         long dayTime = WaterChiSampler.lunarDayTime(level);
         // One scan per cast: the chi inputs reuse this report instead of the sampler's own cached scan.

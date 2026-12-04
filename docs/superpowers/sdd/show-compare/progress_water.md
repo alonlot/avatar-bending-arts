@@ -57,3 +57,4 @@ Then step 3 MISSING: round-1 03 crescent blade (+ razor ring throw), round-2 01 
 Order (coordinator 22:31): source-draw A+B, then fight-feel 2.2 (mass reuse, whip travel, splash blobs, fast snap, traps; no wait for lane-combat-core; keep current knockback with a TODO tagged FIGHTFEEL-CORE where a hit reaction is needed), then round-2 leftovers 03 10 12 15, then step-3 MISSING. Ground wave 02 stays NOT FIXED; retry once inside 2.2 only if the blob/splash work fixes its look naturally.
 Before READY: merge origin/dev, ./gradlew test, runGameTestServer, all green.
 - 2026-12-04 m1 merged into lane-show-water (after dev merge e7abc716): snare FIXED, crescent NOT FIXED (look, blade not visible at 10 fps; cap reached). m2 crash wave still running. Next: m2 review, then CF1-CF3, then 11/14/16.
+- 2026-12-04 m2 merged (round-2 09 crash wave FIXED, colour note). Next: CF1-CF3, then 11/14/16.

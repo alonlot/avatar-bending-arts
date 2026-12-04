@@ -80,6 +80,7 @@ public final class WaterMasterStaging {
                 && take.holdTicks() <= ShowcaseRoster.TAP_TICKS) {
             crescentStage(level, player, y0);
         }
+        if (crashWave() && take.abilityId().equals("avatarbending:water_shield_sphere")) crashWave(level, player, y0);
         switch (family) {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
@@ -200,6 +201,52 @@ public final class WaterMasterStaging {
         golem.setCustomName(net.minecraft.network.chat.Component.literal("dummy 1"));
         golem.setCustomNameVisible(false);
         level.addFreshEntity(golem);
+    }
+
+    /** Whether the recorder stages the sphere release take (env {@code AVATARBENDING_SHOWCASE_CRASHWAVE=1}). */
+    public static boolean crashWave() { return "1".equals(System.getenv("AVATARBENDING_SHOWCASE_CRASHWAVE")); }
+
+    /**
+     * Round-2 item 09: five hardy dummies stand round the caster at 4-6 blocks (three of the stage's, two more), and
+     * once the sphere has stood a dozen ticks the caster taps again, so the sphere drops into the ring wave.
+     */
+    private static void crashWave(ServerLevel level, ServerPlayer player, int y0) {
+        stand(level, y0, "dummy 1", 0, 5, true);
+        stand(level, y0, "dummy 2", 4, 2, true);
+        stand(level, y0, "dummy 3", -4, 2, true);
+        int n = 4;
+        for (int[] spot : new int[][] {{-3, 5}, {3, 5}}) {
+            Mob mob = EntityType.HUSK.create(level);
+            if (mob == null) continue;
+            BlockPos at = rel(spot[0], y0 + 1, spot[1]);
+            mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
+            mob.setPersistenceRequired();
+            mob.setSilent(true);
+            mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+            mob.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(0.0);
+            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+            mob.setHealth(400f);
+            mob.setCustomName(net.minecraft.network.chat.Component.literal("dummy " + n++));
+            mob.setCustomNameVisible(false);
+            level.addFreshEntity(mob);
+        }
+        crashWaveTap(level, player, 0);
+    }
+
+    private static void crashWaveTap(ServerLevel level, ServerPlayer player, int waited) {
+        if (waited > 200 || !player.isAlive()) return;
+        boolean ready = false;
+        for (var w : com.avatarbending.entity.water.WaterConstructs.ownedBy(player,
+                com.avatarbending.entity.water.WaterWardConstruct.class)) {
+            if (w.kind() == com.avatarbending.entity.water.WaterWardConstruct.Kind.SPHERE
+                    && w.tickCount >= com.avatarbending.ability.water.WaterShield.RELEASE_MIN_AGE + 8) ready = true;
+        }
+        if (!ready) {
+            com.avatarbending.ability.water.StrikeTimer.schedule(level, 1, () -> crashWaveTap(level, player, waited + 1));
+            return;
+        }
+        com.avatarbending.core.BenderData.of(player).resolve().ifPresent(d ->
+                com.avatarbending.server.AbilityCaster.tryCast(player, d.state(), "avatarbending:water_shield_sphere", 0f));
     }
 
     /** Whether the recorder stages the large-source takes of Water Bullet and Water Shield (env {@code AVATARBENDING_SHOWCASE_BIGWATER=1}). */

@@ -292,6 +292,19 @@ public final class WaterWardVfx {
                 .build();
     }
 
+    /**
+     * The sphere's bands letting go (round-2 item 09): a clean splash (5-10 big blobs, gone within 14 ticks, nothing left
+     * on the floor) at the caster's feet with a flat ring snapping out along the floor.
+     */
+    public static VfxSpec bandsDrop(Vec3 centre, double radius) {
+        Vec3 floor = centre.subtract(0, 1.0, 0);
+        VfxSpec.Builder b = VfxSpec.builder();
+        WaterLook.cleanSplash(b, floor.add(0, 0.1, 0), new Vec3(0, 1, 0), 0.8f, true);
+        b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, floor.add(0, 0.15, 0)).axis(new Vec3(0, 1, 0))
+                .radius((float) Math.max(1.0, radius)).length(0.4f).lifetime(8).ramp(VfxRamp.WATER));
+        return b.build();
+    }
+
     /** A projectile turned back off the face whose outward normal is {@code normal}. */
     public static VfxSpec parry(Vec3 at, Vec3 normal, WaterPhase phase) {
         Vec3 n = unit(normal, new Vec3(0, 1, 0));
