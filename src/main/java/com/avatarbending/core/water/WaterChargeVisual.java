@@ -11,6 +11,14 @@ public final class WaterChargeVisual {
     /** Ability ids (path only) that show a hand build-up while charging. */
     public static final Set<String> OPT_IN = Set.of("water_whip", "water_bullet");
 
+    /**
+     * Ability ids (path only) whose held (primary) cast takes water from a source: the stream from the source to
+     * the hands starts with the hold, not with the release. Water Whip and Water Bullet also show a build-up.
+     * Ice Spear is not here: its hold is the spike, which takes no water.
+     */
+    public static final Set<String> DRAW_ON_HOLD = Set.of("water_whip", "water_bullet", "water_rings", "water_spout",
+            "ice_prison", "ice_breath", "stream_the_water", "water_shield");
+
     /** Hold ticks before the build-up first shows (a tap never flashes it). */
     public static final int SHOW_AFTER = 2;
     /** Orb diameter in blocks at no charge and at full charge. */
@@ -72,6 +80,13 @@ public final class WaterChargeVisual {
 
     /** How far each loop sits to its side of the chest line: the hand spread, closing to zero as the loops merge. */
     public static double loopSideOffset(float charge) { return HAND_SPREAD * (1.0 - mergeFraction(charge)); }
+
+    /** Whether the held cast of the ability (full id or bare path) starts its source stream with the hold. */
+    public static boolean drawsOnHold(String abilityId) {
+        if (abilityId == null) return false;
+        int colon = abilityId.indexOf(':');
+        return DRAW_ON_HOLD.contains(colon >= 0 ? abilityId.substring(colon + 1) : abilityId);
+    }
 
     /** Whether the ability (full id or bare path) shows the build-up. */
     public static boolean optedIn(String abilityId) {

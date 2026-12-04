@@ -74,7 +74,7 @@ public final class WaterRings extends WaterAbility {
             WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.9f);
         }
         // A tap that spends a ring as its water draws nothing; every other cast shows where its water comes from.
-        if (!isFiringPlatform(player, name(), charge(ctx))) WaterSourceDraw.playFor(this, player);
+        if (!isFiringPlatform(player, name(), charge(ctx)) && !WaterSourceDraw.takeHeldDrawn(this, player)) WaterSourceDraw.playFor(this, player);
         WaterStrikes.onStrike(player, id(), () -> {
             switch (variant()) {
                 case PRIMARY -> raiseOrFire(ctx, power);

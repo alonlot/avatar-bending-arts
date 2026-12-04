@@ -178,7 +178,7 @@ public final class WaterSourceDrawClient {
                 }
             }
             case PLANT -> {
-                if (a < travel) {
+                if (a < travel / 2) { // the blobs at the plants stop halfway, so none linger after the stream has left
                     for (int i = 0; i < extra.size(); i++) {
                         if ((a + i) % 4 != 0) continue;
                         b.emitter(WaterLook.blob(VfxSpec.Emitter.sphere(extra.get(i), 0.3f), 2.6f).count(1).speed(0.06f));

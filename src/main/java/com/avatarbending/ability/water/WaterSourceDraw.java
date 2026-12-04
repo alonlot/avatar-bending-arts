@@ -1,6 +1,7 @@
 package com.avatarbending.ability.water;
 
 import com.avatarbending.core.water.SourceDrawRules;
+import com.avatarbending.entity.water.WaterConstructs;
 import com.avatarbending.core.water.WaterSourceRules.SourceKind;
 import com.avatarbending.core.water.WaterSourceScanner;
 import com.avatarbending.network.Net;
@@ -55,7 +56,8 @@ public final class WaterSourceDraw {
 
     private static final int MAX_RECENT = 64;
     private static final List<Sent> RECENT = new ArrayList<>();
-    private static final Map<UUID, Long> HELD_DRAWN = new ConcurrentHashMap<>();
+    private record HeldDraw(long gameTime, String abilityId) {}
+    private static final Map<UUID, HeldDraw> HELD_DRAWN = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> SKIN_USED = new ConcurrentHashMap<>();
     /** How far from the caster plants are looked for (matches the drain ring). */
     private static final int PLANT_RADIUS = 5;
@@ -86,14 +88,27 @@ public final class WaterSourceDraw {
         Vec3 hands = caster.position().add(0, caster.getBbHeight() * 0.65, 0);
         double distance = isFollowing(source.kind()) ? 0.0 : source.pos().distanceTo(hands);
         send(caster, source, SourceDrawRules.chargeTravelTicks(distance), 0);
-        HELD_DRAWN.put(caster.getUUID(), caster.serverLevel().getGameTime());
+        HELD_DRAWN.put(caster.getUUID(), new HeldDraw(caster.serverLevel().getGameTime(), ability.id()));
         return source;
     }
 
-    /** True once per hold: a held draw ran for this caster in the last 30 s, so the release need not draw again. */
-    public static boolean takeHeldDrawn(ServerPlayer caster) {
-        Long at = HELD_DRAWN.remove(caster.getUUID());
-        return at != null && caster.serverLevel().getGameTime() - at <= 600;
+    /**
+     * True once per hold: a held draw of this very ability ran for this caster in the last 30 s, so the release
+     * need not draw again.
+     */
+    public static boolean takeHeldDrawn(WaterAbility ability, ServerPlayer caster) {
+        HeldDraw at = HELD_DRAWN.remove(caster.getUUID());
+        return at != null && at.abilityId().equals(ability.id()) && caster.serverLevel().getGameTime() - at.gameTime() <= 600;
+    }
+
+    /** Whether a hold of {@code ability} has a source to show: not when a held mass, a ring platform or a toppling curtain is the water. */
+    public static boolean wantsHeldDraw(WaterAbility ability, ServerPlayer caster) {
+        if (WaterConstructs.heldMass(caster) != null) return false;
+        return switch (ability.familyName()) {
+            case "water_bullet", "water_rings" -> !WaterRings.isFiringPlatform(caster, ability.name(), 0f);
+            case "water_shield" -> !WaterShield.toppling(caster);
+            default -> true;
+        };
     }
 
     /**
@@ -176,7 +191,7 @@ public final class WaterSourceDraw {
         if (WaterSourceScanner.precipitationAt(level, player.blockPosition().above()) != Biome.Precipitation.NONE) {
             return Source.at(SourceKind.RAIN, player.position().add(0, player.getBbHeight() + 1.5, 0));
         }
-        if (!plantFirst && ("water_rings".equals(family) || "water_whip".equals(family))) {
+        if (!plantFirst && ("water_rings".equals(family) || "water_whip".equals(family) || "water_bullet".equals(family))) {
             Source plants = plants(player, level);
             if (plants != null) return plants;
         }

@@ -85,7 +85,7 @@ public final class WaterShield extends WaterAbility {
         // Where the shield's water comes from: the disc (and the curtain next to a lake) and the sphere draw it during
         // the windup, to the hands, arriving on the strike beat. A second cast that topples a curtain draws nothing.
         if ((variant() == AbilityVariant.SHIFT && !release) || (variant() == AbilityVariant.PRIMARY && !toppling(player))) {
-            WaterSourceDraw.playFor(this, player);
+            if (!(variant() == AbilityVariant.PRIMARY && WaterSourceDraw.takeHeldDrawn(this, player))) WaterSourceDraw.playFor(this, player);
         }
         // The ward rises (or the wall sets) on the Ward-off's strike beat, not before the arm moves.
         WaterStrikes.onStrike(player, id(), () -> {
@@ -116,7 +116,7 @@ public final class WaterShield extends WaterAbility {
     /** The sphere must have stood this many ticks before a second tap releases it. */
     public static final int RELEASE_MIN_AGE = 10;
 
-    private static boolean toppling(ServerPlayer player) {
+    static boolean toppling(ServerPlayer player) {
         for (WaterWardConstruct w : WaterConstructs.ownedBy(player, WaterWardConstruct.class)) {
             if (w.isStanding()) return true;
         }
