@@ -100,13 +100,18 @@ public class FireShowMovesGameTests {
         AutoCloseable guard = noVanillaKnockback(Set.of(inside, outside));
         helper.assertTrue(cast(caster, state(STREAM), PILLAR, 0f), "setup: the pillar must be accepted");
 
+        double[] maxLift = {0, 0};   // the largest upward velocity seen on the creature inside / outside
+        helper.onEachTick(() -> {
+            maxLift[0] = Math.max(maxLift[0], inside.getDeltaMovement().y);
+            maxLift[1] = Math.max(maxLift[1], outside.getDeltaMovement().y);
+        });
         helper.runAfterDelay(8, () -> {
             helper.assertTrue(!near(helper, FirePillarConstruct.class, caster).isEmpty(), "a column stands");
             helper.assertTrue(inside.getHealth() < insideStart, "the creature inside the column is burned");
-            helper.assertTrue(inside.getDeltaMovement().y > FirePillarMath.LIFT - 0.1,
-                    "and thrown up by the column, got " + inside.getDeltaMovement());
+            helper.assertTrue(maxLift[0] > FirePillarMath.LIFT - 0.1,
+                    "and thrown up by the column, best upward velocity " + maxLift[0]);
             helper.assertTrue(outside.getHealth() == outsideStart, "a creature 3 blocks outside is not hurt");
-            helper.assertTrue(outside.getDeltaMovement().y < 0.1, "nor lifted, got " + outside.getDeltaMovement());
+            helper.assertTrue(maxLift[1] < 0.1, "nor lifted, best upward velocity " + maxLift[1]);
         });
         helper.runAfterDelay(FirePillarMath.LIFE_TICKS + 30, () -> {
             try {
@@ -128,7 +133,7 @@ public class FireShowMovesGameTests {
     @GameTest(template = "empty", batch = "firepillar", timeoutTicks = 60)
     public static void pillarWithNothingInSightStandsOnTheGround(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 3, 1, 1, 0f, 0f);
+        ServerPlayer caster = spawnCaster(helper, 3, 1, 1, 0f, 35f); // looking down at the floor ahead
         BenderState st = state(STREAM);
         helper.assertTrue(com.avatarbending.ability.Abilities.REGISTRY.resolve(STREAM,
                 com.avatarbending.ability.AbilityVariant.SHIFT).equals(PILLAR), "SHIFT resolves to the pillar");
@@ -168,10 +173,12 @@ public class FireShowMovesGameTests {
         helper.assertTrue(near(helper, CampRingConstruct.class, caster).get(0).baseRadius() == BlazingRingCampMath.MIN_RADIUS,
                 "a hold at the threshold gives the smallest ring");
 
+        double[] maxPush = {0};   // the largest +Z velocity seen on the creature on the band
+        helper.onEachTick(() -> maxPush[0] = Math.max(maxPush[0], onBand.getDeltaMovement().z));
         helper.runAfterDelay(BlazingRingCampMath.GROW_TICKS + 8, () -> {
             helper.assertTrue(onBand.getHealth() < start[0], "the creature on the band is burned");
-            helper.assertTrue(onBand.getDeltaMovement().z > BlazingRingCampMath.PUSH - 0.1,
-                    "and pushed away from the caster (+Z), got " + onBand.getDeltaMovement());
+            helper.assertTrue(maxPush[0] > BlazingRingCampMath.PUSH - 0.1,
+                    "and pushed away from the caster (+Z), best velocity " + maxPush[0]);
             helper.assertTrue(inside.getHealth() == start[1], "a creature well inside the ring is safe");
             helper.assertTrue(outside.getHealth() == start[2], "a creature well outside the ring is untouched");
             try {

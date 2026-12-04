@@ -67,7 +67,8 @@ public class FireRosterGameTests {
 
     // One list per family (root first, then its variants): every id cast by the family's test below.
     private static final String[] FIRE_FISTS = {P + "fire_fists"};
-    private static final String[] FIRE_STREAM = {P + "fire_stream", P + "fire_stream_track"};
+    private static final String[] FIRE_STREAM = {P + "fire_stream", P + "fire_stream_track",
+            P + "fire_stream_pillar"};
     private static final String[] FIREBALL_BARRAGE = {P + "fireball_barrage", P + "fireball_barrage_scatter"};
     private static final String[] FLAME_KNIVES = {P + "flame_knives", P + "flame_knives_blowtorch",
             P + "flame_knives_heat_touch"};
