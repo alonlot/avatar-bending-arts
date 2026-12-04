@@ -22,7 +22,7 @@ public enum AbilityCategory {
         put(ATTACK,
                 // fire
                 "fire_fists", "fire_stream", "fire_blade", "fireball_barrage", "fire_whip", "fire_breathing",
-                "flame_knives", "lightning", "leg_forms",
+                "flame_knives", "lightning", "leg_forms", "combustion",
                 // water
                 "water_bullet", "water_whip", "ice_spear", "ice_claws", "ice_breath", "water_rings", "bloodbending",
                 // earth
