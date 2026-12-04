@@ -174,6 +174,14 @@ public final class ShowcaseMotion {
                 }
                 @Override public int minFollow(boolean full) { return 46 + DUST_STEP_WALK_TICKS + 30; }
             }),
+            Map.entry("avatarbending:sand_spout_sail", new Script() {
+                // Sand sailing: the carry runs on its own along the look; the caster eases the look round in a wide
+                // curve to show the steering (the sail heading follows it), then coasts off the end of the sand.
+                @Override public Input at(long t, boolean full) {
+                    return t >= 30 && t <= 56 ? new Input(false, false, 1.1f, Float.NaN, false, false) : Input.NONE;
+                }
+                @Override public int minFollow(boolean full) { return 110; }
+            }),
             Map.entry("avatarbending:spiritual_projection", new Script() {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }
                 @Override public int minFollow(boolean full) { return 140; }

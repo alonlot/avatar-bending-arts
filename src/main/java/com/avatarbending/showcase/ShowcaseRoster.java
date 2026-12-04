@@ -46,6 +46,8 @@ public final class ShowcaseRoster {
      * along the line of travel, and the dummies stand off to the caster's left so nobody is crowded.
      */
     public static final String PROFILE_OPEN_LANE = "open_lane";
+    /** A long strip of sand ahead of the caster, dummies off to the side (earth #11 sand sailing). */
+    public static final String PROFILE_SAND_RUN = "sand_run";
     /**
      * Earth Wall's rock shield (lane-earth-a): the staging lifts the caster's shield out of the
      * ground just as the take starts recording, so the take's press shows the second input - the
@@ -217,6 +219,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW),
             Map.entry("avatarbending:dust_cloud", PROFILE_NEAR_DUMMY),
             Map.entry("avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY),
+            Map.entry("avatarbending:sand_spout_sail", PROFILE_SAND_RUN),
             Map.entry("avatarbending:earth_wave_earth_elevator", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:wind_run_wall", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:flame_knives_heat_touch", PROFILE_WALL_TOUCH), // fire: a block within the touch's reach

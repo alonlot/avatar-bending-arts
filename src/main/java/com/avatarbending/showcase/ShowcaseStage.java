@@ -113,7 +113,8 @@ public final class ShowcaseStage {
         if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
         clearEntities(level, y0);
         CreatureStage.restoreOcean(level, y0); // a Lion Turtle take's sea
-        buildArena(level, y0, !ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()));
+        buildArena(level, y0, !ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile())
+                && !ShowcaseRoster.PROFILE_SAND_RUN.equals(take.profile()));
         // Creature takes (creatures lane): no dummies, the creature is the subject.
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         // Air gear takes (append-only): no dummies, the gear is the subject.
@@ -127,11 +128,13 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
-        spawnDummies(level, y0, ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()) ? OPEN_LANE_DUMMIES
+        spawnDummies(level, y0, ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile())
+                || ShowcaseRoster.PROFILE_SAND_RUN.equals(take.profile()) ? OPEN_LANE_DUMMIES
                 : AirStaging.clearLane(take.profile()) ? CLEAR_LANE_DUMMIES : DUMMIES);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
         if (take.abilityId().equals("avatarbending:mire_thick_mud")) thickMudWalker(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
+        if (ShowcaseRoster.PROFILE_SAND_RUN.equals(take.profile())) sandRun(level, y0);
         if (take.abilityId().equals("avatarbending:dust_cloud_summon_the_storm")) sandArena(level, y0); // the big sand storm
         if (ShowcaseRoster.PROFILE_GRAVEL_FLOOR.equals(take.profile())) gravelFloor(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(player, level, y0, take);
@@ -988,6 +991,17 @@ public final class ShowcaseStage {
         }
         // the 6-block landmark on the camera's side would stand between it and the ride's far end
         pillar(level, p, CASTER_X - 9, CASTER_Z + 14, y0, 6, Blocks.AIR);
+    }
+
+    /** Sand sailing: a long, wide strip of sand ahead of the caster, with the floor's own stone beyond it. */
+    private static void sandRun(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 11; x <= CASTER_X + 4; x++) {
+            for (int z = CASTER_Z - 4; z <= HALF - 3; z++) {
+                set(level, p.set(x, y0, z), Blocks.SAND.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.SANDSTONE.defaultBlockState());
+            }
+        }
     }
 
     /** Sand all round the caster (the sand storm reaches 5.5 blocks): the arena floor under it becomes sand. */
