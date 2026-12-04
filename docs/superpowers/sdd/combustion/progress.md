@@ -1,11 +1,8 @@
 # Lane combustion: progress
 
 ## Resume point
-- BUILT: rules + lesson (pure, tested); abilities combustion + combustion_spark; misfire ticker (hurt event, head in water); blast through FireWorldEdit with mobGriefing gate; VFX (ramps 50/51); 3 clips + clip test; gate (NpcTeaching, isCombustionMaster/becomeCombustionMaster, caldera_town roster slot, populate() calls it); scroll_combustion (FireItems, model, texture); lang; cue table + 3 sounds wired; GameTests (CombustionGameTests, CombustionTeacherGameTests, FireRosterGameTests row); showcase takes (combustion tap/full, misfire, spark tap/full) with a far-dummy stage and a wide side camera (ShowcaseDirector), CombustionStage hurts the caster mid-charge.
-- NOT DONE: showcase recording and judging (the recorder was not run, by instruction); optional barrage skipped; per-master NPC skin (see findings).
-- TESTS (last run): unit 2846 tests, 0 failures; runGameTestServer: all required pass except WingedLemurGameTests.aFallingLemurGlidesDownUnhurt (creatures lane, fails in every run, not touched here; not checked on dev). aHeldIceBolus... was red once and green once (flake).
-- origin/dev NOT merged into this branch yet.
-- Next: record `build_scripts/showcase/run_showcase.sh combustion`, read the sheets, judge, tune VFX sizes.
+- READY sent for lane-combustion (combustion + combustion_spark, gate, scroll, misfire). Next if reopened: the open findings below
+  (head rings still in front of the face, side-readable wide stance, optional combustion_barrage, scroll loot entry).
 
 ## Rulings
 - Ruling C-1: teacher name "Master Vessa Kaitan" (original). Cost if wrong: a lang/name rename.
@@ -30,3 +27,33 @@
 - Streak: FAIL. At release a white zig-zag bolt (lightning look) appears next to the straight yellow streak; on the spark take it goes up into the sky. Show: one thin straight streak.
 - primary_misfire: FAIL. No misfire in the client take: the charge runs to the normal release at t47 and the blast hits the target. The stage hurt at charge tick 9 did not trigger CombustionCharge.onHurt (showcase caster probably invulnerable/creative or the hurt is cancelled).
 - modifier_full (spark): small explosion PASS; same zig-zag fault.
+
+## Evidence round 2 + 3 (lane owner, recorder at 4f7d264 and df85f61)
+- Misfire (round 2, sheets combustion_misfire_wide/close.jpg): PASS. The blow at charge tick 9 misfires at t20: white-yellow
+  blast at the head, the caster flashes red (hurt), fire and smoke; no blast at the target. The blast covers the caster
+  for about 0.5 s (t20-t30): it is centred on the caster, so this is accepted.
+- Streak (round 3): PASS. One straight thin yellow line from the forehead to the target; no zig-zag on the main shot or the spark.
+- Explosion (round 3, combustion_full_wide / combustion_explosion_close.jpg): PASS, as round 1.
+- Spark (combustion_spark_wide.jpg): PASS. Straight streak, small ball at the wall.
+- Charge (round 3, combustion_charge_close.jpg): WEAK near PASS. Round 3 shrank the forehead flash (radius 0.08-0.18 from
+  0.25-0.60): the eyes now show through the rings. Still open: the three rings sit in front of the face and are bright, so the
+  small forehead dot is hard to pick out at this distance; the wide stance / chest-out pose does not read clearly from the side
+  camera. Three rounds used (LANE_RULES limit); left as open findings.
+
+## Other lane-owner changes
+- WingedLemurGameTests.aFallingLemurGlidesDownUnhurt (creatures lane file) failed on this branch in 4 runs and passed on clean
+  dev: the lemur lost 1 health. Its batch runs before every combustion batch, so no combustion effect reaches it; the new tests
+  only moved its plot. Fix: start at the plot centre and wall the plot's own edge cells with barriers; the failure message now
+  reports the first hurt. Passed in 1 full run. Root cause not pinned down (relativePos looked mirrored on that plot, so the
+  landing cells read in the earlier runs are not reliable).
+
+## Open findings
+- Head rings in front of the face, forehead dot hard to see (see round 3).
+- Wide stance not readable from the side camera.
+- scroll_combustion is not in any loot table: FireScrollResourcesTest forbids Master fire scrolls in loot. Sources: the teacher,
+  creative, /give. It is in the Avatar & World tab with every other scroll (existing ModCreativeTabs rule), not the Fire tab.
+- Misfire damage to the caster is not asserted in a GameTest (the detached test player does not take the blast damage);
+  covered by the pure rule and seen in the recording (red hurt flash).
+- Master Vessa Kaitan uses a standard fire NPC skin (the skin system has 2 skins per nation).
+- combustion_barrage not built.
+- The teaching demonstration casts a real combustion blast toward the sky (up to 40 blocks out).
