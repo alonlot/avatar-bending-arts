@@ -57,13 +57,14 @@ public class SlabShacklesGameTests {
                 .filter(c -> c.shape() == shape).toList();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 40)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 80)
     public static void slabShacklesRockCuffsRootTheTarget(GameTestHelper h) {
         arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
-        h.runAtTickTime(3, () -> {
+        EarthTestSupport.whenArenaHeld(h, () -> {
+            long t0 = h.getTick();
             h.assertTrue(EarthTestSupport.cast(caster, "slab_shackles", 0f), "the cast must be accepted");
             h.assertTrue(EarthBindings.isBound(husk) && EarthBindings.kind(husk) == EarthBindings.Kind.ROCK_CUFFS,
                     "rock cuffs must bind the target");
@@ -72,7 +73,7 @@ public class SlabShacklesGameTests {
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 9).is(Blocks.STONE), "a tap takes nothing out of the ground");
             double x = husk.getX();
             husk.teleportTo(x + 2.0, husk.getY(), husk.getZ());
-            h.runAtTickTime(6, () -> {
+            h.runAtTickTime(t0 + 6, () -> {
                 h.assertTrue(Math.abs(husk.getX() - x) < 0.4, "a cuffed target stays rooted to the spot");
                 h.succeed();
             });
@@ -86,21 +87,23 @@ public class SlabShacklesGameTests {
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(9, 5, 11));
-        h.runAtTickTime(3, () -> {
+        EarthTestSupport.whenArenaHeld(h, () -> {
+            long t0 = h.getTick();
             EarthTestSupport.cast(caster, "slab_shackles", 0f);
             h.assertTrue(EarthBindings.isBound(husk), "a target 1 block off the line at 8.5 blocks must still be cuffed");
             h.succeed();
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 140)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 190)
     public static void slabShacklesEarthSinkingForcesTheTargetDown(GameTestHelper h) {
         java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
-        h.runAtTickTime(3, () -> {
+        EarthTestSupport.whenArenaHeld(h, () -> {
+            long t0 = h.getTick();
             double y = husk.getY();
             double surface = h.absolutePos(new BlockPos(8, 5, 9)).getY();
             double x0 = husk.getX();
@@ -112,9 +115,9 @@ public class SlabShacklesGameTests {
             h.assertTrue(EarthBindings.kind(husk) == EarthBindings.Kind.EARTH_SINKING, "and holds it");
             h.assertTrue(bindings(h, RockBindingConstruct.Shape.SINK_DEEP).size() == 1,
                     "a deep hold lays the flat ground ring round the neck");
-            h.runAtTickTime(12, () -> h.assertTrue(husk.getY() < y - 0.1 && husk.getY() > y - 1.4,
+            h.runAtTickTime(t0 + 12, () -> h.assertTrue(husk.getY() < y - 0.1 && husk.getY() > y - 1.4,
                     "the target is forced down progressively, not dropped at once: y " + y + " -> " + husk.getY()));
-            h.runAtTickTime(60, () -> {
+            h.runAtTickTime(t0 + 60, () -> {
                 double sunk = y - husk.getY();
                 h.assertTrue(Math.abs(sunk - 1.5) < 0.05, "sunk to its height minus 0.45 (about 1.5): " + sunk);
                 double eye = husk.getEyeY();
@@ -122,13 +125,13 @@ public class SlabShacklesGameTests {
                 h.assertTrue(husk.getY() + husk.getBbHeight() > surface + 0.3, "the head is out");
                 h.assertTrue(husk.isAlive() && husk.getHealth() >= husk.getMaxHealth() - 0.01, "no suffocation damage");
             });
-            h.runAtTickTime(110, () -> {
+            h.runAtTickTime(t0 + 110, () -> {
                 h.assertTrue(EarthBindings.isBound(husk), "still held");
                 // it cannot walk or climb out during the hold
                 husk.setDeltaMovement(0.4, 0.5, 0.4);
                 husk.hurtMarked = true;
             });
-            h.runAtTickTime(118, () -> {
+            h.runAtTickTime(t0 + 118, () -> {
                 h.assertTrue(husk.getY() < surface - 1.0, "it cannot jump out: y " + husk.getY());
                 h.assertTrue(Math.hypot(husk.getX() - x0, husk.getZ() - z0) < 0.4, "nor walk out");
                 h.assertTrue(husk.getEyeY() > surface, "head still above the surface");
@@ -139,13 +142,14 @@ public class SlabShacklesGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 40)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 80)
     public static void slabShacklesAHalfHoldClosesOnlyToTheWaist(GameTestHelper h) {
         arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
-        h.runAtTickTime(3, () -> {
+        EarthTestSupport.whenArenaHeld(h, () -> {
+            long t0 = h.getTick();
             EarthTestSupport.cast(caster, "slab_shackles", 0.5f);
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 9).isAir(), "a half hold sinks too");
             h.assertTrue(bindings(h, RockBindingConstruct.Shape.SINK).size() == 1
@@ -156,14 +160,15 @@ public class SlabShacklesGameTests {
     }
 
     /** Ground that cannot be dug (here: a cobweb-free plank floor under the husk) still grips: the hold cuffs instead. */
-    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 30)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 70)
     public static void slabShacklesSinkingOnUndiggableGroundStillCuffs(GameTestHelper h) {
         arena(h);
         h.setBlock(8, 4, 9, Blocks.OAK_PLANKS);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
-        h.runAtTickTime(3, () -> {
+        EarthTestSupport.whenArenaHeld(h, () -> {
+            long t0 = h.getTick();
             EarthTestSupport.cast(caster, "slab_shackles", 1f);
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 9).is(Blocks.OAK_PLANKS), "planks are not earth: no pit");
             h.assertTrue(EarthBindings.kind(husk) == EarthBindings.Kind.ROCK_CUFFS,
@@ -178,7 +183,8 @@ public class SlabShacklesGameTests {
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
-        h.runAtTickTime(3, () -> {
+        EarthTestSupport.whenArenaHeld(h, () -> {
+            long t0 = h.getTick();
             EarthTestSupport.cast(caster, "slab_shackles_slab_shackles", 0f);
             h.assertFalse(EarthBindings.isBound(husk), "slab shackles only land on a rooted, downed or slowed target");
             h.assertTrue(EarthTestSupport.at(h, 7, 4, 9).is(Blocks.STONE) && EarthTestSupport.at(h, 9, 4, 9).is(Blocks.STONE),
@@ -186,7 +192,7 @@ public class SlabShacklesGameTests {
             h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES).isEmpty(), "no slabs clamp a free target");
             h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES_FAIL).size() == 1,
                     "the refusal is visible: slabs rise beside the free target and fall short");
-            h.runAtTickTime(3 + SlabShacklesRules.SLAB_FAIL_TICKS + 4, () -> {
+            h.runAtTickTime(t0 + SlabShacklesRules.SLAB_FAIL_TICKS + 4, () -> {
                 h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES_FAIL).isEmpty(), "and crumble away");
                 h.assertFalse(EarthBindings.isBound(husk), "the free target was never held");
                 h.succeed();
@@ -194,7 +200,7 @@ public class SlabShacklesGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 100)
     public static void slabShacklesCloseOnACuffedTargetAndSettleBack(GameTestHelper h) {
         java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
@@ -229,6 +235,7 @@ public class SlabShacklesGameTests {
         });
     }
 
+
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles")
     public static void slabShacklesCloseOnASlowedTarget(GameTestHelper h) {
         arena(h);
@@ -236,24 +243,26 @@ public class SlabShacklesGameTests {
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
         husk.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1));
-        h.runAtTickTime(3, () -> {
+        EarthTestSupport.whenArenaHeld(h, () -> {
+            long t0 = h.getTick();
             EarthTestSupport.cast(caster, "slab_shackles_slab_shackles", 0f);
             h.assertTrue(EarthBindings.kind(husk) == EarthBindings.Kind.SLAB_SHACKLES, "a slowed target can be shackled");
             h.succeed();
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 30)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 70)
     public static void slabShacklesConstructsBreakWhenTheBindingBreaks(GameTestHelper h) {
         arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
-        h.runAtTickTime(3, () -> {
+        EarthTestSupport.whenArenaHeld(h, () -> {
+            long t0 = h.getTick();
             EarthTestSupport.cast(caster, "slab_shackles", 0f);
             h.assertTrue(bindings(h, RockBindingConstruct.Shape.CUFFS).size() == 1, "cuffs drawn");
             EarthBindings.release(husk);
-            h.runAtTickTime(6, () -> {
+            h.runAtTickTime(t0 + 6, () -> {
                 h.assertTrue(bindings(h, RockBindingConstruct.Shape.CUFFS).isEmpty(),
                         "earth smash (or expiry) breaking the binding breaks the rock with it");
                 h.succeed();
