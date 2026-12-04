@@ -739,3 +739,16 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   airmonkhurtsapigbutneverkillsit, aredirectedboltisnotredirectedagainsotwobenderscannotpingpong,
   annpcbenderdodgesthroughthesamecall. Not seen in coordinator runs.
 - Tests: unit 3350, 0 failures; flat 1718/1718; worldgen 38/38 (registered 1756).
+
+## Batch 73: lane-show-fire G5 (2026-12-04 ~10:28Z)
+- Merged lane-show-fire db9d8ce0 (merge tree equals the lane tree). Flat ramps draw no bloom-only halo strip; whip outer
+  2.0x -> 1.2x; stream line-ember and palm-cone emitters removed (FireStreamVfxTest).
+- Coordinator checked fire_stream_primary_full_strip10fps: one solid flat beam, orange charge orb, white target flash on the
+  hit, no pale discs: PASS. Lane: whip tap PASS, blowtorch and iron PASS, heat touch halo NOT FIXED, knives slash halo NOT
+  FIXED (no third round without a new method).
+- Decision: keep "breath, movement and torch are never delayed"; the 14 estimated timing rows stay estimated.
+- Lane found a regression from its own flat pass: the whip barrage ribbon is drawn fully opaque (~3 blocks tall, fills the
+  camera near the caster). Coordinator approved a ~1 h fix round before the final jar.
+- Flaky: SlabShacklesGameTests.slabShacklesCloseOnACuffedTargetAndSettleBack failed once ("a cuffed target can be shackled";
+  two casts in the same tick, the second did not bind); passed on a full rerun with no change. Sent to the earth lane.
+- Tests: unit 3351, 0 failures; run 1 flat 1717/1718 (the flake); run 2 flat 1718/1718, worldgen 38/38.
