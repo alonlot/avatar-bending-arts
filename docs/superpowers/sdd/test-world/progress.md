@@ -46,5 +46,11 @@
   roof surface too.
 - The water lane's buildFloor gravity-block sweep is not on dev 00290a4 (not found).
 
-## Results
-(filled in before READY)
+## Results (branch at e75708d + docs, dev 00290a4 merged: already up to date)
+- `./gradlew test --max-workers=2 -q`: 2935 unit tests, 0 failures, 0 errors.
+- `./gradlew gameTestAll --continue`:
+  - flat: `registered=1613, running=1575, skipped=38`, "All 1575 required tests passed".
+  - worldgen: `registered=1613, running=38, skipped=1575`, "All 38 required tests passed".
+  - 1575 + 38 = 1613 = registered total. The split filters after registration, and this lane adds
+    or removes no @GameTest (1614 `@GameTest` text hits on dev and on the branch; one is a javadoc).
+- Earlier flat run on the roofed world (commit e75708d): 1575/1575 passed as well.
