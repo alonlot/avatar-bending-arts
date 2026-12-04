@@ -312,6 +312,14 @@ UPDATES round-1 item 15 (and touches item 14): the new footage shows the large-s
 
 ---
 
+## Coordinator findings (review of batch 64, 1365ae12)
+
+- CF1 water_bullet_primary_tap_massflow_10fps: the splash is a cloud of many small droplets that lie along the lane on the floor for about 6 frames (0.6 s). SPEC 1.7: 5-10 big blobs, gone in 14 t or less, nothing on the floor. WEAK. Note: that strip was recorded before the clean-splash change merged; the clean splash covers the impact, but the bullet's flight and muzzle droplets still fall on the floor (seen in water_bullet_primary_tap_splash_10fps.jpg, about 16 t). Open.
+- CF2 source-draw/water_shield_water: the draw is clear, but the shield body is a thin bright vertical line with an almost invisible glass box; it does not read as a wall of water. WEAK. Open.
+- CF3 whip and bullet idle frames: a constant spray of small blue droplets round the held sphere. Cut to a few bold drops (SPEC 1.7). Open.
+- Accepted by the coordinator: whip travels (no hit-scan), the mass flies back, no draw-arc over the whip, ice prison spike line and encase read well.
+- Rule from dev: any new KeyMapping takes its default from BendingKeyDefaults (KeyDefaultsTest scans every KeyMapping).
+
 ## Verdict counts
 
 16 moves compared: MATCH 0, CLOSE 2 (03, 10), GAP 7 (02, 04, 05, 07, 08, 12, 15), MISSING 6 (01, 09, 11, 13, 14, 16), KEEP OURS? 1 (06).
