@@ -36,7 +36,7 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class NpcScenes {
     public static final String PREFIX = "scene:";
-    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "avatar_state_air", "avatar_state_all", "avatar_state_fly", "npc_teach", "energybend", "npc_clips", "npc_dai_li", "npc_heal", NpcCivilianScene.NAME, AvatarAwakenScene.NAME);
+    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "avatar_state_air", "avatar_state_all", "avatar_state_fly", "avatar_bigmove_water", "avatar_bigmove_earth", "avatar_bigmove_air", "npc_teach", "energybend", "npc_clips", "npc_dai_li", "npc_heal", NpcCivilianScene.NAME, AvatarAwakenScene.NAME);
     /** Ticks a scene records after the take's release (the recorder's default follow is for one cast). */
     public static final int SCENE_TICKS = 180;
 
@@ -47,6 +47,11 @@ public final class NpcScenes {
     private static final List<ServerPlayer> FLY_START = new ArrayList<>();
 
     private static final List<Pending> AVATAR_STATE = new ArrayList<>();
+    /** Distance of the big-move scenes' target ahead of the Avatar (blocks), and the ticks after the scene starts at which the move is cast (the Avatar State opens at 40). */
+    public static final double BIGMOVE_GAP = 8.0;
+    private static final int BIGMOVE_CAST_TICK = 55;
+    private record BigMove(ServerPlayer player, NpcBenderEntity target, Element element, long dueTick) {}
+    private static final List<BigMove> BIGMOVES = new ArrayList<>();
     private record Lesson(ServerPlayer player, NpcBenderEntity master, long dueTick) {}
     private static final List<Lesson> LESSONS = new ArrayList<>();
 
@@ -55,6 +60,9 @@ public final class NpcScenes {
 
     /** Follow camera of the flight scene (translation only, side 3/4 view about 9 blocks out, level with the Avatar) (right, up, forward, look right/up/forward, vfov). */
     public static final double[] FLY_CAMERA = {7.0, 1.9, -5.5, 0.0, 1.3, 0.0, 56.0};
+
+    /** Side-on camera of the big-move scenes: right 9.5, up 2.6, forward 5.2, looking at the middle of the field, vfov 62. */
+    public static final double[] BIGMOVE_CAMERA = {9.5, 2.6, 5.2, 0.0, 1.0, 5.6, 62.0};
 
     private NpcScenes() {}
 
@@ -74,6 +82,8 @@ public final class NpcScenes {
         if (take.profile().equals(PREFIX + "avatar_state_fly")) return FLY_CAMERA;
         if (take.profile().equals(PREFIX + NpcCivilianScene.NAME)) return NpcCivilianScene.camera();
         if (take.profile().equals(PREFIX + AvatarAwakenScene.NAME)) return AvatarAwakenScene.camera();
+        // Big moves: the Avatar and the target 8 blocks ahead (13.5 after a carry) side on, from a little behind the caster.
+        if (take.profile().startsWith(PREFIX + "avatar_bigmove_")) return BIGMOVE_CAMERA;
         if (NpcRoleScenes.NAMES.contains(take.profile().substring(Math.min(PREFIX.length(), take.profile().length()))))
             return NpcRoleScenes.camera(take.profile().substring(PREFIX.length()));
         // SHOWCASE_CAMERA set: honour it (a wide shot) instead of the close framing; unset keeps the close framing
@@ -227,6 +237,44 @@ public final class NpcScenes {
                 level.addFreshEntity(target);
                 ENERGY.add(new EnergyPending(player, target, level.getGameTime() + 25));
             }
+            case "avatar_bigmove_water", "avatar_bigmove_earth", "avatar_bigmove_air" -> {
+                Element bar = scene.endsWith("water") ? Element.WATER : scene.endsWith("earth") ? Element.EARTH : Element.AIR;
+                ShowcaseStage.dressTrailerMonk(player);
+                com.avatarbending.command.air.AirCommand.setTattooed(player, true);
+                com.avatarbending.command.air.AirCommand.setHeadStyle(player, "shaved");
+                BenderData.of(player).ifPresent(d -> {
+                    var s = d.state();
+                    s.forceElement(Element.AIR);
+                    s.setTier(MasteryTier.MASTER);
+                    s.restoreLearned(Set.of("avatarbending:air_blast"));
+                    s.equip("avatarbending:air_blast");
+                    s.avatar().setAvatar(true);
+                    s.avatar().openElement(Element.WATER);
+                    s.avatar().openElement(Element.EARTH);
+                    s.avatar().setStateTicks(0);
+                    s.avatar().setStateReadyAt(0);
+                    s.loadout().setBarElement(bar);
+                });
+                BenderCapability.sync(player);
+                clearProps(level, at, false);
+                level.getEntitiesOfClass(Mob.class, new AABB(at.x(), at.y(), at.z(), at.x(), at.y(), at.z()).inflate(30),
+                        m -> !(m instanceof NpcBenderEntity)).forEach(Mob::discard);
+                double yawRad = Math.toRadians(at.yaw());
+                double tx = at.x() - Math.sin(yawRad) * BIGMOVE_GAP, tz = at.z() + Math.cos(yawRad) * BIGMOVE_GAP;
+                NpcBenderEntity target = NpcEntities.FIRE_NATION_BENDER.get().create(level);
+                if (target == null) return;
+                target.moveTo(tx, at.y(), tz, at.yaw() + 180f, 0f);
+                target.setYHeadRot(at.yaw() + 180f);
+                target.setYBodyRot(at.yaw() + 180f);
+                target.configure(NpcRank.SOLDIER, NpcRole.WARRIOR);
+                target.setPersistenceRequired();
+                target.goalSelector.removeAllGoals(g -> true);
+                target.targetSelector.removeAllGoals(g -> true);
+                level.addFreshEntity(target);
+                darkenFloor(level, at, (at.x() + tx) / 2, (at.z() + tz) / 2);
+                AVATAR_STATE.add(new Pending(player, level.getGameTime() + 40));
+                BIGMOVES.add(new BigMove(player, target, bar, level.getGameTime() + BIGMOVE_CAST_TICK));
+            }
             case AvatarAwakenScene.NAME -> AvatarAwakenScene.apply(player, at);
             case "npc_dai_li", "npc_heal" -> NpcRoleScenes.apply(player, scene, at);
             case "npc_teach" -> {
@@ -316,6 +364,12 @@ public final class NpcScenes {
             p.getAbilities().flying = true; // the state's flight is on: take off, as the double jump would
             p.onUpdateAbilities();
             p.teleportTo(p.getX(), p.getY() + 1.2, p.getZ());
+            return true;
+        });
+        BIGMOVES.removeIf(p -> {
+            if (p.player().level().getGameTime() < p.dueTick()) return false;
+            AvatarBending.LOGGER.info("[showcase] scene avatar_bigmove: {} -> {}", p.element(),
+                    com.avatarbending.avatar.AvatarBigMoveControl.start(p.player(), p.target(), p.element()));
             return true;
         });
         if (AVATAR_STATE.isEmpty()) return;

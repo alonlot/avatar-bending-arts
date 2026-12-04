@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.Locale;
 import java.util.function.Supplier;
 
-/** Client to server: the Avatar State key (0) or the energybending key (1). Server decides everything. */
+/** Client to server: the Avatar State key (0), the energybending key (1) or the big move key (2). Server decides everything. */
 public record CAvatarActionPacket(int action) {
     public static void encode(CAvatarActionPacket m, FriendlyByteBuf buf) { buf.writeVarInt(m.action); }
 
@@ -24,6 +24,8 @@ public record CAvatarActionPacket(int action) {
                         "message.avatarbending.avatar_state." + r.name().toLowerCase(Locale.ROOT)), true);
             } else if (m.action == 1) {
                 Energybending.startOnLookTarget(player, !player.isShiftKeyDown());
+            } else if (m.action == 2) {
+                AvatarBigMoveControl.startOnLookTarget(player);
             }
         });
         ctx.get().setPacketHandled(true);

@@ -166,6 +166,12 @@ public final class Net {
         CHANNEL.registerMessage(id++, CSetBarElementPacket.class,
                 CSetBarElementPacket::encode, CSetBarElementPacket::decode, CSetBarElementPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        // Fight feel 2.5 - appended: the clip a big move plays on its caster and target.
+        CHANNEL.registerMessage(id++, com.avatarbending.avatar.SAvatarMovePosePacket.class,
+                com.avatarbending.avatar.SAvatarMovePosePacket::encode,
+                com.avatarbending.avatar.SAvatarMovePosePacket::decode,
+                com.avatarbending.avatar.SAvatarMovePosePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {
