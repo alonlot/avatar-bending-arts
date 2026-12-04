@@ -195,6 +195,70 @@ public class AvatarGameTests {
         helper.succeed();
     }
 
+    private static void inState(ServerPlayer p) {
+        state(p).avatar().setAvatar(true);
+        state(p).avatar().setStateTicks(400);
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void anAirAvatarFliesInTheStateAndItEndsOnExitAndAFireAvatarDoesNotFly(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer air = player(helper, Element.AIR, MasteryTier.MASTER, 2, 2);
+        float before = air.getAbilities().getFlyingSpeed();
+        helper.assertTrue(!air.getAbilities().mayfly, "an ordinary player starts without mayfly");
+        inState(air);
+        AvatarState.tickPlayer(air);
+        helper.assertTrue(air.getAbilities().mayfly && AvatarState.flightGranted(air), "the air Avatar was not granted flight");
+        helper.assertTrue(air.getAbilities().getFlyingSpeed() == AvatarRules.FLY_SPEED, "flying speed " + air.getAbilities().getFlyingSpeed());
+        state(air).avatar().setStateTicks(1);
+        AvatarState.tickPlayer(air);
+        helper.assertTrue(!state(air).avatar().inAvatarState(), "the state should have ended");
+        helper.assertTrue(!air.getAbilities().mayfly && !air.getAbilities().flying && !AvatarState.flightGranted(air), "flight leaked past the exit");
+        helper.assertTrue(air.getAbilities().getFlyingSpeed() == before, "flying speed not restored exactly: " + air.getAbilities().getFlyingSpeed());
+
+        ServerPlayer fire = player(helper, Element.FIRE, MasteryTier.MASTER, 5, 5);
+        inState(fire);
+        AvatarState.tickPlayer(fire);
+        helper.assertTrue(!fire.getAbilities().mayfly && !AvatarState.flightGranted(fire), "a fire Avatar must not fly");
+
+        ServerPlayer opened = player(helper, Element.FIRE, MasteryTier.MASTER, 8, 2);
+        inState(opened);
+        state(opened).avatar().openElement(Element.AIR);
+        AvatarState.tickPlayer(opened);
+        helper.assertTrue(opened.getAbilities().mayfly, "an Avatar who opened air flies");
+        AvatarState.onDeath(opened);
+        helper.assertTrue(!opened.getAbilities().mayfly && !AvatarState.flightGranted(opened), "flight leaked past death");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void theStatesFlightNeverTouchesCreativeFlightAndLogoutAndDimensionRemoveIt(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer creative = player(helper, Element.AIR, MasteryTier.MASTER, 2, 2);
+        creative.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        creative.getAbilities().setFlyingSpeed(0.1f);
+        creative.getAbilities().flying = true;
+        inState(creative);
+        AvatarState.tickPlayer(creative);
+        helper.assertTrue(!AvatarState.flightGranted(creative), "creative flight must not be granted over");
+        helper.assertTrue(creative.getAbilities().getFlyingSpeed() == 0.1f, "creative flying speed was changed");
+        state(creative).avatar().setStateTicks(1);
+        AvatarState.tickPlayer(creative);
+        helper.assertTrue(creative.getAbilities().mayfly && creative.getAbilities().flying, "creative flight must survive the exit");
+        helper.assertTrue(creative.getAbilities().getFlyingSpeed() == 0.1f, "creative flying speed changed on exit");
+
+        ServerPlayer p = player(helper, Element.AIR, MasteryTier.MASTER, 6, 2);
+        inState(p);
+        AvatarState.tickPlayer(p);
+        helper.assertTrue(AvatarState.flightGranted(p), "no flight");
+        AvatarState.endFlight(p); // what logout and a dimension change call
+        helper.assertTrue(!p.getAbilities().mayfly && p.getAbilities().getFlyingSpeed() == 0.05f, "end of flight left a grant or a speed");
+        AvatarState.tickPlayer(p); // still in the state: the next tick grants again
+        helper.assertTrue(AvatarState.flightGranted(p), "flight did not come back while still in the state");
+        AvatarState.endFlight(p);
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", batch = BATCH)
     public static void dyingInTheAvatarStateEndsTheCycleButKeepsTheBirthElement(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
@@ -282,10 +346,10 @@ public class AvatarGameTests {
         var a = helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
         var b = helper.absolutePos(new net.minecraft.core.BlockPos(14, 4, 10));
         var spawned = SettlementPopulator.populate(helper.getLevel(), BoundingBox.fromCorners(a, b), roster);
-        helper.assertTrue(spawned.size() == 11, "expected 11 NPCs, got " + spawned.size());
+        helper.assertTrue(spawned.size() == 12, "expected 12 NPCs, got " + spawned.size());
         long named = spawned.stream().filter(n -> n.getRank() == NpcRank.NAMED_MASTER).count();
         long sages = spawned.stream().filter(n -> n.getRole() == NpcRole.SAGE).count();
-        helper.assertTrue(named == 1 && sages == 1, "named masters " + named + ", sages " + sages);
+        helper.assertTrue(named == 2 && sages == 1, "named masters (Hoshin and the combustion master) " + named + ", sages " + sages);
         for (NpcBenderEntity n : spawned) {
             helper.assertTrue(n.isPersistenceRequired(), "settlement NPC would despawn");
             helper.assertTrue(n.nation() == NpcNation.FIRE_NATION, "wrong nation");

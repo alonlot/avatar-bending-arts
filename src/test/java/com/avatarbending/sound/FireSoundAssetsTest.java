@@ -24,7 +24,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Plan 1E Task 12 (extended by lane-fire): the 48 generated fire sound files, their {@code sounds.json} events and their
+ * Plan 1E Task 12 (extended by lane-fire): the 51 generated fire sound files, their {@code sounds.json} events and their
  * {@code SoundEvent} registrations must agree EXACTLY with the generator's manifest
  * ({@code build_scripts/fire_sounds_manifest.json}, the provenance record and this test's oracle), in
  * both directions: a manifest cue with no file, no event or no registration fails, and so does a file,
@@ -63,11 +63,11 @@ class FireSoundAssetsTest {
     // ------------------------------------------------------------------ the oracle itself
 
     @Test
-    void theManifestHoldsThe48CuesAndNoSecret() throws IOException {
+    void theManifestHoldsThe51CuesAndNoSecret() throws IOException {
         // 44 ability cues (run 1, phase 1E) + 4 world cues (run 2, lane-fire: the Ran and Shaw rite,
         // the awakening brazier, the Dancing Dragon).
-        assertEquals(48, manifest().size(), "the manifest is the generator's record of 48 cues");
-        assertEquals(48, manifestNames().size(), "manifest cue names must be unique");
+        assertEquals(51, manifest().size(), "the manifest is the generator's record of 51 cues");
+        assertEquals(51, manifestNames().size(), "manifest cue names must be unique");
         String raw = Files.readString(MANIFEST, StandardCharsets.UTF_8);
         assertFalse(raw.contains("xi-api-key"), "the manifest must not carry request headers");
         assertFalse(Pattern.compile("sk_[A-Za-z0-9]{16,}").matcher(raw).find(), "the manifest must not carry an API key");

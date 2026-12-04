@@ -62,5 +62,24 @@ public final class AirRamps {
             new Stop(0.60f, 0.663f, 0.498f, 0.243f, 0.80f),
             new Stop(1.00f, 0.663f, 0.498f, 0.243f, 0.00f));
 
+    /** Air Swipe's lens band: a solid pale cyan, #BFE3E8 at about 80 % over its whole length (the renderer tapers the ends). */
+    public static final ColorRamp AIR_LENS = new ColorRamp(
+            new Stop(0.00f, 0.749f, 0.890f, 0.910f, 0.00f),
+            new Stop(0.10f, 0.749f, 0.890f, 0.910f, 0.80f),
+            new Stop(0.80f, 0.749f, 0.890f, 0.910f, 0.80f),
+            new Stop(1.00f, 0.749f, 0.890f, 0.910f, 0.00f));
+
+    /**
+     * Flat two-tone beige dust (show: #DDCAA2 and #B3A491, hard step between the two tones, 85 % opaque): the only colour of
+     * air dust puffs and billow plumes in the fight pass (fight feel 1.7 / 2.4), never a grey smoke ramp.
+     */
+    public static final ColorRamp AIR_BEIGE = new ColorRamp(
+            new Stop(0.00f, 0.867f, 0.792f, 0.635f, 0.00f),
+            new Stop(0.10f, 0.867f, 0.792f, 0.635f, 0.85f),
+            new Stop(0.48f, 0.867f, 0.792f, 0.635f, 0.85f),
+            new Stop(0.52f, 0.702f, 0.643f, 0.569f, 0.85f),
+            new Stop(0.90f, 0.702f, 0.643f, 0.569f, 0.85f),
+            new Stop(1.00f, 0.702f, 0.643f, 0.569f, 0.00f));
+
     private AirRamps() {}
 }

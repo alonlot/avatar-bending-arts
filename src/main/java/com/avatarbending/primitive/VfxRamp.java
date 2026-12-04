@@ -77,6 +77,10 @@ public enum VfxRamp {
     AIR_GREY(15, com.avatarbending.primitive.air.AirRamps.AIR_GREY),
     /** Wire id 38 (the coordinator reserves 32-33; 38 and up for new ramps): the sand-loaded column of an Avatar State spout. */
     AIR_SAND(38, com.avatarbending.primitive.air.AirRamps.AIR_SAND),
+    /** Wire id 39: Air Swipe's flat lens band (show: #BFE3E8, about 80 % opaque, a bright white core line over it). */
+    AIR_LENS(39, com.avatarbending.primitive.air.AirRamps.AIR_LENS),
+    /** Wire id 40: flat two-tone beige dust (fight feel 1.7): air dust puffs and billow plumes; 52-55 stay reserved for combat-core. */
+    AIR_BEIGE(40, com.avatarbending.primitive.air.AirRamps.AIR_BEIGE),
 
     // Plan 2D water (Task 15): plantbending swamp ramp.
     SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),
@@ -98,6 +102,10 @@ public enum VfxRamp {
     ENERGY_ORANGE_BODY(32, solid(1.00f, 0.416f, 0.10f)),
     ENERGY_ORANGE_CORE(33, solid(1.00f, 0.93f, 0.62f)),
 
+    /** Combustion blast body (wire id 50): the fireball's yellow, #f9e144, one hue end to end. */
+    COMBUSTION_BLAST(50, solid(0.976f, 0.882f, 0.267f)),
+    /** Combustion core (wire id 51): the blast's white-yellow heart, #fef8d1. */
+    COMBUSTION_CORE(51, solid(0.996f, 0.973f, 0.820f)),
     // Fight feel (combat core): flat one-hue ramps, ids 52-55 only.
     /** A clash or break-out flash: pure white. */
     CLASH_FLASH(52, solid(1.00f, 1.00f, 1.00f)),

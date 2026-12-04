@@ -34,9 +34,9 @@ public final class AirAreaVfx {
         float p = clamp(power);
         return VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.sphere(chest, 1.4f + 0.6f * p).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .count(14 + Math.round(10 * p)).speed(-0.09f).scale(0.9f).lifetime(14))
+                        .count(4 + Math.round(3 * p)).speed(-0.09f).scale(0.9f).lifetime(14))
                 .emitter(VfxSpec.Emitter.sphere(chest, 1.2f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .count(8).speed(-0.12f).scale(0.7f).lifetime(9))
+                        .count(3).speed(-0.12f).scale(0.7f).lifetime(9))
                 .mesh(VfxSpec.Mesh.of(MeshKind.ORB, chest).radius(0.22f + 0.1f * p).lifetime(10)
                         .ramp(VfxRamp.AIR).intensity(0.9f))
                 .build();
@@ -86,11 +86,9 @@ public final class AirAreaVfx {
                         .radius(sphere ? r * 0.4f : r * 0.35f).arc(sphere ? 180f : 70f).spin(2.5f)
                         .lifetime(5).ramp(VfxRamp.AIR_STREAK).intensity(0.22f))
                 .emitter(VfxSpec.Emitter.ring(ground.add(0, 0.3, 0), UP, 0.6f).sprite(AirVfx.STREAK)
-                        .ramp(VfxRamp.AIR_STREAK).count(30 + Math.round(20 * p)).speed(0.35f + 0.05f * r)
-                        .scale(1.3f + 0.5f * p).lifetime(12))
-                .emitter(VfxSpec.Emitter.sphere(centre.add(0, 0.8, 0), 0.6f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .count(16 + Math.round(10 * p)).speed(0.18f + 0.03f * r).scale(1.4f).lifetime(14));
-        // The show's thick billowing plumes: opaque cream-grey puffs on a ring, thrown up AND out, climbing about two
+                        .ramp(VfxRamp.AIR_STREAK).count(6 + Math.round(4 * p)).speed(0.35f + 0.05f * r)
+                        .scale(1.3f + 0.5f * p).lifetime(12));
+        // The show's thick billowing plumes: flat two-tone beige puffs (AIR_BEIGE, never grey smoke) on a ring, thrown up AND out, climbing about two
         // body heights (3-4 blocks) in BOMB_PUFF_LIFE ticks, plus a low skid of puffs rolling out along the ground.
         // About 10 puffs only: six slanted jets round a ring just outside the caster (so the bender stays visible inside it),
         // each up and out, plus a low skid ring. All gone by BOMB_PUFF_LIFE ticks.
@@ -98,10 +96,10 @@ public final class AirAreaVfx {
             double ang = 2 * Math.PI * (k + 0.5) / BOMB_JETS;
             Vec3 out = new Vec3(Math.cos(ang), 0, Math.sin(ang));
             Vec3 axis = out.scale(BOMB_JET_OUT).add(0, 1, 0);
-            AirVfx.billowBurst(b, ground.add(out.scale(BOMB_RING_R)).add(0, 0.4, 0), axis, 12f, 0.15f, 1, BOMB_PUFF_RISE,
+            AirVfx.beigeDust(b, ground.add(out.scale(BOMB_RING_R)).add(0, 0.4, 0), axis, 12f, 0.15f, 1, BOMB_PUFF_RISE,
                     BOMB_PUFF_SCALE, BOMB_PUFF_LIFE);
         }
-        AirVfx.billowRing(b, ground.add(0, 0.5, 0), UP, BOMB_RING_R, 4, 0.3f, BOMB_PUFF_SCALE * 0.9f, BOMB_PUFF_LIFE);
+        AirVfx.beigeRing(b, ground.add(0, 0.5, 0), UP, BOMB_RING_R, 4, 0.3f, BOMB_PUFF_SCALE * 0.9f, BOMB_PUFF_LIFE);
         b.shake(centre, 0.2f + 0.3f * p + (sphere ? 0.15f : 0f), 8f + r, VfxSpec.ShakeKind.EXPLOSION);
         return b.build();
     }

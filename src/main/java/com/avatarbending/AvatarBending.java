@@ -25,6 +25,7 @@ public class AvatarBending {
         com.avatarbending.registry.FireEntities.register(modBus);
         com.avatarbending.registry.FireSounds.register(modBus);
         com.avatarbending.vfx.VfxConfig.register();
+        com.avatarbending.config.BendingUiConfig.register();
         com.avatarbending.world.earth.EarthConfig.register();
         com.avatarbending.registry.EarthBlocks.BLOCKS.register(modBus);
         com.avatarbending.registry.EarthItems.ITEMS.register(modBus);

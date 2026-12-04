@@ -101,15 +101,15 @@ class AirShieldDefinitionTest {
     @Test
     void theCocoonIsAFullSphereThatFlingsOpen() {
         VfxSpec wrap = AirVfx.cocoonWrap(AirShield.COCOON_RADIUS);
-        assertSustainedAndAir(wrap);
+        assertTrue(wrap.heatSources().isEmpty(), "no heat");
         assertTrue(wrap.meshes().size() >= 3, "broad orbiting bands round the body");
-        assertTrue(wrap.emitters().stream().anyMatch(e -> AirVfx.WISP.equals(e.sprite()) && e.speed() < 0),
-                "wisps drawn inward as it tightens");
+        assertEquals(AirVfx.COCOON_BANDS, wrap.meshes().size(), "fight feel 2.4: three strokes, no edge bands");
+        assertTrue(wrap.emitters().isEmpty(), "no wisps");
 
         VfxSpec fling = AirVfx.cocoonFling(new Vec3(0, 1, 0), 3f);
-        assertTrue(fling.emitters().stream().anyMatch(e -> AirVfx.STREAK.equals(e.sprite()) && e.speed() > 0.4f
-                        && e.baseCount() >= 20),
-                "the wrapped wind blasts outward");
+        assertTrue(fling.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.SHOCKWAVE),
+                "the wrapped wind blasts outward as one flat ring");
+        assertTrue(fling.emitters().stream().mapToInt(VfxSpec.Emitter::baseCount).sum() <= 8, "a few puffs, not dozens of lines");
         assertTrue(fling.emitters().stream().noneMatch(e -> VfxSpec.FLAME_EMBER.equals(e.sprite())));
     }
 

@@ -514,3 +514,71 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   lane-combat-core.
 - New lanes started: lane-combustion (owner request "add combustion bending"), lane-ability-ui (owner request: faster
   switching and a visual selection GUI), lane-combat-core (this spec, sections 1.x).
+
+## Batch 53: lane-show-air follow-up (2026-12-03 ~23:47Z)
+- Merged lane-show-air c6820947 (fast-forward). Fixed: blades rock-split clean take (checked: rock whole before release,
+  destroyed by the blade at about +0.3 s; it turns to dust, the show splits it: sent to fight-feel 2.4), energybending wide
+  shot, wall-to-wall kicks (runner still crosses backwards), Avatar State flight in the bubble. Not fixed: R2-04 swipe lens
+  after 3 rounds (needs a renderer change).
+- Water source-draw (lane-show-water 9d7e7bc9) reviewed and accepted on water_whip_water / water_whip_snow; merge waits for
+  the lane's READY with origin/dev merged. Finding: the draw arc stays visible after the strike (overlaps the whip).
+- Tests on the merge: unit 2842 tests, 0 failures; GameTests 1586/1586 required passed.
+
+## Batch 54: lane-ability-ui (2026-12-04 ~00:27Z)
+- Owner request: faster, cleaner ability switching and a visual selection GUI. Merged lane-ability-ui 50d6d1eb
+  (session_01RfGAottzcM1dBujsKFxr9q), fast-forward.
+- Delivered: 5-slot bending bar with icons and cooldowns; Alt+scroll / Alt+1..5 / G stance switching with client prediction;
+  icon wheel (R) with two rings and details; loadout screen (K) with categories, search and drag-assign; 61 generated icons;
+  Avatar State element stepping (Alt+scroll); switching refused while charging.
+- Coordinator checked wheel_fire, bar_cooldown, loadout, icons_32: clean and readable. Sent back (same branch): swap on an
+  occupied slot, stronger stance dim, 4 soft 16 px icons + fire_blade reads as a sword, capitalised descriptions, uneven
+  outer-ring spacing.
+- Not verified: real keyboard/mouse input in a client (screens were driven by dev hooks).
+- Tests on the merge: unit 2904 tests, 0 failures; GameTests 1597/1597 required passed.
+- Known risk: GameTests run on natural terrain with a fixed seed, so new tests move other tests' plots (water lane saw 3
+  non-water failures from falling gravel). Water lane isolates those 3 plots.
+
+## Batch 55: lane-ability-ui follow-ups (2026-12-04 ~01:11Z)
+- Merged lane-ability-ui e6b1963b (fast-forward): swap on an occupied slot, stance dim 0xC8 above the items, flame-edged
+  fire_blade plus 4 redrawn icons, capitalised descriptions, one even wheel ring when it fits (two balanced rings on small
+  screens), vanilla hotbar/hearts/food hidden while the wheel is open.
+- Coordinator checked wheel_fire (even ring) and stance (grey hotbar, "Stance" label). Still weak: leg_forms and ice_breath
+  at 16 px after 3 rounds. Real input still not tested.
+- Tests on the merge: unit 2912 tests, 0 failures; GameTests 1598/1598 required passed.
+
+## Batch 56: lane-show-air fight-feel 2.4 (2026-12-04 ~01:50Z)
+- Merged lane-show-air 340cca45 with a merge commit (8dc37cef); the lane had merged dev before batch 55, so a fast-forward
+  was not possible. The first test run on this batch tested dev without the merge (my --ff-only failed and the chain did not
+  stop): discarded; the run below is on 8dc37cef.
+- Fixed (lane, checked by coordinator on air_blades_primary_tap_strip10fps and air_bomb_primary_full): one crescent per throw,
+  cut rock = 2 slabs + flat beige puff; Air Bomb flat beige puffs (AIR_BEIGE, VfxRamp 40), no grey; cocoon 3 strokes; swipe
+  1.3-block crescent; Air Blades cooldown 24 t -> 5 t; counters at 3 t; 12 light release clips 0.8-0.95 s.
+- Decisions sent back: swipe visual must cover its 3-6 block hit (fan of 2-3 strokes); ground V dust must read clearly.
+  Earth landing chips (8-10 lingering dark chips) passed to lane-show-earth for 2.3.
+- Not built yet: SPEC 1.1 timing table / cancel point (waits for lane-combat-core); 2.5 big Avatar moves.
+- Tests on the merge: unit 2925 tests, 0 failures; GameTests 1598/1598 required passed.
+
+## Batch 57: lane-combustion (2026-12-04 ~02:05Z)
+- Owner request "add combustion bending". Merged lane-combustion 65d394f4 (session_01RfGAovCTNAhHqA2QidtN2w). One conflict
+  in LavaLookTest (air AIR_BEIGE vs combustion ids 50/51): kept both. VfxRamp ids checked unique (38, 39, 40, 50, 51).
+- Delivered: `combustion` (hold, forehead streak up to 40 blocks, radius 3.5 blast, block damage only with mobGriefing),
+  `combustion_spark` (radius 1.5), misfire on hurt or head in water (blast at the head, hurts the caster), original master
+  Vessa Kaitan in Caldera Town, scroll_combustion, 3 clips, 3 sound cues (14 credits).
+- Coordinator checked combustion_full_wide, combustion_misfire_wide, combustion_charge_close. Sent back: rings form a disc
+  that hides the head for ~1.7 s (want a forehead mark + thin rings around the head), stance not readable from the side,
+  blast mostly white (want #f9e144 / #fef8d1), grey smoke lingers past 1.5 s, missing misfire self-damage GameTest.
+- Not done: barrage, master skin, scroll in loot (FireScrollResourcesTest forbids Master fire scrolls).
+- Tests on the merge: unit 2935 tests, 0 failures; GameTests 1612/1612 required passed.
+
+## Batch 58: lane-combustion follow-ups (2026-12-04 ~03:24Z)
+- Merged lane-combustion 6ca65068 (fast-forward). Fixed: forehead dot + faint thin rings, face visible during the whole
+  charge (coordinator checked combustion_charge_close round 4); yellow blast, smoke gone about 20 t after impact; misfire
+  self-damage GameTest, which found a real bug (with PvP off the misfire never hurt its caster; fixed in CombustionBlast).
+  Still WEAK after 3 rounds: wide stance from the side camera. Not built: barrage.
+- Tests: unit 2935 tests, 0 failures. GameTests run 1: 1612/1613, failed earthWaveEarthElevatorGrindsUpTheFaceAndSetsALedge
+  ("and it is climbing" at LIFT_TICKS+3). Run 2 on the same commit: 1613/1613. Flaky; no earth code changed in this batch.
+  Sent to lane-show-earth to make the test deterministic.
+- Water lane blocked: its permission check refused narrowing the drop-check scope in
+  AirProjectileGameTests.aBladeCutsTimberWithinItsBudgetAndStopsAtMetal (natural-terrain rails outside the plot). Coordinator
+  did not make the change either. Owner decision requested (approve the narrower scope, move GameTests to a flat world, or
+  merge with the known failure).

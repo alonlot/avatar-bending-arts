@@ -54,8 +54,11 @@ final class AirCurrentRenderer extends EntityRenderer<AirProjectileConstruct> {
                 heading(entity), travelled);
         float fadeIn = Math.min(1f, (entity.tickCount + partialTicks + 1f) / 2f);
         var shift = AirLook.bodyShift(entity.lookShape(), heading(entity), travelled);
-        WindPainter.paintNow(body, here.x + shift.x, here.y + shift.y, here.z + shift.z, partialTicks, entity.getId() * 7919L, fadeIn);
-        if (entity.lookShape() == com.avatarbending.entity.air.AirProjectileConstruct.Shape.BLADE) {
+        boolean blade = entity.lookShape() == com.avatarbending.entity.air.AirProjectileConstruct.Shape.BLADE;
+        if (!blade) { // a blade is ONE bold crescent (fight feel 2.4): its thin razor twin would be a second stacked arc
+            WindPainter.paintNow(body, here.x + shift.x, here.y + shift.y, here.z + shift.z, partialTicks, entity.getId() * 7919L, fadeIn);
+        }
+        if (blade) {
             var bold = AirLook.bladeBody(heading(entity), entity.lookHalfWidth() > 0.8f);
             WindPainter.paintBlade(bold, here.x + bold.origin().x, here.y + bold.origin().y, here.z + bold.origin().z, fadeIn);
         }

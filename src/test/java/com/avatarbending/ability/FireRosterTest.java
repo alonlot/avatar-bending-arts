@@ -84,12 +84,14 @@ class FireRosterTest {
             variant("jet_propulsion_air_walk", "jet_propulsion", MOD, M),
             variant("jet_propulsion_wall_run", "jet_propulsion", SHIFT, M),
             root("lightning", M, true),
-            variant("lightning_redirect", "lightning", MOD, M));
+            variant("lightning_redirect", "lightning", MOD, M),
+            root("combustion", M, true),
+            new Row(P + "combustion_spark", P + "combustion", MOD, M, true)); // the spark enforces its own short windup
 
     private static final List<String> ROOT_IDS = List.of(
             P + "fire_fists", P + "fire_stream", P + "fireball_barrage", P + "flame_knives",
             P + "blazing_ring", P + "fire_whip", P + "fire_blade", P + "flame_shield", P + "leg_forms",
-            P + "flame_charge", P + "fire_breathing", P + "jet_propulsion", P + "lightning");
+            P + "flame_charge", P + "fire_breathing", P + "jet_propulsion", P + "lightning", P + "combustion");
 
     private static Set<String> roster(java.util.function.Predicate<Row> filter) {
         Set<String> out = new TreeSet<>();
@@ -107,9 +109,9 @@ class FireRosterTest {
     // ------------------------------------------------------------------ the roster itself
 
     @Test
-    void theThirteenCanonFamiliesAreRegisteredAsFireFamilyRoots() {
+    void theFourteenFireFamiliesAreRegisteredAsFireFamilyRoots() {
         Abilities.bootstrap();
-        assertEquals(13, ROOT_IDS.size(), "the Fire spec lists 13 abilities");
+        assertEquals(14, ROOT_IDS.size(), "the Fire spec lists 13 abilities, plus combustion");
         for (String id : ROOT_IDS) {
             Ability a = Abilities.REGISTRY.get(id).orElseThrow(() -> new AssertionError("missing family: " + id));
             assertEquals(Element.FIRE, a.element(), id);
@@ -120,16 +122,16 @@ class FireRosterTest {
         Set<String> registeredRoots = new TreeSet<>();
         for (Ability a : Abilities.REGISTRY.familyRoots(Element.FIRE)) registeredRoots.add(a.id());
         assertEquals(new TreeSet<>(ROOT_IDS), registeredRoots,
-                "the Fire family roots are exactly the 13 canon abilities (an extra or missing root fails)");
+                "the Fire family roots are exactly the 13 canon abilities plus combustion (an extra or missing root fails)");
     }
 
     @Test
-    void theFireRosterIsExactlyTheThirtyPinnedIds() {
-        assertEquals(30, ROSTER.size(), "13 roots + 17 variants");
-        assertEquals(17, ROSTER.stream().filter(r -> r.variant() != ROOT).count(), "17 variants");
+    void theFireRosterIsExactlyTheThirtyTwoPinnedIds() {
+        assertEquals(32, ROSTER.size(), "14 roots + 18 variants");
+        assertEquals(18, ROSTER.stream().filter(r -> r.variant() != ROOT).count(), "18 variants");
         assertEquals(roster(r -> true), registeredFireIds(),
                 "the registered Fire ids must equal the pinned roster (a forgotten or extra register fails)");
-        assertEquals(30, registeredFireIds().size());
+        assertEquals(32, registeredFireIds().size());
     }
 
     @Test
@@ -147,10 +149,10 @@ class FireRosterTest {
 
     @Test
     void chargeUseIsExactlyTheChargeUsageTestSet() {
-        // The same seven ids ChargeUsageTest pins: Fire Fists, Fire Stream, Fire Whip, Flame Shield,
-        // Fire Breathing, Jet Propulsion and Lightning; no variant declares charge.
+        // The same ids ChargeUsageTest pins: Fire Fists, Fire Stream, Fire Whip, Flame Shield,
+        // Fire Breathing, Jet Propulsion, Lightning, Combustion and its spark (the only variant that declares charge).
         assertEquals(Set.of(P + "fire_fists", P + "fire_stream", P + "fire_whip", P + "flame_shield",
-                        P + "fire_breathing", P + "jet_propulsion", P + "lightning"),
+                        P + "fire_breathing", P + "jet_propulsion", P + "lightning", P + "combustion", P + "combustion_spark"),
                 roster(Row::usesCharge));
         Abilities.bootstrap();
         Set<String> declared = new TreeSet<>();
@@ -234,8 +236,8 @@ class FireRosterTest {
                 P + "blazing_ring"), rootsByTier.get(N), "spec: Novice");
         assertEquals(Set.of(P + "fire_whip", P + "fire_blade", P + "flame_shield", P + "leg_forms",
                 P + "flame_charge"), rootsByTier.get(A), "spec: Adept");
-        assertEquals(Set.of(P + "fire_breathing", P + "jet_propulsion", P + "lightning"),
-                rootsByTier.get(M), "spec: Master");
+        assertEquals(Set.of(P + "fire_breathing", P + "jet_propulsion", P + "lightning", P + "combustion"),
+                rootsByTier.get(M), "spec: Master (plus the rare combustion)");
     }
 
     @Test
