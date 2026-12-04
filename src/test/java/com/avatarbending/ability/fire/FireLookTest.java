@@ -16,16 +16,49 @@ class FireLookTest {
     private static final Vec3 AT = new Vec3(3, 64, -2);
 
     @Test
-    void anImpactHasAFlashABloomingBallSparksEmbersAndSmoke() {
+    void anImpactHasAFlashABloomingBallAndSparks() {
         VfxSpec spec = FireLook.impact(VfxSpec.builder(), AT, VfxRamp.FIRE, 0.5f, false).build();
         assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == MeshKind.FLASH));
         assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == MeshKind.ORB));
-        for (VfxSprite s : new VfxSprite[] {VfxSprite.SPARK, VfxSprite.EMBER, VfxSprite.SMOKE}) {
+        for (VfxSprite s : new VfxSprite[] {VfxSprite.SPARK}) {
             assertTrue(spec.emitters().stream().anyMatch(e -> e.sprite().equals(s.id())), "missing " + s);
         }
         assertFalse(spec.heatSources().isEmpty());
         assertTrue(spec.shakes().isEmpty(), "a light hit does not shake the camera");
         FireVfxAssert.followsRamp(spec, VfxRamp.FIRE);
+    }
+
+    @Test
+    void anImpactThrowsThreeToEightBoldSparksHeavyHitsMost() {
+        for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
+            int light = sparks(FireLook.impact(VfxSpec.builder(), AT, ramp, 0f, false).build());
+            int mid = sparks(FireLook.impact(VfxSpec.builder(), AT, ramp, 0.5f, false).build());
+            int heavy = sparks(FireLook.impact(VfxSpec.builder(), AT, ramp, 1f, true).build());
+            assertEquals(3, light);
+            assertEquals(8, heavy);
+            assertTrue(mid >= 3 && mid <= 8 && light <= mid && mid <= heavy);
+        }
+    }
+
+    @Test
+    void greySmokeComesOnlyFromHeavyHits() {
+        for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
+            VfxSpec light = FireLook.impact(VfxSpec.builder(), AT, ramp, 0.5f, false).build();
+            VfxSpec heavy = FireLook.impact(VfxSpec.builder(), AT, ramp, 1f, true).build();
+            assertTrue(light.emitters().stream().noneMatch(e -> e.sprite().equals(VfxSprite.SMOKE.id())), "no puff on a light hit");
+            assertTrue(heavy.emitters().stream().anyMatch(e -> e.sprite().equals(VfxSprite.SMOKE.id())), "heavy hits keep smoke");
+        }
+    }
+
+    @Test
+    void anImpactIsFlashBloomSparksAndSmokeNotACloudOfParticles() {
+        VfxSpec spec = FireLook.impact(VfxSpec.builder(), AT, VfxRamp.FIRE, 1f, true).build();
+        int particles = spec.emitters().stream().mapToInt(e -> e.baseCount()).sum();
+        assertTrue(particles <= 8 + 6, "sparks plus a little smoke, got " + particles);
+    }
+
+    private static int sparks(VfxSpec spec) {
+        return spec.emitters().stream().filter(e -> e.sprite().equals(VfxSprite.SPARK.id())).mapToInt(e -> e.baseCount()).sum();
     }
 
     @Test

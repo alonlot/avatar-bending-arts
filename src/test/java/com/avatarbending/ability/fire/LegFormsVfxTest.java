@@ -94,4 +94,21 @@ class LegFormsVfxTest {
         assertTrue(pts.get(pts.size() - 1).y < pts.get(0).y, "the streak runs downward");
         assertTrue(pts.get(pts.size() - 1).z > pts.get(0).z, "and forward");
     }
+
+    @Test
+    void theKickingFootBurnsOnEveryTickFromTheStartOfTheExtensionToTheSheet() {
+        Vec3 facing = new Vec3(0, 0, 1);
+        for (int tick = 1; tick <= LegForms.WAVE_DELAY_TICKS + LegForms.FOOT_FLAME_TAIL_TICKS; tick++) {
+            VfxSpec s = LegFormsVfx.kickFootFlame(FEET, facing, VfxRamp.FIRE, tick);
+            assertEquals(1, s.meshes().size(), "a flame orb at the foot on tick " + tick);
+            assertFalse(s.emitters().isEmpty(), "sparks on tick " + tick);
+            Vec3 foot = s.meshes().get(0).origin();
+            assertTrue(foot.z > FEET.z + 0.4 && foot.z < FEET.z + 1.2, "in front of the caster: " + foot);
+            assertTrue(foot.y > FEET.y + 0.3 && foot.y < FEET.y + 0.9, "at leg height: " + foot);
+            assertTrue(s.meshes().get(0).lifetimeTicks() >= 2, "overlaps the next tick: no empty ticks");
+            FireVfxAssert.followsRamp(s, VfxRamp.FIRE);
+        }
+        Vec3 out = LegFormsVfx.kickFootFlame(FEET, facing, VfxRamp.FIRE, LegForms.WAVE_DELAY_TICKS).meshes().get(0).origin();
+        assertEquals(FEET.y + 0.75, out.y, 0.05, "level and out on the beat");
+    }
 }

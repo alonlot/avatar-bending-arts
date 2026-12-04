@@ -23,6 +23,7 @@
         { "name": "FogShape", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "Opacity", "type": "float", "count": 1, "values": [ 0.35 ] },
         { "name": "HotCore", "type": "float", "count": 1, "values": [ 1.0 ] },
-        { "name": "Emission", "type": "float", "count": 1, "values": [ 1.0 ] }
+        { "name": "Emission", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "Flat", "type": "float", "count": 1, "values": [ 0.0 ] }
     ]
 }

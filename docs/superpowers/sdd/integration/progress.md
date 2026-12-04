@@ -670,3 +670,14 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Flaky (lane report): LightningGameTests stance test failed once (0 bolts sent back), passed on rerun. Same family as the
   batch 65 ping-pong flake. Open.
 - Tests: unit 3322, 0 failures; flat 1711/1711; worldgen 38/38 (registered 1749).
+
+## Batch 67: lane-show-fire look pass (2026-12-04 ~08:25Z)
+- Merged lane-show-fire 88a812cd (the lane had merged dev 40bd1013; merge tree equals the lane tree). VfxRamp: 47 ramps, no
+  duplicates (adds FIRE_GLOW 44, BLUE_GLOW 45, confirmed by the coordinator).
+- FIRE, BLUE_FIRE and WHIP_* are flat 4-tone ramps with a rim (new VFX_FLAT render type); the old additive look stays for
+  energybending, Avatar State and metalbending. FireLook.impact 3-8 sparks; grey smoke only on heavy hits; stream embers cut.
+- Coordinator checked: fire_whip_primary_full (flat crescent, yellow core, dark rim: PASS), leg_forms_primary_tap_strip10fps
+  (foot flame every tick to the sheet: PASS, closes the batch 65 kick finding), fire_stream_primary_full (flat beam with rim:
+  PASS; flames at the target read as a cloud t63-t101: NOT FIXED, as the lane reports). Charge orb still white-hot (minor).
+- Not re-recorded after the palette change: knives, pillar, ring, blue stream, blazing ring, jet propulsion (tests only).
+- Tests: unit 3329, 0 failures; flat 1711/1711; worldgen 38/38.
