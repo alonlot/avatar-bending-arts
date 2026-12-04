@@ -89,7 +89,16 @@ public final class EarthTestSupport {
                 h.getLevel().getChunkSource().addRegionTicket(ARENA_HELD, new net.minecraft.world.level.ChunkPos(cx, cz), 3, a);
             }
         }
-        h.startSequence().thenExecuteAfter(ARENA_HELD_SETTLE_TICKS, () -> {
+        h.startSequence().thenExecuteAfter(ARENA_HELD_SETTLE_TICKS, () -> {}).thenWaitUntil(() -> {
+            // Promotion of a held chunk is asynchronous and can take longer than the settle ticks when the server is
+            // busy (a full run): wait until every arena chunk really is entity-ticking, or the aim query can miss.
+            for (int cx = Math.min(a.getX(), b.getX()) >> 4; cx <= Math.max(a.getX(), b.getX()) >> 4; cx++) {
+                for (int cz = Math.min(a.getZ(), b.getZ()) >> 4; cz <= Math.max(a.getZ(), b.getZ()) >> 4; cz++) {
+                    h.assertTrue(h.getLevel().isPositionEntityTicking(new BlockPos(cx << 4, a.getY(), cz << 4)),
+                            "the arena chunk " + cx + "," + cz + " is not entity-ticking yet");
+                }
+            }
+        }).thenExecute(() -> {
             try {
                 body.run();
             } catch (net.minecraft.gametest.framework.GameTestAssertException e) {
