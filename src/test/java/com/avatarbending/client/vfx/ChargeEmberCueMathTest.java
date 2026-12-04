@@ -27,4 +27,14 @@ class ChargeEmberCueMathTest {
         double[] a = ChargeEmberCue.ringOffset(r, 0, 5, 0), b = ChargeEmberCue.ringOffset(r, 0, 5, 1);
         assertNotEquals(a[0], b[0], 1e-6);
     }
+
+    @Test
+    void theGatherGlowOutlivesTheChargeToTheStrikeBeat() {
+        com.avatarbending.ability.Abilities.bootstrap();
+        for (String id : new String[] {"avatarbending:fire_fists", "avatarbending:lightning", "avatarbending:fire_stream"}) {
+            int strike = com.avatarbending.ability.Abilities.ANIMATIONS.strikeTicks(id);
+            assertTrue(ChargeEmberCue.afterglowTicks(id) > strike, id + ": glow lit through the strike tick");
+            assertTrue(strike <= 4, id + ": the fire is out within 4 ticks of the release (was 6-8)");
+        }
+    }
 }

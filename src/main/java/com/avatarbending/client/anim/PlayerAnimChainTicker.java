@@ -34,6 +34,7 @@ public final class PlayerAnimChainTicker {
         for (AbstractClientPlayer player : level.players()) {
             ChargeTracker.State charge = PlayerAnimDriver.chargeOf(player);
             if (charge != null) ChargeEmberCue.emit(level, player, charge.abilityId(), charge.heldTicks());
+            else ChargeEmberCue.emitAfterglow(level, player);
         }
         ChargeEmberCue.endTick();
     }

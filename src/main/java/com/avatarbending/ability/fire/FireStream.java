@@ -92,7 +92,7 @@ public class FireStream implements ServerAbility {
      * to the hip (the anticipation), then the punch lands at full extension and the jet is resolved
      * and drawn from the fist. Must match the clip's keyframe (fire_stream.py, GATHER -> THRUST).
      */
-    public static final float STRIKE_SECONDS = 0.4f;
+    public static final float STRIKE_SECONDS = 0.2f;
     /** {@link #STRIKE_SECONDS} in server ticks (as {@code AnimationBinding.strikeTicks} rounds it). */
     public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
 

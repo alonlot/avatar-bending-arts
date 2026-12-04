@@ -8,8 +8,8 @@ loop is a slow breath that PUSHES: the stance sinks, the torso leans in and the 
 forward on the out-breath. The release is an explosive easeOutExpo thrust (2 ticks), a small recoil
 as the torrent leaves, steady pressure held, then a long recovery.
 
-strikeSeconds is 0.4 (FireStream.STRIKE_SECONDS): the release first cocks the hands back to the hip for
-0.3 s, the punch lands at full extension on 0.4 s and the server resolves the jet on that tick (DelayedCasts,
+strikeSeconds is 0.2 (FireStream.STRIKE_SECONDS): the release first cocks the hands back to the hip for
+0.1 s, the punch lands at full extension on 0.2 s and the server resolves the jet on that tick (DelayedCasts,
 as Fire Whip), so the flame leaves the extended fist, not the chest.
 """
 from rig import Clip, Pose, NEUTRAL
@@ -48,27 +48,28 @@ LOOP = Clip("fire_stream_charge_loop", 1.6, [
 
 THRUST = Pose(ra=(-90, 0, 0), la=(-76, 44, 0), torso=(20, -42, 0), head=(22, 0, 0), **lunge(42, 36, 15))
 # The strike beat of the release (seconds): the server resolves the jet here (FireStream.STRIKE_SECONDS),
-# on the key where the punch lands at full extension. Before it, 0.3 s of cock-back (both hands drawn to the hip).
-RELEASE = Clip("fire_stream_release", 2.9, [
-    # anticipation: the palms draw back to the hip with the torso wound (Northern Shaolin: cock, then explode)
+# on the key where the punch lands at full extension. Before it, 0.1 s of cock-back (both hands drawn to the hip).
+RELEASE = Clip("fire_stream_release", 2.7, [
+    # anticipation: the palms draw back to the hip with the torso wound (Northern Shaolin: cock, then explode);
+    # the charge orb stays lit on the palm through it (ChargeEmberCue afterglow)
     (0.0, HOLD, ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
-    (0.3, GATHER, ease("easeOutExpo", "easeOutExpo", "easeOutExpo")),
-    # the punch: sharp and explosive, the palm lands at full extension on 0.4 s
-    (0.4, THRUST, ease("easeOutElastic", "easeOutCubic", "easeOutExpo")),
+    (0.1, GATHER, ease("easeOutExpo", "easeOutExpo", "easeOutExpo")),
+    # the punch: sharp and explosive, the palm lands at full extension on 0.2 s and the jet is out that tick
+    (0.2, THRUST, ease("easeOutElastic", "easeOutCubic", "easeOutExpo")),
     # the torrent leaves: the lead arm kicks up, the head snaps back with the recoil
-    (0.5, THRUST.but(ra=(-104, 0, 0), la=(-80, 44, 0), torso=(12, -42, 0), head=(0, 0, 0)),
+    (0.3, THRUST.but(ra=(-104, 0, 0), la=(-80, 44, 0), torso=(12, -42, 0), head=(0, 0, 0)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
     # steady forward pressure: the line is held and leans back in
-    (0.8, THRUST.but(ra=(-92, 0, 0), torso=(18, -38, 0), head=(18, 0, 0)),
+    (0.6, THRUST.but(ra=(-92, 0, 0), torso=(18, -38, 0), head=(18, 0, 0)),
      ease("easeInOutCubic", "easeInOutSine", "easeInOutSine")),
     # the torrent keeps flowing for the whole hold (FireStreamCurve.FULL_FLOW_TICKS): the line is held, pressing in
-    (1.6, THRUST.but(ra=(-96, 0, 0), torso=(16, -40, 0), head=(16, 0, 0)),
+    (1.4, THRUST.but(ra=(-96, 0, 0), torso=(16, -40, 0), head=(16, 0, 0)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
-    (2.3, THRUST.but(ra=(-92, 0, 0), torso=(18, -38, 0), head=(18, 0, 0)),
+    (2.1, THRUST.but(ra=(-92, 0, 0), torso=(18, -38, 0), head=(18, 0, 0)),
      ease("easeInOutCubic", "easeInOutSine", "easeInOutSine")),
-    (2.6, Pose(ra=(-30, 0, 4), la=(-20, 15, -4), torso=(6, -12, 0), head=(6, 0, 0), **lunge(16, 14, 5)),
+    (2.4, Pose(ra=(-30, 0, 4), la=(-20, 15, -4), torso=(6, -12, 0), head=(6, 0, 0), **lunge(16, 14, 5)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
-    (2.9, NEUTRAL, None),
+    (2.7, NEUTRAL, None),
 ])
 
 # The fire pillar (SHIFT variant, FireStreamPillar): from the hold stance the weight sinks and both hands are drawn low
