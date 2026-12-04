@@ -327,3 +327,4 @@ Round-1 items updated: 04 (drop the two-hand variant and smoke), 08 (windup arcs
 - 08 Sustained one-arm stream: KEPT OURS (one arm, no smoke); duration fixed (see gaps_fire.md 04).
 - 11 Jet flight: KEPT OURS (prone flight); trail fixed (see gaps_fire.md 09).
 - 10 Thrown crescents: FIXED (see gaps_fire.md 11: 3 near-vertical arcs on ticks 0/2/4).
+- 03 Wrist-grab deflection: NEW BEHAVIOUR 1b59bb32 + 29a1f611 (fix) + 59feff4b: on the lightning_redirect stance, a caster within 3 blocks aiming a bolt at the stance user (within 40 degrees) has it turned 60 degrees up into the sky; the grabbed bolt can never hit or be caught by the grabber (first version returned it after 15 ticks; fixed). GameTests incl. aGrabbedBoltIsNeverCaughtAndReturnedToTheCaster. lightning_modifier_tap_grab.jpg: grab flash @23.67, full channel up into the sky to the end of the take, hurler not hit. Open (minor): the grab pose reuses the absorb/lunge clip.
