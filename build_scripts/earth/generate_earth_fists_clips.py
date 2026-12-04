@@ -212,9 +212,10 @@ def release():
 
 
 def kick():
-    """0.9 s, the foot meets the rock at 0.25 s (EarthFists.KICK_STRIKE_SECONDS): a low kick-launch. The right
-    leg winds back (0.1) with the torso leaning over the rock, then sweeps forward (0.25, foot at about knee
-    height, the torso thrown back for balance, arms out), follows through (0.4) and plants (0.6)."""
+    """1.05 s, the foot meets the rock at 0.4 s (EarthFists.KICK_STRIKE_SECONDS, 8 ticks): a low kick-launch. The
+    right knee lifts and the leg winds back (0.2, the rock tears out of the ground at 0.25 and hangs), then
+    sweeps forward (0.4, foot at about knee height, the torso thrown back for balance, arms out), follows through
+    (0.55) and plants (0.75). Feet stay on the floor: the standing leg does not step."""
     wind = pose(right_leg=(26, 4), left_leg=(-8, -10), spread=0.4, back=0.4, torso=(10, 0), head=(18, 0),
                 right_arm=(24, 14), left_arm=(-30, -14), right_arm_px=(0, 0, 0.6), left_arm_px=(0, 0, -0.6))
     swing = pose(right_leg=(-62, 4), left_leg=(-14, -10), spread=0.4, back=0.8, torso=(-8, -6), head=(8, 0),
@@ -223,13 +224,13 @@ def kick():
                   right_arm=(34, 18), left_arm=(-56, -18), right_arm_px=(0, 0, 0.6), left_arm_px=(0, 0, -0.6))
     plant = deep(sink=2.4, torso=(6, 0), head=(8, 0),
                  right_arm=HIP_CHAMBER_R, left_arm=HIP_CHAMBER_L, right_arm_px=CHAMBER_PX, left_arm_px=CHAMBER_PX)
-    return clip("earth_fists_kick", 0.9, [
+    return clip("earth_fists_kick", 1.05, [
         (0.0, NEUTRAL, "easeInOutSine"),
-        (0.1, wind, "easeInExpo"),
-        (0.25, swing, "easeOutQuad"),
-        (0.4, follow, "easeInOutSine"),
-        (0.6, plant, "easeInOutCubic"),
-        (0.9, NEUTRAL, None),
+        (0.2, wind, "easeInExpo"),
+        (0.4, swing, "easeOutQuad"),
+        (0.55, follow, "easeInOutSine"),
+        (0.75, plant, "easeInOutCubic"),
+        (1.05, NEUTRAL, None),
     ])
 
 

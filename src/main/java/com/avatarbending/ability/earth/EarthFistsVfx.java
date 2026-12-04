@@ -1,5 +1,6 @@
 package com.avatarbending.ability.earth;
 
+import com.avatarbending.core.earth.EarthDebrisRules;
 import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.world.earth.EarthLook;
 import com.avatarbending.world.earth.EarthParticles;
@@ -34,14 +35,6 @@ final class EarthFistsVfx {
     static void tearOut(ServerLevel level, BlockPos source, BlockState state, Direction face, boolean big) {
         Vec3 c = Vec3.atCenterOf(source);
         Vec3 mouth = c.add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
-        EarthParticles.crumble(level, mouth, state, big ? 36 : 30);
-        EarthParticles.chips(level, mouth.add(0, 0.2, 0), state, big ? 24 : 20, 0.32);
-        EarthParticles.dust(level, mouth.add(0, 0.3, 0), state, big ? 20 : 16, 0.55);
-        if (face == Direction.UP) {
-            EarthParticles.ring(level, mouth.add(0, 0.05, 0), state, big ? 1.2 : 1.0, 16);
-        } else {
-            EarthParticles.chips(level, mouth, state, 16, 0.25);
-        }
         EarthLook.tearOut(level, mouth, state, face == Direction.UP, big ? 0.85f : 0.5f);
     }
 
@@ -52,8 +45,7 @@ final class EarthFistsVfx {
 
     /** The stamp: the foot comes down and a ring of dust is thrown out from under it. */
     static void stamp(ServerLevel level, Vec3 feet, BlockState ground) {
-        EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 1.2, 14);
-        EarthParticles.dust(level, feet.add(0, 0.1, 0), ground, 8, 0.4);
+        EarthLook.puffRing(level, feet.add(0, 0.25, 0), 1.0, 3, 2.2f, 18);
     }
 
     /** The kick connects: a ring of dust and a spray of grit thrown out from the rock's launch spot. */
@@ -78,10 +70,8 @@ final class EarthFistsVfx {
 
     /** While the palms squeeze: grit is pressed out of the rock's seams and falls away. */
     static void squeezing(ServerLevel level, Vec3 centre, BlockState state, float scale) {
-        double r = 0.5 * scale;
-        EarthParticles.crumble(level, centre.add(0, -r, 0), state, 6);
-        EarthParticles.chips(level, centre, state, 5, 0.12);
-        EarthParticles.dust(level, centre.add(0, -r, 0), state, 4, r);
+        // grit pressed out of the seams: one bold chunk falls away, no spray
+        EarthLook.chunks(level, centre.add(0, -0.5 * scale, 0), state, 1, 0.08f, 2.4f, EarthDebrisRules.CHUNK_LIFE);
     }
 
     /** The chunks have fused into one dense rock: a burst of grit squeezed out of it. */
@@ -93,8 +83,7 @@ final class EarthFistsVfx {
 
     /** The dense rock held between the palms: a few grains still trickling off it. */
     static void breathing(ServerLevel level, Vec3 centre, BlockState dense) {
-        EarthParticles.crumble(level, centre.add(0, -0.3, 0), dense, 4);
-        EarthParticles.dust(level, centre.add(0, -0.3, 0), dense, 3, 0.25);
+        // the held rock sheds nothing: a held beat, not a trickle of grit
     }
 
     /** Nothing bendable in reach: a little dust kicked up at the feet, nothing more. */

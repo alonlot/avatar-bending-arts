@@ -72,6 +72,7 @@ class EarthquakeStompDefinitionTest {
         assertTrue(EarthquakeStomp.HAMMER_STRIKE_TICKS > EarthquakeStomp.STRIKE_TICKS, "the hammer swing is longer");
         assertEquals(EarthquakeStompEarthBomb.LAUNCH_TICKS,
                 Abilities.ANIMATIONS.strikeTicks("avatarbending:earthquake_stomp_earth_bomb"));
+        assertEquals(2, EarthquakeStompEarthBomb.OUT_TICKS, "the rock is out of the ground in 2 ticks");
         assertTrue(EarthquakeStompEarthBomb.RISE_TICKS < EarthquakeStompEarthBomb.LAUNCH_TICKS,
                 "the rock is up before it is thrown");
     }

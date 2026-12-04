@@ -117,6 +117,19 @@ public final class ShowcaseMotion {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }
                 @Override public int minFollow(boolean full) { return 120; }
             }),
+            // Earth debris pass: keep recording until the landing puffs have faded (a puff lives up to 55 ticks).
+            Map.entry("avatarbending:earthquake_stomp_earth_bomb", new Script() {
+                @Override public Input at(long t, boolean full) { return Input.NONE; }
+                @Override public int minFollow(boolean full) { return 110; }
+            }),
+            Map.entry("avatarbending:earth_fists", new Script() {
+                @Override public Input at(long t, boolean full) { return Input.NONE; }
+                @Override public int minFollow(boolean full) { return 100; }
+            }),
+            Map.entry("avatarbending:earthquake_stomp", new Script() {
+                @Override public Input at(long t, boolean full) { return Input.NONE; }
+                @Override public int minFollow(boolean full) { return 100; }
+            }),
             Map.entry("avatarbending:earth_armor_earth_tunneling", new Script() {
                 @Override public Input at(long t, boolean full) {
                     return t >= TUNNEL_SURFACE_TICK ? Input.pitch(TUNNEL_SURFACE_PITCH) : Input.NONE;

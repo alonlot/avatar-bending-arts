@@ -59,7 +59,7 @@ class RockColumnDefinitionTest {
     @Test
     void theColumnRisesAfterTheStampAndTheMoundsRun() {
         assertEquals(ColumnTravel.STAMP_TICKS, Math.round(RockColumn.STRIKE_SECONDS * 20f));
-        assertTrue(RockColumn.RISE_TICKS >= 3 && RockColumn.RISE_TICKS < ColumnTravel.MAX_ERUPT_TICKS,
+        assertTrue(RockColumn.RISE_TICKS >= 2 && RockColumn.RISE_TICKS < ColumnTravel.MAX_ERUPT_TICKS,
                 "the rock is seen rising before it stands");
         assertTrue(ColumnTravel.eruptTicks(3, RockColumn.RISE_TICKS) < ColumnTravel.eruptTicks(10, RockColumn.RISE_TICKS));
         assertTrue(ColumnTravel.MAX_ERUPT_TICKS <= 16, "never later than 0.8 s");

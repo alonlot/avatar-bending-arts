@@ -4,6 +4,8 @@ import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityRegistry;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.combat.HitReaction;
+import com.avatarbending.core.earth.EarthReactionRules;
 import com.avatarbending.core.earth.ColumnTravel;
 import com.avatarbending.core.earth.EarthRules;
 import com.avatarbending.core.earth.RaisePlan;
@@ -80,16 +82,13 @@ public class RockColumn extends EarthAbility {
     static final float COLUMN_DAMAGE = 3f;
     static final float RUT_DAMAGE = 2f;
     /** The last ticks before the raise, during which the rock is seen pushing up. */
-    public static final int RISE_TICKS = 3;
+    public static final int RISE_TICKS = 2;
     /** The heel slams down on this beat of the release clip; the mound leaves the foot then. */
     public static final float STRIKE_SECONDS = ColumnTravel.STAMP_TICKS / 20f;
     /** Ticks between two protrusions of the rut stream. */
     static final int STEP_TICKS = 2;
     /** Ticks the leaning rock stays visible after the real column stands. */
     static final int LEAN_LINGER_TICKS = 6;
-    static final double LAUNCH_BASE = 0.45;
-    /** Column launch: base plus this much per block of column (times the release). */
-    static final double LAUNCH_PER_BLOCK = 0.06;
 
     public RockColumn() {
         super("rock_column", "rock_column", AbilityVariant.PRIMARY, MasteryTier.NOVICE, 8f, 20);
@@ -358,14 +357,9 @@ public class RockColumn extends EarthAbility {
             if (dir == Direction.UP) {
                 double top = surface.getY() + 1.0 + stood;
                 if (e.getY() < top) e.teleportTo(e.getX(), top, e.getZ());
-                Vec3 along = heading == null ? Vec3.ZERO : heading.scale(ColumnTravel.LAUNCH_ALONG);
-                e.setDeltaMovement(e.getDeltaMovement().multiply(0.3, 0, 0.3)
-                        .add(along.x, LAUNCH_BASE + LAUNCH_PER_BLOCK * Math.max(stood, 2) * release, along.z));
-            } else {
-                e.setDeltaMovement(e.getDeltaMovement().add(n.scale(0.9 * release)).add(0, 0.25, 0));
             }
-            e.hurtMarked = true;
-            e.hurt(EarthDamage.source(player), damage);
+            // the column launches (knockdown: airborne, then down) or rams (skid); the reaction replaces the raw push
+            EarthHits.hurt(e, EarthDamage.source(player), damage, EarthReactionRules.column(dir == Direction.UP));
             RockColumnVfx.struck(level, e.position().add(0, e.getBbHeight() / 2.0, 0), surfaceState);
             struck = true;
         }
@@ -467,9 +461,8 @@ public class RockColumn extends EarthAbility {
                     if (got > 0 && e.getY() < ground.getY() + 1.0 + RockColumnVfx.RUT_ROCK_HEIGHT) {
                         e.teleportTo(e.getX(), ground.getY() + 1.0 + RockColumnVfx.RUT_ROCK_HEIGHT, e.getZ());
                     }
-                    e.hurt(EarthDamage.source(player), damage);
-                    e.setDeltaMovement(e.getDeltaMovement().add(heading.scale(0.25)).add(0, LAUNCH_BASE, 0));
-                    e.hurtMarked = true;
+                    // each rut cell is a flinch (the seam is a chain of light hits)
+                    EarthHits.hurt(e, EarthDamage.source(player), damage, HitReaction.FLINCH);
                     RockColumnVfx.struck(level, e.position().add(0, e.getBbHeight() / 2.0, 0), state);
                 }
             });

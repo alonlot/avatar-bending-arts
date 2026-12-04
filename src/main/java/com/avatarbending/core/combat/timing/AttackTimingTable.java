@@ -49,6 +49,17 @@ public final class AttackTimingTable {
     }
 
     /**
+     * An earth entry with explicit beats (fight-feel SPEC 2.3): {@code windup} is the knee raise and stomp (the
+     * tell), {@code strike} the rock coming out of the ground (1-2 t, 5 at most), {@code hold} the hover; the rock
+     * leaves on tick windup + strike + hold. Cancel point per class as everywhere.
+     */
+    private static void earth(Map<String, AttackTiming> m, String path, AttackClass cls, int windup, int strike,
+                              int hold, int recovery, boolean gated) {
+        int cancel = cls == AttackClass.LIGHT ? AttackTiming.LIGHT_CANCEL : windup + strike + hold;
+        m.put(NAMESPACE + path, new AttackTiming(windup, strike, hold, recovery, cancel, cls, gated, false));
+    }
+
+    /**
      * An air row: the windup is the strike tick of the ability's release clip ({@link AirClips#strikeTicks}) and the
      * recovery is its cooldown ({@link AirTuning}), so the clips and the tuning stay the one source of the numbers.
      */
@@ -149,7 +160,7 @@ public final class AttackTimingTable {
         add(m, "plantbending_liquids", AttackClass.LIGHT, 12, 20, false);
         add(m, "bloodbending", AttackClass.ULTIMATE, 4, 180, false);
         add(m, "bloodbending_marionette", AttackClass.ULTIMATE, 3, 190, false);
-        add(m, "earth_fists", AttackClass.LIGHT, 8, 10, true);
+        earth(m, "earth_fists", AttackClass.LIGHT, 6, 2, 4, 10, true);
         add(m, "earth_fists_earth_smash", AttackClass.HEAVY, 7, 20, true);
         add(m, "mire", AttackClass.HEAVY, 5, 60, false);
         add(m, "mire_thick_mud", AttackClass.HEAVY, 9, 60, false);
@@ -158,7 +169,7 @@ public final class AttackTimingTable {
         add(m, "sand_spout_compaction", AttackClass.HEAVY, 11, 40, false);
         add(m, "sand_spout_sail", AttackClass.HEAVY, 6, 40, false);
         add(m, "earth_wall", AttackClass.HEAVY, 8, 40, false);
-        add(m, "earth_wall_rock_shield", AttackClass.LIGHT, 9, 10, false);
+        earth(m, "earth_wall_rock_shield", AttackClass.LIGHT, 7, 2, 4, 10, false);
         add(m, "earth_wall_earth_shelter", AttackClass.HEAVY, 8, 100, false);
         add(m, "rock_gloves", AttackClass.HEAVY, 9, 40, true);
         add(m, "rock_gloves_rock_shoes", AttackClass.HEAVY, 0, 180, false);
@@ -169,15 +180,15 @@ public final class AttackTimingTable {
         add(m, "dust_cloud", AttackClass.HEAVY, 5, 60, false);
         add(m, "dust_cloud_summon_the_storm", AttackClass.HEAVY, 0, 200, false);
         add(m, "dust_cloud_dust_stepping", AttackClass.HEAVY, 0, 200, false);
-        add(m, "rock_column", AttackClass.LIGHT, 9, 20, true);
+        earth(m, "rock_column", AttackClass.LIGHT, 6, 2, 4, 20, true);
         add(m, "rock_column_ground_shift", AttackClass.HEAVY, 8, 40, true);
         add(m, "earth_wave", AttackClass.HEAVY, 6, 80, true);
-        add(m, "earth_wave_outward_surge", AttackClass.HEAVY, 8, 80, true);
+        earth(m, "earth_wave_outward_surge", AttackClass.HEAVY, 14, 3, 5, 80, true);
         add(m, "earth_wave_earth_elevator", AttackClass.HEAVY, 8, 60, false);
         add(m, "slab_shackles", AttackClass.HEAVY, 7, 60, true);
         add(m, "slab_shackles_slab_shackles", AttackClass.HEAVY, 11, 80, true);
         add(m, "earthquake_stomp", AttackClass.HEAVY, 10, 40, true);
-        add(m, "earthquake_stomp_earth_bomb", AttackClass.HEAVY, 14, 60, true);
+        earth(m, "earthquake_stomp_earth_bomb", AttackClass.HEAVY, 10, 2, 12, 60, true);
         add(m, "earth_gauntlet", AttackClass.LIGHT, 5, 16, true);
         add(m, "earth_gauntlet_earth_etching", AttackClass.LIGHT, 0, 20, false);
         add(m, "earth_gauntlet_earth_writing", AttackClass.HEAVY, 0, 40, false);

@@ -1,7 +1,6 @@
 package com.avatarbending.world.earth;
 
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
+import com.avatarbending.core.earth.EarthDebrisRules;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -20,46 +19,65 @@ public final class EarthParticles {
 
     private EarthParticles() {}
 
-    /** A burst of block crumbs (grit) of {@code state} around {@code at}. */
+    /**
+     * Bold debris of {@code state} around {@code at}: {@code count} is what the call used to send as vanilla crumbs; a quarter of it
+     * (1 to 6) flies as big rock chunks of the block's own colour (fight feel 1.7: a few bold chunks, no grit cloud).
+     */
     public static void crumble(ServerLevel level, Vec3 at, BlockState state, int count) {
         if (state.isAir()) return;
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
-                at.x, at.y, at.z, clamp(count), 0.3, 0.3, 0.3, 0.1);
+        EarthLook.chunks(level, at, state, EarthDebrisRules.chunksFromLegacy(count), 0.2f, 2.8f, EarthDebrisRules.CHUNK_LIFE);
     }
 
-    /** Falling dust of {@code state} spread horizontally by {@code spread} around {@code at}. */
+    /** Flat two-tone dust of {@code count} (old) puffs, spread {@code spread} blocks round {@code at}: 1 to 4 big beige and brown puffs. */
     public static void dust(ServerLevel level, Vec3 at, BlockState state, int count, double spread) {
         if (state.isAir()) return;
-        // vanilla falling dust lives 2-8 s and hangs round the caster: the toolkit puff lives ~0.55 s
-        EarthLook.groundDust(level, at, state, clamp(count), spread);
+        EarthLook.groundDust(level, at, state, count, spread);
     }
 
     /**
-     * Debris chips: crumbs thrown out of a tight point at {@code speed} (vanilla gives each one a
-     * random direction scaled by the speed). Used where rock hits rock.
+     * Debris chips: bold chunks thrown out of a tight point at {@code speed}. Used where rock hits rock; {@code count} is the old count,
+     * a quarter of it (1 to 6) is sent.
      */
     public static void chips(ServerLevel level, Vec3 at, BlockState state, int count, double speed) {
         if (state.isAir()) return;
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
-                at.x, at.y, at.z, clamp(count), 0.08, 0.08, 0.08, Math.max(0.0, Math.min(speed, 0.6)));
+        EarthLook.chunks(level, at, state, EarthDebrisRules.chunksFromLegacy(count),
+                (float) Math.max(0.1, Math.min(speed, 0.4)), 2.8f, EarthDebrisRules.CHUNK_LIFE);
     }
 
     /**
-     * A flat ring of crumbs and dust on the ground: {@code points} puffs evenly spaced on a circle
-     * of {@code radius} around {@code centre} (the dust ring where rock tears out of the ground or
-     * slams into it).
+     * A flat ring of dust on the ground: up to 4 big flat two-tone puffs evenly spaced on a circle of {@code radius} around
+     * {@code centre} (where rock tears out of the ground or slams into it); {@code points} is the old count.
      */
     public static void ring(ServerLevel level, Vec3 centre, BlockState state, double radius, int points) {
         if (state.isAir()) return;
-        int n = Math.max(3, Math.min(points, MAX_RING_POINTS));
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
-        for (int i = 0; i < n; i++) {
-            double a = (Math.PI * 2.0 * i) / n;
-            double x = centre.x + Math.cos(a) * radius;
-            double z = centre.z + Math.sin(a) * radius;
-            level.sendParticles(crumb, x, centre.y, z, 2, 0.08, 0.02, 0.08, 0.12);
-            if ((i & 1) == 0) EarthLook.groundDust(level, new Vec3(x, centre.y + 0.1, z), state, 2, 0.1);
+        EarthLook.puffRing(level, centre.add(0, 0.2, 0), radius, EarthDebrisRules.puffsFromLegacy(points * 2), 2.2f,
+                EarthDebrisRules.puffLife(0.3f));
+    }
+
+    /**
+     * The old raw vanilla block-crumb send ({@code level.sendParticles(BlockParticleOption, x, y, z, count, dx, dy, dz, speed)}), kept for the
+     * abilities that threw crumbs by hand: {@code count} 0 is one directed crumb along ({@code dx, dy, dz}), else a quarter of the count.
+     * It now flies as bold chunks (1 to 6), never as a spray of tiny grit; the burst budget caps a whole burst.
+     */
+    public static void raw(ServerLevel level, BlockState state, double x, double y, double z, int count, double dx, double dy,
+                           double dz, double speed) {
+        if (state.isAir()) return;
+        Vec3 at = new Vec3(x, y, z);
+        if (count <= 0) {
+            Vec3 axis = new Vec3(dx, dy, dz);
+            EarthLook.chunks(level, at, state, 1, 0.2f, 2.8f, EarthDebrisRules.CHUNK_LIFE,
+                    axis.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : axis.normalize(), 35f);
+            return;
         }
+        EarthLook.chunks(level, at, state, EarthDebrisRules.chunksFromLegacy(count), 0.2f, 2.8f, EarthDebrisRules.CHUNK_LIFE);
+    }
+
+    /** The old raw falling-dust send: one flat two-tone puff per call, at most 3 for a big count. */
+    public static void rawDust(ServerLevel level, BlockState state, double x, double y, double z, int count, double dx, double dy,
+                               double dz, double speed) {
+        if (state.isAir()) return;
+        EarthLook.puffs(level, new Vec3(x, y, z), Math.min(3, EarthDebrisRules.puffsFromLegacy(count * 3)), Math.max(0.2, dx),
+                2.2f, EarthDebrisRules.puffLife(0.3f));
     }
 
     static int clamp(int n) {

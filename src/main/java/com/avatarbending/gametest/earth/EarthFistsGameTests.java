@@ -68,8 +68,11 @@ public class EarthFistsGameTests {
             h.assertTrue(husk.getHealth() < start, "the punched rock must hit the husk");
             h.assertTrue(husk.getLastDamageSource() != null
                     && husk.getLastDamageSource().is(EarthDamage.EARTH_BENDING_PROJECTILE), "earth projectile damage");
-            h.assertTrue(EarthTestSupport.count(h, Blocks.DIRT, 5) == dirtOnFloorBefore + 1,
-                    "the rock must have landed and stayed as one real dirt block on the floor");
+            // fight feel 1.7/2.3 (debris pass): a rock that struck a creature breaks into its chunks and leaves nothing
+            // (it used to fall on and stay as a dirt block); a rock that misses still lands as a real block
+            h.assertTrue(EarthTestSupport.count(h, Blocks.DIRT, 5) == dirtOnFloorBefore,
+                    "the rock that struck the husk must have broken up and left no block on the floor");
+            h.assertTrue(rocks(h).isEmpty(), "no construct is left after the strike");
             h.assertTrue(newDrops(h, itemsBefore) == 0, "nothing may drop");
             h.succeed();
         });
@@ -133,9 +136,10 @@ public class EarthFistsGameTests {
             top[0] = Math.max(top[0], above);
             low[0] = Math.min(low[0], above);
         });
-        h.runAtTickTime(4, () -> h.assertTrue(rock.mode() == EarthBlockConstruct.Mode.RISE, "still waiting for the foot at tick 4"));
-        h.runAtTickTime(8, () -> {
-            h.assertTrue(rock.mode() == EarthBlockConstruct.Mode.FLY, "kicked and flying at tick 8, was " + rock.mode());
+        h.runAtTickTime(7, () -> h.assertTrue(rock.mode() == EarthBlockConstruct.Mode.RISE, "still waiting for the foot at tick 7"));
+        // fight-feel 2.3: the kick lands on tick 8 (knee/leg wind-back 5 t, rock pops out 2 t, hangs 1 t); was tick 5, same claim
+        h.runAtTickTime(11, () -> {
+            h.assertTrue(rock.mode() == EarthBlockConstruct.Mode.FLY, "kicked and flying at tick 11, was " + rock.mode());
             double above = rock.position().y + rock.getBbHeight() / 2.0 - floor;
             h.assertTrue(Math.abs(above - 0.5) < 0.15, "centre about 0.5 above the floor, was " + above);
             h.assertTrue(rock.getZ() > caster.getZ() + 1.0 && Math.abs(rock.getX() - caster.getX()) < 0.5,
@@ -157,7 +161,7 @@ public class EarthFistsGameTests {
         h.assertTrue(EarthTestSupport.cast(caster, "earth_fists", 0f), "the cast must be accepted");
         EarthBlockConstruct rock = rocks(h).get(0);
         h.assertTrue(rock.skimming(), "45 degrees down kicks");
-        h.runAtTickTime(10, () -> {
+        h.runAtTickTime(14, () -> {
             h.assertTrue(rock.isRemoved() || rock.getX() < caster.getX() - 2.0,
                     "flew toward -X along the look, x " + rock.getX() + " from " + caster.getX());
             if (!rock.isRemoved()) h.assertTrue(Math.abs(rock.getZ() - caster.getZ()) < 1.5, "straight, z " + rock.getZ());
@@ -193,7 +197,8 @@ public class EarthFistsGameTests {
         h.assertTrue(inside.getDeltaMovement().z > 0.05, "shoved along the throw line, " + inside.getDeltaMovement());
         h.assertTrue(aside.getDeltaMovement().lengthSqr() < 1.0E-4, "outside the 3-block width: untouched");
         double z = inside.getDeltaMovement().z;
-        h.assertTrue(z < 0.6, "a small shove, not a second rock's blow: " + z);
+        // fight-feel 2.3: the shove is a skid reaction (about 0.9 blocks/tick start for 2 blocks), not a second rock's knockdown
+        h.assertTrue(z < 1.0, "a skid, not a second rock's blow: " + z);
         h.assertTrue(com.avatarbending.ability.earth.EarthFistsDustWall.shoveAll(h.getLevel(), caster, foot,
                 new Vec3(0, 0, 1), done) == 0, "never twice");
         h.succeed();
