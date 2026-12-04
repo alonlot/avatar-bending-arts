@@ -1,8 +1,15 @@
 # Lane combustion: progress
 
 ## Resume point
-- READY sent for lane-combustion (combustion + combustion_spark, gate, scroll, misfire). Next if reopened: the open findings below
-  (head rings still in front of the face, side-readable wide stance, optional combustion_barrage, scroll loot entry).
+- 65d394f ACCEPTED by the coordinator (batch 57). Follow-ups on this branch (coordinator, 2026-12-04 01:47Z):
+  1. Charge look: the rings read as a big disc hiding the head t14-t48. Third eye = small bright mark ON the forehead, plus
+     2-3 thin rings AROUND the head (not in front of the face); the face must stay visible.
+  2. Widen the stance in combustion_charge.json so it reads from the side camera.
+  3. The blast reads mostly white: shift bloom to the show colours (mid #f9e144, core #fef8d1); cut the grey smoke that stays
+     from t68 past t84 to about 20 ticks (fight-feel SPEC 1.7).
+  4. GameTest that asserts misfire self-damage.
+  5. After the coordinator merges 65d394f: the water lane changes AbilityGameTestSupport.buildFloor for a falling-gravel cause;
+     check whether the lemur barrier walls are still needed, keep only one fix.
 
 ## Rulings
 - Ruling C-1: teacher name "Master Vessa Kaitan" (original). Cost if wrong: a lang/name rename.
