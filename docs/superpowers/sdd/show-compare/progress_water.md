@@ -48,6 +48,8 @@ max 3 record-judge-fix rounds per move. The lane session judges every contact sh
 
 - 05:50 lane-test-world is on dev (2f92154c): GameTests run in a flat world with a stone roof; `./gradlew gameTestAll` runs both the flat and the worldgen run; done rule = `test` + `gameTestAll` green; a test that needs natural terrain carries @WorldgenGameTest("why"). Do not add new per-test terrain patches. Wait for the coordinator's signal (after earth, air and fire merge), then merge dev into lane-show-water, run test + gameTestAll, send READY.
 
+- READY 74151e78 (r2 + dev 4b4cf93a): ./gradlew test 3154/0/0/0; gameTestAll: flat 'All 1677 required tests passed', worldgen 'All 38 required tests passed'. Step-3 MISSING agents (m1 crescent + snare, m2 crash wave) continue on their own branches from r2; they are NOT in this READY.
+
 ## Resume point
 Source-draw phase A merged (01911aeb..d9c9a23d; JUnit green after merge; 1587 GameTests on the branch). Phase B merged (cedd958d, 1602 GameTests on the branch). Source draw DONE; status sent. Running fight-feel 2.2 in two worktrees: lane-show-water-ff1 (held-mass reuse, coil-back, whip travel, fast snap; display :96) and lane-show-water-ff2 (clean splash blobs, trap freeze 2-4 t, one optional ground-wave look retry; display :97). Evidence goes to evidence/water/fight-feel/.
 Done round 2: 04, 05, 07, 08, 13; 02 NOT FIXED (look). Next round-2 GAP/CLOSE: 03 encase needles (CLOSE), 10 spout column look (CLOSE), 12 whips flip a tank, 15 Avatar-State spout + travelling tornado. 06 ice dome: KEEP OURS (coordinator).

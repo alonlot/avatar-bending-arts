@@ -144,6 +144,7 @@ UPDATES round-1 item 15 (big wave from a large source): the new footage gives a 
 - Why keep ours: the full roofed dome is real ice that holds the target, it reads clearly in Minecraft as "trapped in ice", the envelope-then-freeze beat matches the show, and the head-free pin is better served by encase (item 03). A show viewer recognises "ice prison", but not this exact scene.
 - Suggested fix (if the coordinator wants it closer): keep the dome mechanics. In the dome render, replace the smooth ellipsoid with a jagged shell (add 20-30 outward `crystal` shards over the surface, lower the gloss) and frost the base ring. Optional: if a solid wall is within 3 blocks behind the target, push the target to it during the envelope stage.
 - Priority: L.
+- KEPT OURS (coordinator ruling): the roofed dome is real ice that holds the target and reads clearly in Minecraft as trapped in ice; the envelope-then-freeze beat matches the show; the head-free pin is covered by encase (item 03, now needles). Since fight-feel 2.2 the dome also closes within 4 ticks.
 
 ## 07 Twin thick water whips (W10)
 
