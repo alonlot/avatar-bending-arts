@@ -54,6 +54,32 @@ public final class EarthParticles {
                 EarthDebrisRules.puffLife(0.3f));
     }
 
+    /**
+     * The old raw vanilla block-crumb send ({@code level.sendParticles(BlockParticleOption, x, y, z, count, dx, dy, dz, speed)}), kept for the
+     * abilities that threw crumbs by hand: {@code count} 0 is one directed crumb along ({@code dx, dy, dz}), else a quarter of the count.
+     * It now flies as bold chunks (1 to 6), never as a spray of tiny grit; the burst budget caps a whole burst.
+     */
+    public static void raw(ServerLevel level, BlockState state, double x, double y, double z, int count, double dx, double dy,
+                           double dz, double speed) {
+        if (state.isAir()) return;
+        Vec3 at = new Vec3(x, y, z);
+        if (count <= 0) {
+            Vec3 axis = new Vec3(dx, dy, dz);
+            EarthLook.chunks(level, at, state, 1, 0.2f, 2.8f, EarthDebrisRules.CHUNK_LIFE,
+                    axis.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : axis.normalize(), 35f);
+            return;
+        }
+        EarthLook.chunks(level, at, state, EarthDebrisRules.chunksFromLegacy(count), 0.2f, 2.8f, EarthDebrisRules.CHUNK_LIFE);
+    }
+
+    /** The old raw falling-dust send: one flat two-tone puff per call, at most 3 for a big count. */
+    public static void rawDust(ServerLevel level, BlockState state, double x, double y, double z, int count, double dx, double dy,
+                               double dz, double speed) {
+        if (state.isAir()) return;
+        EarthLook.puffs(level, new Vec3(x, y, z), Math.min(3, EarthDebrisRules.puffsFromLegacy(count * 3)), Math.max(0.2, dx),
+                2.2f, EarthDebrisRules.puffLife(0.3f));
+    }
+
     static int clamp(int n) {
         return Math.max(1, Math.min(n, MAX_PER_CALL));
     }

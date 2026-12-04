@@ -831,7 +831,9 @@ public class EarthBlockConstruct extends BendingConstruct {
                 return;
             }
         }
-        if (resolves) fall(); else crumble();
+        // a rock that struck a creature breaks into its chunks and leaves nothing (fight feel 2.3 / 1.7); only a rock that
+        // reaches the floor unhindered lands as the real block it is (journaled terrain)
+        crumble();
     }
 
     /** The hurled slab breaks into {@link EarthLookMath#SLAB_CHUNKS} visible rock chunks instead of a dust cloud. */

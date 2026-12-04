@@ -97,7 +97,7 @@ public final class MireVfx {
         Vec3 surface = new Vec3(at.x, Math.floor(at.y + 0.5) + 0.05, at.z);
         double legs = Math.max(0.1, Math.min(0.7, entity.getBbHeight() * 0.35));
         Vec3 knee = at.add(0, legs, 0);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, quicksand), knee.x, knee.y, knee.z,
+        EarthParticles.raw(level, quicksand, knee.x, knee.y, knee.z,
                 6, entity.getBbWidth() * 0.45, 0.1, entity.getBbWidth() * 0.45, 0.12);
         EarthParticles.chips(level, surface, mud(), 3, 0.14);
         level.sendParticles(ParticleTypes.BUBBLE_POP, surface.x, surface.y, surface.z,
@@ -128,11 +128,11 @@ public final class MireVfx {
             for (double[] p : s) {
                 // a thick glossy thread: a sized dark dust bead with a crumb of the mud in it
                 level.sendParticles(STRAND_BEAD, p[0], p[1], p[2], 1, 0.0, 0.0, 0.0, 0.0);
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mud), p[0], p[1], p[2], 1, 0.0, 0.0, 0.0, 0.0);
+                EarthParticles.raw(level, mud, p[0], p[1], p[2], 1, 0.0, 0.0, 0.0, 0.0);
             }
             if (s.length > 0) {
                 // the glob clinging to the lifted foot, pulled up with it
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mud), fx, groundY + 0.55, fz, 2, 0.05, 0.05, 0.05, 0.02);
+                EarthParticles.raw(level, mud, fx, groundY + 0.55, fz, 2, 0.05, 0.05, 0.05, 0.02);
             }
         }
     }
@@ -144,12 +144,12 @@ public final class MireVfx {
     public static void splatOn(ServerLevel level, LivingEntity target) {
         double w = target.getBbWidth() * 0.5, h = target.getBbHeight();
         Vec3 at = target.position();
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, mud());
-        level.sendParticles(crumb, at.x, at.y + h * 0.85, at.z, 14, w, 0.1, w, 0.08); // the face
-        level.sendParticles(crumb, at.x, at.y + h * 0.55, at.z, 10, w, 0.25, w, 0.05); // the chest
-        level.sendParticles(crumb, at.x, at.y + h * 0.2, at.z, 6, w, 0.2, w, 0.05); // the legs
+        BlockState crumbState = mud();
+        EarthParticles.raw(level, crumbState, at.x, at.y + h * 0.85, at.z, 14, w, 0.1, w, 0.08); // the face
+        EarthParticles.raw(level, crumbState, at.x, at.y + h * 0.55, at.z, 10, w, 0.25, w, 0.05); // the chest
+        EarthParticles.raw(level, crumbState, at.x, at.y + h * 0.2, at.z, 6, w, 0.2, w, 0.05); // the legs
         // drips sliding down the body
-        level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, mud()), at.x, at.y + h * 0.9, at.z,
+        EarthParticles.rawDust(level, mud(), at.x, at.y + h * 0.9, at.z,
                 10, w * 0.8, h * 0.25, w * 0.8, 0.0);
         EarthParticles.chips(level, at.add(0, h * 0.7, 0), mud(), 12, 0.3);
     }
@@ -183,7 +183,7 @@ public final class MireVfx {
     /** The bolus in flight: wet clods dripping off it. */
     static void bolusDrip(ServerLevel level, Vec3 centre, int tick) {
         // drops falling away from the blob (falling dust has gravity), a few clods thrown off behind it
-        level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, mud()), centre.x, centre.y - 0.3, centre.z,
+        EarthParticles.rawDust(level, mud(), centre.x, centre.y - 0.3, centre.z,
                 2, 0.2, 0.05, 0.2, 0.0);
         if ((tick & 1) == 0) EarthParticles.chips(level, centre.add(0, -0.3, 0), mud(), 2, 0.03);
     }
@@ -205,7 +205,7 @@ public final class MireVfx {
         Vec3 side = new Vec3(-dir.z, 0, dir.x);
         for (int i = -1; i <= 1; i++) {
             Vec3 p = front.add(side.scale(i * 1.0)).add(0, 1.6 + 0.2 * ((tick + i) & 1), 0);
-            level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, mud()), p.x, p.y, p.z,
+            EarthParticles.rawDust(level, mud(), p.x, p.y, p.z,
                     2, 0.25, 0.1, 0.25, 0.0);
         }
         level.sendParticles(ParticleTypes.FALLING_WATER, front.x, front.y + 1.9, front.z, 2, 0.9, 0.05, 0.4, 0.0);

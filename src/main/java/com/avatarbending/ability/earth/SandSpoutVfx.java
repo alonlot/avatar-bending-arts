@@ -144,7 +144,7 @@ public final class SandSpoutVfx {
     }
 
     public static void whirl(ServerLevel level, Vec3 base, float height, BlockState sand, int tick, boolean draw) {
-        BlockParticleOption grain = new BlockParticleOption(ParticleTypes.BLOCK, sand);
+        BlockState grainState = sand;
         int rings = Math.max(3, Math.min(14, Math.round(height * 1.6f)));
         double spin = tick * 0.55;
         for (int i = 0; i < rings; i++) {
@@ -157,7 +157,7 @@ public final class SandSpoutVfx {
                 // tangential speed: the grains are thrown round the column, upward
                 double vx = -Math.sin(a) * 0.3;
                 double vz = Math.cos(a) * 0.3;
-                level.sendParticles(grain, x, base.y + y, z, 0, vx, 0.7, vz, 0.4);
+                EarthParticles.raw(level, grainState, x, base.y + y, z, 0, vx, 0.7, vz, 0.4);
             }
         }
         if (draw) {
@@ -165,7 +165,7 @@ public final class SandSpoutVfx {
             for (int k = 0; k < 8; k++) {
                 double a = tick * 0.35 + k * (Math.PI / 4.0);
                 double r = 2.6 + 0.4 * Math.sin(tick * 0.5 + k);
-                level.sendParticles(grain, base.x + Math.cos(a) * r, base.y + 0.15, base.z + Math.sin(a) * r, 0,
+                EarthParticles.raw(level, grainState, base.x + Math.cos(a) * r, base.y + 0.15, base.z + Math.sin(a) * r, 0,
                         -Math.cos(a) * 0.5 - Math.sin(a) * 0.25, 0.08, -Math.sin(a) * 0.5 + Math.cos(a) * 0.25, 0.5);
             }
         }
@@ -173,7 +173,7 @@ public final class SandSpoutVfx {
         for (int k = 0; k < 6; k++) {
             double a = tick * 0.9 + k * (Math.PI / 3.0);
             double y = height + 0.05 + 0.7 * ((tick + k * 3) % 8) / 8.0;
-            level.sendParticles(grain, base.x + Math.cos(a) * 0.7, base.y + y, base.z + Math.sin(a) * 0.7, 0,
+            EarthParticles.raw(level, grainState, base.x + Math.cos(a) * 0.7, base.y + y, base.z + Math.sin(a) * 0.7, 0,
                     -Math.sin(a) * 0.4, 0.05, Math.cos(a) * 0.4, 0.5);
         }
         if ((tick & 1) == 0) EarthParticles.dust(level, base.add(0, 0.15, 0), sand, 5, 1.0);
@@ -213,8 +213,8 @@ public final class SandSpoutVfx {
      * dust at the feet. Drawn every tick so the spiral reads as motion.
      */
     static void chargeWhirl(ServerLevel level, Vec3 feet, BlockState sand, int heldTicks, float charge) {
-        BlockParticleOption grain = new BlockParticleOption(ParticleTypes.BLOCK, sand);
-        BlockParticleOption dust = new BlockParticleOption(ParticleTypes.FALLING_DUST, sand);
+        BlockState grainState = sand;
+        BlockState dustState = sand;
         double spin = heldTicks * 0.45;
         double top = 0.6 + 2.0 * charge;
         double r = 1.5 - 0.6 * charge;
@@ -226,8 +226,8 @@ public final class SandSpoutVfx {
                 double ak = a + y * 1.2;
                 double x = feet.x + Math.cos(ak) * r;
                 double z = feet.z + Math.sin(ak) * r;
-                level.sendParticles(grain, x, feet.y + 0.1 + y, z, 0, -Math.sin(ak) * 0.3, 0.45, Math.cos(ak) * 0.3, 0.35);
-                if (k == 0) level.sendParticles(dust, x, feet.y + 0.1 + y, z, 1, 0.05, 0.05, 0.05, 0.0);
+                EarthParticles.raw(level, grainState, x, feet.y + 0.1 + y, z, 0, -Math.sin(ak) * 0.3, 0.45, Math.cos(ak) * 0.3, 0.35);
+                if (k == 0) EarthParticles.rawDust(level, dustState, x, feet.y + 0.1 + y, z, 1, 0.05, 0.05, 0.05, 0.0);
             }
         }
         EarthParticles.dust(level, feet.add(0, 0.1, 0), sand, 3 + Math.round(5 * charge), 1.0);
@@ -235,12 +235,12 @@ public final class SandSpoutVfx {
 
     /** Compaction gathering: loose sand spiralling IN on the source and squeezing. */
     static void squeeze(ServerLevel level, Vec3 centre, BlockState sand, int tick) {
-        BlockParticleOption grain = new BlockParticleOption(ParticleTypes.BLOCK, sand);
+        BlockState grainState = sand;
         for (int i = 0; i < 4; i++) {
             double a = tick * 0.7 + i * Math.PI / 2;
             double r = 1.4 - 0.12 * tick;
             if (r < 0.3) r = 0.3;
-            level.sendParticles(grain, centre.x + Math.cos(a) * r, centre.y + 0.2 * Math.sin(a * 2), centre.z + Math.sin(a) * r,
+            EarthParticles.raw(level, grainState, centre.x + Math.cos(a) * r, centre.y + 0.2 * Math.sin(a * 2), centre.z + Math.sin(a) * r,
                     0, -Math.cos(a) * 0.5, 0.05, -Math.sin(a) * 0.5, 0.4);
         }
     }

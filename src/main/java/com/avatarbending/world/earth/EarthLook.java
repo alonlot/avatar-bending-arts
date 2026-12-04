@@ -389,8 +389,8 @@ public final class EarthLook {
 
     /** Dust at the foot of a rising rock: three big flat puffs at its base (calls on odd ticks do nothing). */
     public static void dustJets(ServerLevel level, Vec3 base, BlockState state, float half) {
-        if (state.isAir() || (level.getGameTime() & 1L) != 0L) return;
-        puffs(level, base.add(0, 0.2, 0), 3, half + 0.3, 2.2f, 24);
+        if (state.isAir()) return;
+        puffs(level, base.add(0, 0.2, 0), 2, half + 0.3, 2.2f, 20);
     }
 
     /**

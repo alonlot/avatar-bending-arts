@@ -52,18 +52,18 @@ public final class EarthWaveVfx {
         if (ground.isAir()) return;
         RandomSource r = level.random;
         double radius = 0.7 + 1.1 * charge;
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, ground);
+        BlockState crumbState = ground;
         // grit hopping up out of a ring that widens with the hold (directed: they arc up and fall back)
         int hops = 4 + (int) (6 * charge);
         for (int i = 0; i < hops; i++) {
             double a = r.nextDouble() * Math.PI * 2;
             double d = radius * (0.6 + 0.4 * r.nextDouble());
-            level.sendParticles(crumb, feet.x + Math.cos(a) * d, feet.y + 0.05, feet.z + Math.sin(a) * d, 0,
+            EarthParticles.raw(level, crumbState, feet.x + Math.cos(a) * d, feet.y + 0.05, feet.z + Math.sin(a) * d, 0,
                     Math.cos(a) * 0.15, 0.7 + 0.5 * charge, Math.sin(a) * 0.15, 1.0);
         }
         if ((ticksHeld & 1) == 0) EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, radius, 8 + (int) (8 * charge));
         EarthParticles.dust(level, feet.add(0, 0.25, 0), ground, 6 + (int) (10 * charge), 0.5 + 0.5 * charge);
-        level.sendParticles(crumb, feet.x, feet.y + 0.05, feet.z, 8 + (int) (10 * charge), radius * 0.6, 0.02,
+        EarthParticles.raw(level, crumbState, feet.x, feet.y + 0.05, feet.z, 8 + (int) (10 * charge), radius * 0.6, 0.02,
                 radius * 0.6, 0.08);
         if (ticksHeld >= lipFrom) {
             Vec3 lip = feet.add(look.scale(1.0)).add(0, 0.1, 0);
@@ -99,27 +99,27 @@ public final class EarthWaveVfx {
         RandomSource r = level.random;
         double h = 0.8 * scale;
         Vec3 lip = pos.add(heading.scale(0.75 * scale)).add(0, h * 0.7, 0);
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, crest);
+        BlockState crumbState = crest;
         int boil = 2 + (int) Math.round(speed * 8);
         for (int i = 0; i < Math.min(boil, MAX_THROWN); i++) {
             double jx = (r.nextDouble() - 0.5) * 0.7 * scale;
             double jz = (r.nextDouble() - 0.5) * 0.7 * scale;
-            level.sendParticles(crumb, lip.x + jx, lip.y, lip.z + jz, 0,
+            EarthParticles.raw(level, crumbState, lip.x + jx, lip.y, lip.z + jz, 0,
                     heading.x * 0.6 + jx, 0.9, heading.z * 0.6 + jz, 1.0);
         }
         Vec3 side = new Vec3(heading.z, 0, -heading.x);
         Vec3 back = pos.subtract(heading.scale(0.9 * scale)).add(0, 0.25, 0);
         // dust spray behind and out to both sides (directed: it streams away from the crest)
-        BlockParticleOption dust = new BlockParticleOption(ParticleTypes.FALLING_DUST, trail.isAir() ? crest : trail);
+        BlockState dustState = trail.isAir() ? crest : trail;
         for (int s = -1; s <= 1; s += 2) {
             Vec3 at = back.add(side.scale(0.55 * s * scale));
-            level.sendParticles(dust, at.x, at.y, at.z, 3, 0.25, 0.15, 0.25, 0.0);
-            level.sendParticles(crumb, at.x, at.y, at.z, 0, side.x * s * 0.6 - heading.x * 0.5, 0.55,
+            EarthParticles.rawDust(level, dustState, at.x, at.y, at.z, 3, 0.25, 0.15, 0.25, 0.0);
+            EarthParticles.raw(level, crumbState, at.x, at.y, at.z, 0, side.x * s * 0.6 - heading.x * 0.5, 0.55,
                     side.z * s * 0.6 - heading.z * 0.5, 1.0);
         }
         EarthParticles.dust(level, back.subtract(heading.scale(0.6)), trail.isAir() ? crest : trail, 4, 0.45 * scale);
         if ((tick & 1) == 0) {
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, trail.isAir() ? crest : trail),
+            EarthParticles.raw(level, trail.isAir() ? crest : trail,
                     back.x, back.y, back.z, 4, 0.35 * scale, 0.1, 0.35 * scale, 0.08);
         }
     }
@@ -128,7 +128,7 @@ public final class EarthWaveVfx {
     public static void churn(ServerLevel level, BlockPos ground, BlockState state) {
         if (state.isAir()) return;
         Vec3 top = Vec3.atCenterOf(ground).add(0, 0.52, 0);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), top.x, top.y, top.z,
+        EarthParticles.raw(level, state, top.x, top.y, top.z,
                 6, 0.4, 0.02, 0.4, 0.1);
     }
 
@@ -160,11 +160,11 @@ public final class EarthWaveVfx {
     public static void push(ServerLevel level, Vec3 feet, Vec3 dir, BlockState ground) {
         if (ground.isAir()) return;
         EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 1.0, 10);
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, ground);
+        BlockState crumbState = ground;
         RandomSource r = level.random;
         for (int i = 0; i < MAX_THROWN; i++) {
             double spread = (r.nextDouble() - 0.5) * 0.9;
-            level.sendParticles(crumb, feet.x + dir.x * 0.8, feet.y + 0.2, feet.z + dir.z * 0.8, 0,
+            EarthParticles.raw(level, crumbState, feet.x + dir.x * 0.8, feet.y + 0.2, feet.z + dir.z * 0.8, 0,
                     dir.x + dir.z * spread, 0.5, dir.z - dir.x * spread, 1.0);
         }
         EarthParticles.dust(level, feet.add(dir.scale(1.2)).add(0, 0.2, 0), ground, 10, 0.7);
@@ -179,13 +179,13 @@ public final class EarthWaveVfx {
     public static void surge(ServerLevel level, Vec3 pos, Vec3 heading, BlockState state, int tick) {
         if (state.isAir()) return;
         Vec3 side = new Vec3(heading.z, 0, -heading.x);
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        BlockState crumbState = state;
         boolean loose = loose(state);
         for (int w = -1; w <= 1; w++) {
             Vec3 c = pos.add(side.scale(w * 1.0));
             Vec3 lip = c.add(heading.scale(0.6)).add(0, 0.8, 0);
-            level.sendParticles(crumb, lip.x, lip.y, lip.z, 0, heading.x * 0.5, 0.9, heading.z * 0.5, 1.0);
-            level.sendParticles(crumb, lip.x, lip.y, lip.z, 3, 0.35, 0.2, 0.35, 0.1);
+            EarthParticles.raw(level, crumbState, lip.x, lip.y, lip.z, 0, heading.x * 0.5, 0.9, heading.z * 0.5, 1.0);
+            EarthParticles.raw(level, crumbState, lip.x, lip.y, lip.z, 3, 0.35, 0.2, 0.35, 0.1);
             EarthParticles.dust(level, c.subtract(heading.scale(0.8)).add(0, 0.3, 0), state, 3, 0.45);
             if (loose) looseChips(level, c.add(heading.scale(EarthWavePalisade.sheetForward(3.2f))), heading, state, tick);
         }
@@ -193,7 +193,7 @@ public final class EarthWaveVfx {
         if ((tick & 1) == 0) {
             for (int s = -1; s <= 1; s += 2) {
                 Vec3 flank = pos.add(side.scale(1.7 * s)).add(0, 0.3, 0);
-                level.sendParticles(crumb, flank.x, flank.y, flank.z, 0, side.x * s * 0.7, 0.6, side.z * s * 0.7, 1.0);
+                EarthParticles.raw(level, crumbState, flank.x, flank.y, flank.z, 0, side.x * s * 0.7, 0.6, side.z * s * 0.7, 1.0);
             }
         }
     }
@@ -203,23 +203,23 @@ public final class EarthWaveVfx {
      * crests, each row shifted ahead with its height so the whole sheet leans over like a breaking wave.
      */
     private static void looseSheet(ServerLevel level, Vec3 pos, Vec3 heading, Vec3 side, BlockState state) {
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        BlockState crumbState = state;
         int rows = 8;
         double dx = 0.25 + Math.abs(side.x) * 1.5, dz = 0.25 + Math.abs(side.z) * 1.5;
         for (int row = 0; row < rows; row++) {
             float h = EarthWavePalisade.sheetLayerHeight(row, rows);
             Vec3 at = pos.add(heading.scale(0.3 + EarthWavePalisade.sheetForward(h) * 0.6)).add(0, h, 0);
-            level.sendParticles(crumb, at.x, at.y, at.z, 12, dx, 0.12, dz, 0.0);
+            EarthParticles.raw(level, crumbState, at.x, at.y, at.z, 12, dx, 0.12, dz, 0.0);
         }
     }
 
     /** Loose chips spraying forward off the leading edge of the crest (the rubble breaking over the top). */
     private static void looseChips(ServerLevel level, Vec3 top, Vec3 heading, BlockState state, int tick) {
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        BlockState crumbState = state;
         RandomSource r = level.random;
         for (int i = 0; i < 3; i++) {
             double jx = (r.nextDouble() - 0.5) * 0.6, jz = (r.nextDouble() - 0.5) * 0.6;
-            level.sendParticles(crumb, top.x + jx, top.y, top.z + jz, 0,
+            EarthParticles.raw(level, crumbState, top.x + jx, top.y, top.z + jz, 0,
                     heading.x * 0.7 + jx, 0.25 + r.nextDouble() * 0.3, heading.z * 0.7 + jz, 1.0);
         }
     }
@@ -228,7 +228,7 @@ public final class EarthWaveVfx {
     public static void palisade(ServerLevel level, Vec3 pos, Vec3 heading, BlockState state, int tick) {
         if (state.isAir()) return;
         Vec3 side = new Vec3(heading.z, 0, -heading.x);
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        BlockState crumbState = state;
         RandomSource r = level.random;
         for (int i = 0; i < EarthWavePalisade.PLANKS; i++) {
             float off = EarthWavePalisade.offset(i);
@@ -236,14 +236,14 @@ public final class EarthWaveVfx {
             EarthParticles.dust(level, foot.subtract(heading.scale(0.5)).add(0, 0.25, 0), state, 2, 0.4);
             if ((tick + i) % 3 == 0) {
                 Vec3 tip = foot.add(heading.scale(EarthWavePalisade.topLean(i))).add(0, EarthWavePalisade.height(i), 0);
-                level.sendParticles(crumb, tip.x, tip.y, tip.z, 0, heading.x * 0.3 + (r.nextDouble() - 0.5) * 0.2, 0.15,
+                EarthParticles.raw(level, crumbState, tip.x, tip.y, tip.z, 0, heading.x * 0.3 + (r.nextDouble() - 0.5) * 0.2, 0.15,
                         heading.z * 0.3 + (r.nextDouble() - 0.5) * 0.2, 1.0);
             }
         }
         if ((tick & 1) == 0) {
             for (int s = -1; s <= 1; s += 2) {
                 Vec3 flank = pos.add(side.scale((EarthWavePalisade.REACH_HALF + 0.2) * s)).add(0, 0.3, 0);
-                level.sendParticles(crumb, flank.x, flank.y, flank.z, 0, side.x * s * 0.7, 0.6, side.z * s * 0.7, 1.0);
+                EarthParticles.raw(level, crumbState, flank.x, flank.y, flank.z, 0, side.x * s * 0.7, 0.6, side.z * s * 0.7, 1.0);
             }
         }
     }
@@ -267,7 +267,7 @@ public final class EarthWaveVfx {
         Vec3 top = Vec3.atCenterOf(chunk).add(0, 0.52, 0);
         for (Direction d : Direction.Plane.HORIZONTAL) {
             Vec3 seam = top.add(d.getStepX() * 0.5, 0, d.getStepZ() * 0.5);
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), seam.x, seam.y, seam.z,
+            EarthParticles.raw(level, state, seam.x, seam.y, seam.z,
                     4, 0.25, 0.02, 0.25, 0.08);
         }
         EarthParticles.ring(level, top, state, 1.0, 12);
@@ -283,14 +283,14 @@ public final class EarthWaveVfx {
         double x = faceCell.getX() + 0.5 - face.getStepX() * 0.52;
         double z = faceCell.getZ() + 0.5 - face.getStepZ() * 0.52;
         BlockState scraped = faceState.isAir() ? chunk : faceState;
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, scraped);
+        BlockState crumbState = scraped;
         double tx = face.getStepZ() * 0.45, tz = face.getStepX() * 0.45; // along the face
-        level.sendParticles(crumb, x, topY - 0.05, z, 6, tx, 0.05, tz, 0.12);
-        level.sendParticles(crumb, x, topY - 0.1, z, 0, -face.getStepX() * 0.6, 0.4, -face.getStepZ() * 0.6, 1.0);
+        EarthParticles.raw(level, crumbState, x, topY - 0.05, z, 6, tx, 0.05, tz, 0.12);
+        EarthParticles.raw(level, crumbState, x, topY - 0.1, z, 0, -face.getStepX() * 0.6, 0.4, -face.getStepZ() * 0.6, 1.0);
         EarthParticles.dust(level, new Vec3(x, topY - 0.8, z), scraped, 4, 0.3);
         EarthParticles.dust(level, new Vec3(x - face.getStepX() * 0.5, topY - 1.0, z - face.getStepZ() * 0.5), chunk, 3, 0.3);
         if ((tick & 1) == 0) {
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, chunk),
+            EarthParticles.raw(level, chunk,
                     x - face.getStepX() * 0.5, topY - 1.0, z - face.getStepZ() * 0.5, 3, 0.3, 0.05, 0.3, 0.02);
         }
     }
@@ -350,11 +350,11 @@ public final class EarthWaveVfx {
     private static void throwUp(ServerLevel level, Vec3 at, BlockState state, int n, double up) {
         if (state.isAir()) return;
         RandomSource r = level.random;
-        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        BlockState crumbState = state;
         for (int i = 0; i < Math.min(n, MAX_THROWN); i++) {
             double dx = (r.nextDouble() - 0.5) * 0.6;
             double dz = (r.nextDouble() - 0.5) * 0.6;
-            level.sendParticles(crumb, at.x + dx * 0.5, at.y, at.z + dz * 0.5, 0, dx, up, dz, 1.0);
+            EarthParticles.raw(level, crumbState, at.x + dx * 0.5, at.y, at.z + dz * 0.5, 0, dx, up, dz, 1.0);
         }
     }
 }

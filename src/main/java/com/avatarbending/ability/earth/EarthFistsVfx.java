@@ -35,14 +35,6 @@ final class EarthFistsVfx {
     static void tearOut(ServerLevel level, BlockPos source, BlockState state, Direction face, boolean big) {
         Vec3 c = Vec3.atCenterOf(source);
         Vec3 mouth = c.add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
-        EarthParticles.crumble(level, mouth, state, big ? 36 : 30);
-        EarthParticles.chips(level, mouth.add(0, 0.2, 0), state, big ? 24 : 20, 0.32);
-        EarthParticles.dust(level, mouth.add(0, 0.3, 0), state, big ? 20 : 16, 0.55);
-        if (face == Direction.UP) {
-            EarthParticles.ring(level, mouth.add(0, 0.05, 0), state, big ? 1.2 : 1.0, 16);
-        } else {
-            EarthParticles.chips(level, mouth, state, 16, 0.25);
-        }
         EarthLook.tearOut(level, mouth, state, face == Direction.UP, big ? 0.85f : 0.5f);
     }
 
@@ -53,8 +45,7 @@ final class EarthFistsVfx {
 
     /** The stamp: the foot comes down and a ring of dust is thrown out from under it. */
     static void stamp(ServerLevel level, Vec3 feet, BlockState ground) {
-        EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 1.2, 14);
-        EarthParticles.dust(level, feet.add(0, 0.1, 0), ground, 8, 0.4);
+        EarthLook.puffRing(level, feet.add(0, 0.25, 0), 1.0, 3, 2.2f, 18);
     }
 
     /** The kick connects: a ring of dust and a spray of grit thrown out from the rock's launch spot. */

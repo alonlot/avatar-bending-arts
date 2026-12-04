@@ -68,8 +68,11 @@ public class EarthFistsGameTests {
             h.assertTrue(husk.getHealth() < start, "the punched rock must hit the husk");
             h.assertTrue(husk.getLastDamageSource() != null
                     && husk.getLastDamageSource().is(EarthDamage.EARTH_BENDING_PROJECTILE), "earth projectile damage");
-            h.assertTrue(EarthTestSupport.count(h, Blocks.DIRT, 5) == dirtOnFloorBefore + 1,
-                    "the rock must have landed and stayed as one real dirt block on the floor");
+            // fight feel 1.7/2.3 (debris pass): a rock that struck a creature breaks into its chunks and leaves nothing
+            // (it used to fall on and stay as a dirt block); a rock that misses still lands as a real block
+            h.assertTrue(EarthTestSupport.count(h, Blocks.DIRT, 5) == dirtOnFloorBefore,
+                    "the rock that struck the husk must have broken up and left no block on the floor");
+            h.assertTrue(rocks(h).isEmpty(), "no construct is left after the strike");
             h.assertTrue(newDrops(h, itemsBefore) == 0, "nothing may drop");
             h.succeed();
         });

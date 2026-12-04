@@ -48,7 +48,7 @@ final class EarthquakeStompVfx {
     static void heel(ServerLevel level, Vec3 centre, BlockState ground, boolean hammer) {
         // fight feel 1.7: 4 bold chunks (6 for the hammer) and 3 big flat puffs round the heel
         EarthLook.chunks(level, centre.add(0, 0.15, 0), ground, hammer ? 6 : 4, 0.28f, 3.0f, EarthDebrisRules.CHUNK_LIFE);
-        EarthLook.puffRing(level, centre.add(0, 0.25, 0), hammer ? 0.9 : 0.8, 2, 2.4f, 28);
+        EarthLook.puffRing(level, centre.add(0, 0.25, 0), hammer ? 0.9 : 0.8, 2, 2.4f, 20);
     }
 
     /**
@@ -73,7 +73,7 @@ final class EarthquakeStompVfx {
             Runnable task = () -> {
                 if (owner.isRemoved()) return;
                 int points = RING_POINTS[Math.min(ring - 1, RING_POINTS.length - 1)];
-                EarthLook.puffRing(level, centre.add(0, 0.25, 0), r, 1, 2.4f, 24);
+                if (ring % 2 == 1) EarthLook.puffRing(level, centre.add(0, 0.25, 0), r, 1, 2.4f, 20);
                 for (int j = 0; j < points; j++) {
                     double a = Math.PI * 2.0 * j / points + ring * 0.55;
                     double x = centre.x + Math.cos(a) * r;
@@ -162,7 +162,7 @@ final class EarthquakeStompVfx {
                 .shake(centre, shake, (float) Math.min(40.0, 14.0 + radius * 2.0), VfxSpec.ShakeKind.EARTHQUAKE)
                 .decal(centre.add(0, 0.02, 0), new Vec3(0, 1, 0), hammer ? 1.5f : 1.2f, DecalKind.CRACK, 120);
         emit(owner, abilityId, b.build());
-        EarthLook.puffRing(owner.serverLevel(), centre.add(0, 0.25, 0), 1.6, 2, 2.6f, 26);
+        EarthLook.puffRing(owner.serverLevel(), centre.add(0, 0.25, 0), 1.6, 1, 2.6f, 20);
     }
 
     /** A hammer head driven into the dirt: the heavy burst at the strike point. */
@@ -183,7 +183,7 @@ final class EarthquakeStompVfx {
         // one step of the seam: 3 chunks and 1 flat puff where it opens (nothing on a cell that stays shut)
         if (opened) {
             EarthLook.chunks(level, cellTop.add(0, 0.2, 0), state, 3, 0.26f, 3.0f, EarthDebrisRules.CHUNK_LIFE);
-            if (index % 3 == 0) EarthLook.puffs(level, cellTop.add(0, 0.2, 0), 1, 0.4, 2.4f, 24);
+            if (index % 4 == 0) EarthLook.puffs(level, cellTop.add(0, 0.2, 0), 1, 0.4, 2.4f, 18);
         } else {
             return;
         }

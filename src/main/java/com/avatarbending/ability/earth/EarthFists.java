@@ -197,7 +197,7 @@ public class EarthFists extends EarthAbility {
             EarthSoundCues.play(level, Vec3.atCenterOf(src.pos()), familyPath(), "windup", 0.9f, 1.0f);
         });
         punchAt(level, rock, LIFT_TICKS, 1.0f, false);
-        for (int t = STAMP_TICKS; t < LIFT_TICKS - 1; t += 2) {
+        for (int t = STAMP_TICKS; t < STAMP_TICKS + 1; t++) { // one set of jets as the rock leaves the ground, not a carpet
             EarthScheduler.schedule(level, t, () -> {
                 if (!rock.isRemoved()) EarthFistsVfx.riseJets(level, rock.position(), rock.carried());
             });

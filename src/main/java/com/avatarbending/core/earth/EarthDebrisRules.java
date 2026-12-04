@@ -65,9 +65,9 @@ public final class EarthDebrisRules {
         return 2.2f + 1.0f * Math.min(2f, Math.max(0f, finite(mass)));
     }
 
-    /** Base life of a break's puffs, ticks: 22 for a small rock, 38 for a big one. */
+    /** Base life of a break's puffs, ticks: 16 for a small rock, 32 for a big one (21-43 with the sprite's extra third). */
     public static int puffLife(float mass) {
-        return capLife(22 + Math.round(8f * Math.min(2f, Math.max(0f, finite(mass)))));
+        return capLife(16 + Math.round(8f * Math.min(2f, Math.max(0f, finite(mass)))));
     }
 
     /** {@code wanted} clamped so the puff (with the sprite's extra third) lives 10-55 ticks. */
