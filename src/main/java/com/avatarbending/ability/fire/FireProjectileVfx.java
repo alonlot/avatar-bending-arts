@@ -27,12 +27,21 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class FireProjectileVfx {
 
-    private static final int CORE_LIFE_TICKS = 6;
-    private static final int EMBER_LIFE_TICKS = 14;
+    private static final int CORE_LIFE_TICKS = 4;
+    /**
+     * Flame particles carry their own buoyancy (they rise about 0.5 block over 14 ticks), so a long-lived
+     * flame left behind a fast ball reads as a loose candle. The flight flames live only a few ticks (they
+     * stay in the tail); the long tail is the ribbon.
+     */
+    private static final int EMBER_LIFE_TICKS = 4;
     private static final int IMPACT_LIFE_TICKS = 20;
-    /** Client ticks of path history the trail ribbon is built from (0.3 s). */
-    private static final int TRAIL_TICKS = 4;
-    private static final int RIBBON_LIFE_TICKS = 10;
+    /** Diameter in blocks of the impact bloom at a tap / at full charge, and how long it lasts (0.4 s). */
+    private static final float IMPACT_BLOOM_TAP = 2.0f;
+    private static final float IMPACT_BLOOM_CHARGED = 3.0f;
+    private static final int IMPACT_BLOOM_TICKS = 8;
+    /** Client ticks of path history the trail ribbon is built from (0.4 s: a 2-4 block tail at flight speed). */
+    private static final int TRAIL_TICKS = 8;
+    private static final int RIBBON_LIFE_TICKS = 8;
 
     private FireProjectileVfx() {}
 
@@ -42,24 +51,24 @@ public final class FireProjectileVfx {
                 // The fireball itself (VFX engine): a layered, flickering ball with a white-hot heart,
                 // drawn by the construct's renderer at its interpolated position.
                 .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO)
-                        .radius(0.3f + p * 0.22f)
+                        .radius(0.85f + p * 0.2f)
                         .lifetime(4)
                         .ramp(ramp)
                         .intensity(1.0f + p * 0.3f))
-                // A few loose flames peeling off the ball.
+                // Flame kept inside the ball: tiny scatter, short life, no loose flames peeling off.
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
-                        .radius(0.04f)
-                        .count(1 + Math.round(p * 2f))
+                        .radius(0.05f)
+                        .count(1 + Math.round(p))
                         .speed(0f)
-                        .scale(0.9f + p * 0.8f)
+                        .scale(0.45f + p * 0.5f)
                         .lifetime(CORE_LIFE_TICKS)
                         .ramp(ramp))
                 // The ember stream left behind (the client smears it along the last tick's move).
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
                         .radius(0.07f + p * 0.05f)
-                        .count(2 + Math.round(p * 3f))
-                        .speed(0.02f)
-                        .scale(0.7f + p * 0.5f)
+                        .count(3 + Math.round(p * 3f))
+                        .speed(0f)
+                        .scale(0.45f + p * 0.4f)
                         .lifetime(EMBER_LIFE_TICKS)
                         .ramp(ramp))
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
@@ -68,10 +77,10 @@ public final class FireProjectileVfx {
                         .count(1 + Math.round(p))
                         .speed(0.03f)
                         .scale(1f)
-                        .lifetime(16)
+                        .lifetime(8)
                         .ramp(ramp))
                 // The comet tail: a textured flame ribbon along the fireball's real path.
-                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.32f + p * 0.26f, RIBBON_LIFE_TICKS,
+                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.6f + p * 0.4f, RIBBON_LIFE_TICKS,
                         ramp, 0.8f + p * 0.2f))
                 .heat(Vec3.ZERO, 0.3f + p * 0.4f)
                 .build();
@@ -80,7 +89,14 @@ public final class FireProjectileVfx {
     /** The burst where the fireball lands (an entity or a block): flash, flame, sparks, embers, smoke. */
     public static VfxSpec impact(Vec3 point, VfxRamp ramp, float power) {
         float p = clamp(power);
-        return FireLook.impact(VfxSpec.builder(), point, ramp, p, p > 0.6f).build();
+        // The ball visibly explodes on the target: a flash and a fireball bloom about 1.5 blocks across at a tap,
+        // about 2.5 at full charge, held for about 0.4 s, on top of the shared burst.
+        float bloom = IMPACT_BLOOM_TAP + (IMPACT_BLOOM_CHARGED - IMPACT_BLOOM_TAP) * p;
+        return FireLook.impact(VfxSpec.builder(), point, ramp, p, p > 0.6f)
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, point).radius(bloom * 0.5f).lifetime(IMPACT_BLOOM_TICKS)
+                        .ramp(ramp).intensity(1.2f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, point).radius(bloom * 0.6f).lifetime(6).ramp(ramp))
+                .build();
     }
 
     /** What a block hit adds: a scorch on the struck face and a shockwave lying in its plane. */

@@ -4,9 +4,14 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.StilettoEntity;
 import com.avatarbending.entity.fire.BlazingRingConstruct;
 import com.avatarbending.entity.fire.BlazingRingFlamesConstruct;
+import com.avatarbending.entity.fire.CampRingConstruct;
+import com.avatarbending.entity.fire.FirePillarConstruct;
 import com.avatarbending.entity.fire.FireBladeDiscConstruct;
+import com.avatarbending.entity.fire.FireCrescentConstruct;
+import com.avatarbending.entity.fire.FireKickWaveConstruct;
 import com.avatarbending.entity.fire.FireBreathConstruct;
 import com.avatarbending.entity.fire.FireDartConstruct;
+import com.avatarbending.entity.fire.FireRedirectBlast;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.entity.fire.FireWhipConstruct;
 import com.avatarbending.entity.fire.FireballVolleyConstruct;
@@ -63,6 +68,29 @@ public final class FireEntities {
                             .build("fire_blade_disc"));
 
     /**
+     * {@code avatarbending:fire_kick_wave}: Leg Forms' travelling kick wave (a flat piercing sheet,
+     * {@link FireKickWaveConstruct}). Tracked and updated like the other projectiles.
+     */
+    public static final RegistryObject<EntityType<FireKickWaveConstruct>> FIRE_KICK_WAVE =
+            ENTITY_TYPES.register("fire_kick_wave", () ->
+                    EntityType.Builder.<FireKickWaveConstruct>of(FireKickWaveConstruct::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("fire_kick_wave"));
+
+    /** {@code avatarbending:fire_crescent}: Fire Blade's thrown horizontal crescent ({@link FireCrescentConstruct}). */
+    public static final RegistryObject<EntityType<FireCrescentConstruct>> FIRE_CRESCENT =
+            ENTITY_TYPES.register("fire_crescent", () ->
+                    EntityType.Builder.<FireCrescentConstruct>of(FireCrescentConstruct::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("fire_crescent"));
+
+    /**
      * {@code avatarbending:blazing_ring_construct}: Blazing Ring's R variant (Task 9), the Sun
      * Warrior's suspended burning circle. A stationary construct: it never moves, so it updates
      * rarely (the sustained effect is anchored to its position, which a viewer already has), but
@@ -94,6 +122,29 @@ public final class FireEntities {
                             .build("blazing_ring_flames"));
 
     /**
+     * {@code avatarbending:fire_pillar_construct}: one column of the fire pillar (fire_stream SHIFT). Stationary,
+     * fire immune, tracked like the ring so viewers in range see the column.
+     */
+    public static final RegistryObject<EntityType<FirePillarConstruct>> FIRE_PILLAR_CONSTRUCT =
+            ENTITY_TYPES.register("fire_pillar_construct", () ->
+                    EntityType.Builder.<FirePillarConstruct>of(FirePillarConstruct::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(20)
+                            .build("fire_pillar_construct"));
+
+    /** {@code avatarbending:camp_ring_construct}: Blazing Ring's full hold, a stationary breathing ring of fire. */
+    public static final RegistryObject<EntityType<CampRingConstruct>> CAMP_RING_CONSTRUCT =
+            ENTITY_TYPES.register("camp_ring_construct", () ->
+                    EntityType.Builder.<CampRingConstruct>of(CampRingConstruct::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(20)
+                            .build("camp_ring_construct"));
+
+    /**
      * {@code avatarbending:fire_dart}: one dart of Fireball Barrage (Task 7), a
      * {@link FireProjectileConstruct}. Same sizing, tracking and update rate as the fireball.
      */
@@ -105,6 +156,16 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(1)
                             .build("fire_dart"));
+
+    /** {@code avatarbending:fire_redirect_blast}: the blast a flame-shield parry sends back (larger than the fireball). */
+    public static final RegistryObject<EntityType<FireRedirectBlast>> FIRE_REDIRECT_BLAST =
+            ENTITY_TYPES.register("fire_redirect_blast", () ->
+                    EntityType.Builder.<FireRedirectBlast>of(FireRedirectBlast::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("fire_redirect_blast"));
 
     /**
      * {@code avatarbending:fire_volley}: the invisible timer entity that throws the later jabs of a

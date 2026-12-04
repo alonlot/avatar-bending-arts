@@ -2,6 +2,8 @@ package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.fire.FireBladeCurve;
+import com.avatarbending.ability.fire.FireSheetMath;
+import com.avatarbending.entity.fire.FireCrescentConstruct;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
@@ -87,10 +89,12 @@ public class FireBladeGameTests {
 
         helper.assertTrue(cast(caster, adept(), BLADE, 0f), "setup: the slash must be accepted");
 
-        // Not a projectile: the arc is resolved in the tick of the cast.
+        // The close arc is instant at the strike beat (the test runs the beat at once): no flight needed.
         helper.assertTrue(target.getHealth() < start, "the slash must hurt a target in its arc in the tick it is cast");
         helper.assertFalse(target.isOnFire(), "the slash must not ignite its target (it slices without destroying)");
-        helper.assertTrue(projectilesOf(helper, caster).isEmpty(), "the slash spawns no projectile");
+        helper.assertTrue(projectilesOf(helper, caster).size() == 1
+                        && projectilesOf(helper, caster).get(0) instanceof FireCrescentConstruct,
+                "the close slash comes with exactly one thrown crescent (it flies on, it is not the hit near the caster)");
         helper.assertTrue(AnimationSync.vfxEmissions(caster) == emissionsBefore + 1,
                 "the cast must emit exactly one cast-time effect (it carries the release clip), got "
                         + (AnimationSync.vfxEmissions(caster) - emissionsBefore));
@@ -206,6 +210,219 @@ public class FireBladeGameTests {
         float chiN = novice.chi().get();
         helper.assertFalse(cast(other, novice, BLADE, 0f), "Fire Blade is an Adept ability: a Novice cast is refused");
         helper.assertTrue(novice.chi().get() == chiN, "a refused cast must not spend chi");
+        helper.succeed();
+    }
+
+    private static List<FireCrescentConstruct> crescents(GameTestHelper helper, ServerPlayer caster) {
+        return projectilesOf(helper, caster).stream()
+                .filter(p -> p instanceof FireCrescentConstruct).map(p -> (FireCrescentConstruct) p).toList();
+    }
+
+    // ------------------------------------------------------------------
+    // The swing takes 0.35 s: the close slash and the crescent come on the strike beat (7 ticks after the
+    // cast), not at the cast. Chi is spent in the cast tick; the cast emits exactly one cast-time effect.
+    // Red if FireBlade.execute resolves inline instead of through DelayedCasts, or STRIKE_DELAY_TICKS
+    // stops matching STRIKE_SECONDS.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "fireblade")
+    public static void theSlashAndTheCrescentComeOnTheStrikeBeatNotAtTheCast(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        LivingEntity near = husk(helper, 2, 4);
+        float nearStart = near.getHealth();
+        var state = adept();
+        float chiBefore = state.chi().get();
+        int emissionsBefore = AnimationSync.vfxEmissions(caster);
+        helper.assertTrue(com.avatarbending.server.AbilityCaster.tryCast(caster, state, BLADE, 0f), "the cast must be accepted");
+        helper.assertTrue(state.chi().get() < chiBefore, "chi is spent in the cast tick");
+        helper.assertTrue(AnimationSync.vfxEmissions(caster) == emissionsBefore + 1,
+                "the cast emits exactly one cast-time effect (it carries the release clip)");
+        helper.assertTrue(near.getHealth() == nearStart, "nobody is cut in the cast tick: the arms are still swinging");
+        helper.assertTrue(crescents(helper, caster).isEmpty(), "no crescent in the cast tick");
+        long castTick = caster.server.getTickCount();
+        long[] firstSeen = {-1};
+        helper.onEachTick(() -> {
+            if (firstSeen[0] < 0 && !crescents(helper, caster).isEmpty()) {
+                firstSeen[0] = caster.server.getTickCount() - castTick;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(firstSeen[0] >= com.avatarbending.ability.fire.FireBlade.STRIKE_DELAY_TICKS
+                            && firstSeen[0] <= com.avatarbending.ability.fire.FireBlade.STRIKE_DELAY_TICKS + 1,
+                    "the crescent appears on the strike beat: first seen " + firstSeen[0] + " ticks after the cast");
+            helper.assertTrue(near.getHealth() < nearStart, "the close slash cut the husk on the beat");
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // The thrown crescent travels about 8 blocks and cuts what is on its path, once each. Caster at
+    // (1,1,5) facing +X (yaw -90): a husk 7 blocks ahead is hurt (beyond the close arc); one 1.7 blocks off
+    // the line (inside the 3.5 wide sheet) is too; one 4 blocks off the line, one behind the caster and
+    // one 12 blocks ahead (past the range) are not; a husk 2 blocks ahead (in the close arc as well) is
+    // attacked exactly once over the whole cast. Nothing ignites and no fire block appears.
+    // Red if the crescent stops flying/hurting, loses its width or range, or hits twice.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "fireblade")
+    public static void theCrescentFliesEightBlocksAndCutsEachCreatureOnItsPathOnce(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        helper.setBlock(5, 1, 3, Blocks.OAK_PLANKS);
+        ServerPlayer caster = spawnCaster(helper, 1, 1, 5, -90f, 0f);
+        LivingEntity far = husk(helper, 8, 5);      // 7 blocks ahead
+        LivingEntity edge = husk(helper, 8, 6);     // 1 block off the line: inside the 2.4 block width
+        LivingEntity wide = husk(helper, 8, 9);     // 4 off the line
+        LivingEntity behind = husk(helper, 0, 5);
+        LivingEntity beyond = husk(helper, 14, 5);  // past the range (ends about 10.4)
+        LivingEntity close = husk(helper, 3, 5);    // 2 ahead: the close slash AND the crescent's path
+        float[] start = {far.getHealth(), edge.getHealth(), wide.getHealth(), behind.getHealth(), beyond.getHealth(),
+                close.getHealth()};
+        AttackLog closeLog = logAttacksOn(close);
+        AttackLog farLog = logAttacksOn(far);
+
+        helper.assertTrue(cast(caster, adept(), BLADE, 0f), "setup: the cast must be accepted");
+        helper.assertTrue(far.getHealth() == start[0], "the far husk is not hurt until the crescent reaches it");
+
+        helper.runAfterDelay(FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED)
+                + FireSheetMath.CRESCENT_ARC_STAGGER_TICKS * (FireSheetMath.CRESCENT_ARCS - 1) + 4, () -> {
+            try {
+                helper.assertTrue(far.getHealth() < start[0], "the husk 7 blocks ahead must be cut by the crescent");
+                helper.assertFalse(far.isOnFire(), "the crescent slices without igniting");
+                helper.assertTrue(edge.getHealth() < start[1], "a husk inside the 2.4 block width must be cut");
+                helper.assertTrue(wide.getHealth() == start[2], "a husk 4 blocks off the line must not be cut");
+                helper.assertTrue(behind.getHealth() == start[3], "a husk behind the caster must not be cut");
+                helper.assertTrue(beyond.getHealth() == start[4], "a husk past the 8 block range must not be cut");
+                helper.assertTrue(close.getHealth() < start[5], "the husk near the caster is cut");
+                helper.assertTrue(closeLog.sources.size() == 1,
+                        "the close husk is attacked once (arc OR crescent), got " + closeLog.sources.size());
+                helper.assertTrue(farLog.sources.size() == 1 && farLog.sources.get(0).is(FireDamage.FIRE_BENDING)
+                                && farLog.sources.get(0).getEntity() == caster
+                                && farLog.sources.get(0).getDirectEntity() instanceof FireCrescentConstruct,
+                        "one fire-bending hit by the crescent for the caster, got " + farLog.sources);
+                helper.assertFalse(anyFireInTestArea(helper), "the crescent places no fire block");
+                helper.assertTrue(helper.getBlockState(new BlockPos(5, 1, 3)).is(Blocks.OAK_PLANKS),
+                        "a flammable block beside the path is left alone");
+                helper.assertTrue(crescents(helper, caster).isEmpty(), "the crescent is gone after its range");
+                helper.succeed();
+            } finally {
+                closeLog.close();
+                farLog.close();
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // A wall stops the crescent: it spares what is behind, ignites nothing.
+    // Red if the crescent ignores blocks (the husk behind is cut) or places fire.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "fireblade")
+    public static void theCrescentIsStoppedByAWallAndLeavesItUnburned(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        helper.setBlock(6, 1, 5, Blocks.OAK_PLANKS);
+        helper.setBlock(6, 2, 5, Blocks.OAK_PLANKS);
+        ServerPlayer caster = spawnCaster(helper, 1, 1, 5, -90f, 0f);
+        LivingEntity behindWall = husk(helper, 9, 5);
+        float start = behindWall.getHealth();
+
+        helper.assertTrue(cast(caster, adept(), BLADE, 0f), "setup: the cast must be accepted");
+
+        helper.runAfterDelay(FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED)
+                + FireSheetMath.CRESCENT_ARC_STAGGER_TICKS * (FireSheetMath.CRESCENT_ARCS - 1) + 4, () -> {
+            helper.assertTrue(crescents(helper, caster).isEmpty(), "the crescent must be gone (stopped by the wall)");
+            helper.assertTrue(behindWall.getHealth() == start, "a wall must stop the crescent");
+            helper.assertFalse(anyFireInTestArea(helper), "no fire, even on planks");
+            helper.assertTrue(helper.getBlockState(new BlockPos(6, 2, 5)).is(Blocks.OAK_PLANKS), "the wall is left intact");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // The crescent flies level at waist height at 1.2 blocks per tick for 8 blocks, then expires.
+    // Red if speed/range stop coming from FireSheetMath, it rises or sinks, or it outlives its range.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "fireblade")
+    public static void theCrescentFliesLevelAtItsSpeedForItsRange(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 1, 1, 5, -90f, -40f); // looking down: the throw is still flat
+        List<Vec3> seen = new ArrayList<>();
+        java.util.UUID[] lead = {null}; // the first arc of the volley
+        helper.onEachTick(() -> crescents(helper, caster).forEach(c -> {
+            if (lead[0] == null) lead[0] = c.getUUID();
+            if (c.getUUID().equals(lead[0])) seen.add(c.position());
+        }));
+
+        helper.assertTrue(cast(caster, adept(), BLADE, 0f), "setup: the cast must be accepted");
+        helper.assertTrue(crescents(helper, caster).size() == 1, "the volley opens with one arc on the strike beat");
+        Vec3 first = crescents(helper, caster).get(0).position();
+        helper.assertTrue(Math.abs(first.y - (caster.getY() + FireSheetMath.CRESCENT_RISE)) < 0.01,
+                "the crescent leaves at waist height, got y " + first.y);
+
+        helper.runAfterDelay(FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED)
+                + FireSheetMath.CRESCENT_ARC_STAGGER_TICKS * (FireSheetMath.CRESCENT_ARCS - 1) + 4, () -> {
+            helper.assertTrue(seen.size() >= 5, "the crescent must be seen across many ticks, sampled " + seen.size());
+            for (int i = 1; i < seen.size() - 1; i++) {
+                helper.assertTrue(Math.abs(seen.get(i).x - seen.get(i - 1).x - FireSheetMath.CRESCENT_SPEED) < 0.01,
+                        "each tick it advances by " + FireSheetMath.CRESCENT_SPEED);
+                helper.assertTrue(Math.abs(seen.get(i).y - first.y) < 1e-6, "it stays level");
+            }
+            double peak = seen.stream().mapToDouble(v -> v.x).max().orElse(first.x);
+            helper.assertTrue(peak - first.x >= FireSheetMath.CRESCENT_RANGE - FireSheetMath.CRESCENT_SPEED - 0.01
+                            && peak - first.x <= FireSheetMath.CRESCENT_RANGE + 0.01,
+                    "it flies its range of " + FireSheetMath.CRESCENT_RANGE + ", flew " + (peak - first.x));
+            helper.assertTrue(crescents(helper, caster).isEmpty(), "it expires after its range");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // The throw is a volley of three claw arcs on ticks 0, 2 and 4 after the strike beat.
+    // Red if the volley shrinks to one arc, the stagger changes, or the arcs share no hit set (a creature hit twice).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "fireblade")
+    public static void theCrescentIsAVolleyOfThreeArcsOnStaggeredTicks(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 1, 1, 5, -90f, 0f);
+        LivingEntity far = husk(helper, 8, 5);
+        AttackLog farLog = logAttacksOn(far);
+        java.util.Map<java.util.UUID, Long> firstSeen = new java.util.LinkedHashMap<>();
+        long[] t0 = {caster.server.getTickCount()};
+        helper.onEachTick(() -> crescents(helper, caster).forEach(c ->
+                firstSeen.putIfAbsent(c.getUUID(), caster.server.getTickCount() - t0[0] - c.tickCount)));
+        helper.assertTrue(cast(caster, adept(), BLADE, 0f), "setup: the cast must be accepted");
+        helper.runAfterDelay(FireSheetMath.lifeTicks(FireSheetMath.CRESCENT_RANGE, FireSheetMath.CRESCENT_SPEED)
+                + FireSheetMath.CRESCENT_ARC_STAGGER_TICKS * (FireSheetMath.CRESCENT_ARCS - 1) + 4, () -> {
+            try {
+                helper.assertTrue(firstSeen.size() == FireSheetMath.CRESCENT_ARCS,
+                        "three arcs in the volley, saw " + firstSeen.size());
+                List<Long> ticks = new ArrayList<>(firstSeen.values());
+                for (int i = 1; i < ticks.size(); i++) {
+                    helper.assertTrue(ticks.get(i) - ticks.get(i - 1) == FireSheetMath.CRESCENT_ARC_STAGGER_TICKS,
+                            "the arcs leave " + FireSheetMath.CRESCENT_ARC_STAGGER_TICKS + " ticks apart, got " + ticks);
+                }
+                helper.assertTrue(farLog.sources.size() == 1,
+                        "the whole volley hurts a creature once, got " + farLog.sources.size());
+                helper.succeed();
+            } finally {
+                farLog.close();
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // The crescent survives save and load as a crescent (own entity type, same Params).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "fireblade")
+    public static void theCrescentSurvivesSaveAndLoad(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        FireProjectileConstruct.Params params = new FireProjectileConstruct.Params(new Vec3(0, 0, 1),
+                FireSheetMath.CRESCENT_SPEED, FireSheetMath.CRESCENT_RANGE, 0f, FireSheetMath.CRESCENT_DAMAGE,
+                0, 0, 0, VfxRamp.BLUE_FIRE, 1f);
+        FireCrescentConstruct original = FireCrescentConstruct.throwCrescent(caster, DISC_ID, params, 9);
+        CompoundTag tag = original.saveWithoutId(new CompoundTag());
+        FireCrescentConstruct copy = FireEntities.FIRE_CRESCENT.get().create(helper.getLevel());
+        helper.assertTrue(copy != null, "setup: a crescent must be creatable");
+        copy.load(tag);
+        helper.assertTrue(params.equals(copy.params()), "the configuration must survive NBT, got " + copy.params());
+        helper.assertTrue(copy.lifeTicks() == 9, "the remaining life must survive NBT");
         helper.succeed();
     }
 

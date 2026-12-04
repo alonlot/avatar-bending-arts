@@ -39,8 +39,8 @@ public final class FireStreamCurve {
     /** Distance between the points along the jet where it tries to light a block. */
     public static final double IGNITE_SPACING = 1.0;
 
-    /** Extra ticks the jet keeps flowing after the strike at full charge (a tap has none): about 1.3 s on screen with the last pulse's life. */
-    public static final int FULL_FLOW_TICKS = 20;
+    /** Extra ticks the jet keeps flowing after the strike at full charge (a tap has none): the flow is re-drawn for 2 s and the last pulse lives about 0.8 s, so the stream is on screen for about 2.8 s (the show holds 1.4 s or more). Visual only: damage is dealt once, on the strike. */
+    public static final int FULL_FLOW_TICKS = 40;
     /** Gap between the flame pulses that keep the jet visible while it flows. */
     public static final int FLOW_PULSE_TICKS = 4;
     /**

@@ -171,9 +171,9 @@ class FireSoundWiringTest {
     // ------------------------------------------------------------------ (c) abilities <-> cues
 
     @Test
-    void everyOneOfTheThirtyTwoAbilitiesStillHasCuesAndEveryBeatResolvesToARealCue() {
+    void everyOneOfTheThirtyThreeAbilitiesStillHasCuesAndEveryBeatResolvesToARealCue() {
         List<Ability> abilities = fireAbilities();
-        assertEquals(32, abilities.size());
+        assertEquals(33, abilities.size());
         List<String> problems = new ArrayList<>();
         for (Ability a : abilities) {
             if (FireCueTable.ABILITY_CUES.getOrDefault(a.id(), List.of()).isEmpty()) problems.add(a.id() + " has no cues");

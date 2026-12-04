@@ -57,6 +57,23 @@ public final class LegFormsVfx {
                 .build();
     }
 
+    /**
+     * The chamber of the kick wave (a cast-time effect, held to the strike beat by the client): a small
+     * flare gathering at the raised knee, nothing over the body. The wave itself is an entity.
+     *
+     * @param feet   the caster's position
+     * @param facing the caster's horizontal facing, a unit vector
+     */
+    public static VfxSpec waveChamber(Vec3 feet, Vec3 facing, VfxRamp ramp) {
+        Vec3 f = facing.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : facing.normalize();
+        Vec3 foot = feet.add(f.scale(0.9)).add(0, 0.55, 0);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(foot, 0.25f).sprite(VfxSprite.SPARK.id())
+                        .count(8).speed(0.05f).scale(0.9f).lifetime(8).ramp(ramp))
+                .heat(foot, 0.4f);
+        return FireLook.windup(b, foot, ramp, 0.5f).build();
+    }
+
     /** @param centre the middle of the caster's body */
     public static VfxSpec spiral(Vec3 centre, VfxRamp ramp) {
         return VfxSpec.builder()

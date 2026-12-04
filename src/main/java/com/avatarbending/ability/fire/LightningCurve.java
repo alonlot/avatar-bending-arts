@@ -59,8 +59,68 @@ public final class LightningCurve {
 
     // ---- the body path (Iroh: in through one arm, through the stomach, out the other) ---------
 
-    /** Ticks the redirect's arc crackles through the body after a strike is turned away. */
-    public static final int ARC_TICKS = 10;
+    /** Ticks the caught charge is held in the body before the new bolt leaves the out-hand (12-16 in the show's pacing). */
+    public static final int REDIRECT_DELAY_TICKS = 14;
+    /** Ticks the redirect's arc crackles through the body after a strike is turned away: the whole delay. */
+    public static final int ARC_TICKS = REDIRECT_DELAY_TICKS;
+    /** Ticks the arc's bright head takes to run from the in-hand's fingertips to the out-hand's. */
+    public static final int ARC_TRAVEL_TICKS = 9;
+    /** Length of a rigid arm plus the hand, in blocks (the shoulder is at {@code +-0.31, 1.38}). */
+    public static final double ARM_REACH = 0.8;
+
+    /** An arm's pose as the animation keys it: pitch (0 hanging, -90 forward) and roll (outward positive on the right arm). */
+    public record ArmAngles(double pitch, double roll) {
+        ArmAngles lerp(ArmAngles o, double t) {
+            double f = Math.max(0.0, Math.min(1.0, t));
+            return new ArmAngles(pitch + (o.pitch - pitch) * f, roll + (o.roll - roll) * f);
+        }
+    }
+
+    /** The catch: the right arm straight out toward the hurler, the left arm back and low. */
+    public static final ArmAngles CATCH_RIGHT = new ArmAngles(-10, 85), CATCH_LEFT = new ArmAngles(25, -10);
+    /** The charge in the belly: the right arm folded to the stomach, the left arm drawn up. */
+    public static final ArmAngles BELLY_RIGHT = new ArmAngles(-40, -35), BELLY_LEFT = new ArmAngles(-115, -12);
+    /** The lunge: the left arm straight out along the look; the right swept back. */
+    public static final ArmAngles LUNGE_LEFT = new ArmAngles(-92, -4);
+    /** Ticks after the catch that the arms reach the belly pose. */
+    public static final int FOLD_TICKS = 6;
+    /** Ticks after the catch that the lunge pose is reached (the out-bolt leaves on it). */
+    public static final int LUNGE_TICKS = REDIRECT_DELAY_TICKS;
+    /** Ticks after the catch that the out-arm starts to swing from the belly pose to the lunge. */
+    public static final int LUNGE_START_TICKS = REDIRECT_DELAY_TICKS - 3;
+
+    /** The fingertip of an arm in the body frame {@code {left, up, forward}}: from the shoulder along the arm's direction. */
+    public static double[] armTip(boolean right, ArmAngles a) {
+        double p = Math.toRadians(a.pitch), r = Math.toRadians(a.roll);
+        double down = Math.cos(p);
+        double left = -down * Math.sin(r), up = -down * Math.cos(r), fwd = -Math.sin(p);
+        double sx = right ? -0.31 : 0.31;
+        return new double[] {sx + left * ARM_REACH, 1.38 + up * ARM_REACH, fwd * ARM_REACH};
+    }
+
+    /** The arms {@code tick} ticks after the catch: {right, left}. */
+    public static ArmAngles[] armsAt(double tick) {
+        ArmAngles right = CATCH_RIGHT.lerp(BELLY_RIGHT, tick / FOLD_TICKS);
+        ArmAngles left = CATCH_LEFT.lerp(BELLY_LEFT, tick / FOLD_TICKS)
+                .lerp(LUNGE_LEFT, (tick - LUNGE_START_TICKS) / (double) (LUNGE_TICKS - LUNGE_START_TICKS));
+        return new ArmAngles[] {right, left};
+    }
+
+    /**
+     * The path the caught charge takes {@code tick} ticks after the catch, body frame: the catching
+     * hand's fingertips, along the arm to the shoulder, down the chest to the stomach, up to the other
+     * shoulder, along that arm to the out-hand's fingertips. The arms move with the animation, so the
+     * path does too. 9 points: first = where the bolt comes in, last = where the new bolt leaves.
+     */
+    public static double[][] redirectPath(double tick) {
+        ArmAngles[] arms = armsAt(tick);
+        double[] tipR = armTip(true, arms[0]), tipL = armTip(false, arms[1]);
+        double[] shR = {-0.31, 1.38, 0.0}, shL = {0.31, 1.38, 0.0};
+        double[] elbowR = {(tipR[0] + shR[0]) / 2, (tipR[1] + shR[1]) / 2, (tipR[2] + shR[2]) / 2};
+        double[] elbowL = {(tipL[0] + shL[0]) / 2, (tipL[1] + shL[1]) / 2, (tipL[2] + shL[2]) / 2};
+        return new double[][] {tipR, elbowR, shR, {-0.12, 1.15, 0.12}, {0.0, 0.9, 0.14},
+                {0.12, 1.15, 0.12}, shL, elbowL, tipL};
+    }
 
     /**
      * The path the redirected charge takes through the bender's body, in the bender's local frame

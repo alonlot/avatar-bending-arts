@@ -55,6 +55,7 @@ Catalogue corrections found while extracting:
   at the standing wall turns its blocks into one slab construct (non-uniform scale, see round-1 item 03) that
   falls forward 90 degrees in 0.4 s and slides 3 to 4 blocks, damaging what it lands on.
 - Priority: H for height and speed (two constants; the wall is the top NEW earth move), L for the topple.
+- FIXED 4c6a8329, 8d777b0e (gaps 1-3): tapped wall 3 high (EarthRules.wallHeight), STAGGER_TICKS 2 to 1 (3-wide wall stands in 1 tick after the bridge beat), ground-coloured base burst on the first ring (EarthLook.wallBurst). earth_wall_tap.jpg @23.67 full-height wall in chips and dust, @26-33 it stands taller than the caster. NOT FIXED gap 4: no topple (priority L, skipped). Left: the base burst reads more as flying chips than a big plume.
 
 ## 02 Sinking a target into the ground (General Fong vs Katara)  ->  slab_shackles, primary full (earth sinking); also mire, primary full
 - Show: part4_2 6:49.0 to 6:52.2. 6:49.4 to 6:50.1: close-up of Fong's fist pressing down flat onto the ground
@@ -79,6 +80,7 @@ Catalogue corrections found while extracting:
   the ground's own block about 0.1 high at the neck; `SlabShacklesVfx.sinkChurn` as 2 to 3 concentric ground
   rings (radius 0.6/1.0/1.4) during the sink. Keep the mire full version as the "swallowed" quicksand.
 - Priority: M.
+- FIXED c6d34cc4, 8a589077: the target sinks to its height minus 0.45 (1.5 blocks for a zombie) and is held there, head out, until the binding ends (SlabShacklesRules.sinkAmount; GameTest: eye above the surface, cannot jump or walk out); the grey chunk collar is replaced by a flat ground ring about 0.1 high; 3 ripple rings during the sink; hip to chin about 0.7 s. slab_shackles_primary_full.jpg @59.67-80 sinking in dust, @101-164 only the head out on a flat ring, no rubble pile. Left: the ring is lighter than the mixed floor; the ripples read as dust, not separate rings.
 
 ## 03 Earth tent / rock dome over the bender (Aang, crystal catacombs)  ->  earth_wall_earth_shelter, shift tap
 - Show: part9_2 2:56.0 to 2:58.7. 2:56.0 to 2:57.0: Aang crouched, curved rock plates fold in round him from the
@@ -101,6 +103,7 @@ Catalogue corrections found while extracting:
   into the real blocks. Add a base billow ring in `EarthWallVfx.shelterHeave` on the first ring. Camera: see
   "Re-record wanted".
 - Priority: M (the dome is the whole point of the move; the box reads only as "blocks appeared").
+- FIXED (partly) 4c6a8329, 8d777b0e: the shell above the ground ring is now inward-facing bottom-half stairs in the ground's rock look (dirt to mud brick, stone to cobblestone) with a full cap, plus a base dust ring (EarthLook.billowRing). earth_wall_earth_shelter_tap_high.jpg @16.67-21 dust ring, @26.33-33 a stepped mound. Left: it reads as a stepped brick pyramid with a flat 3x3 cap, not a smooth cobble dome; the 3/4 camera sits inside it.
 
 ## 04 Rock shackles pin a downed target (Aang on Ozai)  ->  slab_shackles_slab_shackles, modifier tap (and slab_shackles primary tap cuffs)
 - Show: part13_1 7:55.1 to 7:56.7 and 8:14.0 to 8:23.5. Ozai lies on his back, arms spread wide; flat rock bands
@@ -119,6 +122,7 @@ Catalogue corrections found while extracting:
 - Suggested fix (optional): in `ability/earth/SlabShacklesSlabShackles.java`, when the slabs clap, add two small
   rock cuffs (0.35-block rings, `RockBindingConstruct`) at hand height so the arms read as held.
 - Priority: L.
+- KEPT OURS (coordinator decision): the rock shackles stay as they are.
 
 ## 05 Sliding palisade of slabs (Dai Li vs Toph, throne room)  ->  earth_wave_outward_surge, modifier tap
 - Show: part8_2 9:26.6 to 9:30.6. 9:26.6: Toph crouched. 9:26.9: a row of thin upright slabs with jagged pointed
@@ -140,6 +144,7 @@ Catalogue corrections found while extracting:
   entity, fling the planks up and outward. Needs the non-uniform `drawScale(x, y, z)` from round-1 item 03.
   The tap can keep the low surge (Fong's version) if the coordinator wants both.
 - Priority: M (Dai Li signature; shares the slab renderer with round-1 item 03).
+- FIXED 290b8d53, 769c8949: on the Jing-full release (this modifier has no held charge) the surge is a fence of 5 thin planks (0.96 x 1.6-2.2 x 0.35) with jagged pointed tops, leaning 20 degrees; the first creature hit breaks it into flung planks (GameTests earthWaveOutwardSurgeJingFullIsATallPalisade, earthWavePalisadeBreaksApartOnHit). earth_wave_outward_surge_tap_jing.jpg @23.67-29 tall grey jagged fence, @31-36 planks fly up, husks thrown. KEPT OURS: the plain tap keeps the low surge (Fong's version). Left: the whole fence breaks at once, not plank by plank; plank texture changes dirt to stone mid-run.
 
 ## 06 Arms-overhead rubble wave that curls and crashes (Tyro, coal prison rig)  ->  earth_wave_outward_surge, modifier tap; UPDATES round-1 item 07
 - Show: part2_2 1:13.3 to 1:20.0. 1:13.3 to 1:14.5: a sweeping arm swing lifts a thick band of loose coal (about
@@ -161,6 +166,8 @@ Catalogue corrections found while extracting:
   The C-arc of loose coal at 1:13 has no direct match (nearest: dust_cloud_summon_the_storm's circling grit);
   not listed as its own item.
 - Priority: L.
+- NOT FIXED (round 1 of 3) 290b8d53: see round-1 item 07: palms-to-ground end key added, overhead beat not readable, loose-rubble crest coded but not yet seen in a take.
+- FIXED 96daf25a, 4870e14b (round 2): see round-1 item 07: 0.4 s arms-up hold, palms-to-ground slam, gravel rubble crest 3 to 4 blocks high (earth_wave_outward_surge_tap_gravel.jpg @31-33). Left: the crest bursts upward more than it curls over; it is not 4 to 5 body heights.
 
 ## 07 Heap lifted into a flying island with people on it (Tyro's prisoners)  ->  MISSING
 - Show: part2_2 2:15.5 to 2:22.0. 2:15.5: one arm raised. 2:16.0 to 2:17.0 (overhead): a round coal heap about
@@ -177,6 +184,7 @@ Catalogue corrections found while extracting:
   about 5 blocks/s, then drop it (`ability/earth/RockColumnGroundShift.java`, reuse `PLATE_LIFT`/`GLIDE_BLOCKS`
   paths with a charge branch).
 - Priority: L (story scene, one shot, high VFX cost).
+- FIXED 7745d9dc, c16a7177 (new form): rock_column_ground_shift with a Jing-full release (the modifier has no held charge; the tap keeps the slide) cuts a 3x3 plate of the ground's look with a 5-piece cone under the group of creatures, lifts it 3 blocks in 10 ticks, flies it about 12.5 blocks at 5 blocks/s along the aim, then drops it and it shatters; riders are carried weightless and take only their own 3-block fall; the cut ground is restored (FlyingIslandTest, 2 GameTests). rock_column_ground_shift_island.jpg @24.67-31.67 the plate lifts with all 5 guards on it, @35-63 it flies away over a square pit, @66-73 it drops and breaks. Left: riders show about 0.3 block above the plate @42-56 (client interpolation); the cone is small and grey from this camera.
 
 ## 08 Huge mound lifted, disc boulders hurled at a flying target (Ba Sing Se earthbenders)  ->  earthquake_stomp_earth_bomb, modifier tap; also earth_fists; UPDATES round-1 items 04 and 13
 - Show: part8_2 3:51.4 to 3:56.5. 3:51.4 to 3:52.1: a flat-topped mound (frustum) about 3x a man's height tall
@@ -199,6 +207,7 @@ Catalogue corrections found while extracting:
   pitch is above 30 degrees, launch along the look (up to about 16 blocks) instead of the ground lob, so the
   move can hit fliers and gliders.
 - Priority: M.
+- FIXED 1556dbf2, d5fcb243: the earth bomb is a 2.2-wide tumbling disc, and a look above 30 degrees throws it up along the look (see round-1 item 04).
 
 ## 09 Mud / slurry bending, riding a mud mesa (Katara and Toph vs the drill)  ->  MISSING
 - Show: part7_2 9:13.0 to 9:31.0. 9:13.0 to 9:14.9: both stand knee-deep in a slurry pool, arms raised, palms
@@ -214,6 +223,7 @@ Catalogue corrections found while extracting:
   creatures and stops at walls; standing in the pool while charging lifts the caster on a 2-block mud mesa
   (elevator logic from `EarthWaveEarthElevator`).
 - Priority: L (one scene, two benders, not a duel move).
+- ADDED, look NOT FIXED b9dee4f3, 91fa6522 (new form): mire_mudbending (SHIFT) with a Jing-full release (no held charge; the tap bolus is unchanged) from a mire pool or mud soil pushes a 3x2 mud wall of 6 lumps at 3 blocks/s for 4 to 8 blocks, carries creatures, stops and slumps at walls and leaves a 5 s thick-mud patch; a caster standing in the pool rides a 3x3, 2-block mesa of mud blocks that holds 70 ticks (MudSurgeTest, 5 GameTests). mire_mudbending_mud_surge.jpg @20-40 the mesa rises under the caster, @27-86 a dark lumpy mass travels to the husks and shoves one, @93-132 it slumps to a patch. Gameplay works, but a show viewer would not read it as mud: the mesa is a flat dark-grey box, the wall a cluster of dark cubes, with no gloss, drip shape or slumped profile.
 
 ## 10 Seismic sense, clearer reference (Toph's first sight; Aang finding Ozai)  ->  seismic_sense, primary tap; UPDATES round-1 item 08
 - Show: part6_2 0:22.0 to 0:29.0. 0:22.0 to 0:22.8: bare foot plants, the image goes grey. 0:23.6 (overhead):
@@ -237,6 +247,7 @@ Catalogue corrections found while extracting:
 - Priority: H (only if the fix lane has not finished item 08; otherwise pass these three numbers on).
 
 ---
+- FIXED bbc865d1, a4e1d494: 5 rings 1.0 apart, 0.4 wide, out to 5.5 blocks; body bands climb feet to head in 16 ticks then the head glows; neutral grey-out (see round-1 item 08).
 
 ## Not judgeable from these parts
 - Dai Li rock gloves and wall clinging, metalbending, sandbending: not found in the new footage I scanned (see the

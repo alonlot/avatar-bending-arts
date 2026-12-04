@@ -57,8 +57,8 @@ class FireCueTableTest {
     // ------------------------------------------------------------------ roster coverage
 
     @Test
-    void theRegistryHoldsTheThirtyTwoFireAbilities() {
-        assertEquals(32, fireAbilities().size(), "the roster this task covers changed: update FireCueTable and this count");
+    void theRegistryHoldsTheThirtyThreeFireAbilities() {
+        assertEquals(33, fireAbilities().size(), "the roster this task covers changed: update FireCueTable and this count");
     }
 
     @Test

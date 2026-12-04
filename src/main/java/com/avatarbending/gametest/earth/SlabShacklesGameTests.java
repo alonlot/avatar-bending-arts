@@ -91,7 +91,7 @@ public class SlabShacklesGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 80)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 140)
     public static void slabShacklesEarthSinkingForcesTheTargetDown(GameTestHelper h) {
         java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
@@ -100,20 +100,37 @@ public class SlabShacklesGameTests {
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
         h.runAtTickTime(3, () -> {
             double y = husk.getY();
+            double surface = h.absolutePos(new BlockPos(8, 5, 9)).getY();
+            double x0 = husk.getX();
+            double z0 = husk.getZ();
             EarthTestSupport.cast(caster, "slab_shackles", 1f);
-            h.assertTrue(EarthTestSupport.at(h, 8, 4, 9).isAir(), "a full hold digs a real pit under the target");
-            h.assertTrue(EarthTestSupport.at(h, 8, 3, 9).is(Blocks.STONE),
-                    "one block deep: the head stays above ground (Fong sinks Katara to the neck)");
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 9).isAir() && EarthTestSupport.at(h, 8, 3, 9).isAir(),
+                    "a full hold digs a real two-block pit under the target (it sinks about 1.5 blocks)");
+            h.assertTrue(EarthTestSupport.at(h, 8, 2, 9).is(Blocks.STONE), "the pit stops there");
             h.assertTrue(EarthBindings.kind(husk) == EarthBindings.Kind.EARTH_SINKING, "and holds it");
             h.assertTrue(bindings(h, RockBindingConstruct.Shape.SINK_DEEP).size() == 1,
-                    "a deep hold closes the ground up round the chest");
-            h.runAtTickTime(8, () -> h.assertTrue(husk.getY() < y - 0.1 && husk.getY() > y - 0.9,
+                    "a deep hold lays the flat ground ring round the neck");
+            h.runAtTickTime(12, () -> h.assertTrue(husk.getY() < y - 0.1 && husk.getY() > y - 1.4,
                     "the target is forced down progressively, not dropped at once: y " + y + " -> " + husk.getY()));
-            h.runAtTickTime(20, () -> h.assertTrue(Math.abs(husk.getY() - (y - 1.0)) < 0.05,
-                    "the target is forced down into the ground, y " + y + " -> " + husk.getY()));
-            h.runAtTickTime(40, () -> {
-                h.assertTrue(EarthTestSupport.at(h, 8, 4, 9).isAir(), "the pit stays");
+            h.runAtTickTime(60, () -> {
+                double sunk = y - husk.getY();
+                h.assertTrue(Math.abs(sunk - 1.5) < 0.05, "sunk to its height minus 0.45 (about 1.5): " + sunk);
+                double eye = husk.getEyeY();
+                h.assertTrue(eye > surface, "the eyes stay above the surface block: eye " + eye + " surface " + surface);
+                h.assertTrue(husk.getY() + husk.getBbHeight() > surface + 0.3, "the head is out");
+                h.assertTrue(husk.isAlive() && husk.getHealth() >= husk.getMaxHealth() - 0.01, "no suffocation damage");
+            });
+            h.runAtTickTime(110, () -> {
                 h.assertTrue(EarthBindings.isBound(husk), "still held");
+                // it cannot walk or climb out during the hold
+                husk.setDeltaMovement(0.4, 0.5, 0.4);
+                husk.hurtMarked = true;
+            });
+            h.runAtTickTime(118, () -> {
+                h.assertTrue(husk.getY() < surface - 1.0, "it cannot jump out: y " + husk.getY());
+                h.assertTrue(Math.hypot(husk.getX() - x0, husk.getZ() - z0) < 0.4, "nor walk out");
+                h.assertTrue(husk.getEyeY() > surface, "head still above the surface");
+                h.assertTrue(EarthTestSupport.at(h, 8, 4, 9).isAir(), "the pit stays");
                 h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 3, 9), new BlockPos(8, 5, 9), new BlockPos(8, 4, 9)) == 0, "nothing drops");
                 h.succeed();
             });

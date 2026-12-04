@@ -13,6 +13,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class EarthWallDefinitionTest {
 
     @Test
+    void wallStandsWithinAFifthOfASecondEvenAtFullWidth() {
+        int rings = 7 / 2; // widest wall (7) has rings at 1, 2, 3 columns out
+        assertTrue(rings * EarthWall.STAGGER_TICKS <= 8, "all columns stand within 0.4 s of the bridge beat");
+        assertEquals(1, EarthWall.STAGGER_TICKS);
+    }
+
+    @Test
     void earthWallFamilyHasShieldAndShelter() {
         Abilities.bootstrap();
         Ability root = Abilities.REGISTRY.get("avatarbending:earth_wall").orElseThrow();

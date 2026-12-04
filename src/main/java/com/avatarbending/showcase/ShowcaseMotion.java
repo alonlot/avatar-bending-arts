@@ -102,8 +102,18 @@ public final class ShowcaseMotion {
     static final float TUNNEL_SURFACE_PITCH = -55f;
 
     private static final Map<String, Script> SCRIPTS = Map.ofEntries(
+            // Fire stream held to the end: the torrent flows for about 2.8 s after the strike, so keep recording past it.
+            Map.entry("avatarbending:fire_stream", new Script() {
+                @Override public Input at(long t, boolean full) { return Input.NONE; }
+                @Override public int minFollow(boolean full) { return full ? 80 : 0; }
+            }),
             // Thick mud: the staged walker needs time to crawl the whole patch (a few blocks a second slower on mud).
             Map.entry("avatarbending:mire_thick_mud", new Script() {
+                @Override public Input at(long t, boolean full) { return Input.NONE; }
+                @Override public int minFollow(boolean full) { return 120; }
+            }),
+            // Mud surge (mudbending at full Jing): the wall runs 54 ticks after the push, then slumps; the mesa holds 70.
+            Map.entry("avatarbending:mire_mudbending", new Script() {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }
                 @Override public int minFollow(boolean full) { return 120; }
             }),
@@ -226,6 +236,14 @@ public final class ShowcaseMotion {
                     return t >= 46 && t <= 46 + DUST_STEP_WALK_TICKS ? move(false, DUST_STEP_TURN) : Input.NONE;
                 }
                 @Override public int minFollow(boolean full) { return 46 + DUST_STEP_WALK_TICKS + 30; }
+            }),
+            Map.entry("avatarbending:sand_spout_sail", new Script() {
+                // Sand sailing: the carry runs on its own along the look; the caster eases the look round in a wide
+                // curve to show the steering (the sail heading follows it), then coasts off the end of the sand.
+                @Override public Input at(long t, boolean full) {
+                    return t >= 30 && t <= 56 ? new Input(false, false, 1.1f, Float.NaN, false, false) : Input.NONE;
+                }
+                @Override public int minFollow(boolean full) { return 110; }
             }),
             Map.entry("avatarbending:spiritual_projection", new Script() {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }

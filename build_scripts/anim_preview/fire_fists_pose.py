@@ -20,9 +20,9 @@ from typing import NamedTuple
 
 # --- mirrors FireFistsAnimation.java (public + private static final float) ---
 WINDUP_SECONDS = 0.8
-RELEASE_SECONDS = 1.0
+RELEASE_SECONDS = 1.2
 CHARGE_LOOP_SECONDS = 1.5
-STRIKE_SECONDS = 0.1
+STRIKE_SECONDS = 0.3
 CHARGED_RELEASE_SECONDS = 1.5
 CHARGED_STRIKE_SECONDS = 0.4
 SHOULDER_RADIUS_PX = 5.0
@@ -31,8 +31,8 @@ LEG_PX = 12.0
 CHAMBER_PITCH = 30.0
 CHAMBER_ROLL = 5.0
 OFF_HAND_PULL_PITCH = 36.0
-HORSE_ROLL_DEG = 32.0
-HORSE_BREATH_ROLL_DEG = 35.0
+HORSE_ROLL_DEG = 48.0
+HORSE_BREATH_ROLL_DEG = 52.0
 BOW_REAR_PITCH_DEG = 35.0
 BOW_LEAD_PITCH_DEG = -40.0
 BOW_ROLL_DEG = 15.0
@@ -167,28 +167,29 @@ def _build_tracks():
         "fire_fists_windup": _build([
             (0.0, 0, 0, 0, 0, 0, _horse(0), sine, sine),
             (0.3, -45, -18, -45, 18, 0, _horse(18), back, EASE_OUT_CUBIC),
-            (0.55, 34, 6, 34, -6, WOUND_YAW - 2, _horse(34), sine, sine),
+            (0.55, 34, 6, 34, -6, WOUND_YAW - 2, _horse(46), sine, sine),
             (0.8, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), LINEAR, LINEAR)]),
         "fire_fists_charge_loop": _build([
             (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), sine, sine),
             (0.75, 35, cr, 35, -cr, WOUND_YAW - 4, _horse(HORSE_BREATH_ROLL_DEG), sine, sine),
             (1.5, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), LINEAR, LINEAR)]),
         "fire_fists_release": _build([
-            (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), expo, expo),
-            (0.05, -78, 0, OFF_HAND_PULL_PITCH, -cr, 45, (30, 12, -34, -12), circ, circ),
+            (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), EASE_OUT_CUBIC, sine),
+            (0.2, 70, 8, -55, -8, WOUND_YAW - 18, _horse(54), expo, expo),
+            (0.25, -78, 0, OFF_HAND_PULL_PITCH, -cr, 45, (30, 12, -34, -12), circ, circ),
             (STRIKE_SECONDS, -90, 90, 38, -cr, 42, bow, sine, sine),
-            (0.25, -88, 90, OFF_HAND_PULL_PITCH, -cr, 40, bow, EASE_IN_CUBIC, sine),
-            (0.35, -84, 0, 32, -cr, 32, bow, back, sine),
-            (0.5, cp, cr, cp, -cr, 8, bow, sine, sine),
+            (0.45, -88, 90, OFF_HAND_PULL_PITCH, -cr, 40, bow, EASE_IN_CUBIC, sine),
+            (0.55, -84, 0, 32, -cr, 32, bow, back, sine),
+            (0.7, cp, cr, cp, -cr, 8, bow, sine, sine),
             (RELEASE_SECONDS, 0, 0, 0, 0, 0, _horse(0), LINEAR, LINEAR)]),
         "fire_fists_charged_release": _build([
             (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), circ, circ),
-            (0.3, 44, 8, 44, -8, WOUND_YAW - 18, _horse(40), expo, expo),
-            (0.35, -72, 0, -72, 0, -6, _horse(34), circ, circ),
-            (CHARGED_STRIKE_SECONDS, -92, 0, -92, 0, 0, _horse(36), back, sine),
-            (0.5, -106, 0, -106, 0, 0, _horse(36), sine, sine),
-            (0.75, -94, 0, -94, 0, 0, _horse(35), back, sine),
-            (0.95, cp, cr, cp, -cr, -8, _horse(30), sine, sine),
+            (0.3, 44, 8, 44, -8, WOUND_YAW - 18, _horse(54), expo, expo),
+            (0.35, -72, 0, -72, 0, -6, _horse(48), circ, circ),
+            (CHARGED_STRIKE_SECONDS, -92, 0, -92, 0, 0, _horse(50), back, sine),
+            (0.5, -106, 0, -106, 0, 0, _horse(50), sine, sine),
+            (0.75, -94, 0, -94, 0, 0, _horse(50), back, sine),
+            (0.95, cp, cr, cp, -cr, -8, _horse(42), sine, sine),
             (CHARGED_RELEASE_SECONDS, 0, 0, 0, 0, 0, _horse(0), LINEAR, LINEAR)]),
     }
 

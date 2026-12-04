@@ -76,6 +76,16 @@ class FireProjectileVfxTest {
     }
 
     @Test
+    void theBallIsAboutAMetreAcrossAndTheChargedTailIsAboutOneBlockWide() {
+        VfxSpec tap = FireProjectileVfx.flight(VfxRamp.FIRE, 0f);
+        VfxSpec full = FireProjectileVfx.flight(VfxRamp.FIRE, 1f);
+        assertEquals(0.85f, tap.meshes().get(0).radius(), 1e-4f);
+        assertEquals(1.05f, full.meshes().get(0).radius(), 1e-4f);
+        assertEquals(1.0f, full.ribbons().get(0).width(), 1e-4f);
+        assertEquals(0.6f, tap.ribbons().get(0).width(), 1e-4f);
+    }
+
+    @Test
     void sustainedEmitterCountsStaySmallBecauseTheyArePerClientTick() {
         for (VfxSpec.Emitter e : FireProjectileVfx.flight(VfxRamp.FIRE, 1f).emitters()) {
             assertTrue(e.baseCount() >= 1 && e.baseCount() <= 8, "per-tick base count " + e.baseCount());
@@ -151,5 +161,18 @@ class FireProjectileVfxTest {
         assertEquals(FireProjectileVfx.flight(VfxRamp.FIRE, 1f), FireProjectileVfx.flight(VfxRamp.FIRE, 9f));
         assertEquals(FireProjectileVfx.flight(VfxRamp.FIRE, 0f), FireProjectileVfx.flight(VfxRamp.FIRE, Float.NaN));
         assertEquals(FireProjectileVfx.impact(AT, VfxRamp.FIRE, 0f), FireProjectileVfx.impact(AT, VfxRamp.FIRE, -4f));
+    }
+
+    @Test
+    void theImpactBloomsAboutTwoBlocksAtATapAndMoreWhenCharged() {
+        float tap = bloomDiameter(FireProjectileVfx.impact(AT, VfxRamp.FIRE, 0f));
+        float full = bloomDiameter(FireProjectileVfx.impact(AT, VfxRamp.FIRE, 1f));
+        assertEquals(2.0f, tap, 1e-4f);
+        assertEquals(3.0f, full, 1e-4f);
+    }
+
+    private static float bloomDiameter(VfxSpec spec) {
+        return spec.meshes().stream().filter(m -> m.kind() == MeshKind.ORB)
+                .map(m -> m.radius() * 2f).max(Float::compare).orElseThrow();
     }
 }

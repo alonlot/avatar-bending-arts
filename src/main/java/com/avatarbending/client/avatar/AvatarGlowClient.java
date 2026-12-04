@@ -47,6 +47,10 @@ public final class AvatarGlowClient {
     public static final KeyMapping ENERGYBEND = new KeyMapping("key.avatarbending.energybend",
             InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.categories.avatarbending");
 
+    /** The big move of the bar's element (fight feel 2.5), default B: no other binding of this mod or of vanilla 1.20.1 uses it. */
+    public static final KeyMapping AVATAR_MOVE = new KeyMapping("key.avatarbending.avatar_move",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.avatarbending");
+
     /** entity id -> tattoos (true) or eyes only (false), for every glowing Avatar. */
     private static final Map<Integer, Boolean> GLOWING = new HashMap<>();
 
@@ -63,6 +67,7 @@ public final class AvatarGlowClient {
     public static void keys(RegisterKeyMappingsEvent event) {
         event.register(AVATAR_STATE);
         event.register(ENERGYBEND);
+        event.register(AVATAR_MOVE);
     }
 
     @SubscribeEvent
@@ -135,6 +140,7 @@ public final class AvatarGlowClient {
             }
             while (AVATAR_STATE.consumeClick()) Net.sendToServer(new CAvatarActionPacket(0));
             while (ENERGYBEND.consumeClick()) Net.sendToServer(new CAvatarActionPacket(1));
+            while (AVATAR_MOVE.consumeClick()) Net.sendToServer(new CAvatarActionPacket(2));
             // No vanilla particles in the Avatar State: the show has none (glow, shell and eyes only).
         });
     }

@@ -73,9 +73,15 @@ public final class FireballBarrageCurve {
     public static final Shape PRIMARY = new Shape(5, 1, 3, 0.0, 3.0,
             1.6, 16.0, 2.5f, 0.3f, 0, 0, 0, 0.2f);
 
-    /** R: three jabs of a three-dart fan, every 4 ticks. Each dart burns a creature 2 s and starts a fire. */
-    public static final Shape SCATTER = new Shape(3, 3, 4, 25.0, 45.0, -3.0, 3.0,
-            1.5, 14.0, 1.5f, 0.3f, 2, 0, 1, 0.02f);
+    /**
+     * Damage of one scatter dart. The claw throws five rods per jab instead of three, so each is
+     * 3/5 of the old 1.5: a jab still deals about 4.5 when every rod lands.
+     */
+    public static final float SCATTER_DART_DAMAGE = 0.9f;
+
+    /** R: three jabs of a five-rod claw fan, every 4 ticks. Each dart burns a creature 2 s and starts a fire. */
+    public static final Shape SCATTER = new Shape(3, 5, 4, 25.0, 45.0, -3.0, 2.0,
+            1.5, 14.0, SCATTER_DART_DAMAGE, 0.3f, 2, 0, 1, 0.02f);
 
     /**
      * Ticks between the cast and the first jab of the SCATTER: the release clip opens with a 0.3 s
@@ -90,7 +96,26 @@ public final class FireballBarrageCurve {
     /** A new flame is not placed within this many blocks of one the same caster's volley already left. */
     public static final double FLAME_MIN_SPACING = 0.8;
 
+    /** The claw hand sits this far to the caster's right, below the eye and ahead of it (blocks). */
+    public static final double HAND_SIDE = 0.3, HAND_DROP = -0.45, HAND_FORWARD = 0.5;
+
     private FireballBarrageCurve() {}
+
+    /**
+     * Where the claw hand is: from {@code eye}, {@link #HAND_FORWARD} along the horizontal part of
+     * {@code look}, {@link #HAND_SIDE} to the caster's right and {@link #HAND_DROP} down. A vertical
+     * or zero look has no horizontal part; the hand then sits straight below the eye.
+     */
+    public static double[] handOrigin(double[] eye, double[] look) {
+        double hl = Math.sqrt(look[0] * look[0] + look[2] * look[2]);
+        double fx = 0, fz = 0, rx = 0, rz = 0;
+        if (hl > 1e-6 && Double.isFinite(hl)) {
+            fx = look[0] / hl; fz = look[2] / hl;
+            rx = -fz; rz = fx; // right = look x up
+        }
+        return new double[] {eye[0] + fx * HAND_FORWARD + rx * HAND_SIDE, eye[1] + HAND_DROP,
+                eye[2] + fz * HAND_FORWARD + rz * HAND_SIDE};
+    }
 
     /** The cast-to-first-jab delay of a shape: {@link #SCATTER_STRIKE_TICKS} for a fan, else 0. */
     public static int strikeTicks(Shape shape) {

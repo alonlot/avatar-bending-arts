@@ -46,6 +46,16 @@ public class FireDartConstruct extends FireProjectileConstruct {
         return launchAs(FireEntities.FIRE_DART.get(), owner, abilityId, params, lifeTicks);
     }
 
+    /**
+     * Throws a dart that leaves {@code hand} (the scatter's claw: every rod of a throw starts at ONE
+     * hand); a block between the eye and the hand starts it at the eye, as for the muzzle.
+     */
+    public static FireDartConstruct throwDartFrom(ServerPlayer owner, ResourceLocation abilityId,
+                                                  Params params, int lifeTicks, Vec3 hand) {
+        return launchFrom(FireEntities.FIRE_DART.get(), owner, abilityId, params, lifeTicks,
+                owner.getEyePosition(), hand);
+    }
+
     @Override
     protected boolean ignoresHurtFrames() { return true; }
 
@@ -89,6 +99,10 @@ public class FireDartConstruct extends FireProjectileConstruct {
 
     @Override
     protected VfxSpec flightSpec() {
+        // A dart that starts fires is a rod of the scatter's claw; the primary's darts stay small balls.
+        if (params().blockBudget() > 0) {
+            return FireballBarrageVfx.clawFlight(params().ramp(), params().power(), params().direction());
+        }
         return FireballBarrageVfx.dartFlight(params().ramp(), params().power());
     }
 }

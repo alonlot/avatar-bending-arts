@@ -201,17 +201,35 @@ public class FireProjectileConstruct extends BendingConstruct {
         return launchAs(type, owner, abilityId, params, lifeTicks, null, 0.0);
     }
 
+    /**
+     * {@link #launchAs} that starts at {@code start} instead of the eye's muzzle (a flat sheet leaves
+     * the foot or the waist, not the eye): the start is used unless a block lies between {@code from}
+     * (a point inside the caster's body) and it, in which case the projectile starts at {@code from}.
+     */
+    protected static <T extends FireProjectileConstruct> T launchFrom(EntityType<T> type, ServerPlayer owner,
+                                                                      ResourceLocation abilityId, Params params,
+                                                                      int lifeTicks, Vec3 from, Vec3 start) {
+        return launchAs(type, owner, abilityId, params, lifeTicks, null, 0.0, from, start);
+    }
+
     private static <T extends FireProjectileConstruct> T launchAs(EntityType<T> type, ServerPlayer owner,
                                                                   ResourceLocation abilityId, Params params,
                                                                   int lifeTicks, @Nullable LivingEntity target,
                                                                   double turnDegreesPerTick) {
+        Vec3 eye = owner.getEyePosition();
+        return launchAs(type, owner, abilityId, params, lifeTicks, target, turnDegreesPerTick,
+                eye, eye.add(params.direction().scale(MUZZLE_OFFSET)));
+    }
+
+    private static <T extends FireProjectileConstruct> T launchAs(EntityType<T> type, ServerPlayer owner,
+                                                                  ResourceLocation abilityId, Params params,
+                                                                  int lifeTicks, @Nullable LivingEntity target,
+                                                                  double turnDegreesPerTick, Vec3 eye, Vec3 ahead) {
         boolean homing = target != null && turnDegreesPerTick != 0.0;
         if (homing && !(turnDegreesPerTick > 0.0 && turnDegreesPerTick <= MAX_TURN_DEGREES_PER_TICK)) {
             throw new IllegalArgumentException("turnDegreesPerTick " + turnDegreesPerTick);
         }
         ServerLevel level = owner.serverLevel();
-        Vec3 eye = owner.getEyePosition();
-        Vec3 ahead = eye.add(params.direction().scale(MUZZLE_OFFSET));
         BlockHitResult wall = level.clip(new ClipContext(eye, ahead,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
         Vec3 start = wall.getType() == HitResult.Type.MISS ? ahead : eye;
@@ -287,6 +305,16 @@ public class FireProjectileConstruct extends BendingConstruct {
     protected boolean pierces() { return false; }
 
     /**
+     * Extension point (flat sheets): how far the swept hit box is grown on each axis around a
+     * creature's box (x, y, z). Default: {@code radius} on every side. A wide, low sheet grows
+     * wide and shallow.
+     */
+    protected Vec3 hitInflation(float radius) { return new Vec3(radius, radius, radius); }
+
+    /** Extension point: a landed piercing hit on {@code target} (knockback). Default nothing. */
+    protected void onPierced(ServerLevel level, ServerPlayer owner, LivingEntity target) {}
+
+    /**
      * Extension point: whether a block impact ignites blocks. A blade that "slices without
      * destroying" overrides this to false; the impact burst still plays and nothing is edited.
      */
@@ -308,8 +336,16 @@ public class FireProjectileConstruct extends BendingConstruct {
      */
     @Nullable
     protected VfxSpec launchSpec() {
-        return FireLook.release(VfxSpec.builder(), position(), params.direction(), params.ramp(),
-                0.3f + 0.7f * params.power()).build();
+        // A flash and a spark burst only: flame particles carry buoyancy, so a puff of them thrown from a
+        // fast ball is left hanging in the air and rises as loose candles (the show's ball never sheds flames).
+        float p = Math.max(0f, Math.min(1f, params.power()));
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.FLASH, position())
+                        .radius(0.35f + 0.5f * p).lifetime(4).ramp(params.ramp()))
+                .emitter(VfxSpec.Emitter.cone(position(), params.direction(), 40f)
+                        .sprite(com.avatarbending.vfx.VfxSprite.SPARK.id())
+                        .count(3 + Math.round(4 * p)).speed(0.35f).scale(1f).lifetime(8).ramp(params.ramp()))
+                .build();
     }
 
     /** Extension point: the anchored flight effect started on the first tick. */
@@ -373,11 +409,12 @@ public class FireProjectileConstruct extends BendingConstruct {
         Entity struck = null;
         double entityT = ProjectileMath.MISS;
         float radius = params.hitRadius();
-        AABB motion = new AABB(from, to).inflate(radius);
+        Vec3 grow = hitInflation(radius);
+        AABB motion = new AABB(from, to).inflate(grow.x, grow.y, grow.z);
         boolean pierce = pierces();
         List<PierceHit> through = pierce ? new ArrayList<>() : null;
         for (Entity candidate : level.getEntities(this, motion, this::canHit)) {
-            AABB box = candidate.getBoundingBox().inflate(radius);
+            AABB box = candidate.getBoundingBox().inflate(grow.x, grow.y, grow.z);
             double t = ProjectileMath.segmentBoxEntry(from.x, from.y, from.z, to.x, to.y, to.z,
                     box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
             if (pierce) {
@@ -424,10 +461,13 @@ public class FireProjectileConstruct extends BendingConstruct {
     private boolean canHit(Entity candidate) {
         Entity root = resolve(candidate);
         if (!(root instanceof LivingEntity) || root instanceof BendingConstruct) return false;
-        if (!root.isAlive() || root.isSpectator() || isOwner(root)) return false;
+        if (!root.isAlive() || root.isSpectator() || isOwner(root) || isHitExempt(root)) return false;
         if (!(candidate instanceof PartEntity<?>) && !candidate.isPickable()) return false;
         return !isOwnersVehicleFamily(root);
     }
+
+    /** Extension point: an entity this projectile passes through as if it were not there (default none). */
+    protected boolean isHitExempt(Entity root) { return false; }
 
     /** True for the owner's root vehicle and everything sharing it (the mount, a boat's other
      *  passengers): vanilla {@code Projectile.canHitEntity} excludes the same set. */
@@ -480,6 +520,7 @@ public class FireProjectileConstruct extends BendingConstruct {
             LivingEntity target = (LivingEntity) resolve(pass.candidate());
             if (damageOnce(target, pass.candidate(), params.damage(), FireDamage.source(level, this, owner))) {
                 if (params.igniteSeconds() > 0) target.setSecondsOnFire(params.igniteSeconds());
+                onPierced(level, owner, target);
                 // A small spark where the blade cuts through, sent while the entity still has viewers.
                 vfx().play(pierceSpec(target.getBoundingBox().getCenter()));
             }

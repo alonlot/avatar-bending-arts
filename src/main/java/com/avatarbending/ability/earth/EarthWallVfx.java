@@ -1,5 +1,6 @@
 package com.avatarbending.ability.earth;
 
+import com.avatarbending.world.earth.EarthLook;
 import com.avatarbending.world.earth.EarthParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -109,6 +110,13 @@ final class EarthWallVfx {
         EarthParticles.ring(level, centre, state, 1.4 + width * 0.55, 16);
     }
 
+    /** The wall bursting up: one big ground-coloured dust plume along the whole foot, about 1.5 blocks high and 0.5 s long. */
+    static void baseBurst(ServerLevel level, BlockPos centreCol, Direction along, Direction toCaster, int width, BlockState state) {
+        EarthLook.wallBurst(level, Vec3.atCenterOf(centreCol).add(0, 0.5, 0),
+                new Vec3(along.getStepX(), 0, along.getStepZ()), new Vec3(toCaster.getStepX(), 0, toCaster.getStepZ()),
+                width, state);
+    }
+
     /** An earthbent gate answering the wall (earth spec 4): a puff of grit at the aimed block. */
     static void gate(ServerLevel level, BlockPos pos, BlockState state) {
         EarthParticles.chips(level, Vec3.atCenterOf(pos), state, 12, 0.2);
@@ -158,6 +166,7 @@ final class EarthWallVfx {
     static void shelterHeave(ServerLevel level, Vec3 feet, BlockState ground) {
         EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 1.6, 12);
         throwUp(level, feet.add(0, 0.1, 0), ground, 4, 0.8);
+        EarthLook.billowRing(level, feet.add(0, 0.05, 0), 2.6, ground);
     }
 
     /** The dome closed: a wide dust ring around its foot and dust settling off the roof. */

@@ -3,6 +3,7 @@ package com.avatarbending.ability.earth;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.MudSurge;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.registry.EarthEntities;
@@ -35,6 +36,9 @@ import java.util.List;
  * Source: the aimed soil block, else the soil one or two blocks ahead of the feet (it works when
  * the bender looks level at a target, LB-2).
  *
+ * <p>On a Jing-full release the shift becomes the <i>mud surge</i> ({@link MireMudSurge}): the plug of mud shoved
+ * forward, and a mesa under a bender standing in the pool.
+ *
  * <p>Animation ({@code mire_mudbending}): the Mire churn gathered into both palms low, a scooping
  * lift, then a two-handed push at {@link #STRIKE_SECONDS} - the bolus leaves on that beat.
  */
@@ -56,6 +60,8 @@ public class MireMudbending extends EarthAbility {
     protected void perform(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
+        // Jing-full release (this shift variant has no held charge): the mud surge; no mud to push: the tap below
+        if (MudSurge.isSurge(EarthCastContext.release(player)) && MireMudSurge.cast(id(), familyPath(), player, level)) return;
         try (EarthEditSession s = EarthWorldEdit.begin(level, player, id(), 1)) {
             EarthTargets.Source src = mireSource(player, s, EarthCastContext.range(player, SOURCE_REACH));
             if (src == null) {

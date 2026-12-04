@@ -93,8 +93,8 @@ public class SlabShackles extends EarthAbility {
             fizzle(player, level, target == null ? player.position() : target.position());
             return;
         }
-        int depth = SlabShacklesRules.sinkDepth(ctx.charge());
-        if (depth > 0 && sink(player, level, target, depth, ctx.charge(), release)) return;
+        double amount = SlabShacklesRules.sinkAmount(ctx.charge(), target.getBbHeight());
+        if (amount > 0 && sink(player, level, target, amount, ctx.charge(), release)) return;
         if (!cuff(level, player, target, SlabShacklesRules.bindTicks(SlabShacklesRules.CUFF_TICKS, release), id())) {
             fizzle(player, level, target.position());
         }
@@ -129,14 +129,15 @@ public class SlabShackles extends EarthAbility {
     }
 
     /** Digs the pit, binds, and forces the target down into it over a few ticks. False if nothing could be dug. */
-    private boolean sink(ServerPlayer player, ServerLevel level, LivingEntity target, int depth, float charge,
+    private boolean sink(ServerPlayer player, ServerLevel level, LivingEntity target, double amount, float charge,
                          float release) {
         BlockPos under = groundBelowFeet(target);
         if (under == null) return false;
         BlockState first = null;
         int dug = 0;
-        try (EarthEditSession s = EarthWorldEdit.begin(level, player, id(), depth)) {
-            for (int d = 0; d < depth; d++) {
+        int pit = SlabShacklesRules.pitBlocks(amount);
+        try (EarthEditSession s = EarthWorldEdit.begin(level, player, id(), pit)) {
+            for (int d = 0; d < pit; d++) {
                 BlockPos p = under.below(d);
                 if (!s.canBend(p)) break;
                 BlockState was = level.getBlockState(p);
@@ -159,8 +160,9 @@ public class SlabShackles extends EarthAbility {
         SlabShacklesVfx.sinkStart(level, target.position(), rock, width);
         EarthSoundCues.hero(level, target.position(), "earth_grind_loop", 0.9f, 0.85f);
         EarthSoundCues.play(level, target.position(), familyPath(), "release", 1.0f, 0.75f);
-        int total = SlabShacklesRules.sinkDuration(dug);
-        int depthDug = dug;
+        // The body goes down to its height minus HEAD_OUT (only the head out), no further than the pit allows.
+        double depthDug = Math.min(amount, dug);
+        int total = SlabShacklesRules.sinkDuration(depthDug);
         for (int t = 1; t <= total; t++) {
             int tick = t;
             EarthScheduler.schedule(level, tick, () -> {
@@ -170,6 +172,16 @@ public class SlabShackles extends EarthAbility {
                 target.teleportTo(x, want, z);
                 target.setDeltaMovement(0, 0, 0);
                 if ((tick & 1) == 0) SlabShacklesVfx.sinkChurn(level, surface, rock, width);
+            });
+        }
+        // Stuck: the pit floor can be half a block below the sunk feet, so hold the body at its depth until
+        // the binding ends (otherwise it would settle onto the floor and its head would drop into the surface).
+        double holdY = y0 - depthDug;
+        for (int t = total + 1; t <= ticks; t++) {
+            EarthScheduler.schedule(level, t, () -> {
+                if (!target.isAlive() || !EarthBindings.isBound(target)) return;
+                if (Math.abs(target.getY() - holdY) > 1e-3) target.teleportTo(x, holdY, z);
+                target.setDeltaMovement(0, 0, 0);
             });
         }
         // The ground starts closing in round the body as it goes down (the collar grows over the sinking).

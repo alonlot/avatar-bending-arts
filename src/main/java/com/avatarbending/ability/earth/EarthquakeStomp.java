@@ -4,7 +4,9 @@ import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityRegistry;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.ColumnTravel;
 import com.avatarbending.core.earth.EarthRules;
+import com.avatarbending.core.earth.StompPlate;
 import com.avatarbending.network.AnimationSync;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
@@ -164,24 +166,66 @@ public class EarthquakeStomp extends EarthAbility {
             offerAimedBlock(level, player, radius);
             EarthquakeStompVfx.heel(level, centre, ground, hammer);
             if (hammer) EarthquakeStompVfx.hammerStrike(level, centre, ground);
-            EarthquakeStompVfx.ripple(level, player, id(), centre, radius, ground);
+            EarthquakeStompVfx.ripple(level, player, id(), centre, Math.min(radius, RIPPLE_RADIUS), ground, RIPPLE_HOPS);
             EarthquakeStompVfx.quake(player, id(), centre, radius, release, hammer);
             EarthSoundCues.hero(level, centre, "earthquake_thud", hammer ? 1.5f : 1.3f, hammer ? 0.8f : 1.0f);
             EarthSoundCues.play(level, centre, familyPath(), "release", 1.0f, hammer ? 0.6f : 0.75f);
             EarthSoundCues.play(level, centre, familyPath(), "impact", 0.9f, 0.8f);
+            int sent = 0;
             for (LivingEntity t : Targeting.sphere(level, centre, radius, player)) {
                 if (!t.onGround()) continue;
-                Vec3 away = t.position().subtract(centre);
-                Vec3 flat = new Vec3(away.x, 0, away.z);
-                Vec3 push = flat.lengthSqr() < 1.0E-4 ? Vec3.ZERO : flat.normalize().scale(0.16);
-                t.hurt(EarthDamage.source(player), damage);
-                t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, QUAKE_SLOW_TICKS, 2));
-                Vec3 v = t.getDeltaMovement();
-                // jolted up to a fixed hop (the blow's own knockback already lifted them a little)
-                t.setDeltaMovement(v.x + push.x, Math.max(v.y, QUAKE_JOLT), v.z + push.z);
-                t.hurtMarked = true;
-                EarthquakeStompVfx.thrown(level, t.position(), ground);
+                if (sent++ >= MAX_LINES) break;
+                send(level, player, centre, t, damage, ground);
             }
+        });
+    }
+
+    /** Most dust lines one stomp sends (the nearest targets first). */
+    static final int MAX_LINES = 8;
+    /** The hopping ring stays close to the heel; the line to each target is the travelling part. */
+    static final double RIPPLE_RADIUS = 2.4;
+    /** A few chunks only: the plate under the target is the main read. */
+    static final int RIPPLE_HOPS = 14;
+
+    /**
+     * A dust and crack line runs along the floor from the heel to the target at two ticks a block
+     * ({@link StompPlate}); when it arrives the floor plate under the target tips up into a ramp
+     * and the target is thrown off balance, sideways and up.
+     */
+    private void send(ServerLevel level, ServerPlayer player, Vec3 centre, LivingEntity target, float damage,
+                      BlockState fallback) {
+        Vec3 to = target.position().subtract(centre);
+        double dist = Math.sqrt(to.x * to.x + to.z * to.z);
+        double[] h = ColumnTravel.heading(to.x, to.z);
+        Vec3 heading = h == null ? EarthTargets.horizontalLook(player) : new Vec3(h[0], 0, h[1]);
+        int travel = StompPlate.travelTicks(dist);
+        for (int i = 1; i <= travel; i++) {
+            final int step = i;
+            EarthScheduler.schedule(level, i, () -> {
+                if (player.isRemoved()) return;
+                Vec3 at = centre.add(heading.scale(dist * step / travel));
+                BlockPos floor = EarthTargets.groundBelow(level, BlockPos.containing(at.x, centre.y + 0.6, at.z), 3);
+                if (floor == null) return;
+                EarthquakeStompVfx.lineStep(level, player, id(), new Vec3(at.x, floor.getY() + 1.0, at.z),
+                        level.getBlockState(floor), step % 2 == 0);
+            });
+        }
+        EarthScheduler.schedule(level, travel, () -> {
+            if (player.isRemoved() || !target.isAlive()) return;
+            Vec3 p = target.position();
+            BlockPos under = EarthTargets.groundBelow(level, BlockPos.containing(p.x, p.y + 0.5, p.z), 3);
+            BlockState state = under == null ? fallback : level.getBlockState(under);
+            if (under != null && EarthTargets.bendableAt(level, under)) {
+                EarthquakeStompVfx.plate(level, player, id(), new Vec3(p.x, under.getY() + 1.0, p.z), heading, state);
+            }
+            target.hurt(EarthDamage.source(player), damage);
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, QUAKE_SLOW_TICKS, 2));
+            double[] skid = StompPlate.skid(heading.x, heading.z, (target.getId() & 1) == 0 ? 1 : -1);
+            Vec3 v = target.getDeltaMovement();
+            // jolted up to a fixed hop and skidded off the ramp sideways (the blow's own knockback lifted them a little)
+            target.setDeltaMovement(v.x + skid[0], Math.max(v.y, QUAKE_JOLT), v.z + skid[1]);
+            target.hurtMarked = true;
+            EarthquakeStompVfx.thrown(level, target.position(), state);
         });
     }
 

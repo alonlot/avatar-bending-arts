@@ -207,7 +207,7 @@ class FireStreamCurveTest {
     }
 
     @Test
-    void aTapIsOneBurstAndAFullTorrentKeepsFlowingForAboutASecondAndAHalf() {
+    void aTapIsOneBurstAndAFullTorrentKeepsFlowingForTheWholeHoldAboutTwoAndAHalfSeconds() {
         assertEquals(0, FireStreamCurve.flowTicks(0f));
         assertEquals(0, FireStreamCurve.flowPulses(0f).length, "a tap has no further pulses");
         assertEquals(FireStreamCurve.FULL_FLOW_TICKS, FireStreamCurve.flowTicks(1f));
@@ -216,12 +216,13 @@ class FireStreamCurveTest {
         for (int i = 1; i < pulses.length; i++) {
             assertEquals(FireStreamCurve.FLOW_PULSE_TICKS, pulses[i] - pulses[i - 1], "evenly spaced");
         }
-        // The last pulse still has a ~10-tick life: the jet is on screen for 1-1.5 s after the strike.
-        double seconds = (pulses[pulses.length - 1] + 10) / 20.0;
-        assertTrue(seconds >= 1.0 && seconds <= 1.5, "visible flow " + seconds + " s");
+        // The last pulse still has a ~16-tick life: the jet is on screen for 2.5 s or more after the strike.
+        double seconds = (pulses[pulses.length - 1] + 16) / 20.0;
+        assertTrue(seconds >= 2.5 && seconds <= 3.5, "visible flow " + seconds + " s");
         assertTrue(FireStreamCurve.flowTicks(0.5f) > 0 && FireStreamCurve.flowTicks(0.5f) < FireStreamCurve.flowTicks(1f));
         assertEquals(FireStreamCurve.flowTicks(1f), FireStreamCurve.flowTicks(7f), "charge is clamped");
         assertEquals(0, FireStreamCurve.flowTicks(Float.NaN));
-        for (int p : pulses) assertTrue(p <= com.avatarbending.server.DelayedCasts.MAX_DELAY_TICKS, "within the cast-beat queue bound");
+        assertTrue(FireStreamCurve.FLOW_PULSE_TICKS <= com.avatarbending.server.DelayedCasts.MAX_DELAY_TICKS,
+                "each chained pulse is within the cast-beat queue bound");
     }
 }

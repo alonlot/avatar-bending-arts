@@ -32,6 +32,7 @@ class FlameShieldClipTest {
     private static final String RELEASE = "flame_shield_release";
     private static final String WALL = "flame_shield_wall_release";
     private static final String SPHERE = "flame_shield_sphere_release";
+    private static final String PARRY = "flame_shield_parry";
     private static final List<String> RELEASES = List.of(RELEASE, WALL, SPHERE);
 
     private static JsonObject animation(String clip) throws IOException {
@@ -266,5 +267,18 @@ class FlameShieldClipTest {
         assertTrue(wall.values().stream().noneMatch(v -> v[0] > 0.0 || (v[0] == 0.0 && Math.abs(v[2]) >= 85.0)),
                 "the wall does not draw a circle: crossed forearms straight overhead");
         assertTrue(length(SPHERE) > length(WALL), "the sphere's longer sweep takes longer");
+    }
+
+    @Test
+    void theParryClipThrowsOnTheSwingsLastTick() throws IOException {
+        // The catch-swing-throw clip: the punch keyframe (the right arm straight out along the look) lands at
+        // FireRedirectMath.SWING_TICKS after the catch, the tick the blast leaves.
+        var arm = load(PARRY).get("right_arm").get("rotation");
+        double throwTime = FireRedirectMath.SWING_TICKS / 20.0;
+        assertTrue(arm.containsKey(throwTime), "a right-arm key at the throw tick, keys " + arm.keySet());
+        assertTrue(arm.get(throwTime)[0] <= -85 && Math.abs(arm.get(throwTime)[1]) < 15, "the fist punches forward");
+        assertEquals(1.2, length(PARRY), 1e-9);
+        double[] last = arm.get(arm.lastKey());
+        assertArrayEquals(new double[] {0, 0, 0}, last, 1e-9, "the parry recovers to the neutral pose");
     }
 }

@@ -11,7 +11,9 @@ public enum EarthStatus {
     SEISMIC_SENSE, ROCK_SHOES, MAGNETIZATION, DUST_STEPPING, SUMMON_THE_STORM,
     EARTH_ARMOR, EARTH_TUNNELING, METEOR_FALL, METAL_ARMOR, LINE_SKATING,
     /** Mire: a bender who soft-landed in their own quicksand is let go by it for a moment (no behaviour, synced for the client's stuck check). */
-    MIRE_FREED;
+    MIRE_FREED,
+    /** Sand Spout's shift variant: carried over sand along the look, a plume thrown out behind (no gravity change; the pose is a client clip). */
+    SAND_SAILING;
 
     /** This status's bit in a sync mask. */
     public int bit() {

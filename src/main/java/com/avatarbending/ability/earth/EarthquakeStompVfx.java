@@ -1,5 +1,6 @@
 package com.avatarbending.ability.earth;
 
+import com.avatarbending.core.earth.StompPlate;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.network.ServerVfxEmitter;
@@ -7,6 +8,7 @@ import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.vfx.VfxSprite;
+import com.avatarbending.world.earth.EarthLook;
 import com.avatarbending.world.earth.EarthParticles;
 import com.avatarbending.world.earth.EarthScheduler;
 import com.avatarbending.world.earth.EarthTargets;
@@ -45,8 +47,8 @@ final class EarthquakeStompVfx {
 
     /** The foot comes down: a stamp of grit at the heel and a bite out of the floor under it. */
     static void heel(ServerLevel level, Vec3 centre, BlockState ground, boolean hammer) {
-        EarthParticles.crumble(level, centre.add(0, 0.1, 0), ground, hammer ? 28 : 18);
-        EarthParticles.chips(level, centre.add(0, 0.15, 0), ground, hammer ? 30 : 20, 0.3);
+        EarthParticles.crumble(level, centre.add(0, 0.1, 0), ground, hammer ? 28 : 8);
+        EarthParticles.chips(level, centre.add(0, 0.15, 0), ground, hammer ? 30 : 10, 0.3);
         EarthParticles.dust(level, centre.add(0, 0.15, 0), ground, 6, 0.7);
         EarthParticles.ring(level, centre.add(0, 0.05, 0), ground, hammer ? 1.0 : 0.8, 14);
     }
@@ -59,8 +61,13 @@ final class EarthquakeStompVfx {
      */
     static void ripple(ServerLevel level, ServerPlayer owner, String abilityId, Vec3 centre, double radius,
                        BlockState fallback) {
+        ripple(level, owner, abilityId, centre, radius, fallback, MAX_HOPS);
+    }
+
+    static void ripple(ServerLevel level, ServerPlayer owner, String abilityId, Vec3 centre, double radius,
+                       BlockState fallback, int maxHops) {
         int rings = radius > 6.5 ? 4 : 3;
-        int[] budget = {MAX_HOPS};
+        int[] budget = {maxHops};
         for (int k = 1; k <= rings; k++) {
             final int ring = k;
             final double r = Math.max(1.2, radius * k / rings * 0.96);
@@ -83,12 +90,65 @@ final class EarthquakeStompVfx {
                     EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), owner,
                                     surface.subtract(0, 0.2, 0), state, abilityId, 30)
                             .phantom()
-                            .scaled(0.62f - 0.05f * ring)
+                            .scaled(0.5f - 0.04f * ring)
                             .rise(5, 0.0, Direction.UP, 0.95 - 0.12 * ring);
                 }
             };
             if (delay <= 0) task.run(); else EarthScheduler.schedule(level, delay, task);
         }
+    }
+
+    /** One step of the dust line running along the floor to a target: chips and dust, a low lump every other step. */
+    static void lineStep(ServerLevel level, ServerPlayer owner, String abilityId, Vec3 top, BlockState ground,
+                         boolean lump) {
+        EarthParticles.chips(level, top.add(0, 0.2, 0), ground, 5, 0.2);
+        EarthParticles.dust(level, top.add(0, 0.12, 0), ground, 6, 0.3);
+        if (lump) {
+            EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), owner, top.add(0, -0.35, 0), ground,
+                            abilityId, 4)
+                    .phantom().drawScale(0.45f).rise(4, 0, Direction.UP, 0.0);
+        }
+    }
+
+    /**
+     * The floor plate under a target tips up into a ramp: a 3x3 slab of the floor (a visual only) tipped
+     * {@link StompPlate#PITCH_DEG} degrees, its high edge away from the caster, held a moment, then settled
+     * back and crumbled.
+     */
+    static void plate(ServerLevel level, ServerPlayer owner, String abilityId, Vec3 floorCentre, Vec3 heading,
+                      BlockState ground) {
+        float yaw = (float) Math.toDegrees(Math.atan2(heading.x, heading.z));
+        int life = StompPlate.TIP_TICKS + StompPlate.HOLD_TICKS + 12;
+        EarthBlockConstruct rock = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), owner,
+                floorCentre, ground, abilityId, life + 10);
+        rock.phantom().drawScale((float) StompPlate.SIZE, (float) StompPlate.THICKNESS, (float) StompPlate.SIZE);
+        rock.rise(life + 8, 0, Direction.UP, 0.0);
+        double half = rock.getBbHeight() / 2.0;
+        EarthParticles.crumble(level, floorCentre.add(0, 0.2, 0), ground, 14);
+        EarthParticles.dust(level, floorCentre.add(0, 0.2, 0), ground, 10, 1.1);
+        for (int k = 0; k <= StompPlate.TIP_TICKS; k++) {
+            final int tick = k;
+            Runnable r = () -> pose(rock, floorCentre, yaw, StompPlate.pitchAt(tick), half);
+            if (k == 0) r.run(); else EarthScheduler.schedule(level, k, r);
+        }
+        int settle = StompPlate.TIP_TICKS + StompPlate.HOLD_TICKS;
+        for (int k = 1; k <= 3; k++) {
+            final double pitch = StompPlate.PITCH_DEG * (1.0 - k / 3.0);
+            EarthScheduler.schedule(level, settle + k, () -> pose(rock, floorCentre, yaw, pitch, half));
+        }
+        EarthScheduler.schedule(level, StompPlate.TIP_TICKS - 1, () -> {
+            Vec3 edge = floorCentre.add(heading.scale(1.4)).add(0, 0.9, 0);
+            EarthParticles.chips(level, edge, ground, 14, 0.5);
+            EarthParticles.dust(level, floorCentre.add(0, 0.3, 0), ground, 8, 1.2);
+        });
+        EarthScheduler.schedule(level, settle + 4, rock::crumble);
+    }
+
+    private static void pose(EarthBlockConstruct rock, Vec3 floorCentre, float yaw, double pitchDeg, double halfBox) {
+        if (rock.isRemoved()) return;
+        // Pitch is negative: the far edge (toward the heading) swings up.
+        rock.lean(yaw, (float) -pitchDeg);
+        rock.setPos(floorCentre.x, floorCentre.y + StompPlate.centreHeight(pitchDeg) - halfBox, floorCentre.z);
     }
 
     /** Someone thrown off balance by the quake: grit kicked up off their feet. */
@@ -241,6 +301,8 @@ final class EarthquakeStompVfx {
             thrown(level, centre.add(Math.cos(ang) * 0.9, 0.3, Math.sin(ang) * 0.9),
                     new Vec3(Math.cos(ang), 0, Math.sin(ang)), ground, 4, 0.34);
         }
+        // The show's landing: a tall pale plume (about 3 blocks) that keeps rising, not a low brown puff.
+        EarthLook.plume(level, centre, 1.5f, 3.0f);
         VfxSpec.Builder b = VfxSpec.builder()
                 .shake(centre, Math.min(0.8f, 0.5f + 0.06f * radius), 24f)
                 .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.12, 0), new Vec3(0, 1, 0), 1.0f)

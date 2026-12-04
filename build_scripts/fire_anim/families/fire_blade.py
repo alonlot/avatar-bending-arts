@@ -2,9 +2,10 @@
 beat); FA-2 (Zuko: deep lunge, rear fist raised at the head, lead arm swung low and across in a
 crescent from low to high). Northern Shaolin read: the windup gathers (arms crossed low, sink),
 then opens into the deep lunge with the blade arm flung back low and the rear fist up at the head.
-The release accelerates the arm through low-forward (tick 2) into the raised, across-the-body end
-of the crescent at tick 3 (STRIKE_SECONDS = 0.15) and STOPS dead: the arm holds to 0.3 s while the
-stance condenses (sinks deeper, chin tucks), then the arm lets go into its follow-through. The
+The release is a two-arm swing in a horse stance: both arms gather to the right (0.15 s), sweep level
+across the front (0.25 s) and STOP dead at 0.35 s (STRIKE_SECONDS) while the stance condenses (sinks
+deeper, chin tucks, to 0.45 s), then the arms let go into their follow-through. The server throws
+the travelling crescent on that beat. The
 disc is a sidearm throw: a 0.25 s coil, arm level at 0.35 s (DISC_THROW_BEAT_SECONDS).
 
 Amplitudes follow the in-game recording ruling (poses read MILD in game): bow stances with leg
@@ -32,22 +33,31 @@ WINDUP = Clip("fire_blade_windup", 0.8, [
     (0.8, DRAWN, None),
 ])
 
-LOW = Pose(ra=(-35, 16, 0), la=(-144, 0, -30), torso=(10, 8, 0), head=(14, 4, 0), **bow(40, 35, 15))
-STOP_ARM = (-142, -62, 0)
-STOP = Pose(ra=STOP_ARM, la=(-140, 0, -32), torso=(14, -42, 0), head=(18, -20, 0), **bow(40, 35, 15))
-CONDENSED = STOP.but(torso=(18, -46, 0), head=(24, -22, 0), **bow(44, 38, 17))
+def horse(pitch, roll):
+    """Horse stance: both legs wide, knees slightly forward, the body sinks by the derived ground drop."""
+    return {"ll": (-pitch, 0, -roll), "rl": (-pitch, 0, roll)}
 
-RELEASE = Clip("fire_blade_release", 0.8, [
-    # explosive: the arm accelerates (ease-in) through the low pass and hits the stop at full speed
+
+# The two-arm swing (STRIKE_SECONDS = 0.35): both arms gather to the right at shoulder height in a
+# horse stance, then sweep level across the front to the left, the crescent wrapping the waist.
+COILED = Pose(ra=(-84, 96, 8), la=(-80, 58, -8), torso=(4, 58, 0), head=(4, 32, 0), **horse(14, 38))
+SWEEPING = Pose(ra=(-72, 18, 0), la=(-68, -8, 0), torso=(12, 6, 0), head=(14, 2, 0), **horse(14, 38))
+STOP = Pose(ra=(-94, -62, 0), la=(-96, -78, 0), torso=(14, -44, 0), head=(18, -20, 0), **horse(14, 38))
+CONDENSED = STOP.but(torso=(18, -48, 0), head=(24, -22, 0), **horse(18, 42))
+
+RELEASE = Clip("fire_blade_release", 0.9, [
+    # explosive: the arms accelerate (ease-in) out of the lunge into the horse stance and the coil
     (0.0, DRAWN, {"*": "easeInQuad", "torso": "easeOutExpo", "head": "easeOutExpo"}),
-    (0.1, LOW, "linear"),
-    (0.15, STOP, {"*": "easeOutCirc"}),
-    # the condensing beat: the arm is frozen, the body sinks into it
-    (0.3, CONDENSED, {"*": "easeOutCubic", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
-    # let go: the arm swings on, the head snaps back up
-    (0.5, CONDENSED.but(ra=(-112, -78, 0), la=(-90, 12, -20), torso=(10, -50, 0), head=(-6, -14, 0), **bow(32, 29, 12)),
+    (0.15, COILED, {"*": "easeOutCubic"}),
+    # the sweep passes low in front, then hits the stop at full speed (no ease-out cushion)
+    (0.25, SWEEPING, "linear"),
+    (0.35, STOP, {"*": "easeOutCirc"}),
+    # the condensing beat: the arms are frozen, the body sinks into the horse stance
+    (0.45, CONDENSED, {"*": "easeOutCubic", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
+    # let go: the arms swing on, the head snaps back up
+    (0.6, CONDENSED.but(ra=(-104, -84, 0), la=(-100, -92, 0), torso=(10, -52, 0), head=(-6, -14, 0), **horse(12, 34)),
      "easeInOutCubic"),
-    (0.8, NEUTRAL, None),
+    (0.9, NEUTRAL, None),
 ])
 
 THROW = Pose(ra=(-90, -24, 0), la=(40, 0, -34), torso=(12, -44, 0), head=(16, -18, 0), **bow(40, 35, 15))

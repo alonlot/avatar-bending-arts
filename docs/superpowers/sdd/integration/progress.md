@@ -569,3 +569,56 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   blast mostly white (want #f9e144 / #fef8d1), grey smoke lingers past 1.5 s, missing misfire self-damage GameTest.
 - Not done: barrage, master skin, scroll in loot (FireScrollResourcesTest forbids Master fire scrolls).
 - Tests on the merge: unit 2935 tests, 0 failures; GameTests 1612/1612 required passed.
+
+## Batch 58: lane-combustion follow-ups (2026-12-04 ~03:24Z)
+- Merged lane-combustion 6ca65068 (fast-forward). Fixed: forehead dot + faint thin rings, face visible during the whole
+  charge (coordinator checked combustion_charge_close round 4); yellow blast, smoke gone about 20 t after impact; misfire
+  self-damage GameTest, which found a real bug (with PvP off the misfire never hurt its caster; fixed in CombustionBlast).
+  Still WEAK after 3 rounds: wide stance from the side camera. Not built: barrage.
+- Tests: unit 2935 tests, 0 failures. GameTests run 1: 1612/1613, failed earthWaveEarthElevatorGrindsUpTheFaceAndSetsALedge
+  ("and it is climbing" at LIFT_TICKS+3). Run 2 on the same commit: 1613/1613. Flaky; no earth code changed in this batch.
+  Sent to lane-show-earth to make the test deterministic.
+- Water lane blocked: its permission check refused narrowing the drop-check scope in
+  AirProjectileGameTests.aBladeCutsTimberWithinItsBudgetAndStopsAtMetal (natural-terrain rails outside the plot). Coordinator
+  did not make the change either. Owner decision requested (approve the narrower scope, move GameTests to a flat world, or
+  merge with the known failure).
+
+## Batch 60: lane-test-world, GameTests in a flat world (2026-12-04 ~05:50Z)
+- Cause: GameTests ran on natural terrain with a fixed seed; every added test moved other plots onto caves, gravel and
+  mineshafts (proven tonight: falling gravel in the lion/lemur/door tests, mineshaft rails in the air blade "no drops" test,
+  gravel from a neighbour area in the curled-lion test). Earth batch 59 failed the blade test twice in a row on this cause.
+- Owner decision was requested at ~03:20Z (narrow the blade assertion / flat world / merge with the failure). No answer by
+  05:00Z and three lanes blocked, so the coordinator chose the flat world as an engineering decision: no assertion narrowed.
+  The owner can overrule.
+- Merged lane-test-world 0646e37d (session_01RfGAouqxLY4RqN353TRJPW), fast-forward. runGameTestServer = superflat with a
+  stone roof at y 60..63 (tests were written for plots under rock; open sky failed daylight/rain/burning checks), no caves,
+  ores, fluids, features or structures. runGameTestServerWorldgen = the old normal terrain, only for @WorldgenGameTest tests
+  (FireWorldGameTests 35, WaterWorldgenGameTests 3). gameTestAll runs both. GameTestWorldSplit stops the run on a bad marker.
+- Tests: unit 2935, 0 failures; flat 1575/1575; worldgen 38/38; 1575 + 38 = 1613 registered (same as before). Flat run ~4 min.
+- New rule for all lanes: "test + gameTestAll green"; a test that needs natural terrain carries @WorldgenGameTest("why").
+
+## Batch 61: lane-show-earth step 2 (2026-12-04 ~05:55Z)
+- Merged lane-show-earth d2cfd26a (merge commit, no conflicts). It had failed in batch 59 only on the terrain blade test.
+- Lane report: 21 fixed (round 1 01-11, 12a, 13, 14; round 2 01, 02, 03 partly (stepped brick dome), 05, 06, 08, 10); not fixed:
+  r2-01 wall topple (priority L), r2-09 mud surge look (mesa reads as a dark box). New: sand_spout_sail, flying island
+  (rock_column_ground_shift Jing-full), mud surge (mire_mudbending Jing-full). Kept ours: r2-04 shackles.
+- Coordinator checked rock_column_ground_shift_island (chunk with 3 targets lifts ~3 blocks, falls and crumbles) and
+  earth_fists_primary_tap (stomp, rock out of the ground, flight, hit at t30).
+- Flaky elevator test: setup now holds arena chunks entity-ticking before the cast; no assertion changed; cause inferred only.
+- Tests: unit 2991, 0 failures; flat 1600/1600; worldgen 38/38 (registered 1638).
+
+## Batch 62: lane-show-air (2026-12-04 ~06:00Z)
+- Merged lane-show-air dfbc8d7d (code 772e422b; merge commit 28528fea, no conflicts; en_us.json and LavaLookTest auto-merged).
+- VfxRamp wire ids checked after the merge: no duplicates (air adds 41 WATER_WHITE, 42 RING_WHITE, 43 DOME_GLASS).
+- Coordinator checked air_swipe_primary_full_strip10fps: 4-frame windup, then one white crescent fan across the full hit line,
+  hits on all 3 targets. The swipe visual now matches its hit width (earlier finding closed).
+- Still open from the air lane: swipe lens NOT FIXED; fight-feel 2.4/2.5 timing waits on lane-combat-core.
+- Tests: unit 3001, 0 failures; flat 1608/1608; worldgen 38/38 (registered 1646).
+
+## Batch 63: lane-show-fire (2026-12-04 ~06:05Z)
+- Merged lane-show-fire fadd4d91 only (the sha the coordinator accepted; merge commit 51aff57b). The 78 newer fire commits
+  (fight-feel 2.1 timing pass, tip ade55570) are not reviewed and not merged.
+- Conflicts: ShowcaseRoster EXTRA_TAKES (earth/air entries vs fire flame_shield parry and lightning_redirect grab) and
+  ShowcaseStage spawnDummies (ISLAND_GUARDS/SAND_RUN vs TRACK_ASIDE_DUMMIES). Both sides kept, hunk by hunk; EXTRA_TAKES_2 kept.
+- VfxRamp: 39 ramps, no duplicate wire ids.
+- Tests: unit 3065, 0 failures; flat 1628/1628; worldgen 38/38 (registered 1666).

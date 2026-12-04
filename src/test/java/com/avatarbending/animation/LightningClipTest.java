@@ -209,20 +209,34 @@ class LightningClipTest {
     }
 
     @Test
-    void theRedirectionStanceCrossesBothForearmsInFrontOfTheFaceAndHoldsThemWhileTheStanceLasts() throws Exception {
+    void theRedirectionStanceHoldsTheCatchArmStraightOutTowardTheBoltAndHoldsItWhileTheStanceLasts() throws Exception {
         Clip redirect = load(REDIRECT);
         double hold = 2.2;
-        double[] r = redirect.at("right_arm", "rotation", 0.2), l = redirect.at("left_arm", "rotation", 0.2);
-        assertTrue(r[0] <= -90 && l[0] <= -90, "FA-9: forearms raised to the face (pitch <= -90)");
-        // The crossing is done with YAW (applied after pitch). Roll at a near-horizontal pitch swings the
-        // arm sideways in the horizontal plane and splays the forearms APART, so roll must stay near zero.
-        assertTrue(r[1] <= -20, "the right arm sweeps inward across the face (negative yaw for the right arm), was " + r[1]);
-        assertTrue(l[1] >= 20, "the left arm sweeps inward across the face (positive yaw for the left arm), was " + l[1]);
-        assertEquals(0.0, r[2], 10.0, "no splaying roll on the right arm, was " + r[2]);
-        assertEquals(0.0, l[2], 10.0, "no splaying roll on the left arm, was " + l[2]);
-        assertArrayEquals(r, redirect.at("right_arm", "rotation", hold), EPS, "held to the end of the hold");
-        assertArrayEquals(l, redirect.at("left_arm", "rotation", hold), EPS, "held to the end of the hold");
-        assertTrue(hold - 0.2 >= 1.8, "a stance is HELD (0.2 s to 2.2 s), not a flick");
+        double[] r = redirect.at("right_arm", "rotation", 0.25), l = redirect.at("left_arm", "rotation", 0.25);
+        assertTrue(r[2] >= 70, "the catching (right) arm is straight out to the side (roll >= 70), was " + r[2]);
+        assertTrue(Math.abs(r[0]) <= 20, "level with the shoulder, was pitch " + r[0]);
+        assertTrue(l[0] >= 0, "the other arm stays back and low, was pitch " + l[0]);
+        assertTrue(redirect.at("torso", "rotation", 0.25)[1] >= 15, "the torso turns toward the hurler");
+        assertTrue(redirect.at("right_arm", "rotation", hold)[2] >= 70, "the catch arm is still out at the end of the hold");
+        assertTrue(hold - 0.25 >= 1.8, "a stance is HELD (0.25 s to 2.2 s), not a flick");
+    }
+
+    @Test
+    void theCatchClipFoldsTheCatchArmToTheStomachDrawsTheOtherUpAndLungesWithTheOutArmOnTheDelaysLastTick() throws Exception {
+        Clip absorb = load("lightning_redirect_absorb");
+        double fold = LightningCurve.FOLD_TICKS / 20.0, lunge = LightningCurve.REDIRECT_DELAY_TICKS / 20.0;
+        double[] r0 = absorb.at("right_arm", "rotation", 0.0);
+        assertTrue(r0[2] >= 70, "it starts from the catch pose (arm out)");
+        double[] r1 = absorb.at("right_arm", "rotation", fold);
+        assertEquals(LightningCurve.BELLY_RIGHT.pitch(), r1[0], EPS, "the Java arc follows the clip: catch arm pitch at the fold");
+        assertEquals(LightningCurve.BELLY_RIGHT.roll(), r1[2], EPS, "and roll");
+        double[] l1 = absorb.at("left_arm", "rotation", fold);
+        assertEquals(LightningCurve.BELLY_LEFT.pitch(), l1[0], EPS, "the out arm is drawn up at the fold");
+        double[] l2 = absorb.at("left_arm", "rotation", lunge);
+        assertEquals(LightningCurve.LUNGE_LEFT.pitch(), l2[0], EPS, "the lunge: the out arm straight forward when the bolt leaves");
+        assertEquals(LightningCurve.LUNGE_LEFT.roll(), l2[2], EPS);
+        assertTrue(absorb.at("torso", "rotation", lunge)[1] >= 40, "the torso turns into the lunge (left shoulder forward)");
+        assertTrue(absorb.length >= 1.5 && absorb.length <= 2.5);
     }
 
     @Test

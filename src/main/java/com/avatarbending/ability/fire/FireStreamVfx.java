@@ -19,15 +19,15 @@ import java.util.List;
  */
 public final class FireStreamVfx {
 
-    private static final int LINE_LIFE_TICKS = 10;
-    private static final int CONE_LIFE_TICKS = 12;
-    private static final int RIBBON_LIFE_TICKS = 8;
+    private static final int LINE_LIFE_TICKS = 18;
+    private static final int CONE_LIFE_TICKS = 20;
+    private static final int RIBBON_LIFE_TICKS = 16;
     private static final int IMPACT_LIFE_TICKS = 20;
     /** Control points of the (straight) axis ribbon. */
     private static final int RIBBON_POINTS = 6;
     /** Jet particle density: embers per block of path at a tap / extra at full charge. */
-    private static final float LINE_PER_BLOCK = 1.4f;
-    private static final float LINE_PER_BLOCK_CHARGED = 1.6f;
+    private static final float LINE_PER_BLOCK = 1.0f;
+    private static final float LINE_PER_BLOCK_CHARGED = 0.5f;
 
     private FireStreamVfx() {}
 
@@ -65,27 +65,27 @@ public final class FireStreamVfx {
                 // VFX engine: the jet as a volume - a churning cone of flame from the palm to the end of
                 // the path, scrolling outward, wider and hotter when charged - and a flash at the palm.
                 .mesh(VfxSpec.Mesh.of(MeshKind.CONE, muzzle).axis(dir).length((float) Math.max(0.1, Math.min(120.0, length)))
-                        .radius(0.4f + c * 1.1f).lifetime(LINE_LIFE_TICKS).ramp(ramp).intensity(1.0f + c * 0.4f));
+                        .radius(0.55f + c * 0.15f).lifetime(LINE_LIFE_TICKS).ramp(ramp).intensity(0.68f + c * 0.04f));
         if (opening) b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, muzzle).radius(0.6f + c * 0.5f).lifetime(4).ramp(ramp));
         b
                 // The body of the jet: embers scattered along the whole path, wider when charged.
                 .emitter(VfxSpec.Emitter.line(muzzle, end)
-                        .radius(0.1f + c * 0.45f)
+                        .radius(0.2f + c * 0.1f)
                         .count(lineCount)
                         .speed(0.02f)
-                        .scale(0.9f + c * 0.6f)
+                        .scale(0.65f + c * 0.1f)
                         .lifetime(LINE_LIFE_TICKS)
                         .ramp(ramp))
                 // The pressure: a fast narrow cone streaming out of the palm along the jet.
-                .emitter(VfxSpec.Emitter.cone(muzzle, dir, 4f + c * 8f)
+                .emitter(VfxSpec.Emitter.cone(muzzle, dir, 4f + c * 2f)
                         .count(16 + Math.round(c * 24f))
                         .speed(0.5f + c * 0.4f)
-                        .scale(1.0f + c * 0.7f)
+                        .scale(0.9f + c * 0.2f)
                         .lifetime(CONE_LIFE_TICKS)
                         .ramp(ramp))
                 .ribbon(new VfxSpec.Ribbon(
                         VfxSpec.Ribbon.arc(muzzle, end, 0.0, RIBBON_POINTS),
-                        0.25f + c * 0.85f, RIBBON_LIFE_TICKS, ramp, 0.9f + c * 0.3f))
+                        0.35f + c * 0.15f, RIBBON_LIFE_TICKS, ramp, 0.6f + c * 0.05f))
                 .heat(muzzle, 0.4f + c * 0.4f);
         if (impact) {
             FireLook.impact(b, end, ramp, 0.3f + c * 0.5f, c > 0.6f);

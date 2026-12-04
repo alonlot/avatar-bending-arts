@@ -48,7 +48,8 @@ public final class CombustionBlast {
             float dmg = CombustionRules.damageAt(d, radius, damage);
             if (dmg <= 0f) continue;
             if (e == caster) e.invulnerableTime = 0; // a misfire right after the blow that caused it still lands in full
-            if (e.hurt(FireDamage.source(level, null, caster), dmg)) {
+            // The caster's own blast carries no player as its cause: a player-caused hit on a player is refused when PvP is off.
+            if (e.hurt(e == caster ? FireDamage.source(level, null, null) : FireDamage.source(level, null, caster), dmg)) {
                 hurt++;
                 if (fireSeconds > 0) e.setSecondsOnFire(fireSeconds);
                 double kb = CombustionRules.knockbackAt(d, radius, knockback);

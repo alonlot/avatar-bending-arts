@@ -17,11 +17,16 @@ public final class SlabShacklesRules {
     public static final int MAX_TICKS = 400;
     /** Charge at which earth sinking closes the ground up round the chest instead of the waist. */
     public static final float DEEP_SINK_CHARGE = 0.8f;
-    /** Height (blocks above the surface) the ground closes up round a sunken body: a hold, a deep hold. */
-    public static final double CLOSE_HEIGHT = 0.38;
-    public static final double DEEP_CLOSE_HEIGHT = 0.62;
+    /** Height (blocks) of the flat ring of the ground's own block laid round the neck of a sunken body: a hold, a deep hold. */
+    public static final double CLOSE_HEIGHT = 0.08;
+    public static final double DEEP_CLOSE_HEIGHT = 0.12;
     /** Ticks the target takes to sink one block: the progressive "forced down" of canon. */
-    public static final int SINK_TICKS_PER_BLOCK = 10;
+    public static final int SINK_TICKS_PER_BLOCK = 30;
+    /** The head's top stays this far (blocks) above the surface: the target sinks to its height minus this. */
+    public static final double HEAD_OUT = 0.45;
+    /** Deepest sink (blocks) and the most pit blocks dug for it. */
+    public static final double MAX_SINK = 3.0;
+    public static final int MAX_PIT_BLOCKS = 3;
     /** The arm slabs rise out of the ground for this many ticks, then swing in. */
     public static final int SLAB_RISE_TICKS = 6;
     /** The arm slabs clap shut on this tick: the modifier clip's clap beat. */
@@ -36,14 +41,22 @@ public final class SlabShacklesRules {
     private SlabShacklesRules() {}
 
     /**
-     * Blocks earth sinking digs out from under the target: one past the hold threshold, none for a tap.
-     * Ruling (recording 1): a two-deep pit buried a 2-block creature completely (unreadable, and not
-     * canon: Fong sinks Katara to the neck); a deep hold instead closes the ground higher round the
-     * body ({@link #closeHeight}) and holds longer ({@link #sinkTicks}).
+     * How far (blocks) earth sinking forces a creature {@code height} blocks tall down: its own
+     * height minus {@link #HEAD_OUT}, so only the head stays above the surface (Fong sinks Katara to
+     * the neck; about 1.5 blocks for a zombie or player), but never more than 80% of a small
+     * creature and never past {@link #MAX_SINK}. Zero for a tap (below the hold threshold).
      */
-    public static int sinkDepth(float charge) {
+    public static double sinkAmount(float charge, double height) {
         if (!Float.isFinite(charge) || charge < EarthRules.HOLD_THRESHOLD) return 0;
-        return 1;
+        if (!Double.isFinite(height) || height <= 0) return 0;
+        double d = Math.max(0.25, height - HEAD_OUT);
+        return Math.min(Math.min(d, height * 0.8), MAX_SINK);
+    }
+
+    /** Whole blocks of ground dug out to take a sink of {@code amount} blocks. */
+    public static int pitBlocks(double amount) {
+        if (!(amount > 0)) return 0;
+        return Math.min(MAX_PIT_BLOCKS, (int) Math.ceil(amount - 1e-9));
     }
 
     /** True for a deep hold: the ground closes up round the chest. */
@@ -62,20 +75,21 @@ public final class SlabShacklesRules {
         return bindTicks(base, release);
     }
 
-    /** Ticks the whole sinking takes for {@code depth} blocks. */
-    public static int sinkDuration(int depth) {
-        return Math.max(0, depth) * SINK_TICKS_PER_BLOCK;
+    /** Ticks the whole sinking takes for {@code depth} blocks (about 45 for 1.5; hip to chin takes about 0.6 s of it). */
+    public static int sinkDuration(double depth) {
+        return depth > 0 ? (int) Math.round(depth * SINK_TICKS_PER_BLOCK) : 0;
     }
 
     /**
      * How far (blocks) the target has been forced down {@code tick} ticks into a sinking of
-     * {@code depth} blocks: eased in (the earth takes hold, then pulls), never past the depth.
+     * {@code depth} blocks: mostly steady, eased in a little (the earth takes hold, then pulls), never past the depth.
      */
-    public static double sunkAt(int tick, int depth) {
+    public static double sunkAt(int tick, double depth) {
         int total = sinkDuration(depth);
         if (total <= 0 || tick <= 0) return 0.0;
         double t = Math.min(1.0, tick / (double) total);
-        return depth * (t * t * (3.0 - 2.0 * t));
+        double smooth = t * t * (3.0 - 2.0 * t);
+        return depth * (0.25 * smooth + 0.75 * t);
     }
 
     /** Binding length for {@code base} ticks at the neutral-jing {@code release}, capped. */

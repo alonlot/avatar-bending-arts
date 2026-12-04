@@ -44,6 +44,9 @@ public class RibbonTrail {
         boolean position(float partialTick, double[] out);
     }
 
+    /** Ticks an anchor trail needs to disappear once its anchor is gone. */
+    static final int COLLAPSE_TICKS = 2;
+
     private enum Mode { STATIC, OFFSET, TRAIL }
 
     private static final int MAX_POINTS = Math.max(VfxSpec.MAX_RIBBON_POINTS, VfxSpec.MAX_TRAIL_TICKS + 1);
@@ -155,6 +158,9 @@ public class RibbonTrail {
         float shown = Math.min(0.5f, age / (float) lifeTicks);
         held = false;
         age = Math.round(lifeTicks * (1f - shown)); // same brightness, now on the fading side
+        // A trail whose anchor is gone no longer follows anything: it would hang in the air as a headless
+        // streak. Let it vanish within two ticks instead of fading over its whole life.
+        if (mode == Mode.TRAIL) age = Math.max(age, lifeTicks - COLLAPSE_TICKS);
     }
 
     public boolean isHeld() {

@@ -68,8 +68,8 @@ public final class JetPropulsionVfx {
 
     /**
      * One tick of the flight's exhaust at {@code at}, opposite to {@code travel} (a zero travel fires straight
-     * down): two flame jets {@link #FLIGHT_JET_LENGTH} blocks long from the feet (orange shell, pale hot core),
-     * jets from the fists too on a full hold ({@code fists}), and a short streak of heat and embers behind.
+     * down): one thick ribbon jet {@link #TRAIL_LENGTH} blocks long behind the feet (orange body, pale hot core),
+     * jets from the fists too on a full hold ({@code fists}), and a little heat.
      */
     public static VfxSpec exhaust(Vec3 at, Vec3 travel, VfxRamp ramp, boolean fists) {
         return exhaust(at, travel, ramp, fists, 1f);
@@ -84,10 +84,17 @@ public final class JetPropulsionVfx {
         side = side.lengthSqr() > 1e-6 ? side.normalize().scale(0.16) : new Vec3(0.16, 0, 0);
         Vec3 sole = at.add(0, 0.3, 0);
         VfxSpec.Builder b = VfxSpec.builder();
-        // The emitter comes first: it carries the exhaust direction.
-        b.emitter(VfxSpec.Emitter.cone(sole, axis, 18f).count(6).speed(0.22f).scale(1.1f).lifetime(12).ramp(ramp));
-        for (int sign = -1; sign <= 1; sign += 2) {
-            addJet(b, sole.add(side.scale(sign)), axis, FLIGHT_JET_LENGTH * scale, 0.4f * scale, ramp);
+        // The emitter comes first: it carries the exhaust direction. A few short-lived flames at the feet only.
+        b.emitter(VfxSpec.Emitter.cone(sole, axis, 14f).count(3).speed(0.12f).scale(1.0f).lifetime(5).ramp(ramp));
+        // One thick, continuous jet behind the feet: ribbons that start inside the body and run back
+        // TRAIL_LENGTH blocks, so overlapping plays (one every 2 ticks) join into a single streak that
+        // fades in about a third of a second, leaving nothing hanging in the air.
+        boolean still = !(Double.isFinite(len) && len > 1e-6);
+        float length = (still ? 2.5f : TRAIL_LENGTH) * scale;
+        for (int k = 0; k < TRAIL_LAYERS.length; k++) {
+            float[] layer = TRAIL_LAYERS[k]; // {length fraction, width, brightness}
+            b.ribbon(new VfxSpec.Ribbon(trailPoints(sole, axis, length * layer[0]), layer[1] * scale,
+                    TRAIL_LIFE_TICKS, ramp, layer[2]));
         }
         if (fists) {
             Vec3 hands = at.add(0, 0.5, 0).add(fwd.scale(1.1));
@@ -95,10 +102,46 @@ public final class JetPropulsionVfx {
                 addJet(b, hands.add(side.scale(2.6 * sign)), axis, FLIGHT_FIST_JET_LENGTH * scale, 0.32f * scale, ramp);
             }
         }
-        return b.emitter(VfxSpec.Emitter.line(sole, sole.add(axis.scale(3.2))).count(6).speed(0.03f).scale(0.8f)
-                        .lifetime(16).ramp(ramp)) // the ember trail
-                .heat(sole.add(axis.scale(0.8)), 0.4f)
-                .build();
+        if (ramp == VfxRamp.BLUE_FIRE) addBlueClouds(b, sole, axis, scale);
+        return b.heat(sole.add(axis.scale(0.8)), 0.4f).build();
+    }
+
+    /**
+     * Blue fire's exhaust is not a thin cone: it puffs into bulbous cloud masses behind the jet, 1-2
+     * blocks across with pale highlights (Azula's jets, final Agni Kai). Two soft cloud sprite emitters
+     * (scale 1.5 and 2.4, 14 to 18 ticks, low speed) and two glowing orbs, every part in the blue ramp.
+     */
+    private static void addBlueClouds(VfxSpec.Builder b, Vec3 sole, Vec3 axis, float scale) {
+        b.emitter(VfxSpec.Emitter.sphere(sole.add(axis.scale(1.4 * scale)), 0.45f)
+                .count(2).speed(0.03f).scale(2.4f).lifetime(18).turbulence(0.05f).ramp(VfxRamp.BLUE_FIRE));
+        b.emitter(VfxSpec.Emitter.sphere(sole.add(axis.scale(3.0 * scale)), 0.6f)
+                .count(2).speed(0.02f).scale(1.5f).lifetime(14).turbulence(0.05f).ramp(VfxRamp.BLUE_FIRE));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, sole.add(axis.scale(1.6 * scale))).radius(0.75f * scale)
+                .lifetime(8).ramp(VfxRamp.BLUE_FIRE).intensity(0.9f));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, sole.add(axis.scale(3.4 * scale))).radius(0.55f * scale)
+                .lifetime(8).ramp(VfxRamp.BLUE_FIRE).intensity(0.7f));
+    }
+
+    /** Length of the flight's jet trail behind the feet, blocks. */
+    public static final float TRAIL_LENGTH = 7f;
+    /** Ticks a trail ribbon lives. */
+    static final int TRAIL_LIFE_TICKS = 6;
+    /** Control points per trail ribbon. */
+    static final int TRAIL_POINTS = 6;
+    /** How far ahead of the soles a trail ribbon starts (inside the body: the ribbon tapers to nothing there). */
+    static final double TRAIL_LEAD = 0.7;
+    /** Trail layers, {length fraction, width in blocks, brightness}: a long orange body over shorter, hotter cores. */
+    static final float[][] TRAIL_LAYERS = {{1f, 1.0f, 0.8f}, {0.6f, 0.85f, 1.0f}, {0.3f, 0.6f, 1.4f}};
+
+    /** Control points of a trail ribbon: from the far end of the trail to just ahead of {@code sole}. */
+    static java.util.List<Vec3> trailPoints(Vec3 sole, Vec3 axis, float length) {
+        java.util.List<Vec3> pts = new java.util.ArrayList<>(TRAIL_POINTS);
+        Vec3 start = sole.subtract(axis.scale(TRAIL_LEAD));
+        Vec3 end = sole.add(axis.scale(length));
+        for (int i = 0; i < TRAIL_POINTS; i++) {
+            pts.add(end.add(start.subtract(end).scale(i / (double) (TRAIL_POINTS - 1))));
+        }
+        return pts;
     }
 
     /** One flame jet: an orange shell cone with a pale, hot core cone inside it. */

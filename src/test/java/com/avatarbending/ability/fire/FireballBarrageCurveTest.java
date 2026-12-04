@@ -20,12 +20,31 @@ class FireballBarrageCurveTest {
     // ---- shapes ----
 
     @Test
-    void thePrimaryIsFiveSingleDartsAndTheScatterNineInThreeFans() {
+    void thePrimaryIsFiveSingleDartsAndTheScatterFifteenInThreeFiveRodClaws() {
         assertEquals(5, FireballBarrageCurve.totalDarts(FireballBarrageCurve.PRIMARY));
         assertEquals(1, FireballBarrageCurve.PRIMARY.dartsPerJab());
-        assertEquals(9, FireballBarrageCurve.totalDarts(FireballBarrageCurve.SCATTER),
-                "the plan's scatter is nine bolts");
-        assertEquals(3, FireballBarrageCurve.SCATTER.dartsPerJab());
+        assertEquals(15, FireballBarrageCurve.totalDarts(FireballBarrageCurve.SCATTER),
+                "three throws of five rods");
+        assertEquals(5, FireballBarrageCurve.SCATTER.dartsPerJab(), "Ozai's five-finger claw");
+    }
+
+    @Test
+    void theClawKeepsTheOldDamagePerThrow() {
+        // Three darts of 1.5 used to deal 4.5 a throw; five rods share about the same total.
+        Shape s = FireballBarrageCurve.SCATTER;
+        assertEquals(4.5, s.dartsPerJab() * s.damage(), 0.1);
+    }
+
+    @Test
+    void theClawHandIsToTheRightBelowAndAheadOfTheEye() {
+        // Facing +Z the caster's right is -X.
+        double[] h = FireballBarrageCurve.handOrigin(new double[] {0, 10, 0}, new double[] {0, 0.3, 0.95});
+        assertEquals(-FireballBarrageCurve.HAND_SIDE, h[0], 1e-9);
+        assertEquals(10 + FireballBarrageCurve.HAND_DROP, h[1], 1e-9);
+        assertEquals(FireballBarrageCurve.HAND_FORWARD, h[2], 1e-9);
+        // A vertical look has no heading: the hand is straight below the eye, never NaN.
+        double[] v = FireballBarrageCurve.handOrigin(new double[] {1, 2, 3}, new double[] {0, 1, 0});
+        assertArrayEquals(new double[] {1, 2 + FireballBarrageCurve.HAND_DROP, 3}, v, 1e-9);
     }
 
     @Test
@@ -113,8 +132,10 @@ class FireballBarrageCurveTest {
     void theScatterFansEvenlyAcrossItsHalfAngleWithTheMiddleDartStraight() {
         Shape s = FireballBarrageCurve.SCATTER;
         assertEquals(-25.0, FireballBarrageCurve.fanYawDegrees(s, 0), EPS);
-        assertEquals(0.0, FireballBarrageCurve.fanYawDegrees(s, 1), EPS);
-        assertEquals(25.0, FireballBarrageCurve.fanYawDegrees(s, 2), EPS);
+        assertEquals(-12.5, FireballBarrageCurve.fanYawDegrees(s, 1), EPS);
+        assertEquals(0.0, FireballBarrageCurve.fanYawDegrees(s, 2), EPS);
+        assertEquals(12.5, FireballBarrageCurve.fanYawDegrees(s, 3), EPS);
+        assertEquals(25.0, FireballBarrageCurve.fanYawDegrees(s, 4), EPS);
         // A single-dart shape has no fan at all.
         assertEquals(0.0, FireballBarrageCurve.fanYawDegrees(FireballBarrageCurve.PRIMARY, 0), EPS);
     }
@@ -162,7 +183,7 @@ class FireballBarrageCurveTest {
         assertEquals(0, FireballBarrageCurve.strikeTicks(FireballBarrageCurve.PRIMARY), "the primary throws at once");
         Shape clean = new Shape(3, 3, 4, 25.0, 45.0, -3.0, 0.0, 1.5, 14, 1f, 0.3f, 0, 0, 0, 0f);
         double[] a = FireballBarrageCurve.dartDirection(clean, SOUTH, 0, 0, 0, 0);
-        double[] c = FireballBarrageCurve.dartDirection(clean, SOUTH, 0, 2, 0, 0);
+        double[] c = FireballBarrageCurve.dartDirection(clean, SOUTH, 0, 2, 0, 0); // a 3-dart shape: slot 2 is the edge
         // The outer darts of one jab are 50 degrees apart, and part vertically (seen from the side) too.
         assertEquals(50.0, angleDeg(a, c), 2.0);
         assertTrue(Math.abs(a[1] - c[1]) > 0.5, "the fan parts in height: " + a[1] + " vs " + c[1]);

@@ -111,4 +111,40 @@ class FlameShieldVfxTest {
         assertTrue(wall.emitters().stream().noneMatch(e -> e.shape() == EmitterShape.RING));
         assertFalse(wall.emitters().isEmpty());
     }
+
+    @Test
+    void theWallGrowsFromTheFloorAndIsOneContinuousSheet() {
+        VfxSpec young = FlameShieldVfx.wall(0, 1, VfxRamp.FIRE, 0);
+        VfxSpec grown = FlameShieldVfx.wall(0, 1, VfxRamp.FIRE, FlameShieldVfx.WALL_GROW_TICKS);
+        assertEquals(grown.meshes().size(), young.meshes().size());
+        assertTrue(young.meshes().get(1).length() < 0.4f * grown.meshes().get(1).length(), "starts low");
+        assertEquals((float) FlameShieldMath.WALL_HEIGHT, grown.meshes().get(1).length(), 1e-5, "ends at the hit height");
+        assertTrue(FlameShieldVfx.wallGrowth(10) > FlameShieldVfx.wallGrowth(0));
+        assertEquals(1.0, FlameShieldVfx.wallGrowth(500), 1e-12);
+        // a continuous base band under the curtain, and overlapping tongue cards (spin opts in)
+        assertTrue(grown.meshes().get(0).length() < grown.meshes().get(1).length(), "a low base band");
+        grown.meshes().forEach(m -> assertTrue(m.spin() > 0f));
+        assertEquals(grown, FlameShieldVfx.wall(0, 1, VfxRamp.FIRE));
+    }
+
+    @Test
+    void aBlockedAttackSplitsIntoTwoPathsThatCurveRoundEachShoulder() {
+        Vec3 centre = new Vec3(0, 66, 1.4);      // shield 1.4 in front of a caster at the origin facing +Z
+        Vec3 impact = centre.add(0.2, 0.1, 0.1); // a hit near the middle of the disc
+        Vec3 normal = new Vec3(0, 0, 1);         // the disc faces the threat
+        var paths = FlameShieldVfx.splitPaths(impact, centre, normal);
+        assertEquals(2, paths.size());
+        for (var p : paths) {
+            assertEquals(FlameShieldVfx.SPLIT_POINTS, p.size());
+            assertEquals(impact, p.get(0), "every path starts at the impact");
+            assertTrue(p.get(p.size() - 1).z < 0.2, "and ends behind the shoulder line: " + p.get(p.size() - 1));
+        }
+        double left = paths.get(0).stream().mapToDouble(v -> -v.x).max().orElseThrow(); // +side is -X when facing +Z
+        double right = paths.get(1).stream().mapToDouble(v -> v.x).max().orElseThrow();
+        assertTrue(left >= 0.7 && right >= 0.7, "each swings 0.7+ blocks out to its own side: " + left + " " + right);
+        assertTrue(paths.get(0).get(4).x < 0 && paths.get(1).get(4).x > 0, "the two sides are opposite");
+        VfxSpec spec = FlameShieldVfx.split(impact, centre, normal, VfxRamp.FIRE);
+        assertEquals(4, spec.ribbons().size());
+        spec.ribbons().forEach(r -> assertTrue(r.lifetimeTicks() <= 10, "fades in about 0.5 s"));
+    }
 }

@@ -66,6 +66,8 @@ public class Lightning implements ServerAbility {
     public static final String LOOP_CLIP = "avatarbending:lightning_charge_loop";
     public static final String RELEASE_CLIP = "avatarbending:lightning_release";
     public static final String REDIRECT_RELEASE_CLIP = "avatarbending:lightning_redirect_release";
+    /** Played on the redirect's catch (server phase MODIFIER): the charge runs through the body and the lunge. */
+    public static final String REDIRECT_ABSORB_CLIP = "avatarbending:lightning_redirect_absorb";
 
     /**
      * Seconds into {@link #RELEASE_CLIP} of the strike beat: the release first cocks (the lead arm up
@@ -106,7 +108,7 @@ public class Lightning implements ServerAbility {
         animations.register(root.id(),
                 new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, RELEASE_CLIP, REDIRECT_RELEASE_CLIP), STRIKE_SECONDS);
         animations.register(redirect.id(),
-                new AnimationClipSet(WINDUP_CLIP, null, REDIRECT_RELEASE_CLIP, null), 0f);
+                new AnimationClipSet(WINDUP_CLIP, null, REDIRECT_RELEASE_CLIP, REDIRECT_ABSORB_CLIP), 0f);
     }
 
     @Override

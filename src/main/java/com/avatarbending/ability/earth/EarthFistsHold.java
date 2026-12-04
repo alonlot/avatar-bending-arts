@@ -258,7 +258,7 @@ public final class EarthFistsHold {
                 bottom(player, scale), h.first, ID, 20 * 60);
         if (h.phantom) rock.phantom();
         EarthFistsVfx.gather(level, centre(player, scale), h.first);
-        return rock.hold(bottom(player, scale), scale);
+        return rock.boulder().hold(bottom(player, scale), scale);
     }
 
     private static void fuse(ServerLevel level, Hold h) {
