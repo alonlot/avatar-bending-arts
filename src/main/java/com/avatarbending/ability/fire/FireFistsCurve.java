@@ -22,10 +22,10 @@ public final class FireFistsCurve {
      */
     public static final double RANGE = 18.0;
 
-    /** Tap speed in blocks per tick (1.2 = 24 blocks/s: the ball stays on screen 0.35-0.75 s on its way, as in the show). */
-    public static final double TAP_SPEED = 1.2;
+    /** Tap speed in blocks per tick (1.5 = 30 blocks/s: 12 blocks in 8 ticks, the fight-feel range of 1.5-3 blocks/tick). */
+    public static final double TAP_SPEED = 1.5;
     /** A full charge flies at this fraction of the tap speed. */
-    public static final double CHARGED_SPEED_FACTOR = 0.6;
+    public static final double CHARGED_SPEED_FACTOR = 0.8;
 
     public static final float BASE_DAMAGE = 3.0f;
     public static final float CHARGED_DAMAGE = 9.0f;
@@ -51,7 +51,7 @@ public final class FireFistsCurve {
         return clamp(charge) >= FULL_CHARGE;
     }
 
-    /** Flight speed in blocks per tick: falls linearly from {@link #TAP_SPEED} to 60% of it. */
+    /** Flight speed in blocks per tick: falls linearly from {@link #TAP_SPEED} to 80% of it. */
     public static double speed(float charge) {
         return TAP_SPEED * (1.0 - (1.0 - CHARGED_SPEED_FACTOR) * clamp(charge));
     }

@@ -32,8 +32,8 @@ class FireFistsDefinitionTest {
     @Test
     void fireFistsRegistersItsStrikeBeatWithItsClips() {
         Abilities.bootstrap();
-        assertEquals(6, Abilities.ANIMATIONS.strikeTicks("avatarbending:fire_fists"),
-                "the release clip's full-extension keyframe is 6 ticks in (FireFistsAnimation.STRIKE_SECONDS = 0.3 s)");
+        assertEquals(3, Abilities.ANIMATIONS.strikeTicks("avatarbending:fire_fists"),
+                "the release clip's full-extension keyframe is 3 ticks in (FireFistsAnimation.STRIKE_SECONDS = 0.15 s)");
     }
 
     @Test
@@ -43,7 +43,8 @@ class FireFistsDefinitionTest {
         // cast tick, so the spawn waits exactly the strike beat and the two arrive together.
         assertEquals(Math.round(FireFistsAnimation.STRIKE_SECONDS * 20f), FireFists.LAUNCH_DELAY_TICKS,
                 "the server's spawn delay IS the clip's strike time");
-        assertEquals(6, FireFists.LAUNCH_DELAY_TICKS, "0.2 s cock-back, then the 2-tick snap (the show's 0.3 s windup)");
+        assertEquals(3, FireFists.LAUNCH_DELAY_TICKS, "a 2-tick cock-back, then the 1-tick snap: light class strike 2-3 t");
+        assertTrue(FireFists.LAUNCH_DELAY_TICKS <= 3, "fire appears on the strike tick, no dead ticks after the pose");
         assertTrue(FireFists.LAUNCH_DELAY_TICKS <= com.avatarbending.server.DelayedCasts.MAX_DELAY_TICKS,
                 "the delay queue must not clamp it");
     }
@@ -59,12 +60,13 @@ class FireFistsDefinitionTest {
         assertFistInFront(strike, "tap");
 
         // ...and the charged blast's palms land on their own, later beat: the double palm opens with a
-        // 0.3 s cock-back, so the charged spawn delay is CHARGED_STRIKE_SECONDS, not the tap's.
+        // short cock-back, so the charged spawn delay is CHARGED_STRIKE_SECONDS, not the tap's.
         assertEquals(Math.round(FireFistsAnimation.CHARGED_STRIKE_SECONDS * 20f), FireFists.CHARGED_LAUNCH_DELAY_TICKS);
-        assertEquals(8, FireFists.CHARGED_LAUNCH_DELAY_TICKS, "0.3 s cock-back, then the 2-tick thrust");
+        assertEquals(4, FireFists.CHARGED_LAUNCH_DELAY_TICKS, "2 t cock-back, then the 2-tick thrust: the blast is out within 4 t (was 8)");
+        assertTrue(FireFists.CHARGED_LAUNCH_DELAY_TICKS <= 4, "heavy class strike 2-4 t");
         assertEquals(FireFists.CHARGED_LAUNCH_DELAY_TICKS, FireFists.launchDelayTicks(1f));
         assertEquals(FireFists.CHARGED_LAUNCH_DELAY_TICKS, FireFists.launchDelayTicks(FireFistsCurve.FULL_CHARGE));
-        assertEquals(FireFists.LAUNCH_DELAY_TICKS, FireFists.launchDelayTicks(0f), "the tap keeps its own 6-tick beat");
+        assertEquals(FireFists.LAUNCH_DELAY_TICKS, FireFists.launchDelayTicks(0f), "the tap keeps its own 3-tick beat");
         assertEquals(FireFists.LAUNCH_DELAY_TICKS, FireFists.launchDelayTicks(FireFistsCurve.FULL_CHARGE - 0.01f));
         FireFistsAnimation.Pose palms =
                 FireFistsAnimation.chargedReleasePoseAt(FireFistsAnimation.CHARGED_STRIKE_SECONDS);

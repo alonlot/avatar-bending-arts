@@ -47,7 +47,7 @@ public class FireFists implements ServerAbility {
 
     /**
      * Server ticks between the cast and the fireball's spawn: the release clip's strike keyframe
-     * ({@link FireFistsAnimation#STRIKE_SECONDS}, 6 ticks: a 0.2 s cock-back, then the snap). The release clip starts on the phase
+     * ({@link FireFistsAnimation#STRIKE_SECONDS}, 3 ticks: a 2 tick cock-back, then the snap). The release clip starts on the phase
      * packet broadcast in the cast tick, so delaying the spawn by the same beat makes the fireball
      * appear as the fist reaches full extension instead of 4-5 ticks ahead of it (in-game review).
      */
@@ -56,8 +56,8 @@ public class FireFists implements ServerAbility {
 
     /**
      * The same for a fully charged cast ({@link FireFistsCurve#isFullyCharged}): its release clip
-     * (the double-palm thrust) opens with a 0.3 s cock-back, so both palms land at
-     * {@link FireFistsAnimation#CHARGED_STRIKE_SECONDS} (8 ticks) and the blast leaves then. The tap
+     * (the double-palm thrust) opens with a 0.1 s cock-back, so both palms land at
+     * {@link FireFistsAnimation#CHARGED_STRIKE_SECONDS} (4 ticks) and the blast leaves then. The tap
      * jab keeps its 2-tick snap.
      */
     public static final int CHARGED_LAUNCH_DELAY_TICKS =
