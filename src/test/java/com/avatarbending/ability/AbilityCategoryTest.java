@@ -21,7 +21,7 @@ class AbilityCategoryTest {
             assertNotNull(AbilityCategory.of(a.translationKey()), "no category for " + a.id());
             assertNotNull(AbilityCategory.forAbility(a));
         }
-        assertEquals(61, count);
+        assertEquals(62, count); // 61 + combustion (fire, lane-combustion)
         for (String path : AbilityCategory.table().keySet()) {
             assertTrue(roots.contains(path), "table names an unknown family: " + path);
         }

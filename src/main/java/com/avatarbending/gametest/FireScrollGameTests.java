@@ -52,7 +52,7 @@ public class FireScrollGameTests {
             SCROLLS.put(n, "novice");
         for (String n : new String[]{"fire_whip", "fire_blade", "flame_shield", "leg_forms", "flame_charge"})
             SCROLLS.put(n, "adept");
-        for (String n : new String[]{"fire_breathing", "jet_propulsion", "lightning"})
+        for (String n : new String[]{"fire_breathing", "jet_propulsion", "lightning", "combustion"})
             SCROLLS.put(n, "master");
     }
 
@@ -81,10 +81,10 @@ public class FireScrollGameTests {
         return seen;
     }
 
-    // (a) all 13 scrolls exist under avatarbending:scroll_<name> and teach avatarbending:<name>
+    // (a) all 14 scrolls exist under avatarbending:scroll_<name> and teach avatarbending:<name>
     @GameTest(template = "empty", batch = "firescroll")
     public static void allThirteenFireScrollsAreRegisteredWithTheirAbilityIds(GameTestHelper helper) {
-        helper.assertTrue(SCROLLS.size() == 13, "expected 13 scrolls in the table, found " + SCROLLS.size());
+        helper.assertTrue(SCROLLS.size() == 14, "expected 14 scrolls in the table, found " + SCROLLS.size());
         for (String name : SCROLLS.keySet()) {
             ResourceLocation id = new ResourceLocation(AvatarBending.MODID, "scroll_" + name);
             helper.assertTrue(ForgeRegistries.ITEMS.containsKey(id), "item " + id + " is not registered");

@@ -35,6 +35,7 @@ import java.util.Map;
 public final class BendingBarOverlay {
     private BendingBarOverlay() {}
 
+    private static final int STANCE_DIM = 0xC8000000;
     private static final int SHADE = 0xB4000000;
     private static final int SLOT_BG = 0x99101010;
     private static final int NUMBER = 0x88FFFFFF;
@@ -74,7 +75,12 @@ public final class BendingBarOverlay {
     private static void renderDim(ForgeGui gui, GuiGraphics g, float partialTick, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
         if (visibleState(mc) == null || !BendingInput.stanceActive()) return;
-        g.fill(w / 2 - 91, h - 22, w / 2 + 91, h, 0xA0000000);
+        // The 182x22 hotbar, its selected-item frame (one px wider and taller) and the item counts.
+        // Items and their counts are drawn with a z offset, so lift the dim above them.
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        g.fill(w / 2 - 92, h - 23, w / 2 + 92, h, STANCE_DIM);
+        g.pose().popPose();
     }
 
     private static ResourceLocation icon(String id) {

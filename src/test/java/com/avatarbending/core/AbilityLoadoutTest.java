@@ -90,4 +90,17 @@ class AbilityLoadoutTest {
         a.set(Element.EARTH, 2, "other");
         assertEquals("e", b.get(Element.EARTH, 2));
     }
+
+    @Test
+    void swapExchangesTwoSlots() {
+        AbilityLoadout lo = new AbilityLoadout();
+        lo.set(Element.FIRE, 0, "a");
+        lo.swap(Element.FIRE, 0, 3);
+        assertEquals("", lo.get(Element.FIRE, 0));
+        assertEquals("a", lo.get(Element.FIRE, 3));
+        lo.set(Element.FIRE, 1, "b");
+        lo.swap(Element.FIRE, 1, 3);
+        assertEquals("a", lo.get(Element.FIRE, 1));
+        assertEquals("b", lo.get(Element.FIRE, 3));
+    }
 }

@@ -8,6 +8,7 @@ import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.network.CEquipAbilityPacket;
 import com.avatarbending.network.Net;
+import com.avatarbending.primitive.TextCase;
 import com.avatarbending.primitive.WheelInput;
 import com.avatarbending.primitive.WheelLayout;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -111,7 +112,7 @@ public class RadialScreen extends Screen {
             java.util.Arrays.fill(scalePrev, 1f);
             java.util.Arrays.fill(scaleCur, 1f);
         });
-        layout = new WheelLayout(options.size(), WheelLayout.fit(options.size(), height / 2.0 - 42));
+        layout = WheelLayout.fitted(options.size(), Math.min(height / 2.0 - 42, width / 2.0 - 29));
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -220,12 +221,12 @@ public class RadialScreen extends Screen {
 
     private static String hintOrDesc(Ability a) {
         String hint = "hint.avatarbending." + a.translationKey();
-        if (I18n.exists(hint)) return I18n.get(hint);
+        if (I18n.exists(hint)) return TextCase.capitalizeFirst(I18n.get(hint));
         String desc = "ability.avatarbending." + a.translationKey() + ".desc";
         if (!I18n.exists(desc)) return "";
         String text = I18n.get(desc).strip();
         int dot = text.indexOf(". ");
-        return dot > 0 ? text.substring(0, dot + 1) : text;
+        return TextCase.capitalizeFirst(dot > 0 ? text.substring(0, dot + 1) : text);
     }
 
     private static String keyName(KeyMapping m) {

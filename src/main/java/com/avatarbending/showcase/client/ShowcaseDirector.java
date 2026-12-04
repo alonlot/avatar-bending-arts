@@ -177,6 +177,11 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(roster.get(index).profile())) {
             // High behind the caster's right shoulder, looking down the line at the text and the dummy beyond it.
             ShowcaseCamera.frame(new double[]{3.2, 4.2, -0.8, 0.0, 0.0, 5.6, 55.0});
+        } else if (ShowcaseRoster.PROFILE_COMBUSTION_FAR.equals(roster.get(index).profile())
+                || ShowcaseRoster.PROFILE_COMBUSTION_MISFIRE.equals(roster.get(index).profile())) {
+            // Wide, from the caster's right at the middle of the 15 block line: the caster at the left edge (head, rings and
+            // streak seen from the side), the target and the whole fireball at the right, the floor between.
+            ShowcaseCamera.frame(new double[]{13.0, 3.2, 7.5, 0.0, 1.6, 7.5, 62.0});
         } else if ("avatarbending:flame_shield".equals(roster.get(index).abilityId())) {
             // side 3/4 (about 55 degrees off the facing) from the caster's right: the disc is seen at an angle beside the caster, so its round face
             // reads as a shield and the guard pose is seen from the front.

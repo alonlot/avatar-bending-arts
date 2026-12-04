@@ -12,6 +12,7 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.LoadoutRules;
 import com.avatarbending.network.CAssignSlotPacket;
 import com.avatarbending.network.Net;
+import com.avatarbending.primitive.TextCase;
 import com.avatarbending.primitive.BendingBarMath;
 import com.avatarbending.primitive.BendingBarMath.Rect;
 import com.avatarbending.primitive.KeyHintLines;
@@ -391,17 +392,17 @@ public final class LoadoutScreen extends Screen {
 
     private static String hintOrDesc(Ability a) {
         String hint = "hint.avatarbending." + a.translationKey();
-        if (I18n.exists(hint)) return I18n.get(hint);
+        if (I18n.exists(hint)) return TextCase.capitalizeFirst(I18n.get(hint));
         String desc = "ability.avatarbending." + a.translationKey() + ".desc";
         if (!I18n.exists(desc)) return "";
         String text = I18n.get(desc).strip();
         int dot = text.indexOf(". ");
-        return dot > 0 ? text.substring(0, dot + 1) : text;
+        return TextCase.capitalizeFirst(dot > 0 ? text.substring(0, dot + 1) : text);
     }
 
     private static String hint(String translationKey, boolean charged) {
         String key = "hint.avatarbending." + translationKey + (charged ? ".charged" : "");
-        return I18n.exists(key) ? I18n.get(key) : "";
+        return I18n.exists(key) ? TextCase.capitalizeFirst(I18n.get(key)) : "";
     }
 
     private static String keyName(KeyMapping m) { return m.getTranslatedKeyMessage().getString(); }

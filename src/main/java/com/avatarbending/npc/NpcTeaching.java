@@ -8,6 +8,8 @@ import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.LavabendingLesson;
+import com.avatarbending.core.fire.CombustionLesson;
+import com.avatarbending.core.fire.CombustionRules;
 import com.avatarbending.core.earth.LavabendingRules;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,7 +48,14 @@ public final class NpcTeaching {
             if (lava == null || !master.state().hasLearned(lava.id())) return null;
             return lavaVerdict(student) == LavabendingLesson.Verdict.TEACH ? lava : null;
         }
+        if (master.isCombustionMaster()) {
+            // The combustion master teaches combustion and nothing else.
+            Ability comb = Abilities.REGISTRY.get(CombustionRules.FAMILY).orElse(null);
+            if (comb == null || !master.state().hasLearned(comb.id())) return null;
+            return combustionVerdict(student) == CombustionLesson.Verdict.TEACH ? comb : null;
+        }
         for (Ability root : Abilities.REGISTRY.familyRoots(e)) {
+            if (CombustionRules.FAMILY.equals(root.id())) continue; // only the combustion master teaches it
             if (master.state().hasLearned(root.id()) && !student.hasLearned(root.id())
                     && student.tierFor(e).allows(root.requiredTier())
                     && (!LavabendingRules.FAMILY.equals(root.id())
@@ -63,6 +72,12 @@ public final class NpcTeaching {
                 student.hasLearned(LavabendingRules.FAMILY));
     }
 
+    /** The combustion lesson applied to a student's state. */
+    public static CombustionLesson.Verdict combustionVerdict(BenderState student) {
+        return CombustionLesson.verdict(student.tierFor(Element.FIRE).allows(MasteryTier.MASTER),
+                student.hasLearned(CombustionRules.FAMILY));
+    }
+
     public static boolean handle(NpcBenderEntity npc, Player player) {
         if (!npc.getRank().teaches() || !(player instanceof ServerPlayer sp)) return false;
         BenderState s = BenderData.of(sp).map(BenderData::state).orElse(null);
@@ -70,8 +85,9 @@ public final class NpcTeaching {
         Ability lesson = nextLesson(npc, s);
         if (lesson == null) {
             npc.bark(NpcBarks.Situation.REFUSE, 1f);
-            String key = npc.isLavabendingMaster()
-                    ? LavabendingLesson.refusalKey(lavaVerdict(s)) : LavabendingLesson.NOTHING_TO_TEACH_KEY;
+            String key = npc.isLavabendingMaster() ? LavabendingLesson.refusalKey(lavaVerdict(s))
+                    : npc.isCombustionMaster() ? CombustionLesson.refusalKey(combustionVerdict(s))
+                    : LavabendingLesson.NOTHING_TO_TEACH_KEY;
             sp.displayClientMessage(Component.translatable(key == null ? LavabendingLesson.NOTHING_TO_TEACH_KEY : key), true);
             return true;
         }

@@ -97,6 +97,23 @@ public class LoadoutGameTests {
     }
 
     @GameTest(template = "empty", batch = "loadout")
+    public static void assigningASlottedFamilyOntoAnotherSlotSwaps(GameTestHelper helper) {
+        ServerPlayer player = bender(helper);
+        BenderState state = state(player);
+        List<String> roots = fireRoots();
+        var r = CAssignSlotPacket.assign(player, "fire", 0, roots.get(1));
+        helper.assertTrue(r == LoadoutRules.AssignResult.OK, "swap accepted, was " + r);
+        helper.assertTrue(roots.get(1).equals(state.loadout().get(Element.FIRE, 0)), "slot 0 holds the dropped family");
+        helper.assertTrue(roots.get(0).equals(state.loadout().get(Element.FIRE, 1)), "slot 1 holds the old slot 0 content");
+        helper.assertTrue(roots.get(1).equals(state.getEquipped()), "equipped follows the active slot, was " + state.getEquipped());
+        var e = CAssignSlotPacket.assign(player, "fire", 3, roots.get(0));
+        helper.assertTrue(e == LoadoutRules.AssignResult.OK, "move into empty slot accepted");
+        helper.assertTrue(state.loadout().get(Element.FIRE, 1).isEmpty(), "the old slot is now empty");
+        helper.assertTrue(roots.get(0).equals(state.loadout().get(Element.FIRE, 3)), "slot 3 holds it");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "loadout")
     public static void selectLeavesCooldownsUntouched(GameTestHelper helper) {
         ServerPlayer player = bender(helper);
         BenderState state = state(player);

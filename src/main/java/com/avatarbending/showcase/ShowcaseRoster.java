@@ -194,7 +194,14 @@ public final class ShowcaseRoster {
     /** Cool to stone: a moat of the caster's own is already molten round the caster, so there is something to cool. */
     public static final String PROFILE_LAVA_COOL = "lava_cool";
 
+    /** Combustion: the first dummy stands 15 blocks straight ahead, with open floor around it for the crater. */
+    public static final String PROFILE_COMBUSTION_FAR = "combustion_far";
+    /** Combustion's misfire take: the same stage, and a blow lands on the caster a few ticks into the charge. */
+    public static final String PROFILE_COMBUSTION_MISFIRE = "combustion_misfire";
+
     private static final Map<String, String> PROFILES = Map.ofEntries(
+            Map.entry("avatarbending:combustion", PROFILE_COMBUSTION_FAR),
+            Map.entry("avatarbending:combustion_spark", PROFILE_COMBUSTION_FAR),
             Map.entry("avatarbending:lavabending", PROFILE_LAVA_DISC),
             Map.entry("avatarbending:lavabending_lava_moat", PROFILE_LAVA_MOAT),
             Map.entry("avatarbending:lavabending_cool_to_stone", PROFILE_LAVA_COOL),
@@ -272,6 +279,7 @@ public final class ShowcaseRoster {
             "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
             "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE},
             "avatarbending:flame_knives_blowtorch", new String[]{"tap_iron", PROFILE_IRON_TORCH},
+            "avatarbending:combustion", new String[]{"misfire", PROFILE_COMBUSTION_MISFIRE, "full"},
             // air lane: a third entry makes the extra take a full-length hold
             "avatarbending:air_spout", new String[]{"full_avatar_sand", PROFILE_SPOUT_AVATAR_SAND, "full"},
             "avatarbending:air_swipe", new String[]{"full_lava", PROFILE_LAVA_AHEAD, "full"});

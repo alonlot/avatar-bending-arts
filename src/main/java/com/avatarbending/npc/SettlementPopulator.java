@@ -51,7 +51,8 @@ public final class SettlementPopulator {
                 new Slot(NpcRank.VETERAN, NpcRole.WARRIOR, 2, ""),
                 new Slot(NpcRank.MASTER, NpcRole.WARRIOR, 1, ""),
                 new Slot(NpcRank.NAMED_MASTER, NpcRole.WARRIOR, 1, "npc.avatarbending.name.master_hoshin"),
-                new Slot(NpcRank.MASTER, NpcRole.SAGE, 1, "npc.avatarbending.name.sage_renshu"))));
+                new Slot(NpcRank.MASTER, NpcRole.SAGE, 1, "npc.avatarbending.name.sage_renshu"),
+                new Slot(NpcRank.NAMED_MASTER, NpcRole.WARRIOR, 1, NpcBenderEntity.COMBUSTION_MASTER_NAME))));
     }
 
     private SettlementPopulator() {}
@@ -132,6 +133,7 @@ public final class SettlementPopulator {
             npc.setMasterName(p.name());
             if (!p.name().isEmpty()) npc.setCustomName(net.minecraft.network.chat.Component.translatable(p.name()));
             if (NpcBenderEntity.LAVA_MASTER_NAME.equals(p.name())) npc.becomeLavabendingMaster();
+            if (NpcBenderEntity.COMBUSTION_MASTER_NAME.equals(p.name())) npc.becomeCombustionMaster();
             npc.setPersistenceRequired();
             npc.restrictTo(at, p.role().aggressive() ? 16 : 6); // stays near its post
             level.addFreshEntity(npc);
@@ -160,6 +162,7 @@ public final class SettlementPopulator {
                 npc.setSkin(random.nextInt(2));
                 npc.setMasterName(slot.masterName());
                 if (!slot.masterName().isEmpty()) npc.setCustomName(net.minecraft.network.chat.Component.translatable(slot.masterName()));
+                if (NpcBenderEntity.COMBUSTION_MASTER_NAME.equals(slot.masterName())) npc.becomeCombustionMaster();
                 npc.setPersistenceRequired();
                 level.addFreshEntity(npc);
                 out.add(npc);
